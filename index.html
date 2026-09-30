@@ -252,7 +252,7 @@
       <button type="button" id="analyzeLifeLabel" class="secondary">Analizar etiqueta</button>
       <span id="lifeAnalysisStatus" class="muted">Sin lectura</span>
       <div id="detectedLifeData" class="detected-life-data"></div>
-    </div></div><label class="wide upload">Fotografías<input id="lifePhotoFiles" name="fotos" type="file" accept="image/*" capture="environment" multiple><small>Permite varias fotografías por producto y lote.</small></label><div class="wide row"><button type="submit" class="primary">Guardar levantamiento</button><button type="button" id="cancelLifePhoto" class="secondary">Cancelar</button></div></form><div class="life-photo-history"><h3>Historial semanal</h3><div class="filters"><input id="lifePhotoHistorySearch" placeholder="Producto, lote, cliente, proveedor o documento"></div><div id="lifePhotoHistoryList" class="records"></div></div></div></dialog>
+    </div></div><div class="wide life-photo-source"><b>Etiqueta / fotografías</b><span>Puede tomar la foto ahora o subir una imagen existente. La primera imagen se analiza automáticamente.</span><div class="row"><button type="button" id="lifeTakePhoto" class="secondary">📷 Tomar foto</button><button type="button" id="lifeUploadPhoto" class="secondary">⬆ Subir foto</button></div><input id="lifePhotoFiles" name="fotos" type="file" accept="image/*" multiple hidden><input id="lifeCameraFile" type="file" accept="image/*" capture="environment" hidden><small id="lifePhotoCount">Sin fotografías seleccionadas.</small></div><div class="wide row"><button type="submit" class="primary">Guardar levantamiento</button><button type="button" id="cancelLifePhoto" class="secondary">Cancelar</button></div></form><div class="life-photo-history"><h3>Historial semanal</h3><div class="filters"><input id="lifePhotoHistorySearch" placeholder="Producto, lote, cliente, proveedor o documento"></div><div id="lifePhotoHistoryList" class="records"></div></div></div></dialog>
 <dialog id="lifeEditDialog">
   <div class="alert-dialog">
     <div class="dialog-head"><b>Editar levantamiento</b><button type="button" id="closeLifeEditDialog" class="ghost">Cerrar</button></div>
@@ -295,5 +295,5 @@
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
-<script type="module" src="app.js?v=20260930-life-colors"></script>
+<script type="module" src="app.js?v=20260930-life-ocr"></script>
 </body></html>
