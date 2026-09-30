@@ -478,10 +478,10 @@ async function syncLifeMedia(item){
 }
 async function syncPendingMedia(){
  if(!currentUser||!navigator.onLine)return;
- for(const record of records)await syncRecordMedia(record);
- for(const req of requirements)await syncRequirementMedia(req);
- for(const item of lifeLevantamientos)await syncLifeMedia(item);
- for(const item of aqlInspections)await syncAqlMedia(item);
+ const tasks=[...records.map(x=>()=>syncRecordMedia(x)),...requirements.map(x=>()=>syncRequirementMedia(x)),...lifeLevantamientos.map(x=>()=>syncLifeMedia(x)),...aqlInspections.map(x=>()=>syncAqlMedia(x))];
+ let failure=null;
+ for(const run of tasks){try{await run()}catch(error){failure=failure||error;console.warn('Respaldo de evidencia pendiente',error)}}
+ if(failure){pendingStatus('Algunas evidencias siguen pendientes de respaldo remoto. Se reintentará automáticamente.');scheduleSyncRetry()}
 }
 
 async function queueEvidenceRetirement(ev,reason){
