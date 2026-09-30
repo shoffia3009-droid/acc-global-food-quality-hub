@@ -21,7 +21,7 @@ assert.equal(lifeStatus('2026-01-01','2027-01-01','2026-09-28').days,95);
 assert.equal(lifeStatus('2026-01-01','2026-09-27','2026-09-28').status,'expired');
 assert.equal(lifeStatus('2026-01-01','2026-09-28','2026-09-28').status,'today');
 assert.equal(lifeStatus('2026-01-01','2026-10-27','2026-09-28').status,'soon');
-assert.equal(lifeStatus('2026-01-01','2026-10-28','2026-09-28').status,'yellow');
+assert.equal(lifeStatus('2026-01-01','2026-10-28','2026-09-28').status,'orange');
 assert.equal(lifeStatus('','2026-10-10','2026-09-28').pct,null);
 assert.equal(lifeStatus('2027-01-01','2028-01-01','2026-09-28').status,'invalid');
 assert.equal(lifeStatus('2026-09-05','2026-09-07','2026-09-06').pct,50);
