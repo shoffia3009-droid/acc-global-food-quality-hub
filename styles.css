@@ -462,3 +462,7 @@ input,select,textarea{border:1px solid #dfe2e7;border-radius:12px;padding:12px 1
 /* v38.32 — AQL auditable */
 .aql-identity{margin:16px 0 10px;padding:14px;border:1px solid rgba(176,138,50,.28);border-radius:14px;background:rgba(176,138,50,.04)}
 .aql-record-extra{margin-top:14px}.aql-record-extra textarea{min-height:76px}
+
+/* AQL auditable */
+.aql-identity{margin:16px 0 10px;padding:14px;border:1px solid rgba(176,138,50,.28);border-radius:14px;background:rgba(176,138,50,.04)}
+.aql-record-extra{margin-top:14px}.aql-record-extra textarea{min-height:76px}
