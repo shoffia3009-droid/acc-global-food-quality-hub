@@ -688,7 +688,7 @@ $('#reqForm').onsubmit=async e=>{e.preventDefault();const form=e.target;if(form.
   await enqueue(currentUser.uid,'qualityRequirements',id,rec);
   await enqueueAudit('qualityRequirements',id,'creación',{cliente:rec.cliente||'',producto:rec.producto||''});
   requirements.unshift(rec);try{local.set('acsa_requirements',requirements)}catch(error){console.warn(error)}
-  form.reset();renderRequirements();void flushPending();void syncRequirementMedia(rec);
+  form.reset();renderRequirementFileSelection();renderRequirements();void flushPending();void syncRequirementMedia(rec);
   alert('FT / requisito guardado en este equipo. Pendiente de confirmación en Firebase.'+(archivo?' El archivo quedó guardado localmente y su respaldo remoto se intentará sin bloquear este guardado.':''))}
  catch(err){alert('No se pudo guardar la FT: '+err.message)}
  finally{delete form.dataset.saving}};
