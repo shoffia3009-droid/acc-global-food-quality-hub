@@ -231,7 +231,7 @@ async function flushPending(){
  flushing=(async()=>{let failure=null;for(const job of await pending(owner)){
   if(currentUser?.uid!==owner)break;
   try{
-   const wirePayload={...job.payload,updatedAtServer:serverTimestamp()};
+   const wirePayload=job.collection==='qualityEvidence'?{...job.payload}:{...job.payload,updatedAtServer:serverTimestamp()};
    if(job.collection==='qualityAudit')wirePayload.atServer=serverTimestamp();
    await setDoc(doc(db,job.collection,job.id),wirePayload,{merge:true});
    await acknowledge(job);
@@ -483,6 +483,12 @@ async function syncPendingMedia(){
  for(const item of aqlInspections)await syncAqlMedia(item);
 }
 
+async function queueEvidenceRetirement(ev,reason){
+ if(!ev||!currentUser)return;
+ const payload={status:'retirada',removedAt:new Date().toISOString(),removedBy:currentUser.email||'',removeReason:reason};
+ Object.assign(ev,payload);
+ await enqueue(currentUser.uid,'qualityEvidence',ev.id,payload);
+}
 async function enqueueAudit(entityCollection,entityId,action,extra={}){
  if(!currentUser)return;
  const id=`${Date.now()}_${Math.random().toString(36).slice(2,10)}`;
@@ -699,7 +705,7 @@ async function removeRecordEvidence(recordId,index){
  const reason=correctionReason('retirar evidencia');if(reason===null)return;
  if(!confirm('¿Retirar esta evidencia? La corrección quedará registrada en auditoría.'))return;
  try{requireWriteAccess()}catch(e){alert(e.message);return}
- if(evidence.driveFileId){const ev=qualityEvidence.find(x=>x.driveFileId===evidence.driveFileId&&x.entityCollection==='qualityRecords'&&String(x.entityId)===String(recordId));if(ev){ev.status='retirada';ev.removeReason=reason;try{await setDoc(doc(db,'qualityEvidence',ev.id),{status:'retirada',removedAt:serverTimestamp(),removedBy:currentUser?.email||'',removeReason:reason},{merge:true})}catch(e){console.warn(e)}}}
+ if(evidence.driveFileId){const ev=qualityEvidence.find(x=>x.driveFileId===evidence.driveFileId&&x.entityCollection==='qualityRecords'&&String(x.entityId)===String(recordId));if(ev)await queueEvidenceRetirement(ev,reason)}
  if(evidence.localPhotoId)try{await rgPhotoDelete(evidence.localPhotoId)}catch(e){console.warn(e)}
  const retired={name:evidence.name||'',label:evidence.label||'',localPhotoId:evidence.localPhotoId||'',driveFileId:evidence.driveFileId||'',reason,removedAt:new Date().toISOString(),removedBy:currentUser?.email||''};
  record.evidencias.splice(index,1);record.evidenciasRetiradas=[...(record.evidenciasRetiradas||[]),retired];record.updatedAt=new Date().toISOString();record.updatedBy=currentUser?.email||'';
@@ -722,7 +728,7 @@ $('#searchInput').oninput=renderRecords;$('#filterType').onchange=renderRecords;
 async function retireRequirementEvidence(id){
  const req=requirements.find(r=>r.id===id);if(!req?.archivo)return;const reason=correctionReason('retirar FT / requisito');if(reason===null)return;if(!confirm('¿Retirar este archivo? La corrección quedará registrada en auditoría.'))return;
  try{requireWriteAccess()}catch(e){return alert(e.message)}
- const file=req.archivo;if(file.driveFileId){const ev=qualityEvidence.find(x=>x.entityCollection==='qualityRequirements'&&String(x.entityId)===String(id)&&x.driveFileId===file.driveFileId);if(ev)try{await setDoc(doc(db,'qualityEvidence',ev.id),{status:'retirada',removedAt:serverTimestamp(),removedBy:currentUser?.email||'',removeReason:reason},{merge:true})}catch(e){console.warn(e)}}
+ const file=req.archivo;if(file.driveFileId){const ev=qualityEvidence.find(x=>x.entityCollection==='qualityRequirements'&&String(x.entityId)===String(id)&&x.driveFileId===file.driveFileId);if(ev)await queueEvidenceRetirement(ev,reason)}
  if(file.localPhotoId)try{await rgPhotoDelete(file.localPhotoId)}catch(e){console.warn(e)}
  req.archivoRetirado={name:file.name||'',driveFileId:file.driveFileId||'',reason,removedAt:new Date().toISOString(),removedBy:currentUser?.email||''};req.archivo=null;local.set('acsa_requirements',requirements);
  if(currentUser){await enqueue(currentUser.uid,'qualityRequirements',req.id,req);await enqueueAudit('qualityRequirements',req.id,'retiro de evidencia',{evidenceName:file.name||'',evidenceLabel:'FT / requisito',reason})}
