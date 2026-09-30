@@ -1,0 +1,8 @@
+{
+  "name": "acc-global-food-quality-hub",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/modules-test.mjs"
+  }
+}
