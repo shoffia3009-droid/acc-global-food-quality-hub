@@ -376,3 +376,54 @@ input,select,textarea{border:1px solid #dfe2e7;border-radius:12px;padding:12px 1
  #home .premium-logistics-footer{border-radius:18px;margin-top:18px;overflow-x:auto;}
  #home .premium-logistics-footer img{width:auto;min-width:980px;height:152px;object-fit:cover;object-position:center;}
 }
+
+
+/* v38.25 — Fachada Quality Hub aprobada: cerebro de Calidad + red operativa + dashboard */
+#home.quality-hub-home{margin:-22px -26px;min-height:100vh;background:#071016;color:#eef4f6}
+#home .qh-stage{min-height:100vh;position:relative;overflow:hidden;background:
+ radial-gradient(circle at 44% 46%,rgba(237,173,30,.12),transparent 25%),
+ radial-gradient(circle at 62% 18%,rgba(61,122,145,.12),transparent 24%),
+ linear-gradient(135deg,#061016 0%,#0b171d 48%,#071116 100%)}
+#home .qh-stage:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.18;background-image:
+ linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),
+ linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:38px 38px}
+.qh-topbar{height:72px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;border-bottom:1px solid rgba(211,163,43,.24);background:rgba(3,10,14,.76);position:relative;z-index:20}
+.qh-title,.qh-week{display:flex;flex-direction:column}.qh-title b{font-size:18px;letter-spacing:4px;color:#e8edf0}.qh-title span,.qh-week span{font-size:10px;color:#8da0aa;margin-top:4px}.qh-week{text-align:right}.qh-week b{font-size:11px;letter-spacing:1.2px;color:#d9a92d}
+.qh-layout{display:grid;grid-template-columns:minmax(720px,1fr) 310px;min-height:calc(100vh - 72px)}
+.qh-network{position:relative;min-height:760px;overflow:hidden;background:
+ radial-gradient(circle at 50% 50%,rgba(237,173,30,.08) 0 2%,transparent 22%),
+ linear-gradient(rgba(255,255,255,.015),rgba(255,255,255,.015))}
+.qh-network:after{content:"";position:absolute;left:8%;right:8%;bottom:4%;height:18%;border-radius:50%;border-bottom:2px solid rgba(226,170,34,.38);box-shadow:0 18px 50px rgba(216,157,17,.12)}
+.qh-orbit{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:1px solid rgba(222,167,39,.30);border-radius:50%;pointer-events:none;box-shadow:0 0 22px rgba(222,167,39,.06)}
+.qh-orbit-a{width:430px;height:430px}.qh-orbit-b{width:600px;height:600px;border-style:dashed}.qh-orbit-c{width:760px;height:680px;border-color:rgba(77,123,139,.25)}
+.qh-lines{position:absolute;left:50%;top:50%;width:2px;height:660px;transform:translate(-50%,-50%) rotate(90deg);background:linear-gradient(transparent,rgba(226,170,34,.36),transparent);box-shadow:0 0 18px rgba(226,170,34,.25)}
+.qh-lines:before,.qh-lines:after{content:"";position:absolute;left:0;top:0;width:2px;height:100%;background:inherit;transform-origin:center}.qh-lines:before{transform:rotate(60deg)}.qh-lines:after{transform:rotate(-60deg)}
+.qh-brain{position:absolute;z-index:10;left:50%;top:50%;transform:translate(-50%,-50%);width:280px;height:280px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border:2px solid rgba(235,176,40,.75);background:
+ radial-gradient(circle at 50% 46%,rgba(255,196,53,.58) 0 4%,rgba(210,142,13,.20) 5% 18%,rgba(9,18,22,.94) 48%),
+ repeating-radial-gradient(circle at 50% 50%,transparent 0 13px,rgba(232,176,44,.15) 14px 15px);box-shadow:0 0 28px rgba(231,169,30,.40),inset 0 0 55px rgba(227,164,25,.22)}
+.qh-brain:before,.qh-brain:after{content:"";position:absolute;border-radius:50%;border:1px dashed rgba(239,184,49,.62);inset:14px;animation:qhSpin 24s linear infinite}.qh-brain:after{inset:35px;animation-direction:reverse;animation-duration:18s}
+.qh-brain-core{position:absolute;width:160px;height:125px;border-radius:48% 52% 46% 54%;border:1px solid rgba(255,202,69,.65);filter:drop-shadow(0 0 8px rgba(255,190,43,.8));background:
+ radial-gradient(circle at 30% 32%,transparent 0 7px,rgba(255,190,42,.45) 8px 9px,transparent 10px),
+ radial-gradient(circle at 68% 28%,transparent 0 8px,rgba(255,190,42,.42) 9px 10px,transparent 11px),
+ radial-gradient(circle at 48% 66%,transparent 0 10px,rgba(255,190,42,.42) 11px 12px,transparent 13px)}
+.qh-brain-glow{position:absolute;width:8px;height:8px;border-radius:50%;background:#ffe7a0;box-shadow:0 0 10px #ffc432,0 0 30px #e9a719,0 0 70px #d69110}
+.qh-brain b{position:relative;z-index:3;font-family:Georgia,serif;font-size:29px;color:#fff2bd;text-shadow:0 0 14px #d49b1e;margin-top:8px}.qh-brain span{position:relative;z-index:3;font-size:10px;color:#d8d0bb;line-height:1.25;margin-top:6px}
+.qh-center-logo{position:absolute;z-index:12;left:50%;bottom:4%;transform:translateX(-50%);width:125px;filter:drop-shadow(0 0 8px rgba(226,170,34,.25))}
+.qh-node{position:absolute;z-index:12;width:152px;min-height:122px;padding:10px 8px;border-radius:50%;border:1px solid rgba(231,176,44,.55);background:radial-gradient(circle,rgba(24,35,39,.96),rgba(7,16,21,.96));color:#eaf0f1;text-align:center;box-shadow:0 0 18px rgba(226,170,34,.12);transition:.18s}
+.qh-node:hover{transform:scale(1.045);border-color:#f0b72f;box-shadow:0 0 24px rgba(226,170,34,.30)}
+.qh-node b{display:block;font-size:11px;letter-spacing:.5px;color:#fff3c3;margin-top:4px}.qh-node small{display:block;font-size:8px;line-height:1.3;color:#a9b5b9;margin-top:4px}
+.qh-icon{display:grid;place-items:center;width:48px;height:48px;margin:0 auto;border-radius:50%;border:1px solid #d7a52d;color:#f0c65d;font-size:24px;background:#0b171c}
+.qh-node-photo{display:block;width:64px;height:52px;margin:0 auto;border-radius:50%;border:1px solid rgba(231,176,44,.5);background-size:cover;background-position:center;filter:saturate(.75) sepia(.18)}
+.qh-photo-recep{background-image:url('assets/planta-real.png')}.qh-photo-desp{background-image:url('assets/logistica-premium.png')}.qh-photo-proc{background-image:url('assets/planta-real-hd.png')}
+.qh-n-recep{left:12%;top:11%}.qh-n-food{left:43%;top:4%}.qh-n-desp{right:9%;top:13%}.qh-n-prov{left:5%;top:39%}.qh-n-client{right:4%;top:40%}.qh-n-proc{left:11%;bottom:12%}.qh-n-life{right:9%;bottom:13%}.qh-n-aql{left:35%;bottom:3%}.qh-n-doc{right:30%;bottom:1%}
+.qh-dashboard{position:relative!important;z-index:20!important;width:auto!important;left:auto!important;top:auto!important;bottom:auto!important;padding:18px!important;background:rgba(5,14,19,.93)!important;border-left:1px solid rgba(226,170,34,.30)!important;color:#eef3f4!important;display:block!important;overflow:auto!important}
+.qh-dash-head{display:flex;justify-content:space-between;align-items:flex-start;padding:4px 0 14px;border-bottom:1px solid rgba(255,255,255,.09)}.qh-dash-head div{display:flex;flex-direction:column}.qh-dash-head b{color:#e4b232;font-size:15px;letter-spacing:1px}.qh-dash-head span{font-size:9px;color:#82959f;margin-top:3px}.qh-live{color:#75c9a3!important}
+#home .qh-attention{margin:12px 0}.qh-attention .attention-chip{background:#101f25;border-color:#263941;color:#c8d2d6}.qh-attention .attention-chip.alert{color:#ffd1d1;border-color:#7c3c3c;background:#2a1719}
+#home .qh-kpis{grid-template-columns:1fr 1fr!important;margin:10px 0 16px!important;gap:8px!important}#home .qh-kpis .kpi{background:#0e1b21!important;border:1px solid #263941!important;color:#fff!important;padding:11px!important}#home .qh-kpis .kpi b{font-size:18px!important;color:#f0bd3d}#home .qh-kpis .kpi span{color:#8ea1aa!important;font-size:9px!important}
+.qh-reminders{margin-top:12px;padding:13px;border:1px solid #263941;border-radius:12px;background:#0b171c}.qh-reminders .reminders-head{align-items:flex-start}.qh-reminders h2{font-size:13px!important;color:#eef3f4!important;margin:2px 0!important}.qh-reminders .eyebrow{color:#d7a52d!important}.qh-reminders .reminder-count{font-size:9px}.qh-reminders .reminder-list{max-height:250px;overflow:auto}
+.qh-quick{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:14px}.qh-quick button{border:1px solid #55451d;background:#101d22;color:#dce4e7;border-radius:8px;padding:9px;font-size:10px;font-weight:800}.qh-quick button:hover{border-color:#e0aa22;color:#ffe8a5}
+@keyframes qhSpin{to{transform:rotate(360deg)}}
+@media(max-width:1200px){.qh-layout{grid-template-columns:1fr}.qh-dashboard{border-left:0!important;border-top:1px solid rgba(226,170,34,.30)!important}.qh-network{min-height:720px}.qh-kpis{grid-template-columns:repeat(4,1fr)!important}}
+@media(max-width:900px){#home.quality-hub-home{margin:-14px}.qh-topbar{padding:0 14px}.qh-week{display:none}.qh-layout{display:block}.qh-network{min-height:680px}.qh-orbit-c{width:620px}.qh-node{width:126px;min-height:104px}.qh-n-recep{left:2%}.qh-n-desp{right:2%}.qh-n-prov{left:0}.qh-n-client{right:0}.qh-brain{width:230px;height:230px}.qh-n-aql{left:28%}.qh-n-doc{right:22%}}
+@media(max-width:620px){.qh-network{min-height:780px}.qh-orbit{display:none}.qh-lines{display:none}.qh-brain{top:42%;width:210px;height:210px}.qh-node{width:108px;min-height:94px;padding:7px}.qh-node-photo{width:48px;height:38px}.qh-icon{width:40px;height:40px;font-size:19px}.qh-node small{display:none}.qh-n-recep{left:2%;top:6%}.qh-n-food{left:35%;top:2%}.qh-n-desp{right:2%;top:7%}.qh-n-prov{left:2%;top:27%}.qh-n-client{right:2%;top:28%}.qh-n-proc{left:2%;bottom:16%}.qh-n-life{right:2%;bottom:16%}.qh-n-aql{left:20%;bottom:2%}.qh-n-doc{right:15%;bottom:2%}#home .qh-kpis{grid-template-columns:1fr 1fr!important}}
+@media(prefers-reduced-motion:reduce){.qh-brain:before,.qh-brain:after{animation:none}}
