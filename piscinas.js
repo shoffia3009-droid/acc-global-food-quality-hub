@@ -216,12 +216,12 @@ export function mountPools(host, api) {
       }
     }
     q("#poolDetail").innerHTML =
-      `<div class="panel"><h2>Piscina ${escape(p)}</h2><div class="row"><button class="primary" data-action="control">Registrar control</button><button class="secondary" data-action="transition">Cambiar etapa / madre-hijas</button><button class="secondary" data-action="photos">📷 Agregar fotos</button><button class="secondary" data-action="load" ${current.length ? "disabled" : ""}>Nueva carga</button><button class="secondary" data-action="closeLoad" ${current.length ? "" : "disabled"}>Cerrar carga vacía</button></div><h3>Carga actual</h3>${current.length ? current.map((e) => `<p>${escape(e.data.productor)} · Lote ${escape(e.data.lote)} · ${escape(e.data.kilos)} kg ingresados · ${escape(e.data.fecha)} · ${escape(e.data.condicion)}</p>`).join("") : "<p>Sin carga activa.</p>"}${(() => { const g=genealogy(p); return (g.mother||g.children.length) ? `<div class="pool-genealogy"><h3>Genealogía</h3>${g.mother ? `<p>Proviene de <button class="secondary" data-pool="${escape(g.mother)}">Piscina madre ${escape(g.mother)}</button></p>` : ""}${g.children.length ? `<p>Hijas: ${g.children.map((x)=>`<button class="secondary" data-pool="${escape(x)}">Piscina ${escape(x)}</button>`).join(" ")}</p>` : ""}</div>` : ""; })()}<p class="muted">Los movimientos madre → hijas quedan vinculados al historial. El balance de kilos no se calcula automáticamente hasta definir si puede quedar fruta remanente en la piscina madre.</p><h3>Historial</h3>${history
+      `<div class="panel"><h2>Piscina ${escape(p)}</h2><div class="row"><button class="primary" data-action="control">Registrar control</button><button class="secondary" data-action="transition">Cambiar etapa / madre-hijas</button><button class="secondary" data-action="output">Registrar salida / proceso</button><button class="secondary" data-action="photos">📷 Agregar fotos</button><button class="secondary" data-action="load" ${current.length ? "disabled" : ""}>Nueva carga</button><button class="secondary" data-action="closeLoad" ${current.length ? "" : "disabled"}>Cerrar carga vacía</button></div><h3>Carga actual</h3>${current.length ? current.map((e) => `<p>${escape(e.data.productor)} · Lote ${escape(e.data.lote)} · ${escape(e.data.kilos)} kg ingresados · ${escape(e.data.fecha)} · ${escape(e.data.condicion)}</p>`).join("") : "<p>Sin carga activa.</p>"}${(() => { const g=genealogy(p); return (g.mother||g.children.length) ? `<div class="pool-genealogy"><h3>Genealogía</h3>${g.mother ? `<p>Proviene de <button class="secondary" data-pool="${escape(g.mother)}">Piscina madre ${escape(g.mother)}</button></p>` : ""}${g.children.length ? `<p>Hijas: ${g.children.map((x)=>`<button class="secondary" data-pool="${escape(x)}">Piscina ${escape(x)}</button>`).join(" ")}</p>` : ""}</div>` : ""; })()}<p class="muted">Los movimientos madre → hijas son trazabilidad de proceso, no división de kilos. El balance se obtiene por piscina comparando el peso real de ingreso con el peso real de salida.</p>${current.length ? (() => { const ingreso=Number(current[0].data.kilos||0); const outs=history.filter((e)=>e.kind==="output" && e.load===current[0].id); const salida=outs.reduce((a,e)=>a+Number(e.data.kilosSalida||0),0); const perdida=ingreso&&salida ? ingreso-salida : null; const pct=perdida!==null&&ingreso ? (perdida/ingreso)*100 : null; return `<div class="pool-mass"><h3>Balance por piscina</h3><p>Ingreso pesado: <b>${ingreso ? ingreso.toFixed(3)+" kg" : "pendiente"}</b> · Salida pesada: <b>${salida ? salida.toFixed(3)+" kg" : "pendiente"}</b>${perdida!==null ? ` · Diferencia: <b>${perdida.toFixed(3)} kg (${pct.toFixed(2)}%)</b>` : ""}</p><small>La diferencia corresponde a pérdida de peso entre ingreso y salida. Se registra separada de su interpretación como pérdida de azúcar/solubles.</small></div>`; })() : ""}<h3>Historial</h3>${history
         .slice()
         .reverse()
         .map(
           (e) =>
-            `<article class="pool-event"><b>${{ pool: "Alta de piscina", load: "Ingreso de carga", control: "Control", photo: "Evidencia fotográfica", digital: "Registro digital", close: "Cierre de carga" }[e.kind] || "Registro"}</b> · ${escape(e.data.fecha || e.at.slice(0, 10))}${e.kind === "control" && e.load && events.some((x) => x.kind === "close" && x.load === e.load && x.at < e.at) ? '<p class="bad">⚠ Control registrado después del cierre de esta carga (probablemente desde un equipo sin actualizar). Revíselo.</p>' : ""}<p>${escape(e.by)} · ${e.synced ? "Datos confirmados en nube" : "Guardado en este equipo; pendiente de nube"}</p>${e.load ? `<small>Carga: ${escape(e.load)}</small>` : ""}<dl>${Object.entries(
+            `<article class="pool-event"><b>${{ pool: "Alta de piscina", load: "Ingreso de carga", control: "Control", photo: "Evidencia fotográfica", digital: "Registro digital", output: "Salida / proceso", close: "Cierre de carga" }[e.kind] || "Registro"}</b> · ${escape(e.data.fecha || e.at.slice(0, 10))}${e.kind === "control" && e.load && events.some((x) => x.kind === "close" && x.load === e.load && x.at < e.at) ? '<p class="bad">⚠ Control registrado después del cierre de esta carga (probablemente desde un equipo sin actualizar). Revíselo.</p>' : ""}<p>${escape(e.by)} · ${e.synced ? "Datos confirmados en nube" : "Guardado en este equipo; pendiente de nube"}</p>${e.load ? `<small>Carga: ${escape(e.load)}</small>` : ""}<dl>${Object.entries(
               e.data,
             )
               .filter(([k]) => !["fecha"].includes(k))
@@ -443,6 +443,7 @@ export function mountPools(host, api) {
       digital: "Registro digital",
       daily: "Revisión diaria de piscinas activas",
       transition: "Cambio de etapa / genealogía",
+      output: "Salida de piscina / proceso",
     }[kind];
     let html = field(
       "Fecha",
@@ -478,6 +479,14 @@ export function mountPools(host, api) {
           "Sin pedicelo",
           "Mixta",
         ]);
+    if (kind === "output") {
+      const currentLoad = activeLoads(selected)[0];
+      const ingreso = Number(currentLoad?.data?.kilos || 0);
+      html += `<div class="wide"><p><b>Peso de ingreso registrado:</b> ${ingreso ? escape(ingreso) + " kg" : "sin peso"}</p><p class="muted">Pese la fruta al retirarla de esta piscina antes de continuar el proceso.</p></div>` +
+        field("Peso real de salida (kg)", "kilosSalida", "number", 'required min="0" step="0.001"') +
+        select("Destino", "destinoProceso", ["Proceso", "Blanqueado", "Otra piscina", "Otro"]) +
+        field("Piscina destino (si corresponde)", "piscinaDestino", "number", 'min="1" step="1"');
+    }
     if (kind === "transition") {
       const previous = latestControl(selected)?.data || {};
       html += select("Nueva etapa", "estadoFruta", PROCESS_STAGES) +
@@ -486,7 +495,7 @@ export function mountPools(host, api) {
         field("Piscina madre", "piscinaMadre", "number", `min="1" step="1" value="${escape(previous.piscinaMadre || "")}"`) +
         field("Piscinas hijas", "piscinasHijas", "text", `placeholder="Ej. 44, 45, 46" value="${escape(previous.piscinasHijas || "")}"`) +
         field("Acción / seguimiento", "accionSeguimiento", "text", "") +
-        '<p class="wide muted">Use madre/hijas solo cuando exista una división real de la fruta. La aplicación enlaza los historiales; no inventa un balance de kilos.</p>';
+        '<p class="wide muted">Use madre/hijas para mantener la genealogía del proceso. Los kilos no se reparten por esta relación: ingreso y salida se pesan por piscina.</p>';
     }
     if (kind === "daily") {
       const activeIds = activePoolIds();
@@ -597,6 +606,20 @@ export function mountPools(host, api) {
         current = activeLoads(selected);
       let pool = selected,
         load = current[0]?.id || "";
+      if (kind === "output") {
+        if (!selected || !current.length) throw Error("La piscina no tiene una carga activa.");
+        const ingreso = Number(current[0].data.kilos || 0);
+        const salida = Number(data.kilosSalida || 0);
+        if (!Number.isFinite(salida) || salida < 0) throw Error("Ingrese un peso de salida válido.");
+        if (ingreso && salida > ingreso && !confirm(`El peso de salida (${salida} kg) supera el peso de ingreso (${ingreso} kg). ¿Guardar igualmente?`)) throw Error("Salida no registrada.");
+        data.kilosIngreso = String(ingreso || "");
+        data.diferenciaKg = ingreso ? String(ingreso - salida) : "";
+        data.diferenciaPct = ingreso ? String(((ingreso - salida) / ingreso) * 100) : "";
+        await save("output", selected, data, [], current[0].id);
+        q("#poolDialog").close();
+        render();
+        return;
+      }
       if (kind === "transition") {
         if (!selected || !activeLoads(selected).length) throw Error("Seleccione una piscina activa.");
         if (!data.estadoFruta) throw Error("Seleccione la nueva etapa.");
@@ -719,6 +742,7 @@ export function mountPools(host, api) {
     if (action === "close") q("#poolDialog").close();
     else if (action === "closePhoto") q("#poolPhoto").close();
     else if (action === "sync") void sync();
+    else if (action === "output") { if(!owner)return message("Inicie sesión para registrar."); if(!selected)return message("Seleccione una piscina."); dialog("output"); }
     else if (action === "transition") { if(!owner)return message("Inicie sesión para registrar."); if(!selected)return message("Seleccione una piscina."); dialog("transition"); }
     else if (action === "daily") { if(!owner)return message("Inicie sesión para registrar."); dialog("daily"); }
     else if (action === "digital") { if(!owner)return message("Inicie sesión para registrar."); dialog("digital",target.dataset.form); }
