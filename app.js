@@ -572,7 +572,7 @@ $$('#despachoForm input[type="file"][name^="fotos"]').forEach(inp=>inp.addEventL
 $('#recepUseAql').onclick=()=>go('aql');
 function initAql(){
  const values=['0',...(NCH?.aqls||[]).filter(a=>Number(a)<=10)];
- for(const id of ['aqlCritical','aqlMajor','aqlMinor'])$('#'+id).innerHTML=values.map(a=>`<option value="${a}">${a==='0'?'0 · tolerancia cero':a}</option>`).join('');
+ for(const id of ['aqlCritical','aqlMajor','aqlMinor'])$('#'+id).innerHTML=values.map(a=>`<option value="${a}">${a==='0'?'0 · tolerancia cero (criterio interno)':a}</option>`).join('');
  $('#aqlCritical').value='0';$('#aqlMajor').value='2.5';$('#aqlMinor').value='4.0';
  renderAqlHistory();
 }
