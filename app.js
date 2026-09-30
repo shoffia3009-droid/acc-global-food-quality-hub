@@ -498,7 +498,9 @@ async function queueEvidenceRetirement(ev,reason){
 async function enqueueAudit(entityCollection,entityId,action,extra={}){
  if(!currentUser)return;
  const id=`${Date.now()}_${Math.random().toString(36).slice(2,10)}`;
- const event={id,entityCollection,entityId,action,atClient:new Date().toISOString(),byUid:currentUser.uid,by:currentUser.email||'',byName:currentUser.displayName||currentUser.email||'',role:String(currentRole||'calidad').toLowerCase(),...extra};
+ const safeExtra={};
+ for(const key of ['fromState','toState','evidenceName','evidenceLabel','reason','product','batch','result','authorizedBy','authorizedRole','scope'])if(extra[key]!=null)safeExtra[key]=String(extra[key]).slice(0,1000);
+ const event={id,entityCollection:String(entityCollection),entityId:String(entityId),action,atClient:new Date().toISOString(),byUid:currentUser.uid,by:currentUser.email||'',byName:currentUser.displayName||currentUser.email||'',role:String(currentRole||'calidad').toLowerCase(),...safeExtra};
  await enqueue(currentUser.uid,'qualityAudit',id,event);
 }
 async function saveRecord(type,data){
