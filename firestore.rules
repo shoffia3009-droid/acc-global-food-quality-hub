@@ -190,7 +190,8 @@ service cloud.firestore {
         && request.resource.data.entityId is string
         && request.resource.data.entityId.size() > 0
         && validAuditAction()
-        && validAuditEntity();
+        && validAuditEntity()
+        && request.resource.data.keys().hasOnly(['id','entityCollection','entityId','action','atClient','atServer','byUid','by','byName','role','fromState','toState','evidenceName','evidenceLabel','reason','product','batch','result','authorizedBy','authorizedRole','scope']);
       allow update, delete: if false;
     }
 
