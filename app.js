@@ -208,6 +208,7 @@ async function recoverPending(){
  for(const job of jobs.filter(j=>j.collection==='aqlInspections')){const ix=aqlInspections.findIndex(r=>r.id===job.id);if(ix<0)aqlInspections.unshift({...job.payload,_pending:true});else aqlInspections[ix]={...aqlInspections[ix],...job.payload,_pending:true};}
  for(const job of jobs.filter(j=>j.collection==='vidaUtilLevantamientos')){
   const ix=lifeLevantamientos.findIndex(r=>r.id===job.id);
+  if(job.payload?.deleted===true){if(ix>=0)lifeLevantamientos.splice(ix,1);continue}
   if(ix<0)lifeLevantamientos.unshift({...job.payload,_pending:true});else lifeLevantamientos[ix]={...lifeLevantamientos[ix],...job.payload,_pending:true};
  }
  local.set('acsa_records',records);local.set('acsa_aql_inspections',aqlInspections);
@@ -264,7 +265,7 @@ async function syncCloud(){
   if(i===0){const waiting=records.filter(r=>r._pending);records=mergeById(records,rows);records=mergeById(records,waiting)}
   if(i===1)requirements=mergeById(requirements,rows);
   if(i===2)lifeReports=mergeById(lifeReports,rows);
-  if(i===3){const waitingLife=lifeLevantamientos.filter(r=>r._pending);lifeLevantamientos=mergeById(mergeById(lifeLevantamientos,rows),waitingLife)}
+  if(i===3){const deletedIds=new Set(rows.filter(r=>r.deleted===true).map(r=>String(r.id)));const activeRows=rows.filter(r=>r.deleted!==true);const waitingLife=lifeLevantamientos.filter(r=>r._pending&&!deletedIds.has(String(r.id)));lifeLevantamientos=mergeById(mergeById(lifeLevantamientos.filter(r=>!deletedIds.has(String(r.id))),activeRows),waitingLife)}
   if(i===4)generatedDocs=mergeById(generatedDocs,rows);if(i===5){const waitingAql=aqlInspections.filter(r=>r._pending);aqlInspections=mergeById(mergeById(aqlInspections,rows),waitingAql)}if(i===6)qualityEvidence=rows;
  });
  [records,requirements,lifeReports,lifeLevantamientos,generatedDocs,aqlInspections].forEach((data,i)=>local.set(targets[i][1],data));mergeEvidenceIntoLocal();local.set('acsa_aql_inspections',aqlInspections);
