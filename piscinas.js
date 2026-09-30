@@ -131,6 +131,7 @@ export function mountPools(host, api) {
     [...new Set(events.map((e) => e.pool))].sort((a, b) =>
       a.localeCompare(b, "es", { numeric: true }),
     );
+  const retiredEvidenceIds = () => new Set(events.filter(e=>e.kind==="evidence_correction"&&e.data?.action==="retire").map(e=>String(e.data.fileId||"")).filter(Boolean));
   const rows = (p) =>
     events
       .filter((e) => e.pool === p)
@@ -267,12 +268,12 @@ export function mountPools(host, api) {
                 ([k, v]) =>
                   `<div><dt>${escape({ so2: "SO₂ ppm", cal: "Cal ppm", ph: "pH", brixF: "°Brix fruta", brixS: "°Brix solución", pedicelo: "Con pedicelo %", defectos: "Defectos %", clorito: "Clorito activo ppm", estadoFruta: "Estado / etapa", fechaEtapa: "Inicio de etapa", relacion: "Relación", piscinaMadre: "Piscina madre", piscinasHijas: "Piscinas hijas", accionSeguimiento: "Acción / seguimiento", recepcion: "Recepción vinculada", observaciones: "Observaciones" }[k] || k)}</dt><dd>${val(v)}</dd></div>`,
               )
-              .join("")}</dl><div class="pool-files">${(e.files || [])
+              .join("")}</dl><div class="pool-files">${(e.files || []).filter(f=>!retiredEvidenceIds().has(String(f.id||f.localPhotoId||"")))
               .map((f) => {
                 const href = f.blob ? URL.createObjectURL(f.blob) : (remoteUrls.get(`${e.id}:${f.id}`) || (f.url && /^https?:/i.test(f.url) ? f.url : ''));
                 if (f.blob) urls.push(href);
                 const remote = Boolean(f.driveFileId || f.driveUrl || (f.url && /^https?:/i.test(f.url)));
-                return `<div>${href && f.type?.startsWith("image/") ? `<button type="button" class="ghost" data-photo="${escape(href)}"><img src="${escape(href)}" alt="${escape(f.name)}"></button>` : ""}${href ? `<a href="${escape(href)}" download="${escape(f.name)}">${escape(f.name)}</a>` : `<span>${escape(f.name)}</span>`}<small>${remote ? "Archivo confirmado en nube" : "Archivo solo en este equipo"}</small></div>`;
+                return `<div>${href && f.type?.startsWith("image/") ? `<button type="button" class="ghost" data-photo="${escape(href)}"><img src="${escape(href)}" alt="${escape(f.name)}"></button>` : ""}${href ? `<a href="${escape(href)}" download="${escape(f.name)}">${escape(f.name)}</a>` : `<span>${escape(f.name)}</span>`}<small>${remote ? "Archivo confirmado en nube" : "Archivo solo en este equipo"}</small><button type="button" class="danger-outline" data-retire-evidence="${escape(e.id)}" data-file-id="${escape(f.id||f.localPhotoId||"")}">Retirar evidencia</button></div>`;
               })
               .join("")}</div></article>`,
         )
@@ -800,6 +801,13 @@ export function mountPools(host, api) {
     if (target.dataset.photo) {
       q("#poolPhotoImage").src = target.dataset.photo;
       q("#poolPhoto").showModal();
+      return;
+    }
+    if (target.dataset.retireEvidence) {
+      const event=events.find(x=>x.id===target.dataset.retireEvidence),file=event?.files?.find(x=>String(x.id||x.localPhotoId||"")===String(target.dataset.fileId||""));if(!event||!file)return;
+      const reason=prompt("Motivo de retiro de la evidencia:");if(reason===null)return;if(reason.trim().length<5)return alert("Ingrese un motivo de corrección claro.");
+      if(!confirm("¿Retirar esta evidencia? El evento original no se modificará y la corrección quedará en la trazabilidad."))return;
+      try{await api.retireEvidence?.(event.id,file,reason.trim());await save("evidence_correction",event.pool,{action:"retire",sourceEventId:event.id,fileId:file.id||file.localPhotoId||"",fileName:file.name||"",reason:reason.trim()},[],event.load||"");selected=event.pool;await detail(selected)}catch(error){alert(error.message||String(error))}
       return;
     }
     if (target.dataset.photoPool) {
