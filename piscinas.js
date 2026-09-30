@@ -42,6 +42,22 @@ const field = (label, name, type = "text", extra = "") =>
 const select = (label, name, options) =>
   `<label>${label}<select name="${name}"><option value="">Sin registro</option>${options.map((x) => `<option>${escape(x)}</option>`).join("")}</select></label>`;
 const val = (v) => (v === "" || v == null ? "Sin registro" : escape(v));
+const PROCESS_STAGES = [
+  "Fruta fresca",
+  "Sulfitado",
+  "Mantención sulfitado",
+  "Lavado previo a blanqueado",
+  "Blanqueado / clorito",
+  "Lavado post blanqueado",
+  "Estabilización",
+  "Liberada a proceso",
+];
+const daysBetween = (from, to = date()) => {
+  if (!from) return null;
+  const a = new Date(`${from}T12:00:00`), b = new Date(`${to}T12:00:00`);
+  if (!Number.isFinite(a.getTime()) || !Number.isFinite(b.getTime())) return null;
+  return Math.max(0, Math.floor((b - a) / 86400000));
+};
 
 const digitalForms = {
   ppm:{code:"RG-CL-072",title:"Medición PPM",fields:[["Etapa","etapa","select","Inicial|Chequeo|Recambio|Final"],["SO₂ (ppm)","so2","number"],["Cal (ppm)","cal","number"],["pH","ph","number"],["°Brix solución","brixS","number"],["°Brix fruta","brixF","number"]]},
@@ -72,7 +88,7 @@ export function mountPools(host, api) {
     retryAttempt = 0,
     urls = [],
     generation = 0;
-  host.innerHTML = `<div class="pool-hero"><div><p class="eyebrow">PROCESOS · TEMPORADA CEREZAS</p><h1>Piscinas</h1><p>Seguimiento por piscina, carga, solución, calidad y evidencia.</p><div class="row"><button class="primary" data-action="new">+ Registrar piscina</button><button class="secondary" data-action="sync">Sincronizar</button></div></div><div class="pool-hero-photo" aria-label="Vista panorámica de piscinas"><div class="pool-photo-placeholder"><b>ACC Global Food · Requínoa</b><span>Portada panorámica de piscinas</span></div></div></div><div class="panel"><div class="row"><span id="poolSync" role="status">Inicie sesión para consultar registros.</span></div></div><div id="poolOverview"></div><div class="panel pool-digital"><h2>Registros digitales</h2><p>Complete los registros dentro de la aplicación. Los Excel originales se mantienen como respaldo sin modificaciones.</p><div class="pool-form-cards">${Object.entries(digitalForms).map(([key,f])=>`<button class="pool-form-card" data-action="digital" data-form="${key}"><b>${f.code}</b><span>${f.title}</span></button>`).join("")}</div></div><div class="panel"><div class="filters"><input id="poolSearch" aria-label="Buscar piscina, productor o lote" placeholder="Piscina, productor o lote"><select id="poolFilter" aria-label="Filtrar ocupación"><option value="">Todas</option><option>Ocupada</option><option>Vacía</option></select><button class="secondary" data-action="summary">Resumen diario</button></div><div id="poolList"></div></div><div id="poolDetail"></div><div class="panel"><h2>Archivos originales</h2><p>Respaldo documental: descarga sin modificaciones. El trabajo diario se realiza en los registros digitales de arriba.</p><div id="poolOriginals"></div></div><dialog id="poolDialog"><div class="dialog-head"><b id="poolDialogTitle"></b><button type="button" class="secondary" data-action="close">Cerrar</button></div><form id="poolForm" class="form-grid pool-form"></form></dialog><dialog id="poolPhoto"><div class="dialog-head"><b>Fotografía original</b><button type="button" class="secondary" data-action="closePhoto">Cerrar</button></div><img id="poolPhotoImage" alt="Evidencia del control" style="width:100%;height:calc(100% - 54px);object-fit:contain"></dialog>`;
+  host.innerHTML = `<div class="pool-hero"><div><p class="eyebrow">PROCESOS · PISCINAS</p><h1>Piscinas</h1><p>Seguimiento operativo de piscinas activas. El historial de cada temporada se conserva.</p><div class="row"><button class="primary" data-action="new">+ Registrar piscina</button><button class="secondary" data-action="sync">Sincronizar</button></div></div><div class="pool-hero-photo" aria-label="Vista panorámica de piscinas"><div class="pool-photo-placeholder"><b>ACC Global Food · Requínoa</b><span>Portada panorámica de piscinas</span></div></div></div><div class="panel"><div class="row"><span id="poolSync" role="status">Inicie sesión para consultar registros.</span></div></div><div id="poolOverview"></div><div class="panel pool-digital"><h2>Registros digitales</h2><p>Complete los registros dentro de la aplicación. Los Excel originales se mantienen como respaldo sin modificaciones.</p><div class="pool-form-cards">${Object.entries(digitalForms).map(([key,f])=>`<button class="pool-form-card" data-action="digital" data-form="${key}"><b>${f.code}</b><span>${f.title}</span></button>`).join("")}</div></div><div class="panel"><div class="filters"><input id="poolSearch" aria-label="Buscar piscina, productor o lote" placeholder="Piscina, productor o lote"><select id="poolFilter" aria-label="Filtrar ocupación"><option value="">Todas</option><option>Ocupada</option><option>Vacía</option></select><button class="primary" data-action="daily">Revisión diaria</button><button class="secondary" data-action="summary">Resumen diario</button></div><div id="poolList"></div></div><div id="poolDetail"></div><div class="panel"><h2>Archivos originales</h2><p>Respaldo documental: descarga sin modificaciones. El trabajo diario se realiza en los registros digitales de arriba.</p><div id="poolOriginals"></div></div><dialog id="poolDialog"><div class="dialog-head"><b id="poolDialogTitle"></b><button type="button" class="secondary" data-action="close">Cerrar</button></div><form id="poolForm" class="form-grid pool-form"></form></dialog><dialog id="poolPhoto"><div class="dialog-head"><b>Fotografía original</b><button type="button" class="secondary" data-action="closePhoto">Cerrar</button></div><img id="poolPhotoImage" alt="Evidencia del control" style="width:100%;height:calc(100% - 54px);object-fit:contain"></dialog>`;
   const q = (s) => host.querySelector(s),
     message = (s) => (q("#poolSync").textContent = s);
   fetch("./assets/piscinas-originales.json")
@@ -128,21 +144,72 @@ export function mountPools(host, api) {
     rows(p)
       .filter((e) => e.kind === "control")
       .at(-1);
+  const activePoolIds = () => poolIds().filter((p) => activeLoads(p).length);
+  const latestStage = (p) => latestControl(p)?.data?.estadoFruta || "";
+  const stageCounts = () => PROCESS_STAGES.map((stage) => [
+    stage,
+    activePoolIds().filter((p) => latestStage(p) === stage).length,
+  ]).filter(([, count]) => count > 0);
+  const genealogy = (p) => {
+    const controls = rows(p).filter((e) => e.kind === "control");
+    const last = controls.at(-1)?.data || {};
+    const mother = String(last.piscinaMadre || "").trim();
+    const children = String(last.piscinasHijas || "").split(",").map((x) => x.trim()).filter(Boolean);
+    return { mother, children };
+  };
+  const measurementProfile = (stage) => {
+    if (["Fruta fresca"].includes(stage)) return ["brixF"];
+    if (["Sulfitado", "Mantención sulfitado"].includes(stage)) return ["so2", "cal", "ph", "brixS", "brixF"];
+    if (["Lavado previo a blanqueado"].includes(stage)) return ["ph"];
+    if (["Blanqueado / clorito"].includes(stage)) return ["clorito", "ph"];
+    return [];
+  };
+  const measurementLabel = { so2:"SO₂ (ppm)", cal:"Cal (ppm)", ph:"pH", brixF:"°Brix fruta", brixS:"°Brix solución", clorito:"Clorito activo (ppm)" };
+  const attentionFor = (p) => {
+    const c = latestControl(p), out = [];
+    if (!c) return [{ type:"pending", text:"Sin revisión registrada" }];
+    const d=c.data||{};
+    if (c.data.fecha !== date()) out.push({type:"pending",text:"Pendiente de revisión hoy"});
+    const action=String(d.accionSeguimiento||"").trim();
+    if(action){
+      const controls=rows(p).filter(e=>e.kind==="control").slice().reverse();
+      let days=0,last="";
+      for(const x of controls){ if(String(x.data.accionSeguimiento||"").trim()!==action) break; const dt=x.data.fecha||x.at.slice(0,10); if(dt!==last){days++;last=dt;} }
+      if(days>1) out.push({type:"followup",text:`${action} · ${days} día(s) registrado(s)`});
+    }
+    if(d.estadoFruta==="Blanqueado / clorito"){
+      if(d.ph!==""&&d.ph!=null&&(Number(d.ph)<3||Number(d.ph)>3.5)) out.push({type:"procedure",text:"Revisar pH de blanqueado"});
+      if(d.clorito!==""&&d.clorito!=null&&Number(d.clorito)<4000) out.push({type:"procedure",text:"Revisar clorito activo"});
+    }
+    return out;
+  };
   function render() {
     const ids = poolIds(),
       busy = ids.filter((p) => activeLoads(p).length),
       pending = events.filter((e) => !e.synced).length;
+    const activeIds = activePoolIds();
+    const reviewedToday = activeIds.filter((p) => latestControl(p)?.data.fecha === date());
+    const followups = activeIds.map((p) => {
+      const controls = rows(p).filter((e) => e.kind === "control").slice().reverse();
+      const action = controls[0]?.data.accionSeguimiento || "";
+      let repeated = 0, lastDate = "";
+      if (action) for (const c of controls) {
+        if (c.data.accionSeguimiento !== action) break;
+        const controlDate = c.data.fecha || c.at.slice(0,10);
+        if (controlDate !== lastDate) { repeated++; lastDate = controlDate; }
+      }
+      return { p, c: controls[0], action, repeated };
+    }).filter((x) => x.action && x.repeated > 1);
     q("#poolOverview").innerHTML = `<div class="pool-kpis">${[
-      [ids.length, "Piscinas registradas"],
-      [busy.length, "Ocupadas"],
-      [ids.length - busy.length, "Vacías"],
-      [
-        ids.filter((p) => latestControl(p)?.data.fecha !== date()).length,
-        "Sin revisión de hoy",
-      ],
-    ]
-      .map(([n, t]) => `<div><strong>${n}</strong><span>${t}</span></div>`)
-      .join("")}</div>`;
+      [activeIds.length, "Piscinas activas"],
+      [reviewedToday.length, "Revisadas hoy"],
+      [Math.max(0, activeIds.length - reviewedToday.length), "Pendientes hoy"],
+      [followups.length, "Seguimientos repetidos"],
+      [activeIds.filter((p)=>attentionFor(p).some((x)=>x.type==="procedure")).length, "Revisar por procedimiento"],
+    ].map(([n, t]) => `<div><strong>${n}</strong><span>${t}</span></div>`).join("")}</div>
+    ${followups.length ? `<div class="panel"><h3>Seguimientos que se repiten</h3>${followups.map(({p,c,action,repeated}) => `<p><button class="secondary" data-pool="${escape(p)}">Piscina ${escape(p)}</button> · ${escape(action)} · ${repeated} día(s) registrado(s)${c?.data.estadoFruta ? ` · ${escape(c.data.estadoFruta)}` : ""}</p>`).join("")}</div>` : ""}
+    ${stageCounts().length ? `<div class="panel"><h3>Activas por etapa</h3><div class="pool-kpis">${stageCounts().map(([stage,count]) => `<div><strong>${count}</strong><span>${escape(stage)}</span></div>`).join("")}</div></div>` : ""}
+    ${activeIds.some((p)=>attentionFor(p).length) ? `<div class="panel"><h3>Atención y seguimiento</h3>${activeIds.flatMap((p)=>attentionFor(p).map((a)=>`<p><button class="secondary" data-pool="${escape(p)}">Piscina ${escape(p)}</button> · ${escape(a.text)}</p>`)).join("")}</div>` : ""}`;
     const matches = ids.filter((p) => {
       const occupied = activeLoads(p).length ? "Ocupada" : "Vacía";
       return (
@@ -151,11 +218,11 @@ export function mountPools(host, api) {
       );
     });
     q("#poolList").innerHTML = matches.length
-      ? `<div class="pool-table"><table><thead><tr><th>Piscina</th><th>Ocupación</th><th>Productor / lote</th><th>Kilos de ingreso</th><th>Último control</th><th>Limpieza / tapa</th><th>Evidencia</th></tr></thead><tbody>${matches
+      ? `<div class="pool-table"><table><thead><tr><th>Piscina</th><th>Ocupación</th><th>Productor / lote</th><th>Kilos de ingreso</th><th>Último control</th><th>Etapa actual</th><th>Días en etapa</th><th>Acción</th><th>Atención</th><th>Evidencia</th></tr></thead><tbody>${matches
           .map((p) => {
             const current = activeLoads(p),
               c = latestControl(p);
-            return `<tr><td><button class="secondary" data-pool="${escape(p)}">${escape(p)}</button></td><td>${current.length ? "Ocupada" : "Vacía"}${current.length > 1 ? " · Revisar cargas simultáneas" : ""}</td><td>${current.map((x) => escape(x.data.productor) + " / " + escape(x.data.lote)).join("<br>") || "—"}</td><td>${current.length ? current.map((x) => escape(x.data.kilos)).join(" + ") : "—"}</td><td>${c ? escape(c.data.fecha) : "Sin registro"}</td><td>${val(c?.data.limpieza)} / ${val(c?.data.tapa)}</td><td><button class="pool-photo-quick" data-photo-pool="${escape(p)}">Agregar / tomar foto</button></td></tr>`;
+            return `<tr><td><button class="secondary" data-pool="${escape(p)}">${escape(p)}</button></td><td>${current.length ? "Ocupada" : "Vacía"}${current.length > 1 ? " · Revisar cargas simultáneas" : ""}</td><td>${current.map((x) => escape(x.data.productor) + " / " + escape(x.data.lote)).join("<br>") || "—"}</td><td>${current.length ? current.map((x) => escape(x.data.kilos)).join(" + ") : "—"}</td><td>${c ? escape(c.data.fecha) : "Sin registro"}</td><td>${val(c?.data.estadoFruta)}</td><td>${c?.data.fechaEtapa ? daysBetween(c.data.fechaEtapa) : "—"}</td><td>${val(c?.data.accionSeguimiento)}</td><td>${attentionFor(p).map((a)=>escape(a.text)).join("<br>") || "—"}</td><td><button class="pool-photo-quick" data-photo-pool="${escape(p)}">Agregar / tomar foto</button></td></tr>`;
           })
           .join("")}</tbody></table></div>`
       : "<p>No hay piscinas que mostrar. Registre una piscina para comenzar.</p>";
@@ -164,7 +231,7 @@ export function mountPools(host, api) {
     api.changed?.();
     if (!syncing)
       message(
-        `${pending ? pending + " registro(s) pendientes de nube" : "Registros locales al día"} · ${events.filter((e) => e.files?.some((f) => !(f.storagePath || f.url))).length} registro(s) con archivos pendientes.`,
+        `${pending ? pending + " registro(s) pendientes de nube" : "Registros locales al día"} · ${events.reduce((n,e)=>n+(e.files||[]).filter((f)=>f.blob&&!f.driveFileId).length,0)} evidencia(s) pendiente(s) de respaldo.`,
       );
   }
   async function detail(p) {
@@ -181,18 +248,18 @@ export function mountPools(host, api) {
       }
     }
     q("#poolDetail").innerHTML =
-      `<div class="panel"><h2>Piscina ${escape(p)}</h2><div class="row"><button class="primary" data-action="control">Registrar control</button><button class="secondary" data-action="photos">📷 Agregar fotos</button><button class="secondary" data-action="load" ${current.length ? "disabled" : ""}>Nueva carga</button><button class="secondary" data-action="closeLoad" ${current.length ? "" : "disabled"}>Cerrar carga vacía</button></div><h3>Carga actual</h3>${current.length ? current.map((e) => `<p>${escape(e.data.productor)} · Lote ${escape(e.data.lote)} · ${escape(e.data.kilos)} kg ingresados · ${escape(e.data.fecha)} · ${escape(e.data.condicion)}</p>`).join("") : "<p>Sin carga activa.</p>"}<p class="muted">Primera etapa: cantidades de ingreso. Traslados, mezclas, retiros parciales y balance de kilos aún no habilitados.</p><h3>Historial</h3>${history
+      `<div class="panel"><h2>Piscina ${escape(p)}</h2><div class="row"><button class="primary" data-action="control">Registrar control</button><button class="secondary" data-action="transition">Cambiar etapa / madre-hijas</button><button class="secondary" data-action="output">Registrar salida / proceso</button><button class="secondary" data-action="photos">📷 Agregar fotos</button><button class="secondary" data-action="load" ${current.length ? "disabled" : ""}>Nueva carga</button><button class="secondary" data-action="closeLoad" ${current.length ? "" : "disabled"}>Cerrar carga vacía</button></div><h3>Carga actual</h3>${current.length ? current.map((e) => `<p>${escape(e.data.productor)} · Lote ${escape(e.data.lote)} · ${escape(e.data.kilos)} kg ingresados · ${escape(e.data.fecha)} · ${escape(e.data.condicion)}</p>`).join("") : "<p>Sin carga activa.</p>"}${(() => { const g=genealogy(p); return (g.mother||g.children.length) ? `<div class="pool-genealogy"><h3>Genealogía</h3>${g.mother ? `<p>Proviene de <button class="secondary" data-pool="${escape(g.mother)}">Piscina madre ${escape(g.mother)}</button></p>` : ""}${g.children.length ? `<p>Hijas: ${g.children.map((x)=>`<button class="secondary" data-pool="${escape(x)}">Piscina ${escape(x)}</button>`).join(" ")}</p>` : ""}</div>` : ""; })()}<p class="muted">Los movimientos madre → hijas son trazabilidad de proceso, no división de kilos. El balance se obtiene por piscina comparando el peso real de ingreso con el peso real de salida.</p>${current.length ? (() => { const ingreso=Number(current[0].data.kilos||0); const outs=history.filter((e)=>e.kind==="output" && e.load===current[0].id); const salida=outs.reduce((a,e)=>a+Number(e.data.kilosSalida||0),0); const perdida=ingreso&&salida ? ingreso-salida : null; const pct=perdida!==null&&ingreso ? (perdida/ingreso)*100 : null; return `<div class="pool-mass"><h3>Balance por piscina</h3><p>Ingreso pesado: <b>${ingreso ? ingreso.toFixed(3)+" kg" : "pendiente"}</b> · Salida pesada acumulada: <b>${salida ? salida.toFixed(3)+" kg" : "pendiente"}</b>${perdida!==null ? ` · Diferencia: <b>${perdida.toFixed(3)} kg (${pct.toFixed(2)}%)</b>` : ""}</p><small>La diferencia corresponde a pérdida de peso entre ingreso y salida. Se registra separada de su interpretación como pérdida de azúcar/solubles.</small></div>`; })() : ""}${(() => { const c=latestControl(p); if(!c) return ""; const d=c.data||{}, alerts=[]; if(d.estadoFruta==="Blanqueado / clorito"){ if(d.ph!=="" && d.ph!=null && (Number(d.ph)<3 || Number(d.ph)>3.5)) alerts.push("pH de blanqueado fuera de 3,0–3,5"); if(d.clorito!=="" && d.clorito!=null && Number(d.clorito)<4000) alerts.push("Clorito activo bajo 4.000 ppm"); } if(["Sulfitado","Mantención sulfitado"].includes(d.estadoFruta) && d.etapa==="Chequeo"){ if(d.so2!==""&&d.so2!=null&&Number(d.so2)<=3500) alerts.push("SO₂ de mantención requiere revisión"); if(d.cal!==""&&d.cal!=null&&Number(d.cal)<=3500) alerts.push("Calcio de mantención requiere revisión"); if(d.ph!==""&&d.ph!=null&&(Number(d.ph)<3.2||Number(d.ph)>3.6)) alerts.push("pH de mantención fuera de 3,2–3,6"); if(d.brixS!==""&&d.brixS!=null&&Number(d.brixS)>10) alerts.push("°Brix solución sobre 10"); } return alerts.length ? `<div class="panel"><h3>Revisión según procedimiento</h3>${alerts.map(x=>`<p class="bad">${escape(x)}</p>`).join("")}</div>` : ""; })()}<h3>Historial</h3>${history
         .slice()
         .reverse()
         .map(
           (e) =>
-            `<article class="pool-event"><b>${{ pool: "Alta de piscina", load: "Ingreso de carga", control: "Control", photo: "Evidencia fotográfica", digital: "Registro digital", close: "Cierre de carga" }[e.kind] || "Registro"}</b> · ${escape(e.data.fecha || e.at.slice(0, 10))}${e.kind === "control" && e.load && events.some((x) => x.kind === "close" && x.load === e.load && x.at < e.at) ? '<p class="bad">⚠ Control registrado después del cierre de esta carga (probablemente desde un equipo sin actualizar). Revíselo.</p>' : ""}<p>${escape(e.by)} · ${e.synced ? "Datos confirmados en nube" : "Guardado en este equipo; pendiente de nube"}</p>${e.load ? `<small>Carga: ${escape(e.load)}</small>` : ""}<dl>${Object.entries(
+            `<article class="pool-event"><b>${{ pool: "Alta de piscina", load: "Ingreso de carga", control: "Control", photo: "Evidencia fotográfica", digital: "Registro digital", output: "Salida / proceso", close: "Cierre de carga" }[e.kind] || "Registro"}</b> · ${escape(e.data.fecha || e.at.slice(0, 10))}${e.kind === "control" && e.load && events.some((x) => x.kind === "close" && x.load === e.load && x.at < e.at) ? '<p class="bad">⚠ Control registrado después del cierre de esta carga (probablemente desde un equipo sin actualizar). Revíselo.</p>' : ""}<p>${escape(e.by)} · ${e.synced ? "Datos confirmados en nube" : "Guardado en este equipo; pendiente de nube"}</p>${e.load ? `<small>Carga: ${escape(e.load)}</small>` : ""}<dl>${Object.entries(
               e.data,
             )
               .filter(([k]) => !["fecha"].includes(k))
               .map(
                 ([k, v]) =>
-                  `<div><dt>${escape({ so2: "SO₂ ppm", cal: "Cal ppm", ph: "pH", brixF: "°Brix fruta", brixS: "°Brix solución", pedicelo: "Con pedicelo %", defectos: "Defectos %", recepcion: "Recepción vinculada", observaciones: "Observaciones" }[k] || k)}</dt><dd>${val(v)}</dd></div>`,
+                  `<div><dt>${escape({ so2: "SO₂ ppm", cal: "Cal ppm", ph: "pH", brixF: "°Brix fruta", brixS: "°Brix solución", pedicelo: "Con pedicelo %", defectos: "Defectos %", clorito: "Clorito activo ppm", estadoFruta: "Estado / etapa", fechaEtapa: "Inicio de etapa", relacion: "Relación", piscinaMadre: "Piscina madre", piscinasHijas: "Piscinas hijas", accionSeguimiento: "Acción / seguimiento", recepcion: "Recepción vinculada", observaciones: "Observaciones" }[k] || k)}</dt><dd>${val(v)}</dd></div>`,
               )
               .join("")}</dl><div class="pool-files">${(e.files || [])
               .map((f) => {
@@ -243,13 +310,18 @@ export function mountPools(host, api) {
         data,
         at: new Date().toISOString(),
         by: user.displayName || data.responsable || user.email,
-        files: files.map((f) => ({
-          id: uid(),
-          name: f.name,
-          type: f.type,
-          blob: f,
-          url: "",
-        })),
+        files: files.map((f) => {
+          const evidenceId = uid();
+          return {
+            id: evidenceId,
+            localPhotoId: evidenceId,
+            name: f.name,
+            type: f.type,
+            blob: f,
+            url: "",
+            uploadPending: true,
+          };
+        }),
         synced: false,
       };
     await store("readwrite", (s) => s.put(entry));
@@ -281,7 +353,7 @@ export function mountPools(host, api) {
         const copy = { ...entry, files: entry.files.map((f) => ({ ...f })) };
         // Evento operativo append-only: Firestore recibe una sola creación.
         // Las evidencias no provocan una segunda escritura del evento.
-        const remote = { ...copy, files: copy.files.map(({ blob, localPhotoId, ...rest }) => rest) };
+        const remote = { ...copy, files: copy.files.map(({ blob, ...rest }) => rest) };
         delete remote.key; delete remote.synced;
         try {
           await api.push(entry.id, remote);
@@ -373,9 +445,11 @@ export function mountPools(host, api) {
       }
       render();
       clearRetry();
+      const pendingEvents = events.filter((e) => !e.synced).length;
+      const pendingEvidence = events.reduce((n,e)=>n+(e.files||[]).filter((f)=>f.blob&&!f.driveFileId).length,0);
       message(
-        "Consulta de nube completada. Registros y archivos pendientes: " +
-          events.filter((e) => !e.synced).length,
+        "Consulta de nube completada. Registros pendientes: " + pendingEvents +
+        " · evidencias pendientes: " + pendingEvidence,
       );
     } catch (error) {
       scheduleRetry();
@@ -406,6 +480,9 @@ export function mountPools(host, api) {
       closeLoad: "Cerrar carga vacía",
       photos: "Agregar fotografías a piscina " + selected,
       digital: "Registro digital",
+      daily: "Revisión diaria de piscinas activas",
+      transition: "Cambio de etapa / genealogía",
+      output: "Salida de piscina / proceso",
     }[kind];
     let html = field(
       "Fecha",
@@ -441,9 +518,46 @@ export function mountPools(host, api) {
           "Sin pedicelo",
           "Mixta",
         ]);
+    if (kind === "output") {
+      const currentLoad = activeLoads(selected)[0];
+      const ingreso = Number(currentLoad?.data?.kilos || 0);
+      html += `<div class="wide"><p><b>Peso de ingreso registrado:</b> ${ingreso ? escape(ingreso) + " kg" : "sin peso"}</p><p class="muted">Pese la fruta al retirarla de esta piscina antes de continuar el proceso.</p></div>` +
+        field("Peso real de salida (kg)", "kilosSalida", "number", 'required min="0" step="0.001"') +
+        select("Destino", "destinoProceso", ["Proceso", "Blanqueado", "Otra piscina", "Otro"]) +
+        field("Piscina destino (si corresponde)", "piscinaDestino", "number", 'min="1" step="1"');
+    }
+    if (kind === "transition") {
+      const previous = latestControl(selected)?.data || {};
+      html += select("Nueva etapa", "estadoFruta", PROCESS_STAGES) +
+        field("Fecha inicio de nueva etapa", "fechaEtapa", "date", `required max="${date()}" value="${date()}"`) +
+        select("Relación", "relacion", ["Sin relación", "Piscina madre", "Piscina hija"]) +
+        field("Piscina madre", "piscinaMadre", "number", `min="1" step="1" value="${escape(previous.piscinaMadre || "")}"`) +
+        field("Piscinas hijas", "piscinasHijas", "text", `placeholder="Ej. 44, 45, 46" value="${escape(previous.piscinasHijas || "")}"`) +
+        field("Acción / seguimiento", "accionSeguimiento", "text", "") +
+        '<p class="wide muted">Use madre/hijas para mantener la genealogía del proceso. Los kilos no se reparten por esta relación: ingreso y salida se pesan por piscina.</p>';
+    }
+    if (kind === "daily") {
+      const activeIds = activePoolIds();
+      html += `<div class="wide"><p><b>${activeIds.length} piscina(s) activa(s)</b>. Marque solo las que revisará ahora.</p><div class="pool-daily-select">${activeIds.map((p) => {
+        const c = latestControl(p);
+        return `<label><input type="checkbox" name="dailyPools" value="${escape(p)}"> Piscina ${escape(p)} · ${escape(c?.data.estadoFruta || "etapa sin registrar")}${c?.data.fecha === date() ? " · revisada hoy" : ""}</label>`;
+      }).join("") || "<p>No hay piscinas activas.</p>"}</div></div>`;
+      html += select("Estado / etapa actual", "estadoFruta", PROCESS_STAGES) +
+        field("Fecha inicio de esta etapa", "fechaEtapa", "date", `max="${date()}"`) +
+        field("Acción / seguimiento solicitado", "accionSeguimiento", "text", 'placeholder="Ej. Revolver"') +
+        field("SO₂ (ppm)", "so2", "number", 'step="0.01" data-process-measure="so2"') +
+        field("Cal (ppm)", "cal", "number", 'step="0.01" data-process-measure="cal"') +
+        field("pH", "ph", "number", 'min="0" max="14" step="0.01" data-process-measure="ph"') +
+        field("°Brix fruta", "brixF", "number", 'min="0" max="100" step="0.01" data-process-measure="brixF"') +
+        field("°Brix solución", "brixS", "number", 'min="0" max="100" step="0.01" data-process-measure="brixS"') +
+        field("Clorito activo (ppm)", "clorito", "number", 'min="0" step="0.01" data-process-measure="clorito"') +
+        '<p class="wide muted" id="poolMeasureHint">Seleccione la etapa para mostrar los controles de proceso correspondientes.</p>' +
+        '<label class="wide">Fotografías (opcional)<input type="file" name="archivos" multiple accept="image/*" capture="environment"><small>Solo adjunte evidencia cuando aporte al seguimiento. No es requisito para completar la revisión diaria.</small></label>';
+    }
     if (kind === "digital") {
       const key=f.dataset.formKey, spec=digitalForms[key];
       q("#poolDialogTitle").textContent=`${spec.code} · ${spec.title}`;
+      if (key === "ppm") html += '<p class="wide muted">RG-CL-072 conserva Inicial / Chequeo / Recambio / Final. Los límites se evalúan según la etapa del proceso; no se aplica un único límite PPM a todas las piscinas.</p>';
       html += `<input type="hidden" name="formKey" value="${escape(key)}"><label>Piscina<select name="numero" required><option value="">Seleccione</option>${poolIds().map(p=>`<option ${p===selected?"selected":""}>${escape(p)}</option>`).join("")}</select></label>`;
       html += spec.fields.map(([label,name,type,opts])=>{
         if(type==="select") return select(label,name,String(opts).split("|"));
@@ -473,12 +587,19 @@ export function mountPools(host, api) {
           "No",
           "No aplica",
         ]) +
+        select("Estado / etapa actual de la fruta", "estadoFruta", PROCESS_STAGES) +
+        field("Fecha inicio de esta etapa", "fechaEtapa", "date", `max="${date()}"`) +
+        select("Relación de piscina", "relacion", ["Sin relación", "Piscina madre", "Piscina hija"]) +
+        field("Piscina madre (si corresponde)", "piscinaMadre", "number", 'min="1" step="1"') +
+        field("Piscinas hijas (si corresponde)", "piscinasHijas", "text", 'placeholder="Ej. 44, 45, 46"') +
+        field("Acción / seguimiento solicitado", "accionSeguimiento", "text", 'placeholder="Ej. Revolver"') +
         select("Etapa de medición", "etapa", [
           "Inicial",
           "Chequeo",
           "Recambio",
           "Final",
         ]) +
+        field("Clorito activo (ppm)", "clorito", "number", 'min="0" step="0.01"') +
         measurement
           .map(([label, name]) =>
             field(
@@ -489,7 +610,7 @@ export function mountPools(host, api) {
             ),
           )
           .join("");
-    if (kind === "photos") html += '<label class="wide">Fotografías<input type="file" name="archivos" multiple required accept="image/*" capture="environment"><small>Puede tomar varias fotos. Quedarán vinculadas a esta piscina, fecha, usuario y control.</small></label>';
+    if (kind === "photos") html += '<label class="wide">Fotografías (opcional)<input type="file" name="archivos" multiple accept="image/*" capture="environment"><small>Puede tomar varias fotos. La ausencia de foto no bloquea el registro ni marca la piscina como pendiente.</small></label>';
     if (kind === "closeLoad")
       html +=
         '<p class="wide">Confirme el vaciado completo. La carga y todos sus controles permanecerán en el historial.</p><label class="wide">Confirmación<select name="vacia" required><option value="">Seleccione</option><option>Sí, la piscina quedó sin fruta</option></select></label>';
@@ -507,6 +628,21 @@ export function mountPools(host, api) {
     html +=
       '<p id="poolFormError" class="wide" role="alert"></p><div class="row wide"><button class="primary" type="submit">Guardar</button><button class="secondary" type="button" data-action="close">Cancelar</button></div>';
     f.innerHTML = html;
+    if (kind === "daily") {
+      const stage = f.elements.estadoFruta;
+      const applyStage = () => {
+        const allowed = new Set(measurementProfile(stage.value));
+        f.querySelectorAll("[data-process-measure]").forEach((input) => {
+          const show = allowed.has(input.dataset.processMeasure);
+          input.closest("label").style.display = show ? "" : "none";
+          if (!show) input.value = "";
+        });
+        const hint = f.querySelector("#poolMeasureHint");
+        if (hint) hint.textContent = allowed.size ? "Controles para esta etapa: " + [...allowed].map((x)=>measurementLabel[x]).join(" · ") : "Esta etapa no tiene mediciones químicas configuradas en la revisión rápida.";
+      };
+      stage.onchange = applyStage;
+      applyStage();
+    }
     if (kind === "load")
       f.elements.recepcion.onchange = () => {
         const r = receps.find((x) => x.id === f.elements.recepcion.value);
@@ -526,9 +662,74 @@ export function mountPools(host, api) {
         data = Object.fromEntries(
           [...new FormData(f)].filter(([, v]) => typeof v === "string"),
         ),
-        current = activeLoads(selected);
+        current = activeLoads(selected),
+        files = [...(f.elements.archivos?.files || [])];
       let pool = selected,
         load = current[0]?.id || "";
+      if (kind === "output") {
+        if (!selected || !current.length) throw Error("La piscina no tiene una carga activa.");
+        const ingreso = Number(current[0].data.kilos || 0);
+        const salida = Number(data.kilosSalida || 0);
+        const salidasPrevias = rows(selected).filter((e)=>e.kind==="output" && e.load===current[0].id).reduce((a,e)=>a+Number(e.data.kilosSalida||0),0);
+        const salidaAcumulada = salidasPrevias + salida;
+        if (!Number.isFinite(salida) || salida < 0) throw Error("Ingrese un peso de salida válido.");
+        if (ingreso && salidaAcumulada > ingreso && !confirm(`La salida acumulada (${salidaAcumulada} kg) supera el peso de ingreso (${ingreso} kg). ¿Guardar igualmente?`)) throw Error("Salida no registrada.");
+        data.kilosIngreso = String(ingreso || "");
+        data.salidaAcumuladaKg = String(salidaAcumulada);
+        data.diferenciaKg = ingreso ? String(ingreso - salidaAcumulada) : "";
+        data.diferenciaPct = ingreso ? String(((ingreso - salidaAcumulada) / ingreso) * 100) : "";
+        await save("output", selected, data, [], current[0].id);
+        q("#poolDialog").close();
+        render();
+        return;
+      }
+      if (kind === "transition") {
+        if (!selected || !activeLoads(selected).length) throw Error("Seleccione una piscina activa.");
+        if (!data.estadoFruta) throw Error("Seleccione la nueva etapa.");
+        const mother = String(data.piscinaMadre || "").trim();
+        const children = String(data.piscinasHijas || "").split(",").map((x) => String(Number(x.trim()))).filter((x) => x && x !== "NaN");
+        if (mother && mother === selected) throw Error("Una piscina no puede ser su propia piscina madre.");
+        if (children.includes(selected)) throw Error("Una piscina no puede ser su propia hija.");
+        if (mother && children.length) throw Error("Registre la piscina como madre o como hija, no ambas relaciones en el mismo cambio.");
+        if (data.relacion === "Piscina hija" && !mother) throw Error("Indique la piscina madre.");
+        if (data.relacion === "Piscina madre" && !children.length) throw Error("Indique al menos una piscina hija.");
+        if (mother && !poolIds().includes(mother)) throw Error("La piscina madre indicada no está registrada.");
+        for (const child of children) if (!poolIds().includes(child)) throw Error(`La piscina hija ${child} no está registrada.`);
+        data.piscinasHijas = children.join(", ");
+        await save("control", selected, data, [], activeLoads(selected)[0]?.id || "");
+        if (mother) {
+          const md = latestControl(mother)?.data || {};
+          const existing = String(md.piscinasHijas || "").split(",").map((x)=>x.trim()).filter(Boolean);
+          if (!existing.includes(selected)) existing.push(selected);
+          await save("control", mother, { fecha:data.fecha, estadoFruta:md.estadoFruta||"", fechaEtapa:md.fechaEtapa||"", relacion:"Piscina madre", piscinasHijas:existing.join(", "), observaciones:`Vinculación automática: piscina ${selected} registrada como hija.`, responsable:data.responsable }, [], activeLoads(mother)[0]?.id || "");
+        }
+        for (const child of children) {
+          const cd = latestControl(child)?.data || {};
+          await save("control", child, { fecha:data.fecha, estadoFruta:cd.estadoFruta||"", fechaEtapa:cd.fechaEtapa||"", relacion:"Piscina hija", piscinaMadre:selected, observaciones:`Vinculación automática: proviene de piscina madre ${selected}.`, responsable:data.responsable }, [], activeLoads(child)[0]?.id || "");
+        }
+        q("#poolDialog").close();
+        render();
+        return;
+      }
+      if (kind === "daily") {
+        const pools = [...f.querySelectorAll('input[name="dailyPools"]:checked')].map((x) => x.value);
+        if (!pools.length) throw Error("Seleccione al menos una piscina activa.");
+        if (files.length && pools.length > 1) throw Error("Para adjuntar fotografías, revise una piscina a la vez. La foto debe quedar vinculada a la piscina correcta.");
+        delete data.dailyPools;
+        for (const p of pools) {
+          const currentLoad = activeLoads(p)[0]?.id || "";
+          const previous = latestControl(p)?.data || {};
+          const merged = { ...data };
+          if (!merged.estadoFruta) merged.estadoFruta = previous.estadoFruta || "";
+          if (!merged.fechaEtapa) merged.fechaEtapa = previous.fechaEtapa || "";
+          const dailyFiles = pools.length === 1 ? files : [];
+          await save("control", p, merged, dailyFiles, currentLoad);
+        }
+        selected = pools.at(-1) || "";
+        q("#poolDialog").close();
+        render();
+        return;
+      }
       if (kind === "digital") {
         pool=String(data.numero); delete data.numero; data.formKey=f.dataset.formKey; data.formCode=digitalForms[f.dataset.formKey]?.code||""; data.formTitle=digitalForms[f.dataset.formKey]?.title||"";
         for(const [name,value] of Object.entries(data)){
@@ -570,7 +771,7 @@ export function mountPools(host, api) {
         { new: "pool", closeLoad: "close", photos: "photo", digital: "digital" }[kind] || kind,
         pool,
         data,
-        [...(f.elements.archivos?.files || [])],
+        files,
         load,
       );
       selected = pool;
@@ -606,21 +807,32 @@ export function mountPools(host, api) {
     if (action === "close") q("#poolDialog").close();
     else if (action === "closePhoto") q("#poolPhoto").close();
     else if (action === "sync") void sync();
+    else if (action === "output") { if(!owner)return message("Inicie sesión para registrar."); if(!selected)return message("Seleccione una piscina."); dialog("output"); }
+    else if (action === "transition") { if(!owner)return message("Inicie sesión para registrar."); if(!selected)return message("Seleccione una piscina."); dialog("transition"); }
+    else if (action === "daily") { if(!owner)return message("Inicie sesión para registrar."); dialog("daily"); }
     else if (action === "digital") { if(!owner)return message("Inicie sesión para registrar."); dialog("digital",target.dataset.form); }
     else if (action === "photos") { if(!owner)return message("Inicie sesión para registrar."); if(!selected)return message("Seleccione una piscina."); dialog("photos"); }
     else if (action === "summary") {
+      const active = poolIds().filter((p) => activeLoads(p).length);
+      const reviewed = active.filter((p)=>latestControl(p)?.data.fecha===date());
+      const pendingToday = active.filter((p)=>latestControl(p)?.data.fecha!==date());
       const text = [
         "Revisión de piscinas · " + date(),
-        ...poolIds().map((p) => {
+        `Piscinas activas: ${active.length} · Revisadas hoy: ${reviewed.length} · Pendientes hoy: ${pendingToday.length}`,
+        ...active.map((p) => {
           const c = latestControl(p);
-          return `Piscina ${p}: ${activeLoads(p).length ? "ocupada" : "vacía"}; ${c?.data.fecha === date() ? `limpieza: ${c.data.limpieza || "sin registro"}; tapa: ${c.data.tapa || "sin registro"}; cobertura: ${c.data.cobertura || "sin registro"}. ${c.data.observaciones || ""}` : "sin revisión registrada hoy"}`;
+          if (!c || c.data.fecha !== date()) return `Piscina ${p}: pendiente de revisión hoy`;
+          const d = daysBetween(c.data.fechaEtapa);
+          return `Piscina ${p}: ${c.data.estadoFruta || "estado sin registrar"}${d !== null ? ` · ${d} día(s) en etapa` : ""}${c.data.accionSeguimiento ? ` · Acción: ${c.data.accionSeguimiento}` : ""}. ${c.data.observaciones || ""}`;
         }),
       ].join("\n");
       q("#poolDialogTitle").textContent = "Resumen diario para WhatsApp";
-      q("#poolForm").innerHTML =
-        '<label class="wide">Seleccione y copie el resumen<textarea id="poolSummary" rows="14" readonly></textarea></label>';
+      q("#poolForm").innerHTML = '<label class="wide">Resumen<textarea id="poolSummary" rows="14" readonly></textarea></label><div class="row wide"><button type="button" class="primary" data-action="whatsapp">Enviar por WhatsApp</button><button type="button" class="secondary" data-action="close">Cerrar</button></div>';
       q("#poolSummary").value = text;
       q("#poolDialog").showModal();
+    } else if (action === "whatsapp") {
+      const summary = q("#poolSummary")?.value || "";
+      if (summary) window.open(`https://wa.me/?text=${encodeURIComponent(summary)}`, "_blank", "noopener");
     } else if (["new", "load", "control", "closeLoad"].includes(action)) {
       if (!owner) return message("Inicie sesión para registrar.");
       dialog(action);
