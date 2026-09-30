@@ -287,6 +287,61 @@ function normalizeQuinoaBoancaName(){
 $('#firebaseStatus').onclick=async()=>{await syncCloud();alert($('#firebaseStatus').title)};
 
 function go(id){if(id==='usuarios')void renderPendingUsers();$$('.view').forEach(v=>v.classList.remove('active-view'));$('#'+id)?.classList.add('active-view');const activeKind=id==='despacho'?($('#despachoForm [name=\"kind\"]')?.value||'nacional'):(id==='recepcion'?($('#recepcionForm [name=\"kind\"]')?.value||'materiales'):'');$$('.side button').forEach(b=>{const sameView=b.dataset.view===id;const sameKind=!b.dataset.kind||!activeKind||b.dataset.kind===activeKind;b.classList.toggle('active',sameView&&sameKind)});document.body.classList.remove('menu-open');scrollTo(0,0);renderAll()}
+
+// Asistente IA de Calidad: capa experta local. La consulta normativa vigente requiere fuente oficial;
+// este motor nunca inventa cumplimiento ni aprueba/libera producto.
+const QUALITY_AI_DOMAINS=[
+ ['RSA Chile','Reglamento Sanitario de los Alimentos (DS 977/96) y exigencias sanitarias aplicables en Chile.'],
+ ['Codex Alimentarius','Normas, códigos de prácticas, HACCP, higiene, contaminantes y criterios internacionales FAO/OMS.'],
+ ['BRCGS Food Safety','Sistema de gestión, HACCP, auditoría, trazabilidad, proveedores, producto, procesos y cultura de inocuidad.'],
+ ['NCh / INN','Normas chilenas aplicables a muestreo, producto, métodos y control de calidad.'],
+ ['FDA / FSMA','Requisitos de Estados Unidos para inocuidad, controles preventivos, importación y etiquetado cuando corresponda.'],
+ ['Unión Europea','Reglamentos de inocuidad, contaminantes, residuos, microbiología, etiquetado y materiales en contacto.'],
+ ['ANVISA / Brasil','Regulación sanitaria, microbiología, contaminantes y rotulado aplicable al mercado brasileño.']
+];
+function qualityAiSystemSnapshot(){
+ const recs=Array.isArray(records)?records:[];
+ const life=Array.isArray(lifeReports)?lifeReports:[];
+ const reqs=Array.isArray(requirements)?requirements:[];
+ const blocked=recs.filter(r=>/bloque/i.test(String(r.estado||r.status||''))).length;
+ const drafts=recs.filter(r=>/borrador|pendiente|revision|revisión/i.test(String(r.estado||r.status||''))).length;
+ return {registros:recs.length,vidaUtil:life.length,requisitos:reqs.length,bloqueados:blocked,pendientes:drafts,sincronizacion:navigator.onLine?'en línea':'offline'};
+}
+function qualityAiAnswer(question){
+ const q=String(question||'').trim(), low=q.toLowerCase(), s=qualityAiSystemSnapshot();
+ if(!q)return 'Escribe una consulta de Calidad, Inocuidad o sobre el estado del Quality Hub.';
+ if(/aplicaci[oó]n|sistema|pendiente|atenci[oó]n hoy|audita/.test(low)){
+   return 'Estado del Quality Hub\\n\\n'+
+   '• Registros locales disponibles: '+s.registros+'\\n'+
+   '• Registros pendientes/borrador detectados: '+s.pendientes+'\\n'+
+   '• Lotes/registros marcados como bloqueados: '+s.bloqueados+'\\n'+
+   '• Registros de vida útil disponibles: '+s.vidaUtil+'\\n'+
+   '• Requisitos cargados: '+s.requisitos+'\\n'+
+   '• Sincronización actual: '+s.sincronizacion+'.\\n\\n'+
+   'Este control usa los datos disponibles en la aplicación. Para una auditoría completa debo contrastar cada módulo y su evidencia; no declararé cumplimiento si falta respaldo.';
+ }
+ const hit=QUALITY_AI_DOMAINS.find(([n])=>low.includes(n.toLowerCase().split(' ')[0])) ||
+   (/rsa|977/.test(low)?QUALITY_AI_DOMAINS[0]:null) ||
+   (/codex|haccp/.test(low)?QUALITY_AI_DOMAINS[1]:null) ||
+   (/brc/.test(low)?QUALITY_AI_DOMAINS[2]:null) ||
+   (/nch|inn|aql/.test(low)?QUALITY_AI_DOMAINS[3]:null) ||
+   (/fda|fsma|eeuu|estados unidos/.test(low)?QUALITY_AI_DOMAINS[4]:null) ||
+   (/europa|europea|ue|eur-lex/.test(low)?QUALITY_AI_DOMAINS[5]:null) ||
+   (/anvisa|brasil/.test(low)?QUALITY_AI_DOMAINS[6]:null);
+ if(hit)return hit[0]+'\\n\\n'+hit[1]+'\\n\\nPara emitir una respuesta regulatoria concluyente debo verificar la fuente oficial vigente, el producto, mercado/jurisdicción y fecha aplicable. Separaré requisito legal, norma/certificación, requisito de cliente y recomendación técnica; no asumiré cumplimiento sin evidencia.';
+ return 'Puedo ayudarte como experto en Calidad e Inocuidad y como supervisor del Quality Hub. Para esta consulta identificaré primero el producto/proceso, mercado o jurisdicción, requisito aplicable y evidencia disponible. Si la respuesta depende de normativa vigente, debe verificarse contra la fuente oficial antes de concluir cumplimiento.';
+}
+function initQualityAi(){
+ const ask=$('#qualityAiAsk'), input=$('#qualityAiQuestion');
+ if(!ask||!input)return;
+ let out=$('#qualityAiResponse');
+ if(!out){out=document.createElement('div');out.id='qualityAiResponse';out.className='ai-response';input.insertAdjacentElement('afterend',out);}
+ const run=()=>{out.textContent=qualityAiAnswer(input.value);out.classList.add('visible');};
+ ask.onclick=run;
+ $$('.ai-prompt').forEach(b=>b.onclick=()=>{input.value=b.textContent.trim();run();});
+}
+initQualityAi();
+
 $$('[data-view]').forEach(b=>b.onclick=()=>{if(b.dataset.kind){if(b.dataset.view==='recepcion')setReceptionKind(b.dataset.kind);else setDispatchKind(b.dataset.kind)}go(b.dataset.view)});
 $$('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
 $('#menuBtn').onclick=()=>document.body.classList.toggle('menu-open');$('#menuOverlay').onclick=()=>document.body.classList.remove('menu-open');
