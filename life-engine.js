@@ -9,12 +9,12 @@ export function lifeStatus(elab,venc,control=chileToday()){
  const days=b!==null&&c!==null?b-c:null;
  const missing=!elab||!venc||!control,invalid=!missing&&(a===null||b===null||c===null||b<=a||a>c);
  const pct=missing||invalid?null:Math.max(0,Math.min(100,(b-c)/(b-a)*100));
- let status='ok',label='Sin alerta';
- if(invalid){status='invalid';label='Revisar fechas'}
- else if(days!==null&&days<0){status='expired';label='Vencido'}
- else if(days===0){status='today';label='Vence hoy'}
- else if(days!==null&&days<30){status='soon';label='Menos de 30 días'}
- else if(missing){status='missing';label='Fechas incompletas'}
- else {const [y,m,d]=control.split('-').map(Number);const end=new Date(Date.UTC(y,m+3,0)).getUTCDate();const threshold=Date.UTC(y,m+2,Math.min(d,end))/86400000;if(b<=threshold){status='lab';label='Revisión de laboratorio'}}
- return {pct,days,status,label,alert:status!=='ok',missing,invalid};
+ let status='green',label='Vida útil normal',color='green';
+ if(invalid||missing){status=invalid?'invalid':'missing';label=invalid?'Revisar fechas':'Fechas incompletas';color='gray'}
+ else if(days<0){status='expired';label='Vencido';color='red'}
+ else if(days===0){status='today';label='Vence hoy';color='red'}
+ else if(days<30){status='soon';label='Menos de 30 días';color='red'}
+ else if(pct<30){status='orange';label='Atención · menos de 30%';color='orange'}
+ else if(pct<60){status='yellow';label='Seguimiento · menos de 60%';color='yellow'}
+ return {pct,days,status,label,color,alert:color!=='green',missing,invalid};
 }
