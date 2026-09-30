@@ -42,6 +42,22 @@ const field = (label, name, type = "text", extra = "") =>
 const select = (label, name, options) =>
   `<label>${label}<select name="${name}"><option value="">Sin registro</option>${options.map((x) => `<option>${escape(x)}</option>`).join("")}</select></label>`;
 const val = (v) => (v === "" || v == null ? "Sin registro" : escape(v));
+const PROCESS_STAGES = [
+  "Fruta fresca",
+  "Sulfitado",
+  "Mantención sulfitado",
+  "Lavado previo a blanqueado",
+  "Blanqueado / clorito",
+  "Lavado post blanqueado",
+  "Estabilización",
+  "Liberada a proceso",
+];
+const daysBetween = (from, to = date()) => {
+  if (!from) return null;
+  const a = new Date(`${from}T12:00:00`), b = new Date(`${to}T12:00:00`);
+  if (!Number.isFinite(a.getTime()) || !Number.isFinite(b.getTime())) return null;
+  return Math.max(0, Math.floor((b - a) / 86400000));
+};
 
 const digitalForms = {
   ppm:{code:"RG-CL-072",title:"Medición PPM",fields:[["Etapa","etapa","select","Inicial|Chequeo|Recambio|Final"],["SO₂ (ppm)","so2","number"],["Cal (ppm)","cal","number"],["pH","ph","number"],["°Brix solución","brixS","number"],["°Brix fruta","brixF","number"]]},
@@ -72,7 +88,7 @@ export function mountPools(host, api) {
     retryAttempt = 0,
     urls = [],
     generation = 0;
-  host.innerHTML = `<div class="pool-hero"><div><p class="eyebrow">PROCESOS · TEMPORADA CEREZAS</p><h1>Piscinas</h1><p>Seguimiento por piscina, carga, solución, calidad y evidencia.</p><div class="row"><button class="primary" data-action="new">+ Registrar piscina</button><button class="secondary" data-action="sync">Sincronizar</button></div></div><div class="pool-hero-photo" aria-label="Vista panorámica de piscinas"><div class="pool-photo-placeholder"><b>ACC Global Food · Requínoa</b><span>Portada panorámica de piscinas</span></div></div></div><div class="panel"><div class="row"><span id="poolSync" role="status">Inicie sesión para consultar registros.</span></div></div><div id="poolOverview"></div><div class="panel pool-digital"><h2>Registros digitales</h2><p>Complete los registros dentro de la aplicación. Los Excel originales se mantienen como respaldo sin modificaciones.</p><div class="pool-form-cards">${Object.entries(digitalForms).map(([key,f])=>`<button class="pool-form-card" data-action="digital" data-form="${key}"><b>${f.code}</b><span>${f.title}</span></button>`).join("")}</div></div><div class="panel"><div class="filters"><input id="poolSearch" aria-label="Buscar piscina, productor o lote" placeholder="Piscina, productor o lote"><select id="poolFilter" aria-label="Filtrar ocupación"><option value="">Todas</option><option>Ocupada</option><option>Vacía</option></select><button class="secondary" data-action="summary">Resumen diario</button></div><div id="poolList"></div></div><div id="poolDetail"></div><div class="panel"><h2>Archivos originales</h2><p>Respaldo documental: descarga sin modificaciones. El trabajo diario se realiza en los registros digitales de arriba.</p><div id="poolOriginals"></div></div><dialog id="poolDialog"><div class="dialog-head"><b id="poolDialogTitle"></b><button type="button" class="secondary" data-action="close">Cerrar</button></div><form id="poolForm" class="form-grid pool-form"></form></dialog><dialog id="poolPhoto"><div class="dialog-head"><b>Fotografía original</b><button type="button" class="secondary" data-action="closePhoto">Cerrar</button></div><img id="poolPhotoImage" alt="Evidencia del control" style="width:100%;height:calc(100% - 54px);object-fit:contain"></dialog>`;
+  host.innerHTML = `<div class="pool-hero"><div><p class="eyebrow">PROCESOS · TEMPORADA CEREZAS 2026</p><h1>Piscinas</h1><p>Cierre de temporada · trabajar solo con las piscinas activas. El historial anterior se conserva.</p><div class="row"><button class="primary" data-action="new">+ Registrar piscina</button><button class="secondary" data-action="sync">Sincronizar</button></div></div><div class="pool-hero-photo" aria-label="Vista panorámica de piscinas"><div class="pool-photo-placeholder"><b>ACC Global Food · Requínoa</b><span>Portada panorámica de piscinas</span></div></div></div><div class="panel"><div class="row"><span id="poolSync" role="status">Inicie sesión para consultar registros.</span></div></div><div id="poolOverview"></div><div class="panel pool-digital"><h2>Registros digitales</h2><p>Complete los registros dentro de la aplicación. Los Excel originales se mantienen como respaldo sin modificaciones.</p><div class="pool-form-cards">${Object.entries(digitalForms).map(([key,f])=>`<button class="pool-form-card" data-action="digital" data-form="${key}"><b>${f.code}</b><span>${f.title}</span></button>`).join("")}</div></div><div class="panel"><div class="filters"><input id="poolSearch" aria-label="Buscar piscina, productor o lote" placeholder="Piscina, productor o lote"><select id="poolFilter" aria-label="Filtrar ocupación"><option value="">Todas</option><option>Ocupada</option><option>Vacía</option></select><button class="secondary" data-action="summary">Resumen diario</button></div><div id="poolList"></div></div><div id="poolDetail"></div><div class="panel"><h2>Archivos originales</h2><p>Respaldo documental: descarga sin modificaciones. El trabajo diario se realiza en los registros digitales de arriba.</p><div id="poolOriginals"></div></div><dialog id="poolDialog"><div class="dialog-head"><b id="poolDialogTitle"></b><button type="button" class="secondary" data-action="close">Cerrar</button></div><form id="poolForm" class="form-grid pool-form"></form></dialog><dialog id="poolPhoto"><div class="dialog-head"><b>Fotografía original</b><button type="button" class="secondary" data-action="closePhoto">Cerrar</button></div><img id="poolPhotoImage" alt="Evidencia del control" style="width:100%;height:calc(100% - 54px);object-fit:contain"></dialog>`;
   const q = (s) => host.querySelector(s),
     message = (s) => (q("#poolSync").textContent = s);
   fetch("./assets/piscinas-originales.json")
@@ -132,17 +148,22 @@ export function mountPools(host, api) {
     const ids = poolIds(),
       busy = ids.filter((p) => activeLoads(p).length),
       pending = events.filter((e) => !e.synced).length;
+    const activeIds = busy;
+    const reviewedToday = activeIds.filter((p) => latestControl(p)?.data.fecha === date());
+    const followups = activeIds.map((p) => {
+      const controls = rows(p).filter((e) => e.kind === "control").slice().reverse();
+      const action = controls[0]?.data.accionSeguimiento || "";
+      let repeated = 0;
+      if (action) for (const c of controls) { if (c.data.accionSeguimiento === action) repeated++; else break; }
+      return { p, c: controls[0], action, repeated };
+    }).filter((x) => x.action && x.repeated > 1);
     q("#poolOverview").innerHTML = `<div class="pool-kpis">${[
-      [ids.length, "Piscinas registradas"],
-      [busy.length, "Ocupadas"],
-      [ids.length - busy.length, "Vacías"],
-      [
-        ids.filter((p) => latestControl(p)?.data.fecha !== date()).length,
-        "Sin revisión de hoy",
-      ],
-    ]
-      .map(([n, t]) => `<div><strong>${n}</strong><span>${t}</span></div>`)
-      .join("")}</div>`;
+      [activeIds.length, "Piscinas activas"],
+      [reviewedToday.length, "Revisadas hoy"],
+      [Math.max(0, activeIds.length - reviewedToday.length), "Pendientes hoy"],
+      [followups.length, "Seguimientos repetidos"],
+    ].map(([n, t]) => `<div><strong>${n}</strong><span>${t}</span></div>`).join("")}</div>
+    ${followups.length ? `<div class="panel"><h3>Seguimientos que se repiten</h3>${followups.map(({p,c,action,repeated}) => `<p><button class="secondary" data-pool="${escape(p)}">Piscina ${escape(p)}</button> · ${escape(action)} · ${repeated} controles consecutivos${c?.data.estadoFruta ? ` · ${escape(c.data.estadoFruta)}` : ""}</p>`).join("")}</div>` : ""}`;
     const matches = ids.filter((p) => {
       const occupied = activeLoads(p).length ? "Ocupada" : "Vacía";
       return (
@@ -151,11 +172,11 @@ export function mountPools(host, api) {
       );
     });
     q("#poolList").innerHTML = matches.length
-      ? `<div class="pool-table"><table><thead><tr><th>Piscina</th><th>Ocupación</th><th>Productor / lote</th><th>Kilos de ingreso</th><th>Último control</th><th>Limpieza / tapa</th><th>Evidencia</th></tr></thead><tbody>${matches
+      ? `<div class="pool-table"><table><thead><tr><th>Piscina</th><th>Ocupación</th><th>Productor / lote</th><th>Kilos de ingreso</th><th>Último control</th><th>Etapa actual</th><th>Días en etapa</th><th>Acción</th><th>Evidencia</th></tr></thead><tbody>${matches
           .map((p) => {
             const current = activeLoads(p),
               c = latestControl(p);
-            return `<tr><td><button class="secondary" data-pool="${escape(p)}">${escape(p)}</button></td><td>${current.length ? "Ocupada" : "Vacía"}${current.length > 1 ? " · Revisar cargas simultáneas" : ""}</td><td>${current.map((x) => escape(x.data.productor) + " / " + escape(x.data.lote)).join("<br>") || "—"}</td><td>${current.length ? current.map((x) => escape(x.data.kilos)).join(" + ") : "—"}</td><td>${c ? escape(c.data.fecha) : "Sin registro"}</td><td>${val(c?.data.limpieza)} / ${val(c?.data.tapa)}</td><td><button class="pool-photo-quick" data-photo-pool="${escape(p)}">Agregar / tomar foto</button></td></tr>`;
+            return `<tr><td><button class="secondary" data-pool="${escape(p)}">${escape(p)}</button></td><td>${current.length ? "Ocupada" : "Vacía"}${current.length > 1 ? " · Revisar cargas simultáneas" : ""}</td><td>${current.map((x) => escape(x.data.productor) + " / " + escape(x.data.lote)).join("<br>") || "—"}</td><td>${current.length ? current.map((x) => escape(x.data.kilos)).join(" + ") : "—"}</td><td>${c ? escape(c.data.fecha) : "Sin registro"}</td><td>${val(c?.data.estadoFruta)}</td><td>${c?.data.fechaEtapa ? daysBetween(c.data.fechaEtapa) : "—"}</td><td>${val(c?.data.accionSeguimiento)}</td><td><button class="pool-photo-quick" data-photo-pool="${escape(p)}">Agregar / tomar foto</button></td></tr>`;
           })
           .join("")}</tbody></table></div>`
       : "<p>No hay piscinas que mostrar. Registre una piscina para comenzar.</p>";
@@ -192,7 +213,7 @@ export function mountPools(host, api) {
               .filter(([k]) => !["fecha"].includes(k))
               .map(
                 ([k, v]) =>
-                  `<div><dt>${escape({ so2: "SO₂ ppm", cal: "Cal ppm", ph: "pH", brixF: "°Brix fruta", brixS: "°Brix solución", pedicelo: "Con pedicelo %", defectos: "Defectos %", recepcion: "Recepción vinculada", observaciones: "Observaciones" }[k] || k)}</dt><dd>${val(v)}</dd></div>`,
+                  `<div><dt>${escape({ so2: "SO₂ ppm", cal: "Cal ppm", ph: "pH", brixF: "°Brix fruta", brixS: "°Brix solución", pedicelo: "Con pedicelo %", defectos: "Defectos %", clorito: "Clorito activo ppm", estadoFruta: "Estado / etapa", fechaEtapa: "Inicio de etapa", relacion: "Relación", piscinaMadre: "Piscina madre", piscinasHijas: "Piscinas hijas", accionSeguimiento: "Acción / seguimiento", recepcion: "Recepción vinculada", observaciones: "Observaciones" }[k] || k)}</dt><dd>${val(v)}</dd></div>`,
               )
               .join("")}</dl><div class="pool-files">${(e.files || [])
               .map((f) => {
@@ -473,12 +494,19 @@ export function mountPools(host, api) {
           "No",
           "No aplica",
         ]) +
+        select("Estado / etapa actual de la fruta", "estadoFruta", PROCESS_STAGES) +
+        field("Fecha inicio de esta etapa", "fechaEtapa", "date", `max="${date()}"`) +
+        select("Relación de piscina", "relacion", ["Sin relación", "Piscina madre", "Piscina hija"]) +
+        field("Piscina madre (si corresponde)", "piscinaMadre", "number", 'min="1" step="1"') +
+        field("Piscinas hijas (si corresponde)", "piscinasHijas", "text", 'placeholder="Ej. 44, 45, 46"') +
+        field("Acción / seguimiento solicitado", "accionSeguimiento", "text", 'placeholder="Ej. Revolver"') +
         select("Etapa de medición", "etapa", [
           "Inicial",
           "Chequeo",
           "Recambio",
           "Final",
         ]) +
+        field("Clorito activo (ppm)", "clorito", "number", 'min="0" step="0.01"') +
         measurement
           .map(([label, name]) =>
             field(
@@ -609,18 +637,24 @@ export function mountPools(host, api) {
     else if (action === "digital") { if(!owner)return message("Inicie sesión para registrar."); dialog("digital",target.dataset.form); }
     else if (action === "photos") { if(!owner)return message("Inicie sesión para registrar."); if(!selected)return message("Seleccione una piscina."); dialog("photos"); }
     else if (action === "summary") {
+      const active = poolIds().filter((p) => activeLoads(p).length);
       const text = [
         "Revisión de piscinas · " + date(),
-        ...poolIds().map((p) => {
+        `Piscinas activas: ${active.length}`,
+        ...active.map((p) => {
           const c = latestControl(p);
-          return `Piscina ${p}: ${activeLoads(p).length ? "ocupada" : "vacía"}; ${c?.data.fecha === date() ? `limpieza: ${c.data.limpieza || "sin registro"}; tapa: ${c.data.tapa || "sin registro"}; cobertura: ${c.data.cobertura || "sin registro"}. ${c.data.observaciones || ""}` : "sin revisión registrada hoy"}`;
+          if (!c || c.data.fecha !== date()) return `Piscina ${p}: pendiente de revisión hoy`;
+          const d = daysBetween(c.data.fechaEtapa);
+          return `Piscina ${p}: ${c.data.estadoFruta || "estado sin registrar"}${d !== null ? ` · ${d} día(s) en etapa` : ""}${c.data.accionSeguimiento ? ` · Acción: ${c.data.accionSeguimiento}` : ""}. ${c.data.observaciones || ""}`;
         }),
       ].join("\n");
       q("#poolDialogTitle").textContent = "Resumen diario para WhatsApp";
-      q("#poolForm").innerHTML =
-        '<label class="wide">Seleccione y copie el resumen<textarea id="poolSummary" rows="14" readonly></textarea></label>';
+      q("#poolForm").innerHTML = '<label class="wide">Resumen<textarea id="poolSummary" rows="14" readonly></textarea></label><div class="row wide"><button type="button" class="primary" data-action="whatsapp">Enviar por WhatsApp</button><button type="button" class="secondary" data-action="close">Cerrar</button></div>';
       q("#poolSummary").value = text;
       q("#poolDialog").showModal();
+    } else if (action === "whatsapp") {
+      const summary = q("#poolSummary")?.value || "";
+      if (summary) window.open(`https://wa.me/?text=${encodeURIComponent(summary)}`, "_blank", "noopener");
     } else if (["new", "load", "control", "closeLoad"].includes(action)) {
       if (!owner) return message("Inicie sesión para registrar.");
       dialog(action);
