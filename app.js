@@ -523,6 +523,7 @@ async function saveRecord(type,data){
  rec.evidencias=previous?[...(previous.evidencias||[]),...newEvidence]:newEvidence;
  await enqueue(currentUser.uid,'qualityRecords',id,rec);
  await enqueueAudit('qualityRecords',id,previous?'actualización':'creación',{fromState:previous?.estado||'',toState:cleanData.estado||''});
+ if(cleanData.lifeException)await enqueueAudit('qualityRecords',id,'autorización',{reason:cleanData.lifeException.reason||'',authorizedBy:cleanData.lifeException.authorizedBy||'',authorizedRole:cleanData.lifeException.authorizedRole||'',scope:'vida útil'});
  rec._pending=true;
  const ix=records.findIndex(x=>x.id===id);if(ix>=0)records[ix]=rec;else records.unshift(rec);
  try{local.set('acsa_records',records)}catch(error){console.warn('Registro recuperable desde la cola local.',error)}
