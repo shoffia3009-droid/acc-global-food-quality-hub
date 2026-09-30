@@ -22,7 +22,7 @@ const uid=()=>`${Date.now()}_${Math.random().toString(36).slice(2,8)}`;
 
 let auth,db,currentUser=null,currentRole='',cloudReady=false,gmailToken=sessionStorage.getItem('acsa_gmail_token')||'',driveToken=sessionStorage.getItem('acsa_drive_token')||'';
 const DRIVE_ROOT_FOLDER_ID=String(window.ACSA_DRIVE_ROOT_FOLDER_ID||'').trim();
-let qualityEvidence=[];
+let qualityEvidence=[], qualityAudit=[];
 let records=local.get('acsa_records',[]), requirements=local.get('acsa_requirements',[]), ovCache=local.get('acsa_ov_cache',[]), lifeReports=local.get('acsa_life_reports',[]), lifeLevantamientos=local.get('acsa_life_levantamientos',[]), generatedDocs=local.get('acsa_generated_docs',[]), aqlInspections=local.get('acsa_aql_inspections',[]);
 let lastAql=null, pendingLifeAlert=null, lifeException=null;
 try{const app=initializeApp(cfg);auth=getAuth(app);db=getFirestore(app);cloudReady=true}catch(e){console.error('Firebase init',e)}
@@ -298,7 +298,7 @@ function normalizeQuinoaBoancaName(){
 }
 $('#firebaseStatus').onclick=async()=>{await syncCloud();alert($('#firebaseStatus').title)};
 
-function go(id){if(id==='usuarios')void renderPendingUsers();$$('.view').forEach(v=>v.classList.remove('active-view'));$('#'+id)?.classList.add('active-view');const activeKind=id==='despacho'?($('#despachoForm [name=\"kind\"]')?.value||'nacional'):(id==='recepcion'?($('#recepcionForm [name=\"kind\"]')?.value||'materiales'):'');$$('.side button').forEach(b=>{const sameView=b.dataset.view===id;const sameKind=!b.dataset.kind||!activeKind||b.dataset.kind===activeKind;b.classList.toggle('active',sameView&&sameKind)});document.body.classList.remove('menu-open');scrollTo(0,0);renderAll()}
+function go(id){if(id==='usuarios')void renderPendingUsers();if(id==='auditoria')void loadAudit();$$('.view').forEach(v=>v.classList.remove('active-view'));$('#'+id)?.classList.add('active-view');const activeKind=id==='despacho'?($('#despachoForm [name=\"kind\"]')?.value||'nacional'):(id==='recepcion'?($('#recepcionForm [name=\"kind\"]')?.value||'materiales'):'');$$('.side button').forEach(b=>{const sameView=b.dataset.view===id;const sameKind=!b.dataset.kind||!activeKind||b.dataset.kind===activeKind;b.classList.toggle('active',sameView&&sameKind)});document.body.classList.remove('menu-open');scrollTo(0,0);renderAll()}
 
 // Asistente IA de Calidad e Inocuidad
 function qualityAiSnapshot(){
@@ -701,6 +701,18 @@ $('#reqForm').onsubmit=async e=>{e.preventDefault();const form=e.target;if(form.
 async function openRequirementFile(id){const r=requirements.find(x=>x.id===id);const saved=r?.archivo?.localPhotoId?await rgPhotoGet(r.archivo.localPhotoId):null;let blob=saved?.blob||null;if(!blob)blob=await remoteBlobFromMeta(r?.archivo);if(blob){const url=URL.createObjectURL(blob);window.open(url,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(url),60000);return}const legacy=r?.archivo?.url||r?.archivo?.downloadURL||r?.archivo?.downloadUrl||r?.archivo?.storageUrl;if(legacy){window.open(legacy,'_blank','noopener');return}if(r?.archivo?.driveUrl){window.open(r.archivo.driveUrl,'_blank','noopener');return}alert('El archivo de esta FT está en otro equipo y no tiene respaldo remoto disponible.')}
 
 $$('[data-ai]').forEach(b=>b.onclick=()=>{const f=$('#docFile').files[0];if(!f)return alert('Seleccione un documento.');$('#aiOutput').value=`${b.dataset.ai.toUpperCase()} · ${f.name}\n\nEste módulo gestiona documentos y controles automáticos. El análisis externo por IA no está habilitado en esta versión; AQL, vida útil, coincidencia de campos y alertas funcionan de forma determinística.`});
+
+async function loadAudit(){
+ if(!currentUser||!db)return;
+ try{const snap=await getDocs(collection(db,'qualityAudit'));qualityAudit=snap.docs.map(d=>({...d.data(),id:d.id}));renderAudit()}catch(error){console.warn('Auditoría',error);const box=$('#auditList');if(box)box.innerHTML='<div class="muted">No fue posible actualizar la auditoría: '+esc(error.code||error.message)+'</div>'}
+}
+function auditTime(row){const v=row.atServer;try{if(v?.toDate)return v.toDate();if(v?.seconds)return new Date(v.seconds*1000);return new Date(row.atClient||0)}catch{return new Date(0)}}
+function renderAudit(){
+ const box=$('#auditList');if(!box)return;const q=($('#auditSearch')?.value||'').trim().toLowerCase(),action=$('#auditAction')?.value||'all';
+ const rows=qualityAudit.filter(x=>(action==='all'||x.action===action)&&(!q||JSON.stringify(x).toLowerCase().includes(q))).sort((a,b)=>auditTime(b)-auditTime(a));
+ box.innerHTML=rows.length?rows.map(x=>`<article class="record audit-record"><div><b>${esc(x.action||'Evento')}</b><small>${esc(x.entityCollection||'')} · ${esc(x.entityId||'')}</small><small>${esc(x.reason||x.evidenceName||x.product||'')}</small></div><div><b>${esc(x.byName||x.by||'')}</b><small>${esc(x.role||'')} · ${esc(auditTime(x).toLocaleString('es-CL'))}</small></div></article>`).join(''):'<div class="muted">Sin eventos que coincidan con los filtros.</div>';
+}
+$('#auditSearch')?.addEventListener('input',renderAudit);$('#auditAction')?.addEventListener('change',renderAudit);$('#auditRefresh')?.addEventListener('click',loadAudit);
 
 function renderAll(){renderKpis();renderAttention();renderQualityReminders();$('#usersNavBtn')?.classList.toggle('hidden',String(currentRole)!=='administrador');renderRecords();renderRequirements();renderBlocked();renderLife();renderLifeReports();renderOvInbox();renderLevantamientoHistory();renderGeneratedDocumentsHistory();updateRelease()}
 function renderKpis(){const day=today(),rx=records.filter(r=>r.type==='recepcion'&&r.fecha===day).length,dx=records.filter(r=>r.type==='despacho'&&(r.fechaFinal===day||r.fecha===day)).length,bl=records.filter(r=>['Bloqueado','Rechazado'].includes(r.estado)).length,pe=records.filter(r=>r.estado==='Pendiente').length;$('#kpis').innerHTML=[[rx,'Recepciones hoy'],[dx,'Despachos hoy'],[bl,'Bloqueados'],[pe,'Pendientes']].map(([n,t])=>`<div class="kpi"><b>${n}</b><span>${t}</span></div>`).join('')}
