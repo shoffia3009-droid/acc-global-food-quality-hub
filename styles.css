@@ -449,3 +449,6 @@ input,select,textarea{border:1px solid #dfe2e7;border-radius:12px;padding:12px 1
 
 /* v38.28 — semáforo Vida Útil */
 .life-legend{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 14px}.life-legend span,.life-pill{border-radius:999px;padding:6px 10px;font-size:10px;border:1px solid transparent}.life-green{background:#e8f6ee!important;color:#23623e!important;border-color:#b9ddc8!important}.life-yellow{background:#fff6cc!important;color:#755d00!important;border-color:#ead878!important}.life-orange{background:#fff0dd!important;color:#995511!important;border-color:#edc18e!important}.life-red{background:#fde7e7!important;color:#982b2b!important;border-color:#e7aaaa!important}.life-gray{background:#eef0f1!important;color:#586168!important;border-color:#d1d6d9!important}
+
+/* v38.29 — captura y lectura automática de etiquetas */
+.life-photo-source{padding:14px;border:1px dashed #c9ced1;border-radius:12px;background:#fafbfb}.life-photo-source>b,.life-photo-source>span,.life-photo-source>small{display:block}.life-photo-source>span{font-size:10px;color:var(--muted);margin:4px 0 10px}.life-photo-source .row{margin:8px 0}.life-photo-source small{color:#68747a}
