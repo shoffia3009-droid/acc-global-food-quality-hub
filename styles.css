@@ -440,3 +440,5 @@ input,select,textarea{border:1px solid #dfe2e7;border-radius:12px;padding:12px 1
 @media(max-width:800px){.ai-hub-grid{grid-template-columns:1fr}.ai-chat-card{grid-column:1}.ai-system-list{grid-template-columns:1fr}}
 
 .ai-response{display:none;white-space:pre-wrap;margin-top:12px;padding:14px;border:1px solid #405057;border-left:3px solid #d9a927;border-radius:10px;background:#071115;color:#dce7ea;font-size:12px;line-height:1.6}.ai-response.visible{display:block}
+
+.ai-response pre{white-space:pre-wrap;font:inherit;margin:10px 0;color:inherit}.ai-source-list{display:grid;gap:7px;margin:12px 0}.ai-source-list a{display:flex;justify-content:space-between;gap:10px;padding:10px;border:1px solid #405057;border-radius:9px;color:#f1c65b;text-decoration:none;background:#0b181d}.ai-source-list a small{color:#8ea0a7;text-align:right}.ai-caveat{display:block;border-top:1px solid #304047;padding-top:9px;color:#9aabb1}
