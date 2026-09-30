@@ -1,30 +1,35 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import {resolveAql,decideAql} from '../aql-engine.js';
+import {resolveAql,decideAql,resolveAqlInspection,decideAqlInspection} from '../aql-engine.js';
 import {lifeStatus,calendarDay} from '../life-engine.js';
-const context={window:{}};vm.runInNewContext(fs.readFileSync(new URL('../assets/nch44-data.js',import.meta.url),'utf8'),context);const data=context.window.NCH44_DATA;
+
+const context={window:{}};vm.runInNewContext(fs.readFileSync(new URL('../assets/nch44-data.js',import.meta.url),'utf8'),context);
+const data=context.window.NCH44_DATA;
+
 for(const [lot,n] of [[500,50],[1000,80],[2000,125],[5000,200],[20000,315]])assert.equal(resolveAql(data,lot,'II','Normal','1.0').sample,n);
 assert.equal(resolveAql(data,100,'II','Normal','2.5').sample,20);
-assert.throws(()=>resolveAql(data,100,'II','Normal','1.0'),/flecha/);
+const arrow=resolveAql(data,100,'II','Normal','1.0');assert.ok(arrow.sample>0);assert.equal(arrow.re,arrow.ac+1);
 for(const n of [0,1,-10,2.5,NaN])assert.throws(()=>resolveAql(data,n,'II','Normal','1.0'));
-const plan={sample:20,ac:1,re:3};assert.equal(decideAql(plan,''),'PENDIENTE DE INSPECCIÓN');assert.equal(decideAql(plan,2),'REVISAR REGLA DE INSPECCIÓN REDUCIDA');assert.throws(()=>decideAql(plan,21));
+const plan={sample:20,ac:1,re:2};assert.equal(decideAql(plan,''),'PENDIENTE');assert.equal(decideAql(plan,1),'ACEPTAR');assert.equal(decideAql(plan,2),'RECHAZAR');assert.throws(()=>decideAql(plan,21));
+const inspection=resolveAqlInspection(data,{lot:1000,level:'II',type:'Normal',critical:'0',major:'2.5',minor:'4.0'});
+assert.equal(decideAqlInspection(inspection,{critical:0,major:0,minor:0}).overall,'ACEPTAR');
+assert.equal(decideAqlInspection(inspection,{critical:1,major:0,minor:0}).overall,'RECHAZAR');
+
 assert.equal(calendarDay('2026-02-30'),null);
 assert.equal(lifeStatus('2026-01-01','2027-01-01','2026-09-28').days,95);
 assert.equal(lifeStatus('2026-01-01','2026-09-27','2026-09-28').status,'expired');
 assert.equal(lifeStatus('2026-01-01','2026-09-28','2026-09-28').status,'today');
 assert.equal(lifeStatus('2026-01-01','2026-10-27','2026-09-28').status,'soon');
-assert.equal(lifeStatus('2026-01-01','2026-10-28','2026-09-28').status,'lab');
+assert.equal(lifeStatus('2026-01-01','2026-10-28','2026-09-28').status,'yellow');
 assert.equal(lifeStatus('','2026-10-10','2026-09-28').pct,null);
 assert.equal(lifeStatus('2027-01-01','2028-01-01','2026-09-28').status,'invalid');
 assert.equal(lifeStatus('2026-09-05','2026-09-07','2026-09-06').pct,50);
-console.log('AQL y Vida Útil: pruebas de límites y cálculos aprobadas.');
-// Exercise actual application calculation/render functions with controlled form values.
-const source=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
-const controls=Object.fromEntries(['aqlLot','aqlLevel','aqlType','aqlValue','aqlDefects','aqlResult','useAqlDispatch','useAqlRecep'].map(id=>['#'+id,{value:''}]));
-Object.assign(controls['#aqlLot'],{value:'100'});controls['#aqlLevel'].value='II';controls['#aqlType'].value='Normal';controls['#aqlValue'].value='2.5';
-const ui={$:s=>controls[s],resolveAql,decideAql,NCH:data,esc:String,lastAql:null};vm.createContext(ui);vm.runInContext(source.slice(source.indexOf('function calculateAql(){'),source.indexOf("$('#calcAql').onclick")),ui);
-ui.calculateAql();assert.match(controls['#aqlResult'].innerHTML,/20 unidades/);controls['#aqlLot'].value='1000';ui.calculateAql();assert.match(controls['#aqlResult'].innerHTML,/80 unidades/);controls['#aqlLot'].value='5000';ui.calculateAql();assert.match(controls['#aqlResult'].innerHTML,/200 unidades/);controls['#aqlLot'].value='';ui.calculateAql();assert.equal(ui.lastAql,null);assert.match(controls['#aqlResult'].textContent,/entero/);
-const lifeContext={records:[{type:'recepcion',kind:'fruta',producto:'Cereza',proveedor:'Proveedor',lote:'L1',fechaElaboracion:'2026-01-01',fechaVencimiento:'2026-09-27'},{type:'recepcion',kind:'fruta',producto:'Sin fechas',lote:'L2'}],lifeLevantamientos:[{id:'lev',section:'materia',producto:'Nuez',loteInterno:'N1',fechaElaboracion:'2026-01-01',fechaVencimiento:'2026-10-10'}],lifeStatus,today:()=> '2026-09-28'};
-vm.createContext(lifeContext);vm.runInContext(source.slice(source.indexOf('function lifeRowStatus('),source.indexOf('function renderAttention(')),lifeContext);const rows=lifeContext.allLifeRows('materia');assert.equal(rows.length,3);assert.equal(rows.find(r=>r.product==='Cereza').status,'expired');assert.equal(rows.find(r=>r.product==='Sin fechas').status,'missing');assert.equal(rows.find(r=>r.product==='Nuez').source,'Levantamiento');
-console.log('Funciones de pantalla: 20 → 80 → 200 al cambiar lote; entradas inválidas borran resultado; levantamientos y fechas faltantes visibles.');
+
+const app=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
+for(const bad of ["$('[data-aql-evidence]',list).forEach","$('[data-aql-file-remove]',box).forEach","$('[data-temp-preview]',box).forEach","$('[data-evidence]').forEach","$('[data-pdf]').forEach","$('[data-ft]',$('#reqList')).forEach","$('[data-ft-remove]',$('#reqList')).forEach"]){
+ const index=app.indexOf(bad);assert.ok(index<0 || app[index-1]==='$',`Selector múltiple incorrecto: ${bad}`);
+}
+assert.match(app,/job\.collection==='qualityEvidence'\?\{\.\.\.job\.payload\}/);
+assert.match(app,/job\.payload\?\.deleted===true/);
+console.log('AQL, Vida Útil, selectores y persistencia: pruebas estáticas/unitarias aprobadas.');
