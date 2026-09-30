@@ -150,6 +150,13 @@ export function mountPools(host, api) {
     stage,
     activePoolIds().filter((p) => latestStage(p) === stage).length,
   ]).filter(([, count]) => count > 0);
+  const genealogy = (p) => {
+    const controls = rows(p).filter((e) => e.kind === "control");
+    const last = controls.at(-1)?.data || {};
+    const mother = String(last.piscinaMadre || "").trim();
+    const children = String(last.piscinasHijas || "").split(",").map((x) => x.trim()).filter(Boolean);
+    return { mother, children };
+  };
   function render() {
     const ids = poolIds(),
       busy = ids.filter((p) => activeLoads(p).length),
@@ -209,7 +216,7 @@ export function mountPools(host, api) {
       }
     }
     q("#poolDetail").innerHTML =
-      `<div class="panel"><h2>Piscina ${escape(p)}</h2><div class="row"><button class="primary" data-action="control">Registrar control</button><button class="secondary" data-action="photos">📷 Agregar fotos</button><button class="secondary" data-action="load" ${current.length ? "disabled" : ""}>Nueva carga</button><button class="secondary" data-action="closeLoad" ${current.length ? "" : "disabled"}>Cerrar carga vacía</button></div><h3>Carga actual</h3>${current.length ? current.map((e) => `<p>${escape(e.data.productor)} · Lote ${escape(e.data.lote)} · ${escape(e.data.kilos)} kg ingresados · ${escape(e.data.fecha)} · ${escape(e.data.condicion)}</p>`).join("") : "<p>Sin carga activa.</p>"}<p class="muted">Primera etapa: cantidades de ingreso. Traslados, mezclas, retiros parciales y balance de kilos aún no habilitados.</p><h3>Historial</h3>${history
+      `<div class="panel"><h2>Piscina ${escape(p)}</h2><div class="row"><button class="primary" data-action="control">Registrar control</button><button class="secondary" data-action="transition">Cambiar etapa / madre-hijas</button><button class="secondary" data-action="photos">📷 Agregar fotos</button><button class="secondary" data-action="load" ${current.length ? "disabled" : ""}>Nueva carga</button><button class="secondary" data-action="closeLoad" ${current.length ? "" : "disabled"}>Cerrar carga vacía</button></div><h3>Carga actual</h3>${current.length ? current.map((e) => `<p>${escape(e.data.productor)} · Lote ${escape(e.data.lote)} · ${escape(e.data.kilos)} kg ingresados · ${escape(e.data.fecha)} · ${escape(e.data.condicion)}</p>`).join("") : "<p>Sin carga activa.</p>"}${(() => { const g=genealogy(p); return (g.mother||g.children.length) ? `<div class="pool-genealogy"><h3>Genealogía</h3>${g.mother ? `<p>Proviene de <button class="secondary" data-pool="${escape(g.mother)}">Piscina madre ${escape(g.mother)}</button></p>` : ""}${g.children.length ? `<p>Hijas: ${g.children.map((x)=>`<button class="secondary" data-pool="${escape(x)}">Piscina ${escape(x)}</button>`).join(" ")}</p>` : ""}</div>` : ""; })()}<p class="muted">Los movimientos madre → hijas quedan vinculados al historial. El balance de kilos no se calcula automáticamente hasta definir si puede quedar fruta remanente en la piscina madre.</p><h3>Historial</h3>${history
         .slice()
         .reverse()
         .map(
@@ -435,6 +442,7 @@ export function mountPools(host, api) {
       photos: "Agregar fotografías a piscina " + selected,
       digital: "Registro digital",
       daily: "Revisión diaria de piscinas activas",
+      transition: "Cambio de etapa / genealogía",
     }[kind];
     let html = field(
       "Fecha",
@@ -470,6 +478,16 @@ export function mountPools(host, api) {
           "Sin pedicelo",
           "Mixta",
         ]);
+    if (kind === "transition") {
+      const previous = latestControl(selected)?.data || {};
+      html += select("Nueva etapa", "estadoFruta", PROCESS_STAGES) +
+        field("Fecha inicio de nueva etapa", "fechaEtapa", "date", `required max="${date()}" value="${date()}"`) +
+        select("Relación", "relacion", ["Sin relación", "Piscina madre", "Piscina hija"]) +
+        field("Piscina madre", "piscinaMadre", "number", `min="1" step="1" value="${escape(previous.piscinaMadre || "")}"`) +
+        field("Piscinas hijas", "piscinasHijas", "text", `placeholder="Ej. 44, 45, 46" value="${escape(previous.piscinasHijas || "")}"`) +
+        field("Acción / seguimiento", "accionSeguimiento", "text", "") +
+        '<p class="wide muted">Use madre/hijas solo cuando exista una división real de la fruta. La aplicación enlaza los historiales; no inventa un balance de kilos.</p>';
+    }
     if (kind === "daily") {
       const activeIds = activePoolIds();
       html += `<div class="wide"><p><b>${activeIds.length} piscina(s) activa(s)</b>. Marque solo las que revisará ahora.</p><div class="pool-daily-select">${activeIds.map((p) => {
@@ -579,6 +597,34 @@ export function mountPools(host, api) {
         current = activeLoads(selected);
       let pool = selected,
         load = current[0]?.id || "";
+      if (kind === "transition") {
+        if (!selected || !activeLoads(selected).length) throw Error("Seleccione una piscina activa.");
+        if (!data.estadoFruta) throw Error("Seleccione la nueva etapa.");
+        const mother = String(data.piscinaMadre || "").trim();
+        const children = String(data.piscinasHijas || "").split(",").map((x) => String(Number(x.trim()))).filter((x) => x && x !== "NaN");
+        if (mother && mother === selected) throw Error("Una piscina no puede ser su propia piscina madre.");
+        if (children.includes(selected)) throw Error("Una piscina no puede ser su propia hija.");
+        if (mother && children.length) throw Error("Registre la piscina como madre o como hija, no ambas relaciones en el mismo cambio.");
+        if (data.relacion === "Piscina hija" && !mother) throw Error("Indique la piscina madre.");
+        if (data.relacion === "Piscina madre" && !children.length) throw Error("Indique al menos una piscina hija.");
+        if (mother && !poolIds().includes(mother)) throw Error("La piscina madre indicada no está registrada.");
+        for (const child of children) if (!poolIds().includes(child)) throw Error(`La piscina hija ${child} no está registrada.`);
+        data.piscinasHijas = children.join(", ");
+        await save("control", selected, data, [], activeLoads(selected)[0]?.id || "");
+        if (mother) {
+          const md = latestControl(mother)?.data || {};
+          const existing = String(md.piscinasHijas || "").split(",").map((x)=>x.trim()).filter(Boolean);
+          if (!existing.includes(selected)) existing.push(selected);
+          await save("control", mother, { fecha:data.fecha, estadoFruta:md.estadoFruta||"", fechaEtapa:md.fechaEtapa||"", relacion:"Piscina madre", piscinasHijas:existing.join(", "), observaciones:`Vinculación automática: piscina ${selected} registrada como hija.`, responsable:data.responsable }, [], activeLoads(mother)[0]?.id || "");
+        }
+        for (const child of children) {
+          const cd = latestControl(child)?.data || {};
+          await save("control", child, { fecha:data.fecha, estadoFruta:cd.estadoFruta||"", fechaEtapa:cd.fechaEtapa||"", relacion:"Piscina hija", piscinaMadre:selected, observaciones:`Vinculación automática: proviene de piscina madre ${selected}.`, responsable:data.responsable }, [], activeLoads(child)[0]?.id || "");
+        }
+        q("#poolDialog").close();
+        render();
+        return;
+      }
       if (kind === "daily") {
         const pools = [...f.querySelectorAll('input[name="dailyPools"]:checked')].map((x) => x.value);
         if (!pools.length) throw Error("Seleccione al menos una piscina activa.");
@@ -673,6 +719,7 @@ export function mountPools(host, api) {
     if (action === "close") q("#poolDialog").close();
     else if (action === "closePhoto") q("#poolPhoto").close();
     else if (action === "sync") void sync();
+    else if (action === "transition") { if(!owner)return message("Inicie sesión para registrar."); if(!selected)return message("Seleccione una piscina."); dialog("transition"); }
     else if (action === "daily") { if(!owner)return message("Inicie sesión para registrar."); dialog("daily"); }
     else if (action === "digital") { if(!owner)return message("Inicie sesión para registrar."); dialog("digital",target.dataset.form); }
     else if (action === "photos") { if(!owner)return message("Inicie sesión para registrar."); if(!selected)return message("Seleccione una piscina."); dialog("photos"); }
