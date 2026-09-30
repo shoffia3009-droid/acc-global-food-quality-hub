@@ -13,3 +13,14 @@ jobs:
         with:
           node-version: 22
       - run: npm test
+
+      - name: Empaquetar versión aprobada
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ACSA_QUALITY_HUB_RELEASE
+          path: |
+            .
+            !.git
+          include-hidden-files: true
+          retention-days: 7
