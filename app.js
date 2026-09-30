@@ -66,7 +66,7 @@ const pools=mountPools($('#piscinas'),{
  retireEvidence:async(eventId,file,reason)=>{
   requireWriteAccess();
   const ev=qualityEvidence.find(x=>x.entityCollection==='piscinasEventos'&&String(x.entityId)===String(eventId)&&((file.driveFileId&&x.driveFileId===file.driveFileId)||(file.localPhotoId&&x.localPhotoId===file.localPhotoId)));
-  if(ev&&db){await setDoc(doc(db,'qualityEvidence',ev.id),{status:'retirada',removedAt:serverTimestamp(),removedBy:currentUser?.email||'',removeReason:reason},{merge:true});ev.status='retirada';ev.removeReason=reason}
+  if(ev)await queueEvidenceRetirement(ev,reason)
   await enqueueAudit('piscinasEventos',eventId,'retiro de evidencia',{evidenceName:file.name||'',evidenceLabel:'Evidencia Piscinas',reason});
  }
 });
@@ -603,7 +603,7 @@ async function syncAqlMedia(item){
 async function retireAqlEvidence(id,index){
  const item=aqlInspections.find(x=>x.id===id),ev=item?.evidence?.[index];if(!item||!ev)return;const reason=correctionReason('retirar evidencia AQL');if(reason===null)return;if(!confirm('¿Retirar esta evidencia AQL? La corrección quedará registrada en auditoría.'))return;
  try{requireWriteAccess()}catch(e){return alert(e.message)}
- if(ev.driveFileId){const meta=qualityEvidence.find(x=>x.entityCollection==='aqlInspections'&&String(x.entityId)===String(id)&&x.driveFileId===ev.driveFileId);if(meta)try{await setDoc(doc(db,'qualityEvidence',meta.id),{status:'retirada',removedAt:serverTimestamp(),removedBy:currentUser?.email||'',removeReason:reason},{merge:true})}catch(e){console.warn(e)}}
+ if(ev.driveFileId){const meta=qualityEvidence.find(x=>x.entityCollection==='aqlInspections'&&String(x.entityId)===String(id)&&x.driveFileId===ev.driveFileId);if(meta)await queueEvidenceRetirement(meta,reason)}
  if(ev.localPhotoId)try{await rgPhotoDelete(ev.localPhotoId)}catch(e){console.warn(e)}
  item.evidence.splice(index,1);item.evidenceRetired=[...(item.evidenceRetired||[]),{name:ev.name||'',driveFileId:ev.driveFileId||'',reason,removedAt:new Date().toISOString(),removedBy:currentUser?.email||''}];item.updatedAt=new Date().toISOString();local.set('acsa_aql_inspections',aqlInspections);
  if(currentUser){await enqueue(currentUser.uid,'aqlInspections',item.id,item);await enqueueAudit('aqlInspections',item.id,'retiro de evidencia',{evidenceName:ev.name||'',evidenceLabel:'Evidencia AQL',reason})}
@@ -967,8 +967,7 @@ function correctionReason(action){
 async function markLifeEvidenceRemoved(item,photo,reason){
  const ev=qualityEvidence.find(x=>x.entityCollection==='vidaUtilLevantamientos'&&String(x.entityId)===String(item.id)&&(x.localPhotoId===photo.localPhotoId||x.driveFileId&&x.driveFileId===photo.driveFileId));
  if(!ev)return;
- ev.status='retirada';ev.removedAtClient=new Date().toISOString();ev.removedBy=currentUser?.email||'';ev.removeReason=reason;
- if(db&&currentUser)try{await setDoc(doc(db,'qualityEvidence',ev.id),{status:'retirada',removedAt:serverTimestamp(),removedBy:currentUser.email||'',removeReason:reason},{merge:true})}catch(e){console.warn('Tombstone evidencia',e)}
+ await queueEvidenceRetirement(ev,reason);
 }
 async function deleteLifeRecord(id){
  const item=lifeLevantamientos.find(x=>x.id===id);if(!item)return;
