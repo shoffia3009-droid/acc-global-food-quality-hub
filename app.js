@@ -195,7 +195,7 @@ let flushing=null, syncRetryTimer=null, syncRetryAttempt=0;
 function scheduleSyncRetry(){
  if(syncRetryTimer||!currentUser)return;
  const delay=Math.min(60000,2000*(2**Math.min(syncRetryAttempt++,5)));
- syncRetryTimer=setTimeout(()=>{syncRetryTimer=null;if(navigator.onLine)void flushPending()},delay);
+ syncRetryTimer=setTimeout(()=>{syncRetryTimer=null;if(navigator.onLine){void flushPending();void syncPendingMedia()}},delay);
 }
 function clearSyncRetry(){if(syncRetryTimer){clearTimeout(syncRetryTimer);syncRetryTimer=null}syncRetryAttempt=0}
 async function recoverPending(){
