@@ -232,7 +232,8 @@ async function flushPending(){
  flushing=(async()=>{let failure=null;for(const job of await pending(owner)){
   if(currentUser?.uid!==owner)break;
   try{
-   const wirePayload=job.collection==='qualityEvidence'?{...job.payload}:{...job.payload,updatedAtServer:serverTimestamp()};
+   const noGenericServerStamp=new Set(['qualityEvidence','qualityAudit']);
+   const wirePayload=noGenericServerStamp.has(job.collection)?{...job.payload}:{...job.payload,updatedAtServer:serverTimestamp()};
    if(job.collection==='qualityAudit')wirePayload.atServer=serverTimestamp();
    await setDoc(doc(db,job.collection,job.id),wirePayload,{merge:true});
    await acknowledge(job);
