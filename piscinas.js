@@ -869,5 +869,14 @@ export function mountPools(host, api) {
     refresh: refreshSession,
     sync,
     pending: () => events.filter((e) => !e.synced).length,
+    trace: (term) => {
+      const qterm=String(term||"").trim().toLowerCase();if(!qterm)return [];
+      const matched=events.filter(e=>[e.pool,e.load,e.data?.lote,e.data?.loteInterno,e.data?.loteExterno,e.data?.productor,e.data?.producto,e.data?.piscinaMadre,e.data?.piscinasHijas].join(" ").toLowerCase().includes(qterm));
+      const pools=[...new Set(matched.map(e=>String(e.pool||"")).filter(Boolean))];
+      const related=new Set(pools);
+      for(const p of pools){const g=genealogy(p);if(g.mother)related.add(g.mother);g.children.forEach(x=>related.add(x))}
+      return [...related].map(pool=>{const rowsPool=rows(pool),loads=rowsPool.filter(e=>e.kind==="load"),controls=rowsPool.filter(e=>e.kind==="control"),outputs=rowsPool.filter(e=>e.kind==="output"),g=genealogy(pool);return {pool,mother:g.mother,children:g.children,loads:loads.map(e=>({id:e.id,lote:e.data?.lote||"",productor:e.data?.productor||"",kilos:e.data?.kilos||"",fecha:e.data?.fecha||e.at?.slice(0,10)||""})),stage:controls.at(-1)?.data?.estadoFruta||"",lastControl:controls.at(-1)?.data?.fecha||"",outputs:outputs.map(e=>({kilos:e.data?.kilosSalida||"",fecha:e.data?.fecha||e.at?.slice(0,10)||""}))}}
+      });
+    },
   };
 }
