@@ -628,8 +628,9 @@ $('#calcAql').onclick=calculateAql;
 for(const id of ['aqlLot','aqlLevel','aqlType','aqlCritical','aqlMajor','aqlMinor','aqlCriticalFound','aqlMajorFound','aqlMinorFound'])$('#'+id)?.addEventListener('change',calculateAql);
 function renderAqlEvidenceSelection(){
  const input=$('#aqlEvidence'),box=$('#aqlEvidencePreview'),count=$('[data-photo-for="aqlEvidence"]');if(!input||!box)return;const files=[...(input.files||[])];if(count)count.textContent=files.length?`${files.length} archivo(s) seleccionado(s)`:'Sin archivos';
- box.innerHTML=files.map((f,i)=>`<span class="aql-evidence-chip"><b>${esc(f.name)}</b><small>${Math.max(1,Math.round(f.size/1024))} KB</small><button type="button" data-aql-file-remove="${i}" aria-label="Quitar ${esc(f.name)}">×</button></span>`).join('');
- $$('[data-aql-file-remove]',box).forEach(btn=>btn.onclick=()=>{const dt=new DataTransfer();files.forEach((f,i)=>{if(i!==Number(btn.dataset.aqlFileRemove))dt.items.add(f)});input.files=dt.files;renderAqlEvidenceSelection()});
+ box.innerHTML=files.map((f,i)=>{const preview=f.type?.startsWith('image/')?URL.createObjectURL(f):'';return `<span class="aql-evidence-chip">${preview?`<img src="${esc(preview)}" alt="${esc(f.name)}" data-aql-temp-preview>`:''}<b>${esc(f.name)}</b><small>${Math.max(1,Math.round(f.size/1024))} KB</small><button type="button" data-aql-file-remove="${i}" aria-label="Quitar ${esc(f.name)}">×</button></span>`}).join('');
+ $('[data-aql-temp-preview]',box).forEach(img=>img.onload=()=>URL.revokeObjectURL(img.src));
+ $('[data-aql-file-remove]',box).forEach(btn=>btn.onclick=()=>{const dt=new DataTransfer();files.forEach((f,i)=>{if(i!==Number(btn.dataset.aqlFileRemove))dt.items.add(f)});input.files=dt.files;renderAqlEvidenceSelection()});
 }
 $('#aqlEvidence')?.addEventListener('change',renderAqlEvidenceSelection);
 $('#saveAqlInspection').onclick=async()=>{
@@ -671,6 +672,12 @@ repeat.onclick=()=>{capture.disabled=false;use.disabled=true;capturedDataUrl='';
 $('#closeCameraDialog')?.addEventListener('click',()=>{stopStream();dialog.close();});
 }
 
+function renderRequirementFileSelection(){
+ const input=$('#reqFile');if(!input)return;let box=$('#reqFilePreview');if(!box){box=document.createElement('div');box.id='reqFilePreview';box.className='aql-evidence-preview';input.closest('label')?.appendChild(box)}
+ const file=input.files?.[0];box.innerHTML=file?`<span class="aql-evidence-chip"><b>${esc(file.name)}</b><small>${Math.max(1,Math.round(file.size/1024))} KB</small><button type="button" data-req-file-remove aria-label="Quitar ${esc(file.name)}">×</button></span>`:'';
+ box.querySelector('[data-req-file-remove]')?.addEventListener('click',()=>{input.value='';renderRequirementFileSelection()});
+}
+$('#reqFile')?.addEventListener('change',renderRequirementFileSelection);
 $('#reqForm').onsubmit=async e=>{e.preventDefault();const form=e.target;if(form.dataset.saving)return;form.dataset.saving='true';const d=formPlain(form),id=uid(),file=$('#reqFile').files[0];
  try{if(!currentUser)throw new Error('Inicie sesión antes de guardar.');
   requireWriteAccess();
