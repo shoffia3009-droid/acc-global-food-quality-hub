@@ -228,7 +228,7 @@ export function mountPools(host, api) {
       }
     }
     q("#poolDetail").innerHTML =
-      `<div class="panel"><h2>Piscina ${escape(p)}</h2><div class="row"><button class="primary" data-action="control">Registrar control</button><button class="secondary" data-action="transition">Cambiar etapa / madre-hijas</button><button class="secondary" data-action="output">Registrar salida / proceso</button><button class="secondary" data-action="photos">📷 Agregar fotos</button><button class="secondary" data-action="load" ${current.length ? "disabled" : ""}>Nueva carga</button><button class="secondary" data-action="closeLoad" ${current.length ? "" : "disabled"}>Cerrar carga vacía</button></div><h3>Carga actual</h3>${current.length ? current.map((e) => `<p>${escape(e.data.productor)} · Lote ${escape(e.data.lote)} · ${escape(e.data.kilos)} kg ingresados · ${escape(e.data.fecha)} · ${escape(e.data.condicion)}</p>`).join("") : "<p>Sin carga activa.</p>"}${(() => { const g=genealogy(p); return (g.mother||g.children.length) ? `<div class="pool-genealogy"><h3>Genealogía</h3>${g.mother ? `<p>Proviene de <button class="secondary" data-pool="${escape(g.mother)}">Piscina madre ${escape(g.mother)}</button></p>` : ""}${g.children.length ? `<p>Hijas: ${g.children.map((x)=>`<button class="secondary" data-pool="${escape(x)}">Piscina ${escape(x)}</button>`).join(" ")}</p>` : ""}</div>` : ""; })()}<p class="muted">Los movimientos madre → hijas son trazabilidad de proceso, no división de kilos. El balance se obtiene por piscina comparando el peso real de ingreso con el peso real de salida.</p>${current.length ? (() => { const ingreso=Number(current[0].data.kilos||0); const outs=history.filter((e)=>e.kind==="output" && e.load===current[0].id); const salida=outs.reduce((a,e)=>a+Number(e.data.kilosSalida||0),0); const perdida=ingreso&&salida ? ingreso-salida : null; const pct=perdida!==null&&ingreso ? (perdida/ingreso)*100 : null; return `<div class="pool-mass"><h3>Balance por piscina</h3><p>Ingreso pesado: <b>${ingreso ? ingreso.toFixed(3)+" kg" : "pendiente"}</b> · Salida pesada: <b>${salida ? salida.toFixed(3)+" kg" : "pendiente"}</b>${perdida!==null ? ` · Diferencia: <b>${perdida.toFixed(3)} kg (${pct.toFixed(2)}%)</b>` : ""}</p><small>La diferencia corresponde a pérdida de peso entre ingreso y salida. Se registra separada de su interpretación como pérdida de azúcar/solubles.</small></div>`; })() : ""}${(() => { const c=latestControl(p); if(!c) return ""; const d=c.data||{}, alerts=[]; if(d.estadoFruta==="Blanqueado / clorito"){ if(d.ph!=="" && d.ph!=null && (Number(d.ph)<3 || Number(d.ph)>3.5)) alerts.push("pH de blanqueado fuera de 3,0–3,5"); if(d.clorito!=="" && d.clorito!=null && Number(d.clorito)<4000) alerts.push("Clorito activo bajo 4.000 ppm"); } if(["Sulfitado","Mantención sulfitado"].includes(d.estadoFruta) && d.etapa==="Chequeo"){ if(d.so2!==""&&d.so2!=null&&Number(d.so2)<=3500) alerts.push("SO₂ de mantención requiere revisión"); if(d.cal!==""&&d.cal!=null&&Number(d.cal)<=3500) alerts.push("Calcio de mantención requiere revisión"); if(d.ph!==""&&d.ph!=null&&(Number(d.ph)<3.2||Number(d.ph)>3.6)) alerts.push("pH de mantención fuera de 3,2–3,6"); if(d.brixS!==""&&d.brixS!=null&&Number(d.brixS)>10) alerts.push("°Brix solución sobre 10"); } return alerts.length ? `<div class="panel"><h3>Revisión según procedimiento</h3>${alerts.map(x=>`<p class="bad">${escape(x)}</p>`).join("")}</div>` : ""; })()}<h3>Historial</h3>${history
+      `<div class="panel"><h2>Piscina ${escape(p)}</h2><div class="row"><button class="primary" data-action="control">Registrar control</button><button class="secondary" data-action="transition">Cambiar etapa / madre-hijas</button><button class="secondary" data-action="output">Registrar salida / proceso</button><button class="secondary" data-action="photos">📷 Agregar fotos</button><button class="secondary" data-action="load" ${current.length ? "disabled" : ""}>Nueva carga</button><button class="secondary" data-action="closeLoad" ${current.length ? "" : "disabled"}>Cerrar carga vacía</button></div><h3>Carga actual</h3>${current.length ? current.map((e) => `<p>${escape(e.data.productor)} · Lote ${escape(e.data.lote)} · ${escape(e.data.kilos)} kg ingresados · ${escape(e.data.fecha)} · ${escape(e.data.condicion)}</p>`).join("") : "<p>Sin carga activa.</p>"}${(() => { const g=genealogy(p); return (g.mother||g.children.length) ? `<div class="pool-genealogy"><h3>Genealogía</h3>${g.mother ? `<p>Proviene de <button class="secondary" data-pool="${escape(g.mother)}">Piscina madre ${escape(g.mother)}</button></p>` : ""}${g.children.length ? `<p>Hijas: ${g.children.map((x)=>`<button class="secondary" data-pool="${escape(x)}">Piscina ${escape(x)}</button>`).join(" ")}</p>` : ""}</div>` : ""; })()}<p class="muted">Los movimientos madre → hijas son trazabilidad de proceso, no división de kilos. El balance se obtiene por piscina comparando el peso real de ingreso con el peso real de salida.</p>${current.length ? (() => { const ingreso=Number(current[0].data.kilos||0); const outs=history.filter((e)=>e.kind==="output" && e.load===current[0].id); const salida=outs.reduce((a,e)=>a+Number(e.data.kilosSalida||0),0); const perdida=ingreso&&salida ? ingreso-salida : null; const pct=perdida!==null&&ingreso ? (perdida/ingreso)*100 : null; return `<div class="pool-mass"><h3>Balance por piscina</h3><p>Ingreso pesado: <b>${ingreso ? ingreso.toFixed(3)+" kg" : "pendiente"}</b> · Salida pesada acumulada: <b>${salida ? salida.toFixed(3)+" kg" : "pendiente"}</b>${perdida!==null ? ` · Diferencia: <b>${perdida.toFixed(3)} kg (${pct.toFixed(2)}%)</b>` : ""}</p><small>La diferencia corresponde a pérdida de peso entre ingreso y salida. Se registra separada de su interpretación como pérdida de azúcar/solubles.</small></div>`; })() : ""}${(() => { const c=latestControl(p); if(!c) return ""; const d=c.data||{}, alerts=[]; if(d.estadoFruta==="Blanqueado / clorito"){ if(d.ph!=="" && d.ph!=null && (Number(d.ph)<3 || Number(d.ph)>3.5)) alerts.push("pH de blanqueado fuera de 3,0–3,5"); if(d.clorito!=="" && d.clorito!=null && Number(d.clorito)<4000) alerts.push("Clorito activo bajo 4.000 ppm"); } if(["Sulfitado","Mantención sulfitado"].includes(d.estadoFruta) && d.etapa==="Chequeo"){ if(d.so2!==""&&d.so2!=null&&Number(d.so2)<=3500) alerts.push("SO₂ de mantención requiere revisión"); if(d.cal!==""&&d.cal!=null&&Number(d.cal)<=3500) alerts.push("Calcio de mantención requiere revisión"); if(d.ph!==""&&d.ph!=null&&(Number(d.ph)<3.2||Number(d.ph)>3.6)) alerts.push("pH de mantención fuera de 3,2–3,6"); if(d.brixS!==""&&d.brixS!=null&&Number(d.brixS)>10) alerts.push("°Brix solución sobre 10"); } return alerts.length ? `<div class="panel"><h3>Revisión según procedimiento</h3>${alerts.map(x=>`<p class="bad">${escape(x)}</p>`).join("")}</div>` : ""; })()}<h3>Historial</h3>${history
         .slice()
         .reverse()
         .map(
@@ -635,18 +635,22 @@ export function mountPools(host, api) {
         data = Object.fromEntries(
           [...new FormData(f)].filter(([, v]) => typeof v === "string"),
         ),
-        current = activeLoads(selected);
+        current = activeLoads(selected),
+        files = [...(f.elements.archivos?.files || [])];
       let pool = selected,
         load = current[0]?.id || "";
       if (kind === "output") {
         if (!selected || !current.length) throw Error("La piscina no tiene una carga activa.");
         const ingreso = Number(current[0].data.kilos || 0);
         const salida = Number(data.kilosSalida || 0);
+        const salidasPrevias = rows(selected).filter((e)=>e.kind==="output" && e.load===current[0].id).reduce((a,e)=>a+Number(e.data.kilosSalida||0),0);
+        const salidaAcumulada = salidasPrevias + salida;
         if (!Number.isFinite(salida) || salida < 0) throw Error("Ingrese un peso de salida válido.");
-        if (ingreso && salida > ingreso && !confirm(`El peso de salida (${salida} kg) supera el peso de ingreso (${ingreso} kg). ¿Guardar igualmente?`)) throw Error("Salida no registrada.");
+        if (ingreso && salidaAcumulada > ingreso && !confirm(`La salida acumulada (${salidaAcumulada} kg) supera el peso de ingreso (${ingreso} kg). ¿Guardar igualmente?`)) throw Error("Salida no registrada.");
         data.kilosIngreso = String(ingreso || "");
-        data.diferenciaKg = ingreso ? String(ingreso - salida) : "";
-        data.diferenciaPct = ingreso ? String(((ingreso - salida) / ingreso) * 100) : "";
+        data.salidaAcumuladaKg = String(salidaAcumulada);
+        data.diferenciaKg = ingreso ? String(ingreso - salidaAcumulada) : "";
+        data.diferenciaPct = ingreso ? String(((ingreso - salidaAcumulada) / ingreso) * 100) : "";
         await save("output", selected, data, [], current[0].id);
         q("#poolDialog").close();
         render();
@@ -740,7 +744,7 @@ export function mountPools(host, api) {
         { new: "pool", closeLoad: "close", photos: "photo", digital: "digital" }[kind] || kind,
         pool,
         data,
-        [...(f.elements.archivos?.files || [])],
+        files,
         load,
       );
       selected = pool;
@@ -783,9 +787,11 @@ export function mountPools(host, api) {
     else if (action === "photos") { if(!owner)return message("Inicie sesión para registrar."); if(!selected)return message("Seleccione una piscina."); dialog("photos"); }
     else if (action === "summary") {
       const active = poolIds().filter((p) => activeLoads(p).length);
+      const reviewed = active.filter((p)=>latestControl(p)?.data.fecha===date());
+      const pendingToday = active.filter((p)=>latestControl(p)?.data.fecha!==date());
       const text = [
         "Revisión de piscinas · " + date(),
-        `Piscinas activas: ${active.length}`,
+        `Piscinas activas: ${active.length} · Revisadas hoy: ${reviewed.length} · Pendientes hoy: ${pendingToday.length}`,
         ...active.map((p) => {
           const c = latestControl(p);
           if (!c || c.data.fecha !== date()) return `Piscina ${p}: pendiente de revisión hoy`;
