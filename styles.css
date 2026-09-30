@@ -475,3 +475,5 @@ input,select,textarea{border:1px solid #dfe2e7;border-radius:12px;padding:12px 1
 .pool-files .danger-outline{display:block;margin-top:6px}
 
 .photo-staged-item img{width:48px;height:48px;object-fit:cover;border-radius:7px;flex:0 0 auto}
+
+.aql-evidence-chip img{width:48px;height:48px;object-fit:cover;border-radius:7px;flex:0 0 auto}
