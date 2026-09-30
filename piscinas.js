@@ -88,7 +88,7 @@ export function mountPools(host, api) {
     retryAttempt = 0,
     urls = [],
     generation = 0;
-  host.innerHTML = `<div class="pool-hero"><div><p class="eyebrow">PROCESOS · TEMPORADA CEREZAS 2026</p><h1>Piscinas</h1><p>Cierre de temporada · trabajar solo con las piscinas activas. El historial anterior se conserva.</p><div class="row"><button class="primary" data-action="new">+ Registrar piscina</button><button class="secondary" data-action="sync">Sincronizar</button></div></div><div class="pool-hero-photo" aria-label="Vista panorámica de piscinas"><div class="pool-photo-placeholder"><b>ACC Global Food · Requínoa</b><span>Portada panorámica de piscinas</span></div></div></div><div class="panel"><div class="row"><span id="poolSync" role="status">Inicie sesión para consultar registros.</span></div></div><div id="poolOverview"></div><div class="panel pool-digital"><h2>Registros digitales</h2><p>Complete los registros dentro de la aplicación. Los Excel originales se mantienen como respaldo sin modificaciones.</p><div class="pool-form-cards">${Object.entries(digitalForms).map(([key,f])=>`<button class="pool-form-card" data-action="digital" data-form="${key}"><b>${f.code}</b><span>${f.title}</span></button>`).join("")}</div></div><div class="panel"><div class="filters"><input id="poolSearch" aria-label="Buscar piscina, productor o lote" placeholder="Piscina, productor o lote"><select id="poolFilter" aria-label="Filtrar ocupación"><option value="">Todas</option><option>Ocupada</option><option>Vacía</option></select><button class="primary" data-action="daily">Revisión diaria</button><button class="secondary" data-action="summary">Resumen diario</button></div><div id="poolList"></div></div><div id="poolDetail"></div><div class="panel"><h2>Archivos originales</h2><p>Respaldo documental: descarga sin modificaciones. El trabajo diario se realiza en los registros digitales de arriba.</p><div id="poolOriginals"></div></div><dialog id="poolDialog"><div class="dialog-head"><b id="poolDialogTitle"></b><button type="button" class="secondary" data-action="close">Cerrar</button></div><form id="poolForm" class="form-grid pool-form"></form></dialog><dialog id="poolPhoto"><div class="dialog-head"><b>Fotografía original</b><button type="button" class="secondary" data-action="closePhoto">Cerrar</button></div><img id="poolPhotoImage" alt="Evidencia del control" style="width:100%;height:calc(100% - 54px);object-fit:contain"></dialog>`;
+  host.innerHTML = `<div class="pool-hero"><div><p class="eyebrow">PROCESOS · PISCINAS</p><h1>Piscinas</h1><p>Seguimiento operativo de piscinas activas. El historial de cada temporada se conserva.</p><div class="row"><button class="primary" data-action="new">+ Registrar piscina</button><button class="secondary" data-action="sync">Sincronizar</button></div></div><div class="pool-hero-photo" aria-label="Vista panorámica de piscinas"><div class="pool-photo-placeholder"><b>ACC Global Food · Requínoa</b><span>Portada panorámica de piscinas</span></div></div></div><div class="panel"><div class="row"><span id="poolSync" role="status">Inicie sesión para consultar registros.</span></div></div><div id="poolOverview"></div><div class="panel pool-digital"><h2>Registros digitales</h2><p>Complete los registros dentro de la aplicación. Los Excel originales se mantienen como respaldo sin modificaciones.</p><div class="pool-form-cards">${Object.entries(digitalForms).map(([key,f])=>`<button class="pool-form-card" data-action="digital" data-form="${key}"><b>${f.code}</b><span>${f.title}</span></button>`).join("")}</div></div><div class="panel"><div class="filters"><input id="poolSearch" aria-label="Buscar piscina, productor o lote" placeholder="Piscina, productor o lote"><select id="poolFilter" aria-label="Filtrar ocupación"><option value="">Todas</option><option>Ocupada</option><option>Vacía</option></select><button class="primary" data-action="daily">Revisión diaria</button><button class="secondary" data-action="summary">Resumen diario</button></div><div id="poolList"></div></div><div id="poolDetail"></div><div class="panel"><h2>Archivos originales</h2><p>Respaldo documental: descarga sin modificaciones. El trabajo diario se realiza en los registros digitales de arriba.</p><div id="poolOriginals"></div></div><dialog id="poolDialog"><div class="dialog-head"><b id="poolDialogTitle"></b><button type="button" class="secondary" data-action="close">Cerrar</button></div><form id="poolForm" class="form-grid pool-form"></form></dialog><dialog id="poolPhoto"><div class="dialog-head"><b>Fotografía original</b><button type="button" class="secondary" data-action="closePhoto">Cerrar</button></div><img id="poolPhotoImage" alt="Evidencia del control" style="width:100%;height:calc(100% - 54px);object-fit:contain"></dialog>`;
   const q = (s) => host.querySelector(s),
     message = (s) => (q("#poolSync").textContent = s);
   fetch("./assets/piscinas-originales.json")
@@ -165,6 +165,24 @@ export function mountPools(host, api) {
     return [];
   };
   const measurementLabel = { so2:"SO₂ (ppm)", cal:"Cal (ppm)", ph:"pH", brixF:"°Brix fruta", brixS:"°Brix solución", clorito:"Clorito activo (ppm)" };
+  const attentionFor = (p) => {
+    const c = latestControl(p), out = [];
+    if (!c) return [{ type:"pending", text:"Sin revisión registrada" }];
+    const d=c.data||{};
+    if (c.data.fecha !== date()) out.push({type:"pending",text:"Pendiente de revisión hoy"});
+    const action=String(d.accionSeguimiento||"").trim();
+    if(action){
+      const controls=rows(p).filter(e=>e.kind==="control").slice().reverse();
+      let days=0,last="";
+      for(const x of controls){ if(String(x.data.accionSeguimiento||"").trim()!==action) break; const dt=x.data.fecha||x.at.slice(0,10); if(dt!==last){days++;last=dt;} }
+      if(days>1) out.push({type:"followup",text:`${action} · ${days} día(s) registrado(s)`});
+    }
+    if(d.estadoFruta==="Blanqueado / clorito"){
+      if(d.ph!==""&&d.ph!=null&&(Number(d.ph)<3||Number(d.ph)>3.5)) out.push({type:"procedure",text:"Revisar pH de blanqueado"});
+      if(d.clorito!==""&&d.clorito!=null&&Number(d.clorito)<4000) out.push({type:"procedure",text:"Revisar clorito activo"});
+    }
+    return out;
+  };
   function render() {
     const ids = poolIds(),
       busy = ids.filter((p) => activeLoads(p).length),
@@ -187,9 +205,11 @@ export function mountPools(host, api) {
       [reviewedToday.length, "Revisadas hoy"],
       [Math.max(0, activeIds.length - reviewedToday.length), "Pendientes hoy"],
       [followups.length, "Seguimientos repetidos"],
+      [activeIds.filter((p)=>attentionFor(p).some((x)=>x.type==="procedure")).length, "Revisar por procedimiento"],
     ].map(([n, t]) => `<div><strong>${n}</strong><span>${t}</span></div>`).join("")}</div>
     ${followups.length ? `<div class="panel"><h3>Seguimientos que se repiten</h3>${followups.map(({p,c,action,repeated}) => `<p><button class="secondary" data-pool="${escape(p)}">Piscina ${escape(p)}</button> · ${escape(action)} · ${repeated} día(s) registrado(s)${c?.data.estadoFruta ? ` · ${escape(c.data.estadoFruta)}` : ""}</p>`).join("")}</div>` : ""}
-    ${stageCounts().length ? `<div class="panel"><h3>Activas por etapa</h3><div class="pool-kpis">${stageCounts().map(([stage,count]) => `<div><strong>${count}</strong><span>${escape(stage)}</span></div>`).join("")}</div></div>` : ""}`;
+    ${stageCounts().length ? `<div class="panel"><h3>Activas por etapa</h3><div class="pool-kpis">${stageCounts().map(([stage,count]) => `<div><strong>${count}</strong><span>${escape(stage)}</span></div>`).join("")}</div></div>` : ""}
+    ${activeIds.some((p)=>attentionFor(p).length) ? `<div class="panel"><h3>Atención y seguimiento</h3>${activeIds.flatMap((p)=>attentionFor(p).map((a)=>`<p><button class="secondary" data-pool="${escape(p)}">Piscina ${escape(p)}</button> · ${escape(a.text)}</p>`)).join("")}</div>` : ""}`;
     const matches = ids.filter((p) => {
       const occupied = activeLoads(p).length ? "Ocupada" : "Vacía";
       return (
@@ -198,11 +218,11 @@ export function mountPools(host, api) {
       );
     });
     q("#poolList").innerHTML = matches.length
-      ? `<div class="pool-table"><table><thead><tr><th>Piscina</th><th>Ocupación</th><th>Productor / lote</th><th>Kilos de ingreso</th><th>Último control</th><th>Etapa actual</th><th>Días en etapa</th><th>Acción</th><th>Evidencia</th></tr></thead><tbody>${matches
+      ? `<div class="pool-table"><table><thead><tr><th>Piscina</th><th>Ocupación</th><th>Productor / lote</th><th>Kilos de ingreso</th><th>Último control</th><th>Etapa actual</th><th>Días en etapa</th><th>Acción</th><th>Atención</th><th>Evidencia</th></tr></thead><tbody>${matches
           .map((p) => {
             const current = activeLoads(p),
               c = latestControl(p);
-            return `<tr><td><button class="secondary" data-pool="${escape(p)}">${escape(p)}</button></td><td>${current.length ? "Ocupada" : "Vacía"}${current.length > 1 ? " · Revisar cargas simultáneas" : ""}</td><td>${current.map((x) => escape(x.data.productor) + " / " + escape(x.data.lote)).join("<br>") || "—"}</td><td>${current.length ? current.map((x) => escape(x.data.kilos)).join(" + ") : "—"}</td><td>${c ? escape(c.data.fecha) : "Sin registro"}</td><td>${val(c?.data.estadoFruta)}</td><td>${c?.data.fechaEtapa ? daysBetween(c.data.fechaEtapa) : "—"}</td><td>${val(c?.data.accionSeguimiento)}</td><td><button class="pool-photo-quick" data-photo-pool="${escape(p)}">Agregar / tomar foto</button></td></tr>`;
+            return `<tr><td><button class="secondary" data-pool="${escape(p)}">${escape(p)}</button></td><td>${current.length ? "Ocupada" : "Vacía"}${current.length > 1 ? " · Revisar cargas simultáneas" : ""}</td><td>${current.map((x) => escape(x.data.productor) + " / " + escape(x.data.lote)).join("<br>") || "—"}</td><td>${current.length ? current.map((x) => escape(x.data.kilos)).join(" + ") : "—"}</td><td>${c ? escape(c.data.fecha) : "Sin registro"}</td><td>${val(c?.data.estadoFruta)}</td><td>${c?.data.fechaEtapa ? daysBetween(c.data.fechaEtapa) : "—"}</td><td>${val(c?.data.accionSeguimiento)}</td><td>${attentionFor(p).map((a)=>escape(a.text)).join("<br>") || "—"}</td><td><button class="pool-photo-quick" data-photo-pool="${escape(p)}">Agregar / tomar foto</button></td></tr>`;
           })
           .join("")}</tbody></table></div>`
       : "<p>No hay piscinas que mostrar. Registre una piscina para comenzar.</p>";
