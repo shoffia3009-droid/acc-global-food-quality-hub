@@ -73,6 +73,7 @@
       <button data-view="documentos"><span>▤</span> Documentos</button>
       <button data-view="trazabilidad"><span>⌕</span> Trazabilidad</button>
       <button data-view="registros"><span>☷</span> Registros</button>
+        <button data-view="auditoria"><span>◎</span> Auditoría</button>
       <button id="usersNavBtn" data-view="usuarios" class="hidden"><span>◎</span> Usuarios</button>
     </nav>
   </aside>
@@ -251,6 +252,7 @@
       <section id="devoluciones" class="view"><div class="pagehead"><div><p class="eyebrow red">GESTIÓN</p><h1>Devoluciones</h1></div></div><div class="panel"><p class="muted">Las devoluciones pueden vincularse a un registro o lote existente desde Trazabilidad.</p></div></section>
       <section id="trazabilidad" class="view"><div class="pagehead"><div><p class="eyebrow red">TRAZABILIDAD</p><h1>Buscar por lote</h1></div></div><div class="panel"><div class="filters"><input id="traceInput" placeholder="Ingrese lote"><button id="traceBtn" class="primary">Buscar</button></div><div id="traceResult"></div></div></section>
       <section id="registros" class="view"><div class="pagehead"><div><p class="eyebrow red">HISTORIAL</p><h1>Registros</h1></div></div><div class="panel"><div class="filters"><select id="filterType"><option value="all">Todos</option><option value="recepcion">Recepciones</option><option value="despacho">Despachos</option></select><input id="searchInput" placeholder="Producto, lote, cliente, proveedor, OV..."></div><div id="recordsList" class="records"></div></div></section>
+          <section id="auditoria" class="view"><div class="pagehead"><div><p class="eyebrow red">TRAZABILIDAD DE CAMBIOS</p><h1>Auditoría</h1><p>Historial inalterable de creaciones, correcciones, retiros y autorizaciones.</p></div></div><div class="panel"><div class="filters"><input id="auditSearch" placeholder="Lote, usuario, entidad, motivo..."><select id="auditAction"><option value="all">Todas las acciones</option><option>creación</option><option>actualización</option><option>autorización</option><option>retiro de evidencia</option><option>retiro de fotografía por corrección</option><option>retiro de registro por corrección</option><option>creación de inspección AQL</option></select><button id="auditRefresh" type="button" class="secondary">Actualizar</button></div><div id="auditList" class="records"></div></div></section>
     </main>
   </div>
 </div>
