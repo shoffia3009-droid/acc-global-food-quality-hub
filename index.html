@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ACC Global Food · Quality Hub</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="assets/nch44-data.js"></script>
+<link rel="stylesheet" href="piscinas.css">
+</head>
+<body>
+<div id="loginView" class="screen center approved-login">
+  <img src="assets/globalfood-logo.svg" class="approved-brand" alt="ACC Global Food">
+  <div class="login-card">
+    <img src="assets/globalfood-logo.svg" class="login-logo" alt="ACC Global Food">
+    <h1>Departamento de Calidad</h1>
+    <p>ACC Global Food · Calidad e Inocuidad</p>
+    <label>Correo electrónico<input id="email" type="email" placeholder="Correo corporativo o personal"></label>
+    <label>Contraseña<input id="password" type="password" placeholder="••••••••"></label>
+    <div class="row"><button id="loginBtn" class="primary" type="button">Ingresar</button><button id="showRegisterBtn" class="secondary" type="button">Crear cuenta</button></div>
+    <div class="login-separator"><span>o</span></div>
+    <button id="googleLoginBtn" class="googlebtn" type="button"><span class="google-g">G</span> Continuar con Google</button>
+    <p class="login-help">Acceso exclusivo para usuarios autorizados por ACC Global Food.</p>
+    <p id="loginMsg" class="msg"></p>
+    <div id="registerBox" class="register-box hidden">
+      <h2>Crear cuenta</h2>
+      <label>Nombre y apellido<input id="registerName" type="text" autocomplete="name"></label>
+      <label>Correo electrónico<input id="registerEmail" type="email" autocomplete="email"></label>
+      <label>Contraseña<input id="registerPassword" type="password" minlength="6" autocomplete="new-password"></label>
+      <label>Confirmar contraseña<input id="registerPassword2" type="password" minlength="6" autocomplete="new-password"></label>
+      <div class="row"><button id="registerBtn" class="primary" type="button">Crear mi cuenta</button><button id="cancelRegisterBtn" class="secondary" type="button">Cancelar</button></div>
+      <p class="login-help">La cuenta quedará pendiente de autorización antes de acceder a los registros de Calidad.</p>
+      <p id="registerMsg" class="msg"></p>
+    </div>
+  </div>
+</div>
+
+<div id="pendingView" class="screen center hidden">
+  <div class="login-card pending-card">
+    <img src="assets/globalfood-logo.svg" class="login-logo" alt="ACC Global Food">
+    <p class="eyebrow">CUENTA CREADA</p>
+    <h1>Solicitud enviada</h1>
+    <p>Tu cuenta fue creada correctamente. Calidad debe aprobar el acceso antes de habilitar los registros.</p>
+    <div class="pending-status"><b id="pendingEmail"></b><span>Estado: pendiente de aprobación</span></div>
+    <button id="pendingRefreshBtn" class="primary" type="button">Revisar aprobación</button>
+    <button id="pendingLogoutBtn" class="secondary" type="button">Usar otra cuenta</button>
+    <p id="pendingMsg" class="msg"></p>
+  </div>
+</div>
+
+<div id="appView" class="hidden shell">
+  <div id="menuOverlay" class="menu-overlay"></div>
+  <aside>
+    <div class="brand"><img src="assets/globalfood-logo.svg" alt="ACC Global Food"><div><b>Calidad</b><span>ACC Global Food</span></div></div>
+    <nav class="side">
+      <button data-view="home" class="active"><span>⌂</span> Inicio</button>
+      <p>RECEPCIONES</p>
+      <button data-view="recepcion" data-kind="materiales"><span>▣</span> Materiales</button>
+      <button data-view="recepcion" data-kind="fruta"><span>♧</span> Fruta</button>
+      <p>DESPACHOS</p>
+      <button data-view="despacho" data-kind="nacional"><span>▤</span> Nacionales</button>
+      <button data-view="despacho" data-kind="exportacion"><span>✈</span> Exportación RG-CL-004</button>
+      <p>PROCESOS</p>
+      <button data-view="piscinas"><span>▤</span> Piscinas</button>
+      <p>CONTROL</p>
+      <button data-view="aql"><span>◉</span> AQL · NCh 44</button>
+      <button data-view="vida"><span>◷</span> Vida útil</button>
+      <button data-view="requisitos"><span>✓</span> FT / Requisitos cliente</button>
+      <button data-view="bloqueados"><span>▰</span> Lotes bloqueados</button>
+      <button data-view="devoluciones"><span>↩</span> Devoluciones</button>
+      <button data-view="documentos"><span>▤</span> Documentos</button>
+      <button data-view="trazabilidad"><span>⌕</span> Trazabilidad</button>
+      <button data-view="registros"><span>☷</span> Registros</button>
+      <button id="usersNavBtn" data-view="usuarios" class="hidden"><span>◎</span> Usuarios</button>
+    </nav>
+  </aside>
+
+  <div class="workspace">
+    <header>
+      <div class="mobile-brand"><button id="menuBtn" class="ghost menu-btn">☰</button><b>ACC Global Food</b><span>Calidad e Inocuidad</span></div>
+      <div class="header-right"><button id="firebaseStatus" class="status-pill" title="Estado de sincronización">● Firebase</button><span id="userEmail"></span><button id="logoutBtn" class="ghost">Cerrar sesión</button></div>
+    </header>
+    <main>
+      <section id="home" class="view active-view">
+        <div class="hero compact-hero home-hero quality-command">
+          <div class="hero-copy">
+            <p class="eyebrow">ACC GLOBAL FOOD · QUALITY HUB</p>
+            <h1>Calidad bajo <span>control.</span></h1>
+            <p class="hero-sub">Recepciones, despachos, piscinas, vida útil y evidencia en un solo lugar.</p>
+            <div class="row"><button data-go="recepcion" class="primary">＋ Nueva recepción</button><button data-go="piscinas" class="darkbtn">▤ Control de piscinas</button></div>
+          </div>
+          <div class="hero-company-photo" aria-label="Planta ACC Global Food">
+            <img class="hero-official-logo" src="assets/globalfood-logo.svg" alt="ACC Global Food">
+            <div class="company-photo-badges"><b>TRAZABILIDAD</b><b>INOCUIDAD</b><b>EVIDENCIA</b><b>CONTROL</b></div>
+          </div>
+        </div>
+        <div id="attention" class="attention-strip"></div>
+        <div id="kpis" class="kpis compact"></div>
+        <section class="quality-reminders" aria-labelledby="qualityRemindersTitle">
+          <div class="reminders-head"><div><p class="eyebrow">AGENDA OPERACIONAL</p><h2 id="qualityRemindersTitle">Recordatorios de Calidad</h2></div><span id="qualityReminderCount" class="reminder-count">0 pendientes</span></div>
+          <div id="qualityReminders" class="reminder-list"></div>
+        </section>
+        <footer class="premium-logistics-footer" aria-label="Ruta logística ACC Global Food">
+          <img src="assets/logistica-premium.png" alt="Ruta logística: recepción, control de calidad, despacho y exportación">
+        </footer>
+      </section>
+
+      <section id="usuarios" class="view">
+        <div class="pagehead"><div><p class="eyebrow">ADMINISTRACIÓN</p><h1>Usuarios y accesos</h1><p>Aprueba solicitudes y asigna el rol antes de habilitar registros de Calidad.</p></div><button id="refreshUsersBtn" class="secondary" type="button">Actualizar</button></div>
+        <div class="panel"><div id="pendingUsersList" class="user-requests"></div></div>
+      </section>
+
+      <section id="recepcion" class="view">
+        <div class="pagehead"><div><p class="eyebrow red">RECEPCIONES</p><h1 id="recepTitle">Recepción de Materiales</h1><p>Flujo breve con autoguardado local durante la inspección.</p></div><span class="autosave">● Autoguardado</span></div>
+        <div class="steps" data-wizard="recepcion"><button class="active" data-step="1">1 Identificación</button><button data-step="2">2 Inspección</button><button data-step="3">3 Evidencias y cierre</button></div>
+        <div class="panel">
+          <form id="recepcionForm" class="form-grid"><input type="hidden" name="kind" value="materiales">
+            <div class="wizard-step wide active" data-step="1">
+              <div class="form-grid"><label>Fecha<input name="fecha" type="date" required></label><label>Proveedor<input name="proveedor" required></label><label>Guía / Factura<input name="documento"></label><label>Producto<input name="producto" required></label><label>Lote<input name="lote" required></label><label>Fecha elaboración<input name="fechaElaboracion" type="date" required></label><label>Fecha vencimiento<input name="fechaVencimiento" type="date" required></label><label>Cantidad esperada<input name="cantidadEsperada"></label><label>Cantidad recibida<input name="cantidadRecibida"></label><label>Muelle<select name="muelle"><option>A-1</option><option>A-2</option></select></label><label>Transportista<input name="transportista"></label><label>Patente<input name="patente"></label></div>
+            </div>
+            <div class="wizard-step wide" data-step="2">
+              <div class="form-grid"><label>Estado<select name="estado"><option>Pendiente</option><option>Conforme</option><option>Conforme con observación</option><option>Bloqueado</option><option>Rechazado</option></select></label><label>AQL asociado<input name="aqlResumen" placeholder="Resultado desde módulo AQL" readonly></label><label class="wide">Condiciones de transporte<textarea name="condiciones" rows="3"></textarea></label><label class="wide">Observaciones / acción<textarea name="observaciones" rows="3"></textarea></label></div>
+              <button type="button" class="secondary" id="recepUseAql">Abrir AQL</button>
+            </div>
+            <div class="wizard-step wide" data-step="3"><label class="upload">Fotografías<input name="fotos" type="file" accept="image/*" capture="environment" multiple><small>Puede tomar varias fotos desde el teléfono.</small></label><div class="form-actions"><button type="submit" class="primary">Guardar recepción</button><button type="button" class="secondary preview-current" data-type="recepcion">Vista previa PDF</button><button type="button" class="secondary download-current" data-type="recepcion">Descargar PDF</button></div></div>
+          </form>
+        </div>
+      </section>
+
+      <section id="despacho" class="view">
+        <div class="pagehead"><div><p id="despEyebrow" class="eyebrow red">DESPACHOS NACIONALES</p><h1 id="despTitle">Despachos Nacionales</h1><p id="despSubtitle">Control por ítems → liberación.</p></div><span class="autosave">● Autoguardado</span></div>
+        <div id="nationalOnly">
+          <div class="toolbar-card"><div><b>Órdenes de venta</b><p>Sincronice OV y complete el flujo de despacho.</p></div><div class="row"><button id="connectGmail" class="secondary">Conectar Gmail</button><button id="syncOv" class="primary">Sincronizar OV</button></div></div>
+          <div id="gmailStatus" class="inline-status"></div><div id="ovInbox" class="ov-inbox"></div>
+        </div>
+        <div class="steps" data-wizard="despacho"><button class="active" data-step="1">1 Identificación</button><button data-step="2">2 Control de calidad</button><button data-step="3">3 Liberación</button></div>
+        <div class="panel">
+          <form id="despachoForm" class="form-grid"><input type="hidden" name="kind" value="nacional">
+            <div class="wizard-step wide active" data-step="1"><div class="form-grid"><label>N° OV<input name="ovNumero"></label><label>Fecha OV<input name="ovFecha" type="date"></label><label>Cliente<input name="cliente"></label></div><div id="exportIdent" class="export-only hidden form-grid"><label>Fecha despacho<input name="fecha" type="date"></label><label>Marca<input name="marca"></label><label>Factura / Guía<input name="documento"></label><label>Sello<input name="sello"></label><label>DUN / EAN<input name="dunEan"></label></div></div>
+            <div class="wizard-step wide" data-step="2"><div id="items"></div><button type="button" id="addItem" class="secondary">+ Agregar ítem</button><div class="quick-tools"><button type="button" id="applyDatesAll" class="ghost-link">Aplicar fechas del primer ítem a todos</button></div></div>
+            <div class="wizard-step wide" data-step="3"><div class="form-grid"><label>Fecha despacho<input name="fechaFinal" type="date"></label><label>Factura / Guía<input name="documentoFinal"></label><label>Sello<input name="selloFinal"></label><label>Patente<input name="patente"></label><label class="wide evidence-field">Condiciones de transporte<textarea name="condiciones" rows="3"></textarea><span class="upload evidence-upload">📷 Tomar / agregar fotos<input name="fotosCondiciones" type="file" accept="image/*" capture="environment" multiple></span><small class="photo-count" data-photo-for="fotosCondiciones">Sin fotos</small></label><label class="wide evidence-field">Carga aprobada<textarea name="cargaAprobada" rows="2"></textarea><span class="upload evidence-upload">📷 Tomar / agregar fotos<input name="fotosCargaAprobada" type="file" accept="image/*" capture="environment" multiple></span><small class="photo-count" data-photo-for="fotosCargaAprobada">Sin fotos</small></label><label class="wide evidence-field">Carga observada / acción tomada<textarea name="cargaObservada" rows="2"></textarea><span class="upload evidence-upload">📷 Tomar / agregar fotos<input name="fotosCargaObservada" type="file" accept="image/*" capture="environment" multiple></span><small class="photo-count" data-photo-for="fotosCargaObservada">Sin fotos</small></label><div id="exportWeightControl" class="export-only hidden wide weight-control-card">
+  <div class="weight-control-head"><div><b>Control de peso · Exportación</b><small>RG-CL-004 · Registre los pesos y adjunte evidencia fotográfica del control.</small></div><button type="button" id="addWeightRow" class="secondary">+ Agregar peso</button></div>
+  <div class="form-grid weight-settings"><label>Peso nominal<input name="pesoNominal" type="number" step="0.001" min="0" placeholder="Ej. 10.000"></label><label>Tolerancia ±<input name="pesoTolerancia" type="number" step="0.001" min="0" placeholder="Ej. 0.050"></label><label>Unidad<select name="pesoUnidad"><option>kg</option><option>g</option></select></label></div>
+  <div class="weight-table-wrap"><table class="weight-table"><thead><tr><th>N°</th><th>Caja / saco</th><th>Peso</th><th>Resultado</th><th></th></tr></thead><tbody id="weightRows"></tbody></table></div>
+  <div class="weight-summary"><span>Promedio <b id="weightAvg">—</b></span><span>Mínimo <b id="weightMin">—</b></span><span>Máximo <b id="weightMax">—</b></span><span>Resultado <b id="weightOverall">Pendiente</b></span></div>
+  <label class="evidence-field">Observaciones<textarea name="controlPeso" rows="2" placeholder="Observaciones del control de peso"></textarea></label>
+  <div class="weight-photo"><span class="upload evidence-upload">📷 Tomar / agregar fotos<input name="fotosControlPeso" type="file" accept="image/*" capture="environment" multiple></span><small class="photo-count" data-photo-for="fotosControlPeso">Sin fotos</small></div>
+</div><label class="wide evidence-field">Otros / observaciones<textarea name="otros" rows="2"></textarea><span class="upload evidence-upload">📷 Tomar / agregar fotos<input name="fotosOtros" type="file" accept="image/*" capture="environment" multiple></span><small class="photo-count" data-photo-for="fotosOtros">Sin fotos</small></label></div><div class="ai-review"><div class="ai-review-head"><b>✓ Revisión automática del despacho</b><button type="button" id="runSmartReview" class="secondary">Revisar antes de liberar</button></div><div id="smartReview"></div></div><div id="releaseChecklist" class="checklist"></div><div class="form-grid"><label>Estado<select name="estado"><option>Pendiente</option><option>Revisión</option><option>Aprobado</option><option>Observado</option><option>Despachado</option><option>Bloqueado</option><option>Anulado</option></select></label><label>Revisado por<input name="revisadoPor"></label><label>Motivo de anulación<input name="motivoAnulacion" placeholder="Obligatorio al anular"></label></div><label class="upload">Evidencia general<input name="fotos" type="file" accept="image/*" capture="environment" multiple></label><div class="form-actions"><button type="submit" class="primary">Guardar despacho</button><button type="button" class="secondary preview-current" data-type="despacho">Vista previa PDF</button><button type="button" class="secondary download-current" data-type="despacho">Descargar PDF</button></div></div>
+          </form>
+        </div>
+      </section>
+
+      <section id="piscinas" class="view"></section>
+      <section id="aql" class="view"><div class="pagehead"><div><h1>AQL · NCh 44</h1><p>Cálculo automático de muestra y decisión.</p></div></div><div class="panel"><div class="norm-ok"><b>NCh44.Of2007 · Tabla de referencia</b><span>Planes simples · Combinaciones con flechas pendientes de validación</span></div><div class="form-grid aqlform"><label>Tamaño del lote<input id="aqlLot" type="number" min="2"></label><label>Nivel inspección<select id="aqlLevel"><option>I</option><option selected>II</option><option>III</option><option>S-1</option><option>S-2</option><option>S-3</option><option>S-4</option></select></label><label>Tipo inspección<select id="aqlType"><option>Normal</option><option>Rigurosa</option><option>Reducida</option></select></label><label>AQL<select id="aqlValue"></select></label><label>Unidades defectuosas<input id="aqlDefects" type="number" min="0" step="1" placeholder="Completar después de inspeccionar"></label><div class="wide"><button id="calcAql" class="primary">Calcular muestra y decisión</button></div><div id="aqlResult" class="result wide"></div></div></div></section>
+
+      <section id="vida" class="view"><div class="pagehead"><div><p class="eyebrow red">CONTROL AUTOMÁTICO</p><h1>Vida útil</h1><p>Seguimiento de materias primas y productos terminados.</p></div></div><div class="panel life-section"><h2>Materia prima</h2><div class="filters"><input id="rawLifeSearch" placeholder="Producto, lote, cliente, proveedor o documento"><select id="rawLifeFilter"><option value="all">Todos</option><option value="alert">Todas las alertas</option><option value="expired">Vencidos</option><option value="today">Vencen hoy</option><option value="soon">Menos de 30 días</option><option value="lab">Revisión de laboratorio</option><option value="missing">Fechas incompletas</option><option value="invalid">Revisar fechas</option><option value="ok">Sin alerta</option></select><button type="button" id="exportRawLife" class="secondary">Descargar Excel</button><button type="button" id="rawLifeTakePhoto" class="secondary">Tomar fotos</button></div><div id="rawLifeTable"></div><div class="life-history-fold"><button type="button" id="rawLifeShowHistory" class="secondary">Ver historial</button><div id="rawLifeHistory" class="life-history-panel hidden"><div class="filters"><input id="rawLifeHistorySearch" placeholder="Buscar por producto, lote interno o lote externo"><select id="rawLifeHistoryWeek"></select><input id="rawLifeHistoryDate" type="date"><button type="button" id="exportRawLevantamientoHistory" class="secondary">Exportar filtros</button></div><div id="rawLifeHistoryList" class="records"></div></div></div></div><div class="panel life-section"><h2>Producto terminado</h2><div class="filters"><input id="finishedLifeSearch" placeholder="Producto, lote, cliente, proveedor o documento"><select id="finishedLifeFilter"><option value="all">Todos</option><option value="alert">Todas las alertas</option><option value="expired">Vencidos</option><option value="today">Vencen hoy</option><option value="soon">Menos de 30 días</option><option value="lab">Revisión de laboratorio</option><option value="missing">Fechas incompletas</option><option value="invalid">Revisar fechas</option><option value="ok">Sin alerta</option></select><button type="button" id="exportFinishedLife" class="secondary">Descargar Excel</button><button type="button" id="finishedLifeTakePhoto" class="secondary">Tomar fotos</button></div><div id="finishedLifeTable"></div><div class="life-history-fold"><button type="button" id="finishedLifeShowHistory" class="secondary">Ver historial</button><div id="finishedLifeHistory" class="life-history-panel hidden"><div class="filters"><input id="finishedLifeHistorySearch" placeholder="Buscar por producto, lote interno, lote externo o cliente"><select id="finishedLifeHistoryWeek"></select><input id="finishedLifeHistoryDate" type="date"><button type="button" id="exportFinishedLevantamientoHistory" class="secondary">Exportar filtros</button></div><div id="finishedLifeHistoryList" class="records"></div></div></div></div><div class="panel life-section"><h2>Historial de Excel</h2><div id="lifeReportsList" class="records"></div></div></section>
+
+      <section id="requisitos" class="view"><div class="pagehead"><div><p class="eyebrow red">CLIENTES</p><h1>Fichas técnicas y requisitos</h1><p>Suba FT vigentes y defina vida útil mínima por cliente/producto.</p></div></div><div class="panel"><form id="reqForm" class="form-grid"><label>Cliente<input name="cliente" required></label><label>Producto<input name="producto"></label><label>Vida útil mínima %<input name="vidaMin" type="number" min="60" max="100" value="60"></label><label>Vigencia<input name="vigencia" type="date"></label><label class="wide upload">Ficha técnica (PDF/Word/Excel/imagen)<input id="reqFile" name="archivo" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,image/*"></label><label class="wide">Requisito / notas<textarea name="notas"></textarea></label><div class="wide"><button type="submit" class="primary">Guardar FT / requisito</button></div></form><div id="reqList" class="records"></div></div></section>
+
+      <section id="documentos" class="view"><div class="pagehead"><div><p class="eyebrow red">DOCUMENTOS + IA</p><h1>Analizar documentos</h1><p>Apoyo para OV, COA, FT, etiquetas y requisitos.</p></div></div><div class="panel"><label class="upload">Documento<input id="docFile" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,image/*"></label><div class="aiActions"><button data-ai="resumen" class="aiBtn">Resumen</button><button data-ai="checklist" class="aiBtn">Checklist</button><button data-ai="requisitos" class="aiBtn">Extraer requisitos</button></div><textarea id="aiOutput" rows="10" placeholder="Resultado del análisis"></textarea></div><div class="panel"><h2>Historial de documentos</h2><div class="filters"><select id="docHistoryModule"><option value="all">Todos los módulos</option><option value="despacho">Despacho</option><option value="recepcion">Recepción</option><option value="vida-util">Vida útil</option><option value="exportacion">Exportación</option></select><select id="docHistoryType"><option value="all">Todos los tipos</option><option value="PDF">PDF</option><option value="Excel">Excel</option></select><input id="docHistoryDate" type="date"><input id="docHistoryCliente" placeholder="Cliente"><input id="docHistoryFactura" placeholder="Número de factura"><input id="docHistorySearch" placeholder="Buscar por nombre o ruta"></div><div id="generatedDocumentsHistory" class="records"></div></div></section>
+
+      <section id="bloqueados" class="view"><div class="pagehead"><div><p class="eyebrow red">CUARENTENA</p><h1>Lotes bloqueados</h1></div></div><div id="blockedList" class="records"></div></section>
+      <section id="devoluciones" class="view"><div class="pagehead"><div><p class="eyebrow red">GESTIÓN</p><h1>Devoluciones</h1></div></div><div class="panel"><p class="muted">Las devoluciones pueden vincularse a un registro o lote existente desde Trazabilidad.</p></div></section>
+      <section id="trazabilidad" class="view"><div class="pagehead"><div><p class="eyebrow red">TRAZABILIDAD</p><h1>Buscar por lote</h1></div></div><div class="panel"><div class="filters"><input id="traceInput" placeholder="Ingrese lote"><button id="traceBtn" class="primary">Buscar</button></div><div id="traceResult"></div></div></section>
+      <section id="registros" class="view"><div class="pagehead"><div><p class="eyebrow red">HISTORIAL</p><h1>Registros</h1></div></div><div class="panel"><div class="filters"><select id="filterType"><option value="all">Todos</option><option value="recepcion">Recepciones</option><option value="despacho">Despachos</option></select><input id="searchInput" placeholder="Producto, lote, cliente, proveedor, OV..."></div><div id="recordsList" class="records"></div></div></section>
+    </main>
+  </div>
+</div>
+
+<dialog id="previewDialog"><div class="dialog-head"><b>Vista previa PDF</b><button id="closePreview" class="ghost">Cerrar</button></div><iframe id="pdfFrame"></iframe></dialog>
+<dialog id="cameraDialog"><div class="dialog-head"><b>Tomar fotografía</b><button id="closeCameraDialog" class="ghost">Cerrar</button></div><div class="camera-stage"><video id="cameraPreview" autoplay playsinline muted></video><canvas id="cameraCanvas" hidden></canvas></div><div class="row"><button type="button" id="captureCameraPhoto" class="primary">Capturar</button><button type="button" id="repeatCameraPhoto" class="secondary">Repetir</button><button type="button" id="useCameraPhoto" class="secondary">Usar fotografía</button></div><div id="cameraMessage" class="muted"></div></dialog>
+<dialog id="lifeAlert"><div class="alert-dialog"><div class="alert-icon">!</div><h2>Alerta de vida útil</h2><div id="lifeAlertBody"></div><label>Motivo de excepción<textarea id="lifeExceptionReason" rows="3"></textarea></label><div class="row"><button id="cancelLifeAlert" class="secondary">Volver al despacho</button><button id="authorizeLifeException" class="danger">Autorizar excepción</button></div></div></dialog>
+<dialog id="lifePhotoDialog"><div class="alert-dialog"><div class="dialog-head"><b>Levantamiento semanal con fotografías</b><button id="closeLifePhotoDialog" class="ghost">Cerrar</button></div><form id="lifePhotoForm" class="form-grid"><label>Sección<select name="section" required><option value="materia">Materia prima</option><option value="terminado">Producto terminado</option></select></label><label>Producto<input name="producto" required></label><label>Lote interno<input name="loteInterno"></label><label>Lote externo<input name="loteExterno"></label><label>Fecha de elaboración<input name="fechaElaboracion" type="date"></label><label>Fecha de vencimiento<input name="fechaVencimiento" type="date"></label><label>Cliente / proveedor<input name="clienteProveedor"></label><label>País de origen<input name="paisOrigen"></label><label>Fecha<input name="fecha" type="date" required></label><label>Hora<input name="hora" type="time" required></label><label>Semana<input name="semana" readonly></label><label>Usuario<input name="usuario" readonly></label><div class="life-photo-analyze wide"><div class="life-photo-thumb-slot"><img id="lifePhotoPreview" class="life-photo-thumb" alt=""><button type="button" id="lifePhotoPreviewOpen" class="secondary">Abrir foto</button></div><div class="life-photo-ocr">
+      <button type="button" id="analyzeLifeLabel" class="secondary">Analizar etiqueta</button>
+      <span id="lifeAnalysisStatus" class="muted">Sin lectura</span>
+      <div id="detectedLifeData" class="detected-life-data"></div>
+    </div></div><label class="wide upload">Fotografías<input id="lifePhotoFiles" name="fotos" type="file" accept="image/*" capture="environment" multiple><small>Permite varias fotografías por producto y lote.</small></label><div class="wide row"><button type="submit" class="primary">Guardar levantamiento</button><button type="button" id="cancelLifePhoto" class="secondary">Cancelar</button></div></form><div class="life-photo-history"><h3>Historial semanal</h3><div class="filters"><input id="lifePhotoHistorySearch" placeholder="Producto, lote, cliente, proveedor o documento"></div><div id="lifePhotoHistoryList" class="records"></div></div></div></dialog>
+<dialog id="lifeEditDialog">
+  <div class="alert-dialog">
+    <div class="dialog-head"><b>Editar levantamiento</b><button type="button" id="closeLifeEditDialog" class="ghost">Cerrar</button></div>
+    <form id="lifeEditForm" class="form-grid">
+      <input type="hidden" name="id">
+      <label>Producto<input name="producto" required></label>
+      <label>Lote interno<input name="loteInterno"></label>
+      <label>Lote externo<input name="loteExterno"></label>
+      <label>Fecha de elaboración<input name="fechaElaboracion" type="date"></label>
+      <label>Fecha de vencimiento<input name="fechaVencimiento" type="date"></label>
+      <label>Cliente / proveedor<input name="clienteProveedor"></label>
+      <label>País de origen<input name="paisOrigen"></label>
+      <div class="wide row">
+        <button type="submit" class="primary">Guardar cambios</button>
+        <button type="button" id="cancelLifeEdit" class="secondary">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+<dialog id="lifeGalleryDialog">
+  <div class="life-gallery-modal">
+    <div class="life-gallery-head">
+      <div><b>Galería de fotos</b><span id="lifeGalleryCaption" class="muted"></span></div>
+      <button type="button" id="closeLifeGallery" class="ghost">×</button>
+    </div>
+    <div class="life-gallery-content">
+      <div class="life-gallery-grid" id="lifeGalleryGrid"></div>
+      <div class="life-gallery-view">
+        <div class="life-gallery-image-frame"><img id="lifeGalleryImage" alt=""></div>
+        <div class="life-gallery-controls">
+          <button type="button" id="lifeGalleryPrev" class="secondary">Anterior</button>
+          <button type="button" id="lifeGalleryNext" class="secondary">Siguiente</button>
+          <button type="button" id="lifeGalleryDownload" class="secondary">Descargar</button>
+          <button type="button" id="lifeGalleryClose" class="primary">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</dialog>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script type="module" src="app.js?v=20260929-15"></script>
+</body></html>

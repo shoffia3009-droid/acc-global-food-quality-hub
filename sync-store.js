@@ -1,0 +1,7 @@
+// Durable outbox: pending records remain until the server acknowledges this revision.
+const DB='acsa_pending_v1';
+function open(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore('pending',{keyPath:'key'});r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
+async function transaction(mode,action){const db=await open();return new Promise((resolve,reject)=>{const tx=db.transaction('pending',mode);let result;const req=action(tx.objectStore('pending'));if(req)req.onsuccess=()=>result=req.result;tx.oncomplete=()=>{db.close();resolve(result)};tx.onabort=tx.onerror=()=>{db.close();reject(tx.error||new Error('No se pudo guardar en este equipo.'))}})}
+export async function enqueue(owner,collection,id,payload){const entry={key:`${owner}/${collection}/${id}`,owner,collection,id,payload,revision:crypto.randomUUID()};await transaction('readwrite',s=>s.put(entry));return entry}
+export async function pending(owner){return (await transaction('readonly',s=>s.getAll())).filter(e=>e.owner===owner)}
+export async function acknowledge(entry){const db=await open();return new Promise((resolve,reject)=>{const tx=db.transaction('pending','readwrite'),s=tx.objectStore('pending'),r=s.get(entry.key);r.onsuccess=()=>{if(r.result?.revision===entry.revision)s.delete(entry.key)};tx.oncomplete=()=>{db.close();resolve()};tx.onabort=tx.onerror=()=>{db.close();reject(tx.error)}})}

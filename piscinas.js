@@ -1,0 +1,647 @@
+const escape = (s) =>
+  String(s ?? "").replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c
+      ],
+  );
+const date = () =>
+  new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Santiago" }).format(
+    new Date(),
+  );
+const uid = () => crypto.randomUUID();
+async function database() {
+  return new Promise((ok, no) => {
+    const r = indexedDB.open("acsa-piscinas-v1", 1);
+    r.onupgradeneeded = () =>
+      r.result.createObjectStore("events", { keyPath: "key" });
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => no(r.error);
+  });
+}
+async function store(mode, run) {
+  const db = await database();
+  return new Promise((ok, no) => {
+    const tx = db.transaction("events", mode);
+    let result;
+    const req = run(tx.objectStore("events"));
+    req.onsuccess = () => (result = req.result);
+    tx.oncomplete = () => {
+      db.close();
+      ok(result);
+    };
+    tx.onerror = tx.onabort = () => {
+      db.close();
+      no(tx.error || new Error("No se pudo guardar en este equipo."));
+    };
+  });
+}
+const field = (label, name, type = "text", extra = "") =>
+  `<label>${label}<input name="${name}" type="${type}" ${extra}></label>`;
+const select = (label, name, options) =>
+  `<label>${label}<select name="${name}"><option value="">Sin registro</option>${options.map((x) => `<option>${escape(x)}</option>`).join("")}</select></label>`;
+const val = (v) => (v === "" || v == null ? "Sin registro" : escape(v));
+
+const digitalForms = {
+  ppm:{code:"RG-CL-072",title:"Medición PPM",fields:[["Etapa","etapa","select","Inicial|Chequeo|Recambio|Final"],["SO₂ (ppm)","so2","number"],["Cal (ppm)","cal","number"],["pH","ph","number"],["°Brix solución","brixS","number"],["°Brix fruta","brixF","number"]]},
+  pedicelo:{code:"RG-CL-073",title:"Control de pedicelo",fields:[["Con pedicelo (%)","pedicelo","number"],["Sin pedicelo (%)","sinPedicelo","number"],["Pedicelo corto (%)","pediceloCorto","number"],["Nota","nota","text"]]},
+  calidad:{code:"RG-CL-095",title:"Análisis de calidad piscinas",fields:[["Deshidratada (%)","deshidratada","number"],["Partida (%)","partida","number"],["Blanda (%)","blanda","number"],["Trozo (%)","trozo","number"],["Pudrición (%)","pudricion","number"],["Aplastadas (%)","aplastadas","number"],["Machucada (%)","machucada","number"],["Doble (%)","doble","number"],["Buena (%)","buena","number"],["Defectos (%)","defectos","number"],["Total","total","number"]]},
+  recepcion:{code:"RG-CL-023",title:"Recepción cerezas · calidad",fields:[["Productor","productor","text"],["Lote","lote","text"],["Tamaño de lote","tamanoLote","number"],["Temperatura (°C)","temperatura","number"],["°Brix","brix","number"],["Variación de color (%)","variacionColor","number"],["Daño mecánico (%)","danoMecanico","number"],["Sobremadurez (%)","sobremadurez","number"],["Daño de insecto (%)","danoInsecto","number"],["Botritis (%)","botritis","number"],["Cicatriz / Russet (%)","russet","number"],["Partidas o trozos (%)","partidas","number"],["Hongos (%)","hongos","number"],["Machucón (%)","machucon","number"]]},
+  calibre:{code:"RG-CL-023a",title:"Recepción cerezas · calibre",fields:[["Productor","productor","text"],["Lote","lote","text"],["Unidad","unidad","select","GRS|%"],["°Brix","brix","number"],["14/16","c1416","number"],["16/18","c1618","number"],["18/20","c1820","number"],["20/22","c2022","number"],["22/24","c2224","number"],["24/26","c2426","number"],["26/28","c2628","number"],["28/30","c2830","number"],["30/32","c3032","number"],["32/34","c3234","number"]]}
+};
+
+const measurement = [
+  ["SO₂ (ppm)", "so2"],
+  ["Cal (ppm)", "cal"],
+  ["pH", "ph"],
+  ["°Brix fruta", "brixF"],
+  ["°Brix solución", "brixS"],
+  ["Con pedicelo (%)", "pedicelo"],
+  ["Defectos (%)", "defectos"],
+];
+export function mountPools(host, api) {
+  let owner = null,
+    events = [],
+    selected = "",
+    loading = false,
+    syncing = false,
+    filter = "",
+    state = "",
+    retryTimer = null,
+    retryAttempt = 0,
+    urls = [],
+    generation = 0;
+  host.innerHTML = `<div class="pool-hero"><div><p class="eyebrow">PROCESOS · TEMPORADA CEREZAS</p><h1>Piscinas</h1><p>Seguimiento por piscina, carga, solución, calidad y evidencia.</p><div class="row"><button class="primary" data-action="new">+ Registrar piscina</button><button class="secondary" data-action="sync">Sincronizar</button></div></div><div class="pool-hero-photo" aria-label="Vista panorámica de piscinas"><div class="pool-photo-placeholder"><b>ACC Global Food · Requínoa</b><span>Portada panorámica de piscinas</span></div></div></div><div class="panel"><div class="row"><span id="poolSync" role="status">Inicie sesión para consultar registros.</span></div></div><div id="poolOverview"></div><div class="panel pool-digital"><h2>Registros digitales</h2><p>Complete los registros dentro de la aplicación. Los Excel originales se mantienen como respaldo sin modificaciones.</p><div class="pool-form-cards">${Object.entries(digitalForms).map(([key,f])=>`<button class="pool-form-card" data-action="digital" data-form="${key}"><b>${f.code}</b><span>${f.title}</span></button>`).join("")}</div></div><div class="panel"><div class="filters"><input id="poolSearch" aria-label="Buscar piscina, productor o lote" placeholder="Piscina, productor o lote"><select id="poolFilter" aria-label="Filtrar ocupación"><option value="">Todas</option><option>Ocupada</option><option>Vacía</option></select><button class="secondary" data-action="summary">Resumen diario</button></div><div id="poolList"></div></div><div id="poolDetail"></div><div class="panel"><h2>Archivos originales</h2><p>Respaldo documental: descarga sin modificaciones. El trabajo diario se realiza en los registros digitales de arriba.</p><div id="poolOriginals"></div></div><dialog id="poolDialog"><div class="dialog-head"><b id="poolDialogTitle"></b><button type="button" class="secondary" data-action="close">Cerrar</button></div><form id="poolForm" class="form-grid pool-form"></form></dialog><dialog id="poolPhoto"><div class="dialog-head"><b>Fotografía original</b><button type="button" class="secondary" data-action="closePhoto">Cerrar</button></div><img id="poolPhotoImage" alt="Evidencia del control" style="width:100%;height:calc(100% - 54px);object-fit:contain"></dialog>`;
+  const q = (s) => host.querySelector(s),
+    message = (s) => (q("#poolSync").textContent = s);
+  fetch("./assets/piscinas-originales.json")
+    .then((r) => {
+      if (!r.ok) throw Error();
+      return r.json();
+    })
+    .then((files) => {
+      q("#poolOriginals").innerHTML = files
+        .map(
+          (f) =>
+            `<p><a href="${escape(f.path)}" download="${escape(f.name)}" data-original>${escape(f.code)} · ${escape(f.name)}</a></p>`,
+        )
+        .join("");
+    })
+    .catch(
+      () =>
+        (q("#poolOriginals").textContent =
+          "No fue posible cargar el listado de originales."),
+    );
+  // Descarga mediante fetch: pasa por la copia sin conexión y entrega los bytes originales sin modificar.
+  q("#poolOriginals").addEventListener("click", async (e) => {
+    const a = e.target.closest("a[data-original]");
+    if (!a) return;
+    e.preventDefault();
+    try {
+      const response = await fetch(a.getAttribute("href"));
+      if (!response.ok) throw Error(String(response.status));
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = a.getAttribute("download");
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    } catch {
+      alert("No fue posible descargar el archivo original. Abra la aplicación con conexión al menos una vez en este equipo.");
+    }
+  });
+  const poolIds = () =>
+    [...new Set(events.map((e) => e.pool))].sort((a, b) =>
+      a.localeCompare(b, "es", { numeric: true }),
+    );
+  const rows = (p) =>
+    events
+      .filter((e) => e.pool === p)
+      .sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
+  const loads = (p) => rows(p).filter((e) => e.kind === "load");
+  const activeLoads = (p) =>
+    loads(p).filter(
+      (e) => !events.some((x) => x.kind === "close" && x.load === e.id),
+    );
+  const latestControl = (p) =>
+    rows(p)
+      .filter((e) => e.kind === "control")
+      .at(-1);
+  function render() {
+    const ids = poolIds(),
+      busy = ids.filter((p) => activeLoads(p).length),
+      pending = events.filter((e) => !e.synced).length;
+    q("#poolOverview").innerHTML = `<div class="pool-kpis">${[
+      [ids.length, "Piscinas registradas"],
+      [busy.length, "Ocupadas"],
+      [ids.length - busy.length, "Vacías"],
+      [
+        ids.filter((p) => latestControl(p)?.data.fecha !== date()).length,
+        "Sin revisión de hoy",
+      ],
+    ]
+      .map(([n, t]) => `<div><strong>${n}</strong><span>${t}</span></div>`)
+      .join("")}</div>`;
+    const matches = ids.filter((p) => {
+      const occupied = activeLoads(p).length ? "Ocupada" : "Vacía";
+      return (
+        (!state || occupied === state) &&
+        JSON.stringify(rows(p)).toLowerCase().includes(filter.toLowerCase())
+      );
+    });
+    q("#poolList").innerHTML = matches.length
+      ? `<div class="pool-table"><table><thead><tr><th>Piscina</th><th>Ocupación</th><th>Productor / lote</th><th>Kilos de ingreso</th><th>Último control</th><th>Limpieza / tapa</th><th>Evidencia</th></tr></thead><tbody>${matches
+          .map((p) => {
+            const current = activeLoads(p),
+              c = latestControl(p);
+            return `<tr><td><button class="secondary" data-pool="${escape(p)}">${escape(p)}</button></td><td>${current.length ? "Ocupada" : "Vacía"}${current.length > 1 ? " · Revisar cargas simultáneas" : ""}</td><td>${current.map((x) => escape(x.data.productor) + " / " + escape(x.data.lote)).join("<br>") || "—"}</td><td>${current.length ? current.map((x) => escape(x.data.kilos)).join(" + ") : "—"}</td><td>${c ? escape(c.data.fecha) : "Sin registro"}</td><td>${val(c?.data.limpieza)} / ${val(c?.data.tapa)}</td><td><button class="pool-photo-quick" data-photo-pool="${escape(p)}">Agregar / tomar foto</button></td></tr>`;
+          })
+          .join("")}</tbody></table></div>`
+      : "<p>No hay piscinas que mostrar. Registre una piscina para comenzar.</p>";
+    if (selected) detail(selected);
+    else q("#poolDetail").innerHTML = "";
+    api.changed?.();
+    if (!syncing)
+      message(
+        `${pending ? pending + " registro(s) pendientes de nube" : "Registros locales al día"} · ${events.filter((e) => e.files?.some((f) => !(f.storagePath || f.url))).length} registro(s) con archivos pendientes.`,
+      );
+  }
+  async function detail(p) {
+    urls.forEach(URL.revokeObjectURL);
+    urls = [];
+    const history = rows(p),
+      current = activeLoads(p);
+    const remoteUrls = new Map();
+    if (navigator.onLine && api.download) {
+      for (const e of history) for (const f of e.files || []) {
+        if (!f.blob && f.storagePath) {
+          try { const b = await api.download(f.storagePath); const u = URL.createObjectURL(b); urls.push(u); remoteUrls.set(`${e.id}:${f.id}`, u); } catch {}
+        }
+      }
+    }
+    q("#poolDetail").innerHTML =
+      `<div class="panel"><h2>Piscina ${escape(p)}</h2><div class="row"><button class="primary" data-action="control">Registrar control</button><button class="secondary" data-action="photos">📷 Agregar fotos</button><button class="secondary" data-action="load" ${current.length ? "disabled" : ""}>Nueva carga</button><button class="secondary" data-action="closeLoad" ${current.length ? "" : "disabled"}>Cerrar carga vacía</button></div><h3>Carga actual</h3>${current.length ? current.map((e) => `<p>${escape(e.data.productor)} · Lote ${escape(e.data.lote)} · ${escape(e.data.kilos)} kg ingresados · ${escape(e.data.fecha)} · ${escape(e.data.condicion)}</p>`).join("") : "<p>Sin carga activa.</p>"}<p class="muted">Primera etapa: cantidades de ingreso. Traslados, mezclas, retiros parciales y balance de kilos aún no habilitados.</p><h3>Historial</h3>${history
+        .slice()
+        .reverse()
+        .map(
+          (e) =>
+            `<article class="pool-event"><b>${{ pool: "Alta de piscina", load: "Ingreso de carga", control: "Control", photo: "Evidencia fotográfica", digital: "Registro digital", close: "Cierre de carga" }[e.kind] || "Registro"}</b> · ${escape(e.data.fecha || e.at.slice(0, 10))}${e.kind === "control" && e.load && events.some((x) => x.kind === "close" && x.load === e.load && x.at < e.at) ? '<p class="bad">⚠ Control registrado después del cierre de esta carga (probablemente desde un equipo sin actualizar). Revíselo.</p>' : ""}<p>${escape(e.by)} · ${e.synced ? "Datos confirmados en nube" : "Guardado en este equipo; pendiente de nube"}</p>${e.load ? `<small>Carga: ${escape(e.load)}</small>` : ""}<dl>${Object.entries(
+              e.data,
+            )
+              .filter(([k]) => !["fecha"].includes(k))
+              .map(
+                ([k, v]) =>
+                  `<div><dt>${escape({ so2: "SO₂ ppm", cal: "Cal ppm", ph: "pH", brixF: "°Brix fruta", brixS: "°Brix solución", pedicelo: "Con pedicelo %", defectos: "Defectos %", recepcion: "Recepción vinculada", observaciones: "Observaciones" }[k] || k)}</dt><dd>${val(v)}</dd></div>`,
+              )
+              .join("")}</dl><div class="pool-files">${(e.files || [])
+              .map((f) => {
+                const href = f.blob ? URL.createObjectURL(f.blob) : (remoteUrls.get(`${e.id}:${f.id}`) || (f.url && /^https?:/i.test(f.url) ? f.url : ''));
+                if (f.blob) urls.push(href);
+                const remote = Boolean(f.driveFileId || f.driveUrl || (f.url && /^https?:/i.test(f.url)));
+                return `<div>${href && f.type?.startsWith("image/") ? `<button type="button" class="ghost" data-photo="${escape(href)}"><img src="${escape(href)}" alt="${escape(f.name)}"></button>` : ""}${href ? `<a href="${escape(href)}" download="${escape(f.name)}">${escape(f.name)}</a>` : `<span>${escape(f.name)}</span>`}<small>${remote ? "Archivo confirmado en nube" : "Archivo solo en este equipo"}</small></div>`;
+              })
+              .join("")}</div></article>`,
+        )
+        .join("")}</div>`;
+  }
+  async function refreshSession() {
+    const user = api.user();
+    if (user?.uid === owner) return;
+    if (loading) return;
+    loading = true;
+    generation++;
+    owner = user?.uid || null;
+    events = [];
+    selected = "";
+    q("#poolDialog").close();
+    render();
+    try {
+      if (owner) {
+        const key = owner;
+        const all = await store("readonly", (s) => s.getAll());
+        if (owner === key) events = all.filter((e) => e.owner === key);
+        render();
+      }
+    } catch (e) {
+      message(e.message);
+    } finally {
+      loading = false;
+    }
+  }
+  async function save(kind, pool, data, files = [], load = "") {
+    const user = api.user();
+    if (!user || user.uid !== owner) throw Error("Inicie sesión para guardar.");
+    const id = uid(),
+      entry = {
+        id,
+        key: `${owner}/${id}`,
+        owner,
+        pool,
+        kind,
+        load,
+        data,
+        at: new Date().toISOString(),
+        by: user.displayName || data.responsable || user.email,
+        files: files.map((f) => ({
+          id: uid(),
+          name: f.name,
+          type: f.type,
+          blob: f,
+          url: "",
+        })),
+        synced: false,
+      };
+    await store("readwrite", (s) => s.put(entry));
+    if (owner !== user.uid) return;
+    events.push(entry);
+    render();
+    void sync();
+  }
+  function scheduleRetry(){
+    if(retryTimer || !owner) return;
+    const delay=Math.min(60000,2000*(2**Math.min(retryAttempt++,5)));
+    retryTimer=setTimeout(()=>{retryTimer=null;if(navigator.onLine)void sync()},delay);
+  }
+  function clearRetry(){if(retryTimer){clearTimeout(retryTimer);retryTimer=null}retryAttempt=0}
+  async function sync() {
+    await refreshSession();
+    if (!owner || syncing) return;
+    if (!navigator.onLine) {
+      message("Sin conexión: registros y archivos conservados en este equipo.");
+      return;
+    }
+    syncing = true;
+    const user = owner,
+      g = generation;
+    message("Sincronizando piscinas…");
+    try {
+      for (const entry of events.filter((e) => !e.synced)) {
+        if (api.user()?.uid !== user || g !== generation) return;
+        const copy = { ...entry, files: entry.files.map((f) => ({ ...f })) };
+        // Evento operativo append-only: Firestore recibe una sola creación.
+        // Las evidencias no provocan una segunda escritura del evento.
+        const remote = { ...copy, files: copy.files.map(({ blob, localPhotoId, ...rest }) => rest) };
+        delete remote.key; delete remote.synced;
+        try {
+          await api.push(entry.id, remote);
+        } catch (error) {
+          copy.syncError = error?.code || error?.message || String(error);
+          await store("readwrite", (s) => s.put(copy));
+          events = events.map((e) => (e.id === copy.id ? copy : e));
+          continue; // un rechazo no detiene los demás eventos ni la descarga
+        }
+        copy.synced = true;
+        // La evidencia se respalda fuera del evento append-only y queda asociada por eventId.
+        if (api.evidence) {
+          for (const f of copy.files || []) {
+            if (!f.blob || f.driveFileId) continue;
+            try {
+              const meta = await api.evidence(copy.id, f);
+              if (meta?.driveFileId) Object.assign(f, { driveFileId: meta.driveFileId, driveUrl: meta.driveUrl || '', uploadPending: false });
+            } catch (error) {
+              f.uploadPending = true; f.uploadError = error?.message || String(error);
+            }
+          }
+        }
+        await store("readwrite", (s) => s.put(copy));
+        if (g !== generation) return;
+        events = events.map((e) => (e.id === copy.id ? copy : e));
+      }
+      // Reintento independiente de evidencias: un evento ya sincronizado NO se vuelve a
+      // escribir en Firestore. Si Drive estaba desconectado/sin señal al primer intento,
+      // sus archivos locales se vuelven a intentar en cada sincronización posterior.
+      if (api.evidence) {
+        for (const entry of events.filter((e) => e.synced && (e.files || []).some((f) => f.blob && !f.driveFileId))) {
+          if (api.user()?.uid !== user || g !== generation) return;
+          const copy = { ...entry, files: (entry.files || []).map((f) => ({ ...f })) };
+          let changed = false;
+          for (const f of copy.files) {
+            if (!f.blob || f.driveFileId) continue;
+            try {
+              const meta = await api.evidence(copy.id, f);
+              if (meta?.driveFileId) {
+                Object.assign(f, { driveFileId: meta.driveFileId, driveUrl: meta.driveUrl || '', uploadPending: false, uploadError: '' });
+                changed = true;
+              } else {
+                f.uploadPending = true;
+              }
+            } catch (error) {
+              f.uploadPending = true;
+              f.uploadError = error?.message || String(error);
+            }
+          }
+          if (changed || copy.files.some((f) => f.uploadPending)) {
+            await store("readwrite", (st) => st.put(copy));
+            events = events.map((e) => (e.id === copy.id ? copy : e));
+          }
+        }
+      }
+      const remote = await api.pull();
+      if (g !== generation || api.user()?.uid !== user) return;
+      for (const item of remote) {
+        if (!item.id || !item.pool || !item.data) continue;
+        const existing = events.find((e) => e.id === item.id);
+        if (existing && !existing.synced) continue;
+        const remoteEvidence = api.evidencePull ? await api.evidencePull(item.id) : [];
+        const copy = {
+          ...item,
+          key: `${user}/${item.id}`,
+          owner: user,
+          synced: true,
+          files: (() => {
+            const local = item.files || [];
+            const merged = [...local];
+            for (const r of remoteEvidence) {
+              const match = merged.find(f =>
+                (r.driveFileId && f.driveFileId === r.driveFileId) ||
+                (r.localPhotoId && (f.localPhotoId === r.localPhotoId || f.id === r.localPhotoId)) ||
+                (r.id && f.id === r.id)
+              );
+              if (match) Object.assign(match, r, { id: match.id || r.localPhotoId || r.id });
+              else merged.push(r);
+            }
+            return merged.map(f => ({
+              ...f,
+              blob: existing?.files?.find(x => x.id === f.id || (f.localPhotoId && x.id === f.localPhotoId))?.blob,
+            }));
+          })(),
+        };
+        await store("readwrite", (s) => s.put(copy));
+        events = events.filter((e) => e.id !== copy.id);
+        events.push(copy);
+      }
+      render();
+      clearRetry();
+      message(
+        "Consulta de nube completada. Registros y archivos pendientes: " +
+          events.filter((e) => !e.synced).length,
+      );
+    } catch (error) {
+      scheduleRetry();
+      render();
+      message(
+        "Guardado local disponible. Nube pendiente: " +
+          (error.code || error.message),
+      );
+    } finally {
+      syncing = false;
+    }
+  }
+  function dialog(kind, formKey="") {
+    const f = q("#poolForm");
+    f.dataset.kind = kind; f.dataset.formKey=formKey;
+    const receps = api
+      .receptions()
+      .filter(
+        (r) =>
+          r.type === "recepcion" &&
+          r.kind === "fruta" &&
+          !["Anulado", "Rechazado", "Bloqueado"].includes(r.estado),
+      );
+    q("#poolDialogTitle").textContent = {
+      new: "Registrar piscina",
+      load: "Nueva carga de fruta",
+      control: "Registrar control",
+      closeLoad: "Cerrar carga vacía",
+      photos: "Agregar fotografías a piscina " + selected,
+      digital: "Registro digital",
+    }[kind];
+    let html = field(
+      "Fecha",
+      "fecha",
+      "date",
+      `required max="${date()}" value="${date()}"`,
+    );
+    const active = activeLoads(selected);
+    // Cargas simultáneas (p. ej. dos equipos sin conexión): se elige la carga en lugar de bloquear la piscina.
+    if ((kind === "control" || kind === "closeLoad") && active.length > 1)
+      html += `<label class="wide">Carga<select name="carga" required><option value="">Hay ${active.length} cargas activas: seleccione una</option>${active.map((x) => `<option value="${escape(x.id)}">${escape(x.data.productor)} · Lote ${escape(x.data.lote)} · ${escape(x.data.kilos)} kg · ${escape(x.data.fecha)}</option>`).join("")}</select></label>`;
+    const usedLoads = (id) => events.filter((x) => x.kind === "load" && x.data.recepcion === id);
+    if (kind === "new")
+      html += field(
+        "Número de piscina",
+        "numero",
+        "number",
+        'required min="1" step="1"',
+      );
+    if (kind === "load")
+      html +=
+        `<label>Recepción de fruta<select name="recepcion" required><option value="">Seleccione una recepción existente</option>${receps.map((r) => `<option value="${escape(r.id)}">${escape(r.fecha)} · ${escape(r.proveedor)} · ${escape(r.lote)}${usedLoads(r.id).length ? ` · ya cargada ${usedLoads(r.id).length} vez/veces` : ""}</option>`).join("")}</select></label>` +
+        field("Productor", "productor", "text", "required readonly") +
+        field("Lote", "lote", "text", "required readonly") +
+        field(
+          "Kilos efectivamente ingresados",
+          "kilos",
+          "number",
+          'required min="0.001" step="0.001"',
+        ) +
+        select("Condición", "condicion", [
+          "Con pedicelo",
+          "Sin pedicelo",
+          "Mixta",
+        ]);
+    if (kind === "digital") {
+      const key=f.dataset.formKey, spec=digitalForms[key];
+      q("#poolDialogTitle").textContent=`${spec.code} · ${spec.title}`;
+      html += `<input type="hidden" name="formKey" value="${escape(key)}"><label>Piscina<select name="numero" required><option value="">Seleccione</option>${poolIds().map(p=>`<option ${p===selected?"selected":""}>${escape(p)}</option>`).join("")}</select></label>`;
+      html += spec.fields.map(([label,name,type,opts])=>{
+        if(type==="select") return select(label,name,String(opts).split("|"));
+        if(type!=="number") return field(label,name,type,"");
+        const pct=["pedicelo","sinPedicelo","pediceloCorto","deshidratada","partida","blanda","trozo","pudricion","aplastadas","machucada","doble","buena","defectos","variacionColor","danoMecanico","sobremadurez","danoInsecto","botritis","russet","partidas","hongos","machucon"].includes(name);
+        const brix=["brix","brixS","brixF"].includes(name);
+        const ppm=["so2","cal"].includes(name);
+        const extra=ppm?'step="0.01"':name==="ph"?'min="0" max="14" step="0.01"':(pct||brix)?'min="0" max="100" step="0.01"':'step="0.01"';
+        return field(label,name,type,extra);
+      }).join("");
+    }
+    if (kind === "control")
+      html +=
+        select("Limpieza", "limpieza", [
+          "Limpia",
+          "Sucia",
+          "Pendiente de limpieza",
+        ]) +
+        select("Tapa", "tapa", [
+          "Íntegra y cerrada",
+          "Abierta",
+          "Rota",
+          "Sin tapa",
+        ]) +
+        select("Solución cubre la fruta", "cobertura", [
+          "Sí",
+          "No",
+          "No aplica",
+        ]) +
+        select("Etapa de medición", "etapa", [
+          "Inicial",
+          "Chequeo",
+          "Recambio",
+          "Final",
+        ]) +
+        measurement
+          .map(([label, name]) =>
+            field(
+              label,
+              name,
+              "number",
+              `${["so2","cal"].includes(name) ? '' : 'min="0"'} step="0.01" ${name === "ph" ? 'max="14"' : ["brixF", "brixS", "pedicelo", "defectos"].includes(name) ? 'max="100"' : ""}`,
+            ),
+          )
+          .join("");
+    if (kind === "photos") html += '<label class="wide">Fotografías<input type="file" name="archivos" multiple required accept="image/*" capture="environment"><small>Puede tomar varias fotos. Quedarán vinculadas a esta piscina, fecha, usuario y control.</small></label>';
+    if (kind === "closeLoad")
+      html +=
+        '<p class="wide">Confirme el vaciado completo. La carga y todos sus controles permanecerán en el historial.</p><label class="wide">Confirmación<select name="vacia" required><option value="">Seleccione</option><option>Sí, la piscina quedó sin fruta</option></select></label>';
+    html +=
+      field(
+        "Realizado por",
+        "responsable",
+        "text",
+        `required value="${escape(api.user()?.displayName || "")}"`,
+      ) +
+      `<label class="wide">Observaciones<textarea name="observaciones" ${kind === "closeLoad" ? "required" : ""}></textarea></label>`;
+    if (kind === "control")
+      html +=
+        '<label class="wide">Fotografías y archivos completados<input type="file" name="archivos" multiple accept="image/*,.xlsx,.xls,.pdf,.doc,.docx"><small>Los originales se conservan sin modificaciones.</small></label>';
+    html +=
+      '<p id="poolFormError" class="wide" role="alert"></p><div class="row wide"><button class="primary" type="submit">Guardar</button><button class="secondary" type="button" data-action="close">Cancelar</button></div>';
+    f.innerHTML = html;
+    if (kind === "load")
+      f.elements.recepcion.onchange = () => {
+        const r = receps.find((x) => x.id === f.elements.recepcion.value);
+        f.elements.productor.value = r?.proveedor || "";
+        f.elements.lote.value = r?.lote || "";
+      };
+    q("#poolDialog").showModal();
+  }
+  q("#poolForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const f = e.currentTarget,
+      button = e.submitter;
+    button.disabled = true;
+    q("#poolFormError").textContent = "";
+    try {
+      const kind = f.dataset.kind,
+        data = Object.fromEntries(
+          [...new FormData(f)].filter(([, v]) => typeof v === "string"),
+        ),
+        current = activeLoads(selected);
+      let pool = selected,
+        load = current[0]?.id || "";
+      if (kind === "digital") {
+        pool=String(data.numero); delete data.numero; data.formKey=f.dataset.formKey; data.formCode=digitalForms[f.dataset.formKey]?.code||""; data.formTitle=digitalForms[f.dataset.formKey]?.title||"";
+        for(const [name,value] of Object.entries(data)){
+          if(value==="" || !f.elements[name] || f.elements[name].type!=="number") continue;
+          const n=Number(value), min=f.elements[name].min!==""?Number(f.elements[name].min):null, max=f.elements[name].max!==""?Number(f.elements[name].max):null;
+          if(!Number.isFinite(n) || (min!==null&&n<min) || (max!==null&&n>max)) throw Error(`Valor fuera de rango en ${name}.`);
+        }
+      }
+      if (kind === "new") {
+        pool = String(Number(data.numero));
+        if (poolIds().includes(pool))
+          throw Error("Esta piscina ya está registrada.");
+      }
+      if (kind === "load" && current.length)
+        throw Error("La piscina ya tiene una carga activa.");
+      if ((kind === "control" || kind === "closeLoad") && current.length > 1) {
+        if (!current.some((x) => x.id === data.carga))
+          throw Error("Seleccione a qué carga corresponde.");
+        load = data.carga;
+      }
+      delete data.carga;
+      if (kind === "closeLoad" && !current.length)
+        throw Error("La piscina no tiene cargas activas.");
+      if (kind === "load") {
+        const r = api.receptions().find((x) => x.id === data.recepcion);
+        if (!r || ["Anulado", "Rechazado", "Bloqueado"].includes(r.estado))
+          throw Error("La recepción ya no está disponible.");
+        data.productor = r.proveedor;
+        data.lote = r.lote;
+        const previous = events.filter((x) => x.kind === "load" && x.data.recepcion === r.id);
+        if (previous.length) {
+          const total = previous.reduce((a, x) => a + Number(x.data.kilos || 0), 0);
+          // No se compara con la cantidad recibida: la recepción no declara su unidad.
+          if (!confirm(`Esta recepción ya fue cargada ${previous.length} vez/veces (${total} kg en total, piscina(s) ${[...new Set(previous.map((x) => x.pool))].join(", ")}). ¿Registrar otra carga?`))
+            throw Error("Carga no registrada.");
+        }
+      }
+      await save(
+        { new: "pool", closeLoad: "close", photos: "photo", digital: "digital" }[kind] || kind,
+        pool,
+        data,
+        [...(f.elements.archivos?.files || [])],
+        load,
+      );
+      selected = pool;
+      q("#poolDialog").close();
+      render();
+    } catch (error) {
+      q("#poolFormError").textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  };
+  host.onclick = async (e) => {
+    const target = e.target.closest("button");
+    if (!target) return;
+    if (target.dataset.pool) {
+      selected = target.dataset.pool;
+      detail(selected);
+      return;
+    }
+    if (target.dataset.photo) {
+      q("#poolPhotoImage").src = target.dataset.photo;
+      q("#poolPhoto").showModal();
+      return;
+    }
+    if (target.dataset.photoPool) {
+      if (!owner) return message("Inicie sesión para registrar.");
+      selected = target.dataset.photoPool;
+      detail(selected);
+      dialog("photos");
+      return;
+    }
+    const action = target.dataset.action;
+    if (action === "close") q("#poolDialog").close();
+    else if (action === "closePhoto") q("#poolPhoto").close();
+    else if (action === "sync") void sync();
+    else if (action === "digital") { if(!owner)return message("Inicie sesión para registrar."); dialog("digital",target.dataset.form); }
+    else if (action === "photos") { if(!owner)return message("Inicie sesión para registrar."); if(!selected)return message("Seleccione una piscina."); dialog("photos"); }
+    else if (action === "summary") {
+      const text = [
+        "Revisión de piscinas · " + date(),
+        ...poolIds().map((p) => {
+          const c = latestControl(p);
+          return `Piscina ${p}: ${activeLoads(p).length ? "ocupada" : "vacía"}; ${c?.data.fecha === date() ? `limpieza: ${c.data.limpieza || "sin registro"}; tapa: ${c.data.tapa || "sin registro"}; cobertura: ${c.data.cobertura || "sin registro"}. ${c.data.observaciones || ""}` : "sin revisión registrada hoy"}`;
+        }),
+      ].join("\n");
+      q("#poolDialogTitle").textContent = "Resumen diario para WhatsApp";
+      q("#poolForm").innerHTML =
+        '<label class="wide">Seleccione y copie el resumen<textarea id="poolSummary" rows="14" readonly></textarea></label>';
+      q("#poolSummary").value = text;
+      q("#poolDialog").showModal();
+    } else if (["new", "load", "control", "closeLoad"].includes(action)) {
+      if (!owner) return message("Inicie sesión para registrar.");
+      dialog(action);
+    }
+  };
+  q("#poolSearch").oninput = (e) => {
+    filter = e.target.value;
+    render();
+  };
+  q("#poolFilter").onchange = (e) => {
+    state = e.target.value;
+    render();
+  };
+  window.addEventListener("online", () => void sync());
+  setInterval(() => {
+    if (api.user()?.uid !== owner) void refreshSession();
+    else if (navigator.onLine && !q("#poolDialog").open) void sync();
+  }, 30000);
+  return {
+    refresh: refreshSession,
+    sync,
+    pending: () => events.filter((e) => !e.synced).length,
+  };
+}

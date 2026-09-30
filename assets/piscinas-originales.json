@@ -1,0 +1,38 @@
+[
+  {
+    "code": "RG-CL-072",
+    "name": "RC-CL-02 REGISTRO MEDICION PPM(1).xlsx",
+    "path": "assets/piscinas-originales/RC-CL-02 REGISTRO MEDICION PPM(1).xlsx",
+    "sha256": "3f1980d3dff02a6db0c786faf532a8712d27ab3a82e48141c1a0d7af5a23f403"
+  },
+  {
+    "code": "RG-CL-023",
+    "name": "RG-CL-023 Registro recepcion cerezas(1).xlsx",
+    "path": "assets/piscinas-originales/RG-CL-023 Registro recepcion cerezas(1).xlsx",
+    "sha256": "734bea56be6d56839d3d90300369dc256288da732303f0428d3cc3465ac4d647"
+  },
+  {
+    "code": "RG-CL-023a",
+    "name": "RG-CL-023a Registro recepcion cerezas(1).xlsx",
+    "path": "assets/piscinas-originales/RG-CL-023a Registro recepcion cerezas(1).xlsx",
+    "sha256": "fc78a826438c670796b6fb2ed706454539a6404dbcd68ec4312c3685ad0b152a"
+  },
+  {
+    "code": "RG-CL-072",
+    "name": "RG-CL-072  PPM SOLUCION PISCINAS 2025.xlsx",
+    "path": "assets/piscinas-originales/RG-CL-072  PPM SOLUCION PISCINAS 2025.xlsx",
+    "sha256": "ecbb57d02c1b1438d83c81e88565868f6147cd41633b20e5cd1d678bea3d80b0"
+  },
+  {
+    "code": "RG-CL-073",
+    "name": "RG-CL-073 control pedicelo(1).xlsx",
+    "path": "assets/piscinas-originales/RG-CL-073 control pedicelo(1).xlsx",
+    "sha256": "6a6675242b7505188e9c055ff5cc620599471eeccbcbe9b95198839d02839cf8"
+  },
+  {
+    "code": "RG-CL-095",
+    "name": "RG-CL-095 Calidad piscinas(1).xlsx",
+    "path": "assets/piscinas-originales/RG-CL-095 Calidad piscinas(1).xlsx",
+    "sha256": "b1785b12e7b4735fd0e6a33cd16023db32aa78c37ced4f2aa62ed2b0ab662cb4"
+  }
+]

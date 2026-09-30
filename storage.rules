@@ -1,0 +1,36 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() {
+      return request.auth != null && request.auth.token.email != null;
+    }
+
+    function authorized() {
+      return signedIn()
+        && firestore.exists(/databases/(default)/documents/usuariosAutorizados/$(request.auth.token.email))
+        && firestore.get(/databases/(default)/documents/usuariosAutorizados/$(request.auth.token.email)).data.activo == true;
+    }
+
+    function role() {
+      return authorized()
+        ? firestore.get(/databases/(default)/documents/usuariosAutorizados/$(request.auth.token.email)).data.rol
+        : '';
+    }
+
+    function canWriteQuality() {
+      return authorized() && role() in ['administrador', 'jefatura', 'calidad'];
+    }
+
+    // Evidencias privadas del sistema de Calidad.
+    // Se pueden leer con sesión autorizada y crear una sola vez.
+    // No se reemplazan ni se eliminan: una corrección genera una evidencia nueva.
+    match /{allPaths=**} {
+      allow read: if authorized();
+      allow create: if canWriteQuality()
+        && resource == null
+        && request.resource.size > 0
+        && request.resource.size <= 25 * 1024 * 1024;
+      allow update, delete: if false;
+    }
+  }
+}

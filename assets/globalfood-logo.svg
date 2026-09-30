@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 190" role="img" aria-label="ACC Global Food">
+ <rect width="760" height="190" fill="white"/>
+ <path d="M34 22 Q24 22 24 38 L24 151 Q24 168 41 168 L120 168 Q138 168 151 155 L193 112 Q205 96 193 80 L151 36 Q138 22 120 22Z" fill="#f4b915"/>
+ <text x="47" y="116" font-family="Arial,Helvetica,sans-serif" font-size="68" font-weight="700" fill="white" letter-spacing="-7">acc</text>
+ <text x="221" y="122" font-family="Arial,Helvetica,sans-serif" font-size="73" font-weight="700" fill="#4c4d52">Global Food</text>
+</svg>

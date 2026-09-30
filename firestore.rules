@@ -1,0 +1,192 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null && request.auth.token.email != null;
+    }
+
+    function userPath() {
+      return /databases/$(database)/documents/usuariosAutorizados/$(request.auth.token.email);
+    }
+
+    function authorized() {
+      return signedIn()
+        && exists(userPath())
+        && get(userPath()).data.activo == true;
+    }
+
+    function role() {
+      return authorized() ? get(userPath()).data.rol : '';
+    }
+
+    function canWriteQuality() {
+      return authorized() && role() in ['administrador', 'jefatura', 'calidad'];
+    }
+
+    function canAuthorizeException() {
+      return authorized() && role() in ['administrador', 'jefatura'];
+    }
+
+    function canUpdateOwnedRecord() {
+      return canAuthorizeException()
+        || (role() == 'calidad' && resource.data.ownerUid == request.auth.uid);
+    }
+
+    function protectedRecordFieldsUnchanged() {
+      return !request.resource.data.diff(resource.data).affectedKeys()
+        .hasAny(['createdAt', 'createdBy', 'ownerUid', 'auditTrail']);
+    }
+
+    function protectedLifeFieldsUnchanged() {
+      return !request.resource.data.diff(resource.data).affectedKeys()
+        .hasAny(['createdAt', 'createdBy']);
+    }
+
+    function protectedGeneratedFieldsUnchanged() {
+      return !request.resource.data.diff(resource.data).affectedKeys()
+        .hasAny(['createdAt', 'createdBy']);
+    }
+
+    function validRestrictedQualityState() {
+      return !('estado' in request.resource.data)
+        || request.resource.data.estado != 'Anulado'
+        || canAuthorizeException();
+    }
+
+    function validLifeExceptionCreate() {
+      return !('lifeException' in request.resource.data)
+        || request.resource.data.lifeException == null
+        || canAuthorizeException();
+    }
+
+    function validLifeExceptionUpdate() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['lifeException'])
+        || canAuthorizeException();
+    }
+
+    function validAuditAction() {
+      return request.resource.data.action in ['creación', 'actualización', 'anulación', 'autorización', 'cambio_estado'];
+    }
+
+    function validAuditEntity() {
+      return request.resource.data.entityCollection in [
+        'qualityRecords',
+        'qualityRequirements',
+        'vidaUtilReportes',
+        'vidaUtilLevantamientos',
+        'documentosGenerados',
+        'piscinasEventos',
+        'qualityEvidence'
+      ];
+    }
+
+    // Lista de usuarios autorizados. Cada usuario solo lee su ficha; el administrador gestiona altas desde la app.
+    match /usuariosAutorizados/{email} {
+      allow read: if signedIn() && (request.auth.token.email == email || (authorized() && role() == 'administrador'));
+      allow create, update: if authorized() && role() == 'administrador'
+        && request.resource.data.email == email
+        && request.resource.data.rol in ['administrador','jefatura','calidad','consulta'];
+      allow delete: if false;
+    }
+
+    // Autoregistro: el usuario autenticado puede crear/leer solo su propia solicitud.
+    // Solo el administrador puede listar y resolver solicitudes.
+    match /solicitudesAcceso/{uid} {
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.estado == 'pendiente';
+      allow read: if signedIn() && (request.auth.uid == uid || (authorized() && role() == 'administrador'));
+      allow update: if authorized() && role() == 'administrador';
+      allow delete: if false;
+    }
+
+    // Registros de Calidad compartidos por el equipo autorizado.
+    match /qualityRecords/{id} {
+      allow read: if authorized();
+      allow create: if canWriteQuality()
+        && request.resource.data.createdBy == request.auth.token.email
+        && request.resource.data.ownerUid == request.auth.uid
+        && validRestrictedQualityState()
+        && validLifeExceptionCreate();
+      allow update: if canUpdateOwnedRecord()
+        && protectedRecordFieldsUnchanged()
+        && validRestrictedQualityState()
+        && validLifeExceptionUpdate();
+      allow delete: if false;
+    }
+
+    match /qualityRequirements/{id} {
+      allow read: if authorized();
+      allow create: if canWriteQuality() && request.resource.data.createdBy == request.auth.token.email;
+      allow update: if canAuthorizeException() || (role() == 'calidad' && resource.data.createdBy == request.auth.token.email);
+      allow delete: if false;
+    }
+
+    match /vidaUtilReportes/{id} {
+      allow read: if authorized();
+      allow create: if canWriteQuality();
+      allow update: if canWriteQuality() && protectedGeneratedFieldsUnchanged();
+      allow delete: if false;
+    }
+
+    match /vidaUtilLevantamientos/{id} {
+      allow read: if authorized();
+      allow create: if canWriteQuality()
+        && request.resource.data.createdBy == request.auth.token.email;
+      allow update: if canWriteQuality() && protectedLifeFieldsUnchanged();
+      allow delete: if false;
+    }
+
+    match /documentosGenerados/{id} {
+      allow read: if authorized();
+      allow create: if canWriteQuality();
+      allow update: if canWriteQuality() && protectedGeneratedFieldsUnchanged();
+      allow delete: if false;
+    }
+
+    // Índice auditable de evidencias. El archivo vive en Drive institucional; Firestore conserva la asociación.
+    match /qualityEvidence/{id} {
+      allow read: if authorized();
+      allow create: if canWriteQuality()
+        && request.resource.data.createdBy == request.auth.token.email
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.entityId is string
+        && request.resource.data.driveFileId is string;
+      allow update, delete: if false;
+    }
+
+    // Los eventos de Piscinas son evidencia: una vez creados no se editan ni se borran.
+    match /piscinasEventos/{id} {
+      allow read: if authorized();
+      allow create: if canWriteQuality();
+      allow update, delete: if false;
+    }
+
+    // Auditoría append-only. Cada evento nuevo queda separado del registro operativo.
+    match /qualityAudit/{id} {
+      allow read: if authorized();
+      allow create: if canWriteQuality()
+        && request.resource.data.byUid == request.auth.uid
+        && request.resource.data.by == request.auth.token.email
+        && request.resource.data.role == role()
+        && request.resource.data.atServer == request.time
+        && request.resource.data.entityId is string
+        && request.resource.data.entityId.size() > 0
+        && validAuditAction()
+        && validAuditEntity();
+      allow update, delete: if false;
+    }
+
+    // Los borradores pertenecen a cada usuario y no forman parte del registro oficial.
+    match /borradoresUsuarios/{uid} {
+      allow read, create, update: if authorized() && request.auth.uid == uid;
+      allow delete: if false;
+    }
+
+    // Todo lo no declarado queda cerrado.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

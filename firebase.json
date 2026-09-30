@@ -1,0 +1,31 @@
+{
+  "hosting": {
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      ".firebaserc",
+      "README_RECUPERACION.txt",
+      "**/.*",
+      "**/node_modules/**",
+      "ALCANCE_SISTEMA_CALIDAD.md",
+      "*.md",
+      "*.rules",
+      "tests/**",
+      "**/*.zip"
+    ],
+    "headers": [
+      {
+        "source": "**/*.@(js|css)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, no-store, must-revalidate"
+          }
+        ]
+      }
+    ]
+  },
+  "firestore": {
+    "rules": "firestore.rules"
+  }
+}
