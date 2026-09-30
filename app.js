@@ -415,7 +415,8 @@ async function saveEvidenceLink(entityCollection,entityId,meta,extra={}){
  if(!currentUser||!meta?.driveFileId)return null;
  const id=evidenceId(entityCollection,entityId,meta.localPhotoId||meta.id||meta.driveFileId);
  const row={id,entityCollection,entityId:String(entityId),driveFileId:meta.driveFileId,driveUrl:meta.driveUrl||'',name:meta.name||'archivo',type:meta.type||'application/octet-stream',size:Number(meta.size||0),storagePath:meta.storagePath||'',label:meta.label||extra.label||'',section:meta.section||extra.section||'',item:meta.item||extra.item||'',createdBy:currentUser.email||'',ownerUid:currentUser.uid,createdAt:extra.createdAt||new Date().toISOString(),status:'respaldada'};
- await setDoc(doc(db,'qualityEvidence',id),{...row,createdAtServer:serverTimestamp()});
+ try{await setDoc(doc(db,'qualityEvidence',id),{...row,createdAtServer:serverTimestamp()})}
+ catch(error){await enqueue(currentUser.uid,'qualityEvidence',id,row);console.warn('Metadatos de evidencia pendientes de Firebase',error)}
  const ix=qualityEvidence.findIndex(x=>x.id===id);if(ix<0)qualityEvidence.push(row);else qualityEvidence[ix]={...qualityEvidence[ix],...row};
  return row;
 }
