@@ -62,7 +62,13 @@ const pools=mountPools($('#piscinas'),{
  upload:(path,blob)=>cloud.upload(path,blob),
  download:(path)=>cloud.blob(path),
  evidence:async(eventId,file)=>{const meta={name:file.name,type:file.type,size:file.blob?.size||0,storagePath:`piscinas/${eventId}/${file.id}_${clean(file.name)}`,localPhotoId:file.id};const next=await uploadLocalMedia({...meta,_blob:file.blob});if(next.driveFileId)await saveEvidenceLink('piscinasEventos',eventId,next,{label:'Evidencia Piscinas'});return next},
- evidencePull:async(eventId)=>evidenceFor('piscinasEventos',eventId)
+ evidencePull:async(eventId)=>evidenceFor('piscinasEventos',eventId),
+ retireEvidence:async(eventId,file,reason)=>{
+  requireWriteAccess();
+  const ev=qualityEvidence.find(x=>x.entityCollection==='piscinasEventos'&&String(x.entityId)===String(eventId)&&((file.driveFileId&&x.driveFileId===file.driveFileId)||(file.localPhotoId&&x.localPhotoId===file.localPhotoId)));
+  if(ev&&db){await setDoc(doc(db,'qualityEvidence',ev.id),{status:'retirada',removedAt:serverTimestamp(),removedBy:currentUser?.email||'',removeReason:reason},{merge:true});ev.status='retirada';ev.removeReason=reason}
+  await enqueueAudit('piscinasEventos',eventId,'retiro de evidencia',{evidenceName:file.name||'',evidenceLabel:'Evidencia Piscinas',reason});
+ }
 });
 
 function setFirebaseState(text,state='ok',detail=''){
