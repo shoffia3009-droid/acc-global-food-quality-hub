@@ -28,8 +28,7 @@ service cloud.firestore {
     }
 
     function canUpdateOwnedRecord() {
-      return canAuthorizeException()
-        || (role() == 'calidad' && resource.data.ownerUid == request.auth.uid);
+      return canWriteQuality();
     }
 
     function protectedRecordFieldsUnchanged() {
@@ -120,7 +119,7 @@ service cloud.firestore {
     match /qualityRequirements/{id} {
       allow read: if authorized();
       allow create: if canWriteQuality() && request.resource.data.createdBy == request.auth.token.email;
-      allow update: if canAuthorizeException() || (role() == 'calidad' && resource.data.createdBy == request.auth.token.email);
+      allow update: if canWriteQuality();
       allow delete: if false;
     }
 
@@ -152,7 +151,6 @@ service cloud.firestore {
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.user == request.auth.token.email;
       allow update: if canWriteQuality()
-        && resource.data.ownerUid == request.auth.uid
         && request.resource.data.ownerUid == resource.data.ownerUid
         && request.resource.data.createdAt == resource.data.createdAt;
       allow delete: if false;
