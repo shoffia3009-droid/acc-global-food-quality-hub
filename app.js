@@ -1,6 +1,6 @@
 import {chileToday, lifeStatus} from './life-engine.js';
 import {mountPools} from './piscinas.js';
-import {resolveAql, decideAql} from './aql-engine.js';
+import {resolveAqlInspection, decideAqlInspection} from './aql-engine.js';
 import {enqueue, pending, acknowledge} from './sync-store.js';
 import {buildExpertAnswer} from './ai-expert.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js';
@@ -11,7 +11,7 @@ const cfg = window.ACSA_FIREBASE_CONFIG || {};
 const NCH = window.NCH44_DATA || null;
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 // Datos locales separados por usuario: el siguiente usuario del mismo equipo no ve los datos del anterior.
-const USER_KEYS=new Set(['acsa_records','acsa_requirements','acsa_ov_cache','acsa_life_reports','acsa_life_levantamientos','acsa_generated_docs','draft_recepcion','draft_despacho','acsa_drive_folders']);
+const USER_KEYS=new Set(['acsa_records','acsa_requirements','acsa_ov_cache','acsa_life_reports','acsa_life_levantamientos','acsa_generated_docs','acsa_aql_inspections','draft_recepcion','draft_despacho','acsa_drive_folders']);
 let storageOwner=null;
 const storageKey=k=>USER_KEYS.has(k)?(storageOwner?`${k}::${storageOwner}`:null):k;
 const local={get(k,d=[]){const key=storageKey(k);if(!key)return d;try{return JSON.parse(localStorage.getItem(key))??d}catch{return d}},set(k,v){const key=storageKey(k);if(!key)return;localStorage.setItem(key,JSON.stringify(v))},remove(k){const key=storageKey(k);if(key)localStorage.removeItem(key)}};
@@ -545,34 +545,46 @@ $('#despachoForm').onsubmit=e=>submitRecord(e,'despacho');
 $$('#despachoForm input[type="file"][name^="fotos"]').forEach(inp=>inp.addEventListener('change',()=>{const el=$(`[data-photo-for="${inp.name}"]`);if(el)el.textContent=inp.files.length?`${inp.files.length} foto(s) seleccionada(s)`:'Sin fotos'}));
 
 $('#recepUseAql').onclick=()=>go('aql');
-function initAql(){const s=$('#aqlValue');s.innerHTML=(NCH?.aqls||[]).filter(a=>Number(a)<=10).map(a=>`<option>${a}</option>`).join('');s.value='1.0'}initAql();
+function initAql(){
+ const values=['0',...(NCH?.aqls||[]).filter(a=>Number(a)<=10)];
+ for(const id of ['aqlCritical','aqlMajor','aqlMinor'])$('#'+id).innerHTML=values.map(a=>`<option value="${a}">${a==='0'?'0 · tolerancia cero':a}</option>`).join('');
+ $('#aqlCritical').value='0';$('#aqlMajor').value='2.5';$('#aqlMinor').value='4.0';
+ renderAqlHistory();
+}
+function aqlCounts(){return {critical:$('#aqlCriticalFound').value,major:$('#aqlMajorFound').value,minor:$('#aqlMinorFound').value}}
+function planCard(id,plan,decision){
+ const el=$(id); if(!el)return;
+ el.innerHTML=`<span>Muestra <b>${plan.sample}</b></span><span>Ac <b>${plan.ac}</b></span><span>Re <b>${plan.re}</b></span><span class="${decision==='ACEPTAR'?'ok':decision==='RECHAZAR'?'bad':''}">${decision}</span>`+
+ (plan.adjusted?`<small>Tabla → código ${esc(plan.sourceLetter)}</small>`:'')+(plan.fullInspection?'<small>Inspección del 100% del lote</small>':'');
+}
 function calculateAql(){
- const clearState=(message='')=>{lastAql=null;const box=$('#aqlResult');if(box)box.textContent=message||''};
- const rawLot=String($('#aqlLot').value).trim(),signature=[rawLot,$('#aqlLevel').value,$('#aqlType').value,$('#aqlValue').value,$('#aqlDefects').value].join('|');
- // Evita redibujar al salir del campo: el redibujo reemplazaba el botón y se perdía el primer clic.
- if(calculateAql.signature===signature&&$('#aqlResult').innerHTML)return;
- calculateAql.signature=signature;
- clearState();
- const lot=/^\d+$/.test(rawLot)?Number(rawLot):NaN,level=$('#aqlLevel').value,type=$('#aqlType').value,aql=$('#aqlValue').value,def=$('#aqlDefects').value;
- if(!Number.isSafeInteger(lot)||lot<2){clearState('Ingrese un lote entero de al menos 2 unidades, sin separador de miles.');return}
+ const box=$('#aqlResult');lastAql=null;box.textContent='';
+ const raw=String($('#aqlLot').value).trim(),lot=/^\d+$/.test(raw)?Number(raw):NaN;
+ if(!Number.isSafeInteger(lot)||lot<2){box.textContent='Ingrese el tamaño del lote para calcular la muestra.';return}
  try{
-  const r=resolveAql(NCH,lot,level,type,aql),decision=decideAql(r,def);
-  lastAql={lot,level,type,aql,...r,defects:def===''?null:Number(def),decision};
-  $('#aqlResult').innerHTML=`<p>Lote: ${lot} unidades · Nivel ${esc(level)} · ${esc(type)} · AQL ${esc(aql)}</p><div class="aql-cards"><div><small>Letra código</small><strong>${r.letter}</strong></div><div><small>Revisar</small><strong>${r.sample} unidades</strong></div><div><small>Aceptar</small><strong>hasta ${r.ac}</strong></div><div><small>Rechazar</small><strong>desde ${r.re}</strong></div></div><div class="aql-decision ${decision==='ACEPTAR'?'accept':decision==='RECHAZAR'?'reject':''}">${decision}</div><div class="row"><button id="useAqlDispatch" class="secondary">Usar en despacho</button><button id="useAqlRecep" class="secondary">Usar en recepción</button></div>`;
-  const txt=`Lote ${lot} · Nivel ${level} · AQL ${aql} · ${type} · Código ${r.letter} · n=${r.sample} · Ac ${r.ac}/Re ${r.re} · ${decision}`;
+  const input={lot,level:$('#aqlLevel').value,type:$('#aqlType').value,critical:$('#aqlCritical').value,major:$('#aqlMajor').value,minor:$('#aqlMinor').value};
+  const plans=resolveAqlInspection(NCH,input), result=decideAqlInspection(plans,aqlCounts());
+  planCard('#aqlCriticalPlan',plans.critical,result.decisions.critical);planCard('#aqlMajorPlan',plans.major,result.decisions.major);planCard('#aqlMinorPlan',plans.minor,result.decisions.minor);
+  const samples=[plans.critical.sample,plans.major.sample,plans.minor.sample],maxSample=Math.max(...samples);
+  lastAql={...input,plans,counts:aqlCounts(),...result,maxSample,calculatedAt:new Date().toISOString()};
+  box.innerHTML=`<div class="aql-summary"><div><small>Código</small><strong>${esc(plans.major.letter)}</strong></div><div><small>Muestra máxima</small><strong>${maxSample}</strong></div><div><small>Resultado</small><strong class="${result.overall==='ACEPTAR'?'ok':result.overall==='RECHAZAR'?'bad':''}">${result.overall}</strong></div></div><p>El lote se acepta solo cuando las tres categorías quedan dentro de sus respectivos puntos de aceptación.</p><div class="row"><button id="useAqlDispatch" class="secondary" type="button">Usar en despacho</button><button id="useAqlRecep" class="secondary" type="button">Usar en recepción</button></div>`;
+  const txt=`AQL · Lote ${lot} · Nivel ${input.level} · ${input.type} · Crítico ${input.critical} Ac${plans.critical.ac}/Re${plans.critical.re} · Mayor ${input.major} Ac${plans.major.ac}/Re${plans.major.re} · Menor ${input.minor} Ac${plans.minor.ac}/Re${plans.minor.re} · ${result.overall}`;
   $('#useAqlDispatch').onclick=()=>{if($('#despachoForm [name="kind"]').value==='exportacion')return alert('AQL se mantiene separado del despacho de exportación.');$$('#items [data-f="aql"]').forEach(x=>x.value=txt);go('despacho');updateRelease()};
   $('#useAqlRecep').onclick=()=>{$('#recepcionForm [name="aqlResumen"]').value=txt;go('recepcion')};
- }catch(error){clearState(error.message)}
+ }catch(error){box.textContent=error.message}
+}
+function renderAqlHistory(){
+ const list=$('#aqlHistory');if(!list)return;const rows=local.get('acsa_aql_inspections',[]);
+ list.innerHTML=rows.length?rows.slice().reverse().map(x=>`<article class="record-card"><div><b>${esc(x.dateLabel||'')}</b><span>Lote ${esc(x.lot)} · Nivel ${esc(x.level)} · ${esc(x.type)}</span></div><div><b class="${x.overall==='ACEPTAR'?'ok':'bad'}">${esc(x.overall)}</b><span>Críticos ${esc(x.counts?.critical||0)} · Mayores ${esc(x.counts?.major||0)} · Menores ${esc(x.counts?.minor||0)}</span></div></article>`).join(''):'<p class="muted">Aún no hay inspecciones AQL guardadas.</p>';
 }
 $('#calcAql').onclick=calculateAql;
-// Al cambiar lote, nivel, tipo o AQL cambia la muestra: se borran los defectuosos contados para el plan anterior.
-function aqlPlanChanged(){const def=$('#aqlDefects');const cleared=def.value!=='';if(cleared)def.value='';calculateAql();if(cleared)$('#aqlResult').insertAdjacentHTML('afterbegin','<p class="bad">Se borraron las unidades defectuosas porque cambió el plan de muestreo. Ingrese el resultado de la nueva muestra.</p>')}
-for(const id of ['aqlLot','aqlLevel','aqlType','aqlValue']){
- $('#'+id).addEventListener('input',aqlPlanChanged);
- $('#'+id).addEventListener('change',aqlPlanChanged);
-}
-$('#aqlDefects').addEventListener('input',calculateAql);
-$('#aqlDefects').addEventListener('change',calculateAql);
+for(const id of ['aqlLot','aqlLevel','aqlType','aqlCritical','aqlMajor','aqlMinor','aqlCriticalFound','aqlMajorFound','aqlMinorFound'])$('#'+id)?.addEventListener('change',calculateAql);
+$('#saveAqlInspection').onclick=()=>{
+ calculateAql();if(!lastAql)return;
+ if(lastAql.overall==='PENDIENTE')return alert('Ingrese los defectos encontrados en las tres categorías antes de guardar la inspección.');
+ const rows=local.get('acsa_aql_inspections',[]);rows.push({...lastAql,id:uid(),dateLabel:new Date().toLocaleString('es-CL'),user:currentUser?.email||''});local.set('acsa_aql_inspections',rows);renderAqlHistory();alert('Inspección AQL guardada.');
+};
+initAql();
 
 // Gmail: OAuth solo lectura + lectura de OV adjuntas. No guarda contraseñas.
 $('#connectGmail')?.addEventListener('click',async()=>{const b=$('#connectGmail');try{b.disabled=true;$('#gmailStatus').textContent='Solicitando permiso de solo lectura…';await googlePopup(true);$('#gmailStatus').textContent='✓ Gmail conectado. Ya puede sincronizar las OV.';b.textContent='✓ Gmail conectado'}catch(e){console.error(e);const code=e.code||'';const detail=code==='auth/popup-blocked'?'El navegador bloqueó la ventana de Google. Habilite ventanas emergentes para este sitio.':code==='auth/popup-closed-by-user'?'La autorización se cerró antes de terminar.':(e.message||code);$('#gmailStatus').textContent=`No se pudo conectar Gmail: ${detail}`}finally{b.disabled=false}});
