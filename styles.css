@@ -455,3 +455,6 @@ input,select,textarea{border:1px solid #dfe2e7;border-radius:12px;padding:12px 1
 
 /* v38.30 — corrección de evidencia Vida Útil */
 .danger-outline{border:1px solid #b84444;background:#fff;color:#a52f2f;border-radius:8px;padding:8px 11px;font:inherit;cursor:pointer}.danger-outline:hover{background:#fff0f0}
+
+/* v38.31 — trazabilidad Vida Útil */
+.trace-summary{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 14px;margin:12px 0;border:1px solid #d8d2c6;border-left:4px solid #b08a32;border-radius:10px;background:#fbfaf7}.trace-summary span{font-size:11px;color:var(--muted)}
