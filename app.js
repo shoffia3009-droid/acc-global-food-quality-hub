@@ -488,8 +488,10 @@ async function syncPendingMedia(){
 
 async function queueEvidenceRetirement(ev,reason){
  if(!ev||!currentUser)return;
- const payload={status:'retirada',removedAt:new Date().toISOString(),removedBy:currentUser.email||'',removeReason:reason};
- Object.assign(ev,payload);
+ const retirement={status:'retirada',removedAt:new Date().toISOString(),removedBy:currentUser.email||'',removeReason:reason};
+ Object.assign(ev,retirement);
+ const queued=(await pending(currentUser.uid)).find(j=>j.collection==='qualityEvidence'&&j.id===ev.id);
+ const payload=queued?{...queued.payload,...retirement}:retirement;
  await enqueue(currentUser.uid,'qualityEvidence',ev.id,payload);
 }
 async function enqueueAudit(entityCollection,entityId,action,extra={}){
