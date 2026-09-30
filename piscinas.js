@@ -249,8 +249,8 @@ export function mountPools(host, api) {
     const remoteUrls = new Map();
     if (navigator.onLine && api.download) {
       for (const e of history) for (const f of e.files || []) {
-        if (!f.blob && f.storagePath) {
-          try { const b = await api.download(f.storagePath); const u = URL.createObjectURL(b); urls.push(u); remoteUrls.set(`${e.id}:${f.id}`, u); } catch {}
+        if (!f.blob && (f.driveFileId || f.storagePath)) {
+          try { const ref=f.driveFileId?`drive:${f.driveFileId}`:f.storagePath; const b = await api.download(ref); const u = URL.createObjectURL(b); urls.push(u); remoteUrls.set(`${e.id}:${f.id}`, u); } catch {}
         }
       }
     }
