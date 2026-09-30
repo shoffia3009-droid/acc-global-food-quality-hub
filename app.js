@@ -596,7 +596,12 @@ function renderAqlHistory(){
 $('#aqlHistorySearch')?.addEventListener('input',renderAqlHistory);$('#aqlHistoryResult')?.addEventListener('change',renderAqlHistory);
 $('#calcAql').onclick=calculateAql;
 for(const id of ['aqlLot','aqlLevel','aqlType','aqlCritical','aqlMajor','aqlMinor','aqlCriticalFound','aqlMajorFound','aqlMinorFound'])$('#'+id)?.addEventListener('change',calculateAql);
-$('#aqlEvidence')?.addEventListener('change',()=>{const el=$('[data-photo-for="aqlEvidence"]');if(el)el.textContent=$('#aqlEvidence').files.length?`${$('#aqlEvidence').files.length} archivo(s) seleccionado(s)`:'Sin archivos'});
+function renderAqlEvidenceSelection(){
+ const input=$('#aqlEvidence'),box=$('#aqlEvidencePreview'),count=$('[data-photo-for="aqlEvidence"]');if(!input||!box)return;const files=[...(input.files||[])];if(count)count.textContent=files.length?`${files.length} archivo(s) seleccionado(s)`:'Sin archivos';
+ box.innerHTML=files.map((f,i)=>`<span class="aql-evidence-chip"><b>${esc(f.name)}</b><small>${Math.max(1,Math.round(f.size/1024))} KB</small><button type="button" data-aql-file-remove="${i}" aria-label="Quitar ${esc(f.name)}">×</button></span>`).join('');
+ $('[data-aql-file-remove]',box).forEach(btn=>btn.onclick=()=>{const dt=new DataTransfer();files.forEach((f,i)=>{if(i!==Number(btn.dataset.aqlFileRemove))dt.items.add(f)});input.files=dt.files;renderAqlEvidenceSelection()});
+}
+$('#aqlEvidence')?.addEventListener('change',renderAqlEvidenceSelection);
 $('#saveAqlInspection').onclick=async()=>{
  calculateAql();if(!lastAql)return;
  if(lastAql.overall==='PENDIENTE')return alert('Ingrese los defectos encontrados en las tres categorías antes de guardar la inspección.');
@@ -606,7 +611,7 @@ $('#saveAqlInspection').onclick=async()=>{
  const id=uid(),evidence=await collectAqlEvidence(id),row={...lastAql,...identity,id,evidence,dateLabel:new Date().toLocaleString('es-CL'),createdAt:new Date().toISOString(),user:currentUser.email||'',ownerUid:currentUser.uid,_pending:true};
  aqlInspections.push(row);local.set('acsa_aql_inspections',aqlInspections);
  await enqueue(currentUser.uid,'aqlInspections',id,{...row,_pending:undefined});await enqueueAudit('aqlInspections',id,'creación de inspección AQL',{product:identity.product,batch:identity.batch,result:row.overall});
- renderAqlHistory();pendingStatus();void flushPending();void syncAqlMedia(row);alert('Inspección AQL guardada con trazabilidad.');
+ renderAqlHistory();pendingStatus();void flushPending();void syncAqlMedia(row);$('#aqlEvidence').value='';renderAqlEvidenceSelection();alert('Inspección AQL guardada con trazabilidad.');
 };
 initAql();
 
