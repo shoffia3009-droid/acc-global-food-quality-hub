@@ -890,23 +890,35 @@ function renderLevantamientoHistoryForSection(section){
   $$('[data-life-delete]',listBox).forEach(btn=>btn.onclick=()=>deleteLifeRecord(btn.dataset.lifeDelete));
   $$('[data-life-edit]',listBox).forEach(btn=>btn.onclick=()=>{const item=lifeLevantamientos.find(x=>x.id===btn.dataset.lifeEdit);if(!item)return;openLevantamientoEditDialog(item);});
 }
+function correctionReason(action){
+ const reason=prompt(`Motivo de la corrección (${action}):\nEj.: fotografía borrosa, archivo equivocado, registro duplicado.`);
+ if(reason===null)return null;const cleanReason=reason.trim();if(cleanReason.length<5){alert('Ingrese un motivo de corrección claro.');return null}return cleanReason;
+}
+async function markLifeEvidenceRemoved(item,photo,reason){
+ const ev=qualityEvidence.find(x=>x.entityCollection==='vidaUtilLevantamientos'&&String(x.entityId)===String(item.id)&&(x.localPhotoId===photo.localPhotoId||x.driveFileId&&x.driveFileId===photo.driveFileId));
+ if(!ev)return;
+ ev.status='retirada';ev.removedAtClient=new Date().toISOString();ev.removedBy=currentUser?.email||'';ev.removeReason=reason;
+ if(db&&currentUser)try{await setDoc(doc(db,'qualityEvidence',ev.id),{status:'retirada',removedAt:serverTimestamp(),removedBy:currentUser.email||'',removeReason:reason},{merge:true})}catch(e){console.warn('Tombstone evidencia',e)}
+}
 async function deleteLifeRecord(id){
  const item=lifeLevantamientos.find(x=>x.id===id);if(!item)return;
- if(!confirm('¿Eliminar este levantamiento y sus fotografías? Esta acción quedará registrada.'))return;
+ const reason=correctionReason('retirar registro');if(reason===null)return;
+ if(!confirm('¿Retirar este levantamiento? Se ocultará del uso operativo, pero la corrección quedará en auditoría.'))return;
  try{requireWriteAccess()}catch(e){alert(e.message);return}
- for(const photo of item.fotos||[]){if(photo.localPhotoId)try{await rgPhotoDelete(photo.localPhotoId)}catch(e){console.warn(e)}}
+ for(const photo of item.fotos||[])await markLifeEvidenceRemoved(item,photo,reason);
  lifeLevantamientos=lifeLevantamientos.filter(x=>x.id!==id);local.set('acsa_life_levantamientos',lifeLevantamientos);
- if(currentUser){await enqueue(currentUser.uid,'vidaUtilLevantamientos',id,{id,deleted:true,deletedAt:new Date().toISOString(),deletedBy:currentUser.email||'',deleteReason:'Registro/fotografía incorrecta'});await enqueueAudit('vidaUtilLevantamientos',id,'eliminación por corrección');}
+ if(currentUser){await enqueue(currentUser.uid,'vidaUtilLevantamientos',id,{id,deleted:true,deletedAt:new Date().toISOString(),deletedBy:currentUser.email||'',deleteReason:reason});await enqueueAudit('vidaUtilLevantamientos',id,'retiro de registro por corrección',{reason,recordSnapshot:{producto:item.producto||'',loteInterno:item.loteInterno||'',loteExterno:item.loteExterno||'',fecha:item.fecha||'',photos:(item.fotos||[]).map(p=>({name:p.name||'',localPhotoId:p.localPhotoId||'',driveFileId:p.driveFileId||''}))}});}
  renderLife();renderAttention();renderLevantamientoHistory();void flushPending();
 }
 async function deleteLifePhoto(recordId,index){
  const item=lifeLevantamientos.find(x=>x.id===recordId),photo=item?.fotos?.[index];if(!item||!photo)return;
- if(!confirm('¿Eliminar esta fotografía? Use esta opción para fotos borrosas, equivocadas o archivos incorrectos.'))return;
+ const reason=correctionReason('retirar fotografía');if(reason===null)return;
+ if(!confirm('¿Retirar esta fotografía? La evidencia quedará identificada como retirada en la auditoría.'))return;
  try{requireWriteAccess()}catch(e){alert(e.message);return}
- if(photo.localPhotoId)try{await rgPhotoDelete(photo.localPhotoId)}catch(e){console.warn(e)}
+ await markLifeEvidenceRemoved(item,photo,reason);
  item.fotos.splice(index,1);item.updatedAt=new Date().toISOString();item.updatedBy=currentUser?.email||'local';
  local.set('acsa_life_levantamientos',lifeLevantamientos);
- if(currentUser){await enqueue(currentUser.uid,'vidaUtilLevantamientos',item.id,lifeCloudPayload(item));await enqueueAudit('vidaUtilLevantamientos',item.id,'eliminación de fotografía incorrecta');}
+ if(currentUser){await enqueue(currentUser.uid,'vidaUtilLevantamientos',item.id,lifeCloudPayload(item));await enqueueAudit('vidaUtilLevantamientos',item.id,'retiro de fotografía por corrección',{reason,evidenceName:photo.name||'',localPhotoId:photo.localPhotoId||'',driveFileId:photo.driveFileId||''});}
  renderLevantamientoHistory();void flushPending();
 }
 function openLevantamientoEditDialog(item){
