@@ -638,8 +638,8 @@ for(const id of ['aqlLot','aqlLevel','aqlType','aqlCritical','aqlMajor','aqlMino
 function renderAqlEvidenceSelection(){
  const input=$('#aqlEvidence'),box=$('#aqlEvidencePreview'),count=$('[data-photo-for="aqlEvidence"]');if(!input||!box)return;const files=[...(input.files||[])];if(count)count.textContent=files.length?`${files.length} archivo(s) seleccionado(s)`:'Sin archivos';
  box.innerHTML=files.map((f,i)=>{const preview=f.type?.startsWith('image/')?URL.createObjectURL(f):'';return `<span class="aql-evidence-chip">${preview?`<img src="${esc(preview)}" alt="${esc(f.name)}" data-aql-temp-preview>`:''}<b>${esc(f.name)}</b><small>${Math.max(1,Math.round(f.size/1024))} KB</small><button type="button" data-aql-file-remove="${i}" aria-label="Quitar ${esc(f.name)}">×</button></span>`}).join('');
- $('[data-aql-temp-preview]',box).forEach(img=>img.onload=()=>URL.revokeObjectURL(img.src));
- $('[data-aql-file-remove]',box).forEach(btn=>btn.onclick=()=>{const dt=new DataTransfer();files.forEach((f,i)=>{if(i!==Number(btn.dataset.aqlFileRemove))dt.items.add(f)});input.files=dt.files;renderAqlEvidenceSelection()});
+ $$('[data-aql-temp-preview]',box).forEach(img=>img.onload=()=>URL.revokeObjectURL(img.src));
+ $$('[data-aql-file-remove]',box).forEach(btn=>btn.onclick=()=>{const dt=new DataTransfer();files.forEach((f,i)=>{if(i!==Number(btn.dataset.aqlFileRemove))dt.items.add(f)});input.files=dt.files;renderAqlEvidenceSelection()});
 }
 $('#aqlEvidence')?.addEventListener('change',renderAqlEvidenceSelection);
 $('#saveAqlInspection').onclick=async()=>{
