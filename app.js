@@ -242,7 +242,7 @@ async function flushPending(){
    }
   }catch(error){failure=failure||error}
  }
- if(failure){pendingStatus(`Guardado en este equipo. Firebase: ${failure.code||failure.message}. Reintento automático programado.`);scheduleSyncRetry()}else{clearSyncRetry();pendingStatus()}})().finally(()=>{flushing=null;renderRecords();renderLevantamientoHistory()});
+ if(failure){pendingStatus(`Guardado en este equipo. Firebase: ${failure.code||failure.message}. Reintento automático programado.`);scheduleSyncRetry()}else{clearSyncRetry();pendingStatus()}})().finally(()=>{flushing=null;renderRecords();renderLevantamientoHistory();renderAqlHistory()});
  return flushing;
 }
 async function syncCloud(){
@@ -261,7 +261,7 @@ async function syncCloud(){
   if(i===3){const waitingLife=lifeLevantamientos.filter(r=>r._pending);lifeLevantamientos=mergeById(mergeById(lifeLevantamientos,rows),waitingLife)}
   if(i===4)generatedDocs=mergeById(generatedDocs,rows);if(i===5){const waitingAql=aqlInspections.filter(r=>r._pending);aqlInspections=mergeById(mergeById(aqlInspections,rows),waitingAql)}if(i===6)qualityEvidence=rows;
  });
- [records,requirements,lifeReports,lifeLevantamientos,generatedDocs,aqlInspections].forEach((data,i)=>local.set(targets[i][1],data));mergeEvidenceIntoLocal();
+ [records,requirements,lifeReports,lifeLevantamientos,generatedDocs,aqlInspections].forEach((data,i)=>local.set(targets[i][1],data));mergeEvidenceIntoLocal();local.set('acsa_aql_inspections',aqlInspections);
  renderAll();
  if(errors.length)setFirebaseState('● Sincronización incompleta','warn',errors.join(' · '));else pendingStatus();
 }
@@ -586,7 +586,7 @@ async function collectAqlEvidence(id){
  const out=[];for(const file of [...($('#aqlEvidence')?.files||[])]){const prepared=await prepareRgPhoto(file),localPhotoId=await rgPhotoPut(prepared,id,'Evidencia AQL','aql');out.push({name:prepared.name,type:prepared.type,size:prepared.size,localPhotoId,storagePath:`aql/${id}/${clean(prepared.name)}`,localOnly:true,uploadPending:true,driveFileId:'',driveUrl:'',label:'Evidencia AQL'})}return out;
 }
 async function syncAqlMedia(item){
- if(!item?.id)return;let changed=false;const evidence=[];for(const ev of item.evidence||[]){const next=await syncEvidenceMeta('aqlInspections',item.id,ev,{label:'Evidencia AQL'});evidence.push(next);if(JSON.stringify(next)!==JSON.stringify(ev))changed=true}if(changed){item.evidence=evidence;const rows=local.get('acsa_aql_inspections',[]),i=rows.findIndex(x=>x.id===item.id);if(i>=0){rows[i]=item;local.set('acsa_aql_inspections',rows)}renderAqlHistory()}
+ if(!item?.id)return;let changed=false;const evidence=[];for(const ev of item.evidence||[]){const next=await syncEvidenceMeta('aqlInspections',item.id,ev,{label:'Evidencia AQL'});evidence.push(next);if(JSON.stringify(next)!==JSON.stringify(ev))changed=true}if(changed){item.evidence=evidence;const i=aqlInspections.findIndex(x=>x.id===item.id);if(i>=0)aqlInspections[i]=item;local.set('acsa_aql_inspections',aqlInspections);renderAqlHistory();pendingStatus()}
 }
 function renderAqlHistory(){
  const list=$('#aqlHistory');if(!list)return;const q=($('#aqlHistorySearch')?.value||'').trim().toLowerCase(),result=$('#aqlHistoryResult')?.value||'all';
