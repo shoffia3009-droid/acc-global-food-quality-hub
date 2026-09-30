@@ -671,22 +671,26 @@ function renderQualityReminders(){const host=$('#qualityReminders');if(!host)ret
 
 async function removeRecordEvidence(recordId,index){
  const record=records.find(r=>r.id===recordId),evidence=record?.evidencias?.[index];if(!record||!evidence)return;
+ const reason=correctionReason('retirar evidencia');if(reason===null)return;
  if(!confirm('¿Retirar esta evidencia? La corrección quedará registrada en auditoría.'))return;
  try{requireWriteAccess()}catch(e){alert(e.message);return}
+ if(evidence.driveFileId){const ev=qualityEvidence.find(x=>x.driveFileId===evidence.driveFileId&&x.entityCollection==='qualityRecords'&&String(x.entityId)===String(recordId));if(ev){ev.status='retirada';ev.removeReason=reason;try{await setDoc(doc(db,'qualityEvidence',ev.id),{status:'retirada',removedAt:serverTimestamp(),removedBy:currentUser?.email||'',removeReason:reason},{merge:true})}catch(e){console.warn(e)}}}
  if(evidence.localPhotoId)try{await rgPhotoDelete(evidence.localPhotoId)}catch(e){console.warn(e)}
- if(evidence.driveFileId){const ev=qualityEvidence.find(x=>x.driveFileId===evidence.driveFileId&&x.entityCollection==='qualityRecords'&&String(x.entityId)===String(recordId));if(ev){ev.status='reemplazada';try{await setDoc(doc(db,'qualityEvidence',ev.id),{status:'reemplazada',removedAt:serverTimestamp(),removedBy:currentUser?.email||''},{merge:true})}catch(e){console.warn(e)}}}
- record.evidencias.splice(index,1);record.updatedAt=new Date().toISOString();record.updatedBy=currentUser?.email||'';
+ const retired={name:evidence.name||'',label:evidence.label||'',localPhotoId:evidence.localPhotoId||'',driveFileId:evidence.driveFileId||'',reason,removedAt:new Date().toISOString(),removedBy:currentUser?.email||''};
+ record.evidencias.splice(index,1);record.evidenciasRetiradas=[...(record.evidenciasRetiradas||[]),retired];record.updatedAt=new Date().toISOString();record.updatedBy=currentUser?.email||'';
  local.set('acsa_records',records);
- if(currentUser){await enqueue(currentUser.uid,'qualityRecords',record.id,record);await enqueueAudit('qualityRecords',record.id,'retiro de evidencia',{evidenceName:evidence.name||'',evidenceLabel:evidence.label||'',reason:'Evidencia incorrecta'});}
+ if(currentUser){await enqueue(currentUser.uid,'qualityRecords',record.id,record);await enqueueAudit('qualityRecords',record.id,'retiro de evidencia',{evidenceName:evidence.name||'',evidenceLabel:evidence.label||'',reason});}
  renderRecords();pendingStatus();void flushPending();
 }
+async function openEvidenceItem(evidence){
+ const blob=evidence?.localPhotoId?(await rgPhotoGet(evidence.localPhotoId))?.blob:await remoteBlobFromMeta(evidence);if(!blob){alert('La evidencia no está disponible en este equipo. Conecte Drive si necesita recuperar el respaldo remoto.');return}
+ const url=URL.createObjectURL(blob);window.open(url,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
 async function manageRecordEvidence(recordId){
- const record=records.find(r=>r.id===recordId);if(!record)return;
- const evidence=record.evidencias||[];if(!evidence.length){alert('Este registro no tiene evidencias cargadas.');return}
- const lines=evidence.map((e,i)=>`${i+1}. ${e.label||'Evidencia'} · ${e.name||'archivo'}`).join('\n');
- const raw=prompt(`Evidencias del registro:\n\n${lines}\n\nEscriba el número de la evidencia incorrecta que desea retirar.\nCancelar no modifica nada.`);
- if(raw===null)return;const n=Number(raw);if(!Number.isInteger(n)||n<1||n>evidence.length){alert('Número de evidencia no válido.');return}
- await removeRecordEvidence(recordId,n-1);
+ const record=records.find(r=>r.id===recordId);if(!record)return;const evidence=record.evidencias||[];
+ if(!evidence.length){alert('Este registro no tiene evidencias activas.');return}
+ const dlg=document.createElement('dialog');dlg.className='evidence-manager-dialog';dlg.innerHTML=`<div class="dialog-head"><div><b>Evidencias del registro</b><small>${esc(record.producto||record.cliente||record.proveedor||record.lote||record.id)}</small></div><button type="button" class="secondary" data-close>Cerrar</button></div><div class="evidence-manager-list">${evidence.map((e,i)=>`<article><div><b>${esc(e.label||'Evidencia')}</b><small>${esc(e.name||'archivo')}</small></div><div class="row"><button type="button" class="secondary" data-open="${i}">Ver</button><button type="button" class="danger-outline" data-remove="${i}">Retirar</button></div></article>`).join('')}</div><small class="muted">Retirar una evidencia exige motivo y deja trazabilidad. Los respaldos remotos no se borran silenciosamente.</small>`;document.body.appendChild(dlg);
+ dlg.querySelector('[data-close]').onclick=()=>dlg.close();dlg.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openEvidenceItem(evidence[Number(b.dataset.open)]));dlg.querySelectorAll('[data-remove]').forEach(b=>b.onclick=async()=>{await removeRecordEvidence(recordId,Number(b.dataset.remove));dlg.close();dlg.remove();manageRecordEvidence(recordId)});dlg.addEventListener('close',()=>dlg.remove(),{once:true});dlg.showModal();
 }
 function renderRecords(){const q=($('#searchInput')?.value||'').toLowerCase(),t=$('#filterType')?.value||'all';const list=records.filter(r=>(t==='all'||r.type===t)&&JSON.stringify(r).toLowerCase().includes(q));$('#recordsList').innerHTML=list.map(r=>{const label=r.type==='despacho'?(r.kind==='exportacion'?r.cliente||'Despacho':(r.ovNumero||r.cliente||'Despacho')):(r.producto||r.proveedor||'Recepción');return `<div class="record"><div><b>${esc(label)}</b><small>${esc(r.lote||r.cliente||r.proveedor||'')} · ${esc(r.createdAt?.slice(0,10)||'')}</small></div><div><b>${esc(r.estado||'')}</b><small>${r._pending?'Pendiente de sincronización':'Registro guardado'}${(r.evidencias||[]).some(e=>e.localOnly)?' · Fotos en este equipo':''}</small><button class="secondary evidencebtn" data-evidence="${r.id}">Evidencias ${(r.evidencias||[]).length}</button><button class="secondary pdfbtn" data-pdf="${r.id}">PDF</button></div></div>`}).join('')||'<div class="muted">Sin registros.</div>';$('[data-evidence]').forEach(b=>b.onclick=()=>manageRecordEvidence(b.dataset.evidence));$('[data-pdf]').forEach(b=>b.onclick=()=>makePdf(records.find(r=>r.id===b.dataset.pdf),false).catch(e=>alert('No se pudo generar el PDF: '+e.message)))}
 $('#searchInput').oninput=renderRecords;$('#filterType').onchange=renderRecords;
