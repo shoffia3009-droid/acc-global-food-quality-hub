@@ -157,6 +157,14 @@ export function mountPools(host, api) {
     const children = String(last.piscinasHijas || "").split(",").map((x) => x.trim()).filter(Boolean);
     return { mother, children };
   };
+  const measurementProfile = (stage) => {
+    if (["Fruta fresca"].includes(stage)) return ["brixF"];
+    if (["Sulfitado", "Mantención sulfitado"].includes(stage)) return ["so2", "cal", "ph", "brixS", "brixF"];
+    if (["Lavado previo a blanqueado"].includes(stage)) return ["ph"];
+    if (["Blanqueado / clorito"].includes(stage)) return ["clorito", "ph"];
+    return [];
+  };
+  const measurementLabel = { so2:"SO₂ (ppm)", cal:"Cal (ppm)", ph:"pH", brixF:"°Brix fruta", brixS:"°Brix solución", clorito:"Clorito activo (ppm)" };
   function render() {
     const ids = poolIds(),
       busy = ids.filter((p) => activeLoads(p).length),
@@ -216,7 +224,7 @@ export function mountPools(host, api) {
       }
     }
     q("#poolDetail").innerHTML =
-      `<div class="panel"><h2>Piscina ${escape(p)}</h2><div class="row"><button class="primary" data-action="control">Registrar control</button><button class="secondary" data-action="transition">Cambiar etapa / madre-hijas</button><button class="secondary" data-action="output">Registrar salida / proceso</button><button class="secondary" data-action="photos">📷 Agregar fotos</button><button class="secondary" data-action="load" ${current.length ? "disabled" : ""}>Nueva carga</button><button class="secondary" data-action="closeLoad" ${current.length ? "" : "disabled"}>Cerrar carga vacía</button></div><h3>Carga actual</h3>${current.length ? current.map((e) => `<p>${escape(e.data.productor)} · Lote ${escape(e.data.lote)} · ${escape(e.data.kilos)} kg ingresados · ${escape(e.data.fecha)} · ${escape(e.data.condicion)}</p>`).join("") : "<p>Sin carga activa.</p>"}${(() => { const g=genealogy(p); return (g.mother||g.children.length) ? `<div class="pool-genealogy"><h3>Genealogía</h3>${g.mother ? `<p>Proviene de <button class="secondary" data-pool="${escape(g.mother)}">Piscina madre ${escape(g.mother)}</button></p>` : ""}${g.children.length ? `<p>Hijas: ${g.children.map((x)=>`<button class="secondary" data-pool="${escape(x)}">Piscina ${escape(x)}</button>`).join(" ")}</p>` : ""}</div>` : ""; })()}<p class="muted">Los movimientos madre → hijas son trazabilidad de proceso, no división de kilos. El balance se obtiene por piscina comparando el peso real de ingreso con el peso real de salida.</p>${current.length ? (() => { const ingreso=Number(current[0].data.kilos||0); const outs=history.filter((e)=>e.kind==="output" && e.load===current[0].id); const salida=outs.reduce((a,e)=>a+Number(e.data.kilosSalida||0),0); const perdida=ingreso&&salida ? ingreso-salida : null; const pct=perdida!==null&&ingreso ? (perdida/ingreso)*100 : null; return `<div class="pool-mass"><h3>Balance por piscina</h3><p>Ingreso pesado: <b>${ingreso ? ingreso.toFixed(3)+" kg" : "pendiente"}</b> · Salida pesada: <b>${salida ? salida.toFixed(3)+" kg" : "pendiente"}</b>${perdida!==null ? ` · Diferencia: <b>${perdida.toFixed(3)} kg (${pct.toFixed(2)}%)</b>` : ""}</p><small>La diferencia corresponde a pérdida de peso entre ingreso y salida. Se registra separada de su interpretación como pérdida de azúcar/solubles.</small></div>`; })() : ""}<h3>Historial</h3>${history
+      `<div class="panel"><h2>Piscina ${escape(p)}</h2><div class="row"><button class="primary" data-action="control">Registrar control</button><button class="secondary" data-action="transition">Cambiar etapa / madre-hijas</button><button class="secondary" data-action="output">Registrar salida / proceso</button><button class="secondary" data-action="photos">📷 Agregar fotos</button><button class="secondary" data-action="load" ${current.length ? "disabled" : ""}>Nueva carga</button><button class="secondary" data-action="closeLoad" ${current.length ? "" : "disabled"}>Cerrar carga vacía</button></div><h3>Carga actual</h3>${current.length ? current.map((e) => `<p>${escape(e.data.productor)} · Lote ${escape(e.data.lote)} · ${escape(e.data.kilos)} kg ingresados · ${escape(e.data.fecha)} · ${escape(e.data.condicion)}</p>`).join("") : "<p>Sin carga activa.</p>"}${(() => { const g=genealogy(p); return (g.mother||g.children.length) ? `<div class="pool-genealogy"><h3>Genealogía</h3>${g.mother ? `<p>Proviene de <button class="secondary" data-pool="${escape(g.mother)}">Piscina madre ${escape(g.mother)}</button></p>` : ""}${g.children.length ? `<p>Hijas: ${g.children.map((x)=>`<button class="secondary" data-pool="${escape(x)}">Piscina ${escape(x)}</button>`).join(" ")}</p>` : ""}</div>` : ""; })()}<p class="muted">Los movimientos madre → hijas son trazabilidad de proceso, no división de kilos. El balance se obtiene por piscina comparando el peso real de ingreso con el peso real de salida.</p>${current.length ? (() => { const ingreso=Number(current[0].data.kilos||0); const outs=history.filter((e)=>e.kind==="output" && e.load===current[0].id); const salida=outs.reduce((a,e)=>a+Number(e.data.kilosSalida||0),0); const perdida=ingreso&&salida ? ingreso-salida : null; const pct=perdida!==null&&ingreso ? (perdida/ingreso)*100 : null; return `<div class="pool-mass"><h3>Balance por piscina</h3><p>Ingreso pesado: <b>${ingreso ? ingreso.toFixed(3)+" kg" : "pendiente"}</b> · Salida pesada: <b>${salida ? salida.toFixed(3)+" kg" : "pendiente"}</b>${perdida!==null ? ` · Diferencia: <b>${perdida.toFixed(3)} kg (${pct.toFixed(2)}%)</b>` : ""}</p><small>La diferencia corresponde a pérdida de peso entre ingreso y salida. Se registra separada de su interpretación como pérdida de azúcar/solubles.</small></div>`; })() : ""}${(() => { const c=latestControl(p); if(!c) return ""; const d=c.data||{}, alerts=[]; if(d.estadoFruta==="Blanqueado / clorito"){ if(d.ph!=="" && d.ph!=null && (Number(d.ph)<3 || Number(d.ph)>3.5)) alerts.push("pH de blanqueado fuera de 3,0–3,5"); if(d.clorito!=="" && d.clorito!=null && Number(d.clorito)<4000) alerts.push("Clorito activo bajo 4.000 ppm"); } if(["Sulfitado","Mantención sulfitado"].includes(d.estadoFruta) && d.etapa==="Chequeo"){ if(d.so2!==""&&d.so2!=null&&Number(d.so2)<=3500) alerts.push("SO₂ de mantención requiere revisión"); if(d.cal!==""&&d.cal!=null&&Number(d.cal)<=3500) alerts.push("Calcio de mantención requiere revisión"); if(d.ph!==""&&d.ph!=null&&(Number(d.ph)<3.2||Number(d.ph)>3.6)) alerts.push("pH de mantención fuera de 3,2–3,6"); if(d.brixS!==""&&d.brixS!=null&&Number(d.brixS)>10) alerts.push("°Brix solución sobre 10"); } return alerts.length ? `<div class="panel"><h3>Revisión según procedimiento</h3>${alerts.map(x=>`<p class="bad">${escape(x)}</p>`).join("")}</div>` : ""; })()}<h3>Historial</h3>${history
         .slice()
         .reverse()
         .map(
@@ -506,14 +514,18 @@ export function mountPools(host, api) {
       html += select("Estado / etapa actual", "estadoFruta", PROCESS_STAGES) +
         field("Fecha inicio de esta etapa", "fechaEtapa", "date", `max="${date()}"`) +
         field("Acción / seguimiento solicitado", "accionSeguimiento", "text", 'placeholder="Ej. Revolver"') +
-        field("SO₂ (ppm)", "so2", "number", 'step="0.01"') +
-        field("Cal (ppm)", "cal", "number", 'step="0.01"') +
-        field("pH", "ph", "number", 'min="0" max="14" step="0.01"') +
-        field("Clorito activo (ppm)", "clorito", "number", 'min="0" step="0.01"');
+        field("SO₂ (ppm)", "so2", "number", 'step="0.01" data-process-measure="so2"') +
+        field("Cal (ppm)", "cal", "number", 'step="0.01" data-process-measure="cal"') +
+        field("pH", "ph", "number", 'min="0" max="14" step="0.01" data-process-measure="ph"') +
+        field("°Brix fruta", "brixF", "number", 'min="0" max="100" step="0.01" data-process-measure="brixF"') +
+        field("°Brix solución", "brixS", "number", 'min="0" max="100" step="0.01" data-process-measure="brixS"') +
+        field("Clorito activo (ppm)", "clorito", "number", 'min="0" step="0.01" data-process-measure="clorito"') +
+        '<p class="wide muted" id="poolMeasureHint">Seleccione la etapa para mostrar los controles de proceso correspondientes.</p>';
     }
     if (kind === "digital") {
       const key=f.dataset.formKey, spec=digitalForms[key];
       q("#poolDialogTitle").textContent=`${spec.code} · ${spec.title}`;
+      if (key === "ppm") html += '<p class="wide muted">RG-CL-072 conserva Inicial / Chequeo / Recambio / Final. Los límites se evalúan según la etapa del proceso; no se aplica un único límite PPM a todas las piscinas.</p>';
       html += `<input type="hidden" name="formKey" value="${escape(key)}"><label>Piscina<select name="numero" required><option value="">Seleccione</option>${poolIds().map(p=>`<option ${p===selected?"selected":""}>${escape(p)}</option>`).join("")}</select></label>`;
       html += spec.fields.map(([label,name,type,opts])=>{
         if(type==="select") return select(label,name,String(opts).split("|"));
@@ -584,6 +596,21 @@ export function mountPools(host, api) {
     html +=
       '<p id="poolFormError" class="wide" role="alert"></p><div class="row wide"><button class="primary" type="submit">Guardar</button><button class="secondary" type="button" data-action="close">Cancelar</button></div>';
     f.innerHTML = html;
+    if (kind === "daily") {
+      const stage = f.elements.estadoFruta;
+      const applyStage = () => {
+        const allowed = new Set(measurementProfile(stage.value));
+        f.querySelectorAll("[data-process-measure]").forEach((input) => {
+          const show = allowed.has(input.dataset.processMeasure);
+          input.closest("label").style.display = show ? "" : "none";
+          if (!show) input.value = "";
+        });
+        const hint = f.querySelector("#poolMeasureHint");
+        if (hint) hint.textContent = allowed.size ? "Controles para esta etapa: " + [...allowed].map((x)=>measurementLabel[x]).join(" · ") : "Esta etapa no tiene mediciones químicas configuradas en la revisión rápida.";
+      };
+      stage.onchange = applyStage;
+      applyStage();
+    }
     if (kind === "load")
       f.elements.recepcion.onchange = () => {
         const r = receps.find((x) => x.id === f.elements.recepcion.value);
