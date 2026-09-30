@@ -13,28 +13,32 @@ function validateBase(data,lot,level,type){
  return {letter,table};
 }
 function explicitPlan(table,letter,aql){
- const row=table[letter], key=Object.keys(row?.cells||{}).find(k=>Number(k)===Number(aql));
- if(!key)return null;
- const cell=row.cells[key],sample=row.sample;
+ const row=table[letter], entries=Object.entries(row?.cells||{}).map(([key,cell])=>({value:Number(key),cell})).sort((a,b)=>a.value-b.value);
+ const exact=entries.find(x=>x.value===Number(aql));if(!exact)return null;
+ const sample=row.sample,cell=exact.cell;
  if(!Number.isInteger(sample)||!Number.isInteger(cell.ac)||!Number.isInteger(cell.re)||cell.re!==cell.ac+1)throw new Error('Plan incompleto: revise la tabla de referencia.');
  return {letter,sample,ac:cell.ac,re:cell.re,sourceLetter:letter,adjusted:false};
 }
+function rowPlan(table,letter,aql){
+ const row=table[letter],entries=Object.entries(row?.cells||{}).map(([key,cell])=>({value:Number(key),cell})).sort((a,b)=>a.value-b.value),target=Number(aql);
+ const exact=explicitPlan(table,letter,aql);if(exact)return exact;
+ const lower=entries.filter(x=>x.value<target).at(-1),upper=entries.find(x=>x.value>target);
+ // Entre dos puntos impresos, el mismo Ac/Re se mantiene hasta el siguiente cambio.
+ if(lower&&upper)return {letter,sample:row.sample,ac:lower.cell.ac,re:lower.cell.re,sourceLetter:letter,adjusted:false,carried:true};
+ return null;
+}
 function resolveArrow(table,targetLetter,aql){
  const target=LETTERS.indexOf(targetLetter);
- const candidates=LETTERS.map((letter,index)=>({index,plan:explicitPlan(table,letter,aql)})).filter(x=>x.plan);
- if(!candidates.length)throw new Error('AQL fuera de la tabla disponible.');
- const lower=candidates.filter(x=>x.index<target).at(-1), upper=candidates.find(x=>x.index>target);
- // En las tablas de plan simple las omisiones por flecha quedan fuera del tramo continuo
- // de celdas explícitas de una columna AQL. No se adivinan huecos internos.
- if(lower&&upper)throw new Error('La combinación requiere una flecha interna no validada en la tabla de referencia.');
- const chosen=upper||lower;
+ const direct=rowPlan(table,targetLetter,aql);if(direct)return direct;
+ const candidates=LETTERS.map((letter,index)=>({index,plan:rowPlan(table,letter,aql)})).filter(x=>x.plan);
+ const lower=candidates.filter(x=>x.index<target).at(-1),upper=candidates.find(x=>x.index>target),chosen=upper||lower;
  if(!chosen)throw new Error('No fue posible resolver la flecha de la tabla AQL.');
- return {...chosen.plan,letter:targetLetter,adjusted:true};
+ return {...chosen.plan,letter:targetLetter,sourceLetter:LETTERS[chosen.index],adjusted:true};
 }
 export function resolveAql(data,lot,level,type,aql){
  const {letter,table}=validateBase(data,lot,level,type);
  if(Number(aql)===0)return {letter,sample:Math.min(lot,table[letter]?.sample||lot),ac:0,re:1,sourceLetter:letter,adjusted:false,zeroTolerance:true};
- const plan=explicitPlan(table,letter,aql)||resolveArrow(table,letter,aql);
+ const plan=rowPlan(table,letter,aql)||resolveArrow(table,letter,aql);
  return {...plan,fullInspection:plan.sample>=lot,sample:Math.min(plan.sample,lot)};
 }
 export function decideAql(plan,defects){
