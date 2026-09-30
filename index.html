@@ -82,28 +82,56 @@
       <div class="header-right"><button id="firebaseStatus" class="status-pill" title="Estado de sincronización">● Firebase</button><span id="userEmail"></span><button id="logoutBtn" class="ghost">Cerrar sesión</button></div>
     </header>
     <main>
-      <section id="home" class="view active-view">
-        <div class="hero compact-hero home-hero quality-command">
-          <div class="hero-copy">
-            <p class="eyebrow">ACC GLOBAL FOOD · QUALITY HUB</p>
-            <h1>Calidad bajo <span>control.</span></h1>
-            <p class="hero-sub">Recepciones, despachos, piscinas, vida útil y evidencia en un solo lugar.</p>
-            <div class="row"><button data-go="recepcion" class="primary">＋ Nueva recepción</button><button data-go="piscinas" class="darkbtn">▤ Control de piscinas</button></div>
+      <section id="home" class="view active-view quality-hub-home">
+        <div class="qh-stage">
+          <div class="qh-topbar">
+            <div class="qh-title"><b>QUALITY HUB</b><span>Calidad es el cerebro de nuestra empresa</span></div>
+            <div class="qh-week"><b>CONTROL OPERACIONAL</b><span>ACC Global Food · Calidad e Inocuidad</span></div>
           </div>
-          <div class="hero-company-photo" aria-label="Planta ACC Global Food">
-            <img class="hero-official-logo" src="assets/globalfood-logo.svg" alt="ACC Global Food">
-            <div class="company-photo-badges"><b>TRAZABILIDAD</b><b>INOCUIDAD</b><b>EVIDENCIA</b><b>CONTROL</b></div>
+
+          <div class="qh-layout">
+            <div class="qh-network" aria-label="Mapa operativo de Calidad">
+              <div class="qh-orbit qh-orbit-a"></div>
+              <div class="qh-orbit qh-orbit-b"></div>
+              <div class="qh-orbit qh-orbit-c"></div>
+              <div class="qh-lines"></div>
+
+              <button class="qh-node qh-n-recep" data-go="recepcion"><span class="qh-node-photo qh-photo-recep"></span><b>RECEPCIONES</b><small>Fruta · Materiales · Registros</small></button>
+              <button class="qh-node qh-n-food" data-go="requisitos"><span class="qh-icon">♢</span><b>INOCUIDAD</b><small>HACCP · PCC · PRP · Food Defense</small></button>
+              <button class="qh-node qh-n-desp" data-go="despacho"><span class="qh-node-photo qh-photo-desp"></span><b>DESPACHOS</b><small>Nacional · Exportación · Registros</small></button>
+              <button class="qh-node qh-n-prov" data-go="requisitos"><span class="qh-icon">◇</span><b>PROVEEDORES</b><small>Evaluación · Certificados · Desempeño</small></button>
+              <button class="qh-node qh-n-client" data-go="registros"><span class="qh-icon">◎</span><b>CLIENTES</b><small>Requisitos · Reclamos · Desempeño</small></button>
+              <button class="qh-node qh-n-proc" data-go="piscinas"><span class="qh-node-photo qh-photo-proc"></span><b>PROCESOS</b><small>Piscinas · Sulfitado · Controles</small></button>
+              <button class="qh-node qh-n-life" data-go="vida"><span class="qh-icon">◷</span><b>VIDA ÚTIL</b><small>Materias primas · Producto terminado</small></button>
+              <button class="qh-node qh-n-aql" data-go="aql"><span class="qh-icon">▥</span><b>AQL</b><small>Planes · Inspecciones · Liberación</small></button>
+              <button class="qh-node qh-n-doc" data-go="documentos"><span class="qh-icon">▤</span><b>CONOCIMIENTO</b><small>Documentos · Normas · Registros</small></button>
+
+              <div class="qh-brain" role="img" aria-label="Calidad, cerebro de la empresa">
+                <div class="qh-brain-core"></div>
+                <div class="qh-brain-glow"></div>
+                <b>CALIDAD</b>
+                <span>es el cerebro<br>de nuestra empresa</span>
+              </div>
+              <img src="assets/globalfood-logo.svg" class="qh-center-logo" alt="ACC Global Food">
+            </div>
+
+            <aside class="qh-dashboard" aria-label="Dashboard de Calidad">
+              <div class="qh-dash-head"><div><b>DASHBOARD</b><span>Vista operativa</span></div><span class="qh-live">● EN LÍNEA</span></div>
+              <div id="attention" class="attention-strip qh-attention"></div>
+              <div id="kpis" class="kpis compact qh-kpis"></div>
+              <section class="quality-reminders qh-reminders" aria-labelledby="qualityRemindersTitle">
+                <div class="reminders-head"><div><p class="eyebrow">RESUMEN</p><h2 id="qualityRemindersTitle">Recordatorios de Calidad</h2></div><span id="qualityReminderCount" class="reminder-count">0 pendientes</span></div>
+                <div id="qualityReminders" class="reminder-list"></div>
+              </section>
+              <div class="qh-quick">
+                <button data-go="recepcion">＋ Recepción</button>
+                <button data-go="piscinas">Piscinas</button>
+                <button data-go="vida">Vida útil</button>
+                <button data-go="aql">AQL</button>
+              </div>
+            </aside>
           </div>
         </div>
-        <div id="attention" class="attention-strip"></div>
-        <div id="kpis" class="kpis compact"></div>
-        <section class="quality-reminders" aria-labelledby="qualityRemindersTitle">
-          <div class="reminders-head"><div><p class="eyebrow">AGENDA OPERACIONAL</p><h2 id="qualityRemindersTitle">Recordatorios de Calidad</h2></div><span id="qualityReminderCount" class="reminder-count">0 pendientes</span></div>
-          <div id="qualityReminders" class="reminder-list"></div>
-        </section>
-        <footer class="premium-logistics-footer" aria-label="Ruta logística ACC Global Food">
-          <img src="assets/logistica-premium.png" alt="Ruta logística: recepción, control de calidad, despacho y exportación">
-        </footer>
       </section>
 
       <section id="usuarios" class="view">
