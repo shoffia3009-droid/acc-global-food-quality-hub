@@ -56,7 +56,7 @@ const cloud={
 const pools=mountPools($('#piscinas'),{
  user:()=>currentUser,
  receptions:()=>records,
- push:(id,data)=>{requireWriteAccess();return setDoc(doc(db,'piscinasEventos',id),data)},
+ push:(id,data)=>{requireWriteAccess();return setDoc(doc(db,'piscinasEventos',id),{...data,createdAtServer:serverTimestamp()})},
  pull:async()=>{const result=await getDocs(collection(db,'piscinasEventos'));return result.docs.map(d=>({...d.data(),id:d.id}))},
  changed:()=>{if(currentUser)pendingStatus()},
  upload:(path,blob)=>cloud.upload(path,blob),
@@ -679,6 +679,7 @@ $('#reqForm').onsubmit=async e=>{e.preventDefault();const form=e.target;if(form.
   let archivo=null;if(file){const path=`registros/requisitos/${id}_${clean(file.name)}`;archivo=await uploadFile(file,path,{recordId:id,label:'FT / requisito'})}
   const rec={id,...d,archivo,createdAt:new Date().toISOString(),createdBy:currentUser.email||''};
   await enqueue(currentUser.uid,'qualityRequirements',id,rec);
+  await enqueueAudit('qualityRequirements',id,'creación',{cliente:rec.cliente||'',producto:rec.producto||''});
   requirements.unshift(rec);try{local.set('acsa_requirements',requirements)}catch(error){console.warn(error)}
   form.reset();renderRequirements();void flushPending();void syncRequirementMedia(rec);
   alert('FT / requisito guardado en este equipo. Pendiente de confirmación en Firebase.'+(archivo?' El archivo quedó guardado localmente y su respaldo remoto se intentará sin bloquear este guardado.':''))}
