@@ -175,7 +175,9 @@ service cloud.firestore {
     // Los eventos de Piscinas son evidencia: una vez creados no se editan ni se borran.
     match /piscinasEventos/{id} {
       allow read: if authorized();
-      allow create: if canWriteQuality();
+      allow create: if canWriteQuality()
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.createdAtServer == request.time;
       allow update, delete: if false;
     }
 
