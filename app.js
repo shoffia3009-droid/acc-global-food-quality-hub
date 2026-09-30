@@ -530,6 +530,10 @@ async function saveRecord(type,data){
  pendingStatus();renderAll();void flushPending();void syncRecordMedia(rec);return rec;
 }
 function saveNotice(rec,label){return `${label} guardado en este equipo. ${rec._pending?'Pendiente de confirmación en Firebase.':'Datos confirmados en Firebase.'}${rec.evidencias.some(e=>e.localOnly)?' Las fotografías sin respaldo permanecen solo en este equipo.':''}`}
+function validateReception(data){
+ if(data.fechaElaboracion&&data.fechaVencimiento&&data.fechaVencimiento<=data.fechaElaboracion)throw new Error('La fecha de vencimiento debe ser posterior a la fecha de elaboración.');
+ for(const key of ['cantidadEsperada','cantidadRecibida']){if(data[key]!==''&&data[key]!=null){const n=Number(String(data[key]).replace(',','.'));if(!Number.isFinite(n)||n<0)throw new Error('Las cantidades de recepción deben ser números iguales o mayores que cero.')}}
+}
 function validateDispatch(data){
  if(!data.items?.length)throw new Error('Agregue al menos un ítem.');
  for(const [i,it] of data.items.entries()){
@@ -545,6 +549,7 @@ async function submitRecord(event,type){
  const buttons=$$('button[type="submit"]',form);form.dataset.saving='true';buttons.forEach(b=>b.disabled=true);
  try{
   const data=stripExportOvFields(formPlain(form));
+  if(type==='recepcion')validateReception(data);
   if(type==='despacho'){
    data.items=itemData();if(data.kind==='exportacion')data.controlPesos=weightData();validateDispatch(data);
    const alerts=lifeAlertsForDispatch();
