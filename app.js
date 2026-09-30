@@ -382,6 +382,8 @@ const RG_PHOTO_DB='acsa_rgcl004_photos', RG_PHOTO_STORE='photos';
 function openRgPhotoDb(){return new Promise((resolve,reject)=>{const req=indexedDB.open(RG_PHOTO_DB,1);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(RG_PHOTO_STORE))db.createObjectStore(RG_PHOTO_STORE,{keyPath:'id'})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 async function rgPhotoPut(file,recordId,label,section='',item=''){const db=await openRgPhotoDb(),id=`${recordId}_${Date.now()}_${Math.random().toString(36).slice(2,9)}`;return new Promise((resolve,reject)=>{const tx=db.transaction(RG_PHOTO_STORE,'readwrite');tx.objectStore(RG_PHOTO_STORE).put({id,recordId,label,section,item,name:file.name||'foto.jpg',type:file.type||'image/jpeg',size:file.size||0,createdAt:new Date().toISOString(),blob:file});tx.oncomplete=()=>{db.close();resolve(id)};tx.onerror=()=>{db.close();reject(tx.error)}})}
 async function rgPhotoGet(id){if(!id)return null;const db=await openRgPhotoDb();return new Promise((resolve,reject)=>{const tx=db.transaction(RG_PHOTO_STORE,'readonly'),req=tx.objectStore(RG_PHOTO_STORE).get(id);req.onsuccess=()=>{db.close();resolve(req.result||null)};req.onerror=()=>{db.close();reject(req.error)}})}
+async function rgPhotoDelete(id){if(!id)return;const db=await openRgPhotoDb();return new Promise((resolve,reject)=>{const tx=db.transaction(RG_PHOTO_STORE,'readwrite');tx.objectStore(RG_PHOTO_STORE).delete(id);tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>{db.close();reject(tx.error)}})}
+
 async function prepareRgPhoto(file){if(!file)return file;try{return await compressImage(file)}catch{return file}}
 async function uploadFile(file,path,opts={}){
  if(!file)return null;
@@ -852,10 +854,31 @@ function renderLevantamientoHistoryForSection(section){
     <div class="card-actions">
       <button type="button" class="secondary" data-life-edit="${esc(item.id)}">Editar</button>
       <button type="button" class="secondary" data-life-photo="${esc(item.id)}">📷 Ver ${item.fotos?.length||0} ${item.fotos?.length===1?'foto':'fotos'}</button>
+      <button type="button" class="danger-outline" data-life-delete="${esc(item.id)}">Eliminar registro</button>
     </div>
   </div>`).join('');
   $$('[data-life-photo]',listBox).forEach(btn=>btn.onclick=()=>{const item=lifeLevantamientos.find(x=>x.id===btn.dataset.lifePhoto);if(!item)return;openLifeGallery(item).catch(e=>alert(e.message));});
+  $$('[data-life-delete]',listBox).forEach(btn=>btn.onclick=()=>deleteLifeRecord(btn.dataset.lifeDelete));
   $$('[data-life-edit]',listBox).forEach(btn=>btn.onclick=()=>{const item=lifeLevantamientos.find(x=>x.id===btn.dataset.lifeEdit);if(!item)return;openLevantamientoEditDialog(item);});
+}
+async function deleteLifeRecord(id){
+ const item=lifeLevantamientos.find(x=>x.id===id);if(!item)return;
+ if(!confirm('¿Eliminar este levantamiento y sus fotografías? Esta acción quedará registrada.'))return;
+ try{requireWriteAccess()}catch(e){alert(e.message);return}
+ for(const photo of item.fotos||[]){if(photo.localPhotoId)try{await rgPhotoDelete(photo.localPhotoId)}catch(e){console.warn(e)}}
+ lifeLevantamientos=lifeLevantamientos.filter(x=>x.id!==id);local.set('acsa_life_levantamientos',lifeLevantamientos);
+ if(currentUser){await enqueue(currentUser.uid,'vidaUtilLevantamientos',id,{id,deleted:true,deletedAt:new Date().toISOString(),deletedBy:currentUser.email||'',deleteReason:'Registro/fotografía incorrecta'});await enqueueAudit('vidaUtilLevantamientos',id,'eliminación por corrección');}
+ renderLife();renderAttention();renderLevantamientoHistory();void flushPending();
+}
+async function deleteLifePhoto(recordId,index){
+ const item=lifeLevantamientos.find(x=>x.id===recordId),photo=item?.fotos?.[index];if(!item||!photo)return;
+ if(!confirm('¿Eliminar esta fotografía? Use esta opción para fotos borrosas, equivocadas o archivos incorrectos.'))return;
+ try{requireWriteAccess()}catch(e){alert(e.message);return}
+ if(photo.localPhotoId)try{await rgPhotoDelete(photo.localPhotoId)}catch(e){console.warn(e)}
+ item.fotos.splice(index,1);item.updatedAt=new Date().toISOString();item.updatedBy=currentUser?.email||'local';
+ local.set('acsa_life_levantamientos',lifeLevantamientos);
+ if(currentUser){await enqueue(currentUser.uid,'vidaUtilLevantamientos',item.id,lifeCloudPayload(item));await enqueueAudit('vidaUtilLevantamientos',item.id,'eliminación de fotografía incorrecta');}
+ renderLevantamientoHistory();void flushPending();
 }
 function openLevantamientoEditDialog(item){
   const form=$('#lifeEditForm');
@@ -911,7 +934,7 @@ async function openLifeGallery(item){
   if(!dialog)return;
   const grid=$('#lifeGalleryGrid'),img=$('#lifeGalleryImage'),caption=$('#lifeGalleryCaption');
   const files=[];
-  for(const f of item.fotos||[]){let url='';if(f.localPhotoId){try{const saved=await rgPhotoGet(f.localPhotoId);if(saved?.blob)url=URL.createObjectURL(saved.blob)}catch(error){console.warn(error)}}if(!url){try{const remote=await remoteBlobFromMeta(f);if(remote)url=URL.createObjectURL(remote)}catch(error){console.warn(error)}}if(url)files.push({name:f.name||'Foto',url,storagePath:f.storagePath||''})}
+  for(const f of item.fotos||[]){let url='';if(f.localPhotoId){try{const saved=await rgPhotoGet(f.localPhotoId);if(saved?.blob)url=URL.createObjectURL(saved.blob)}catch(error){console.warn(error)}}if(!url){try{const remote=await remoteBlobFromMeta(f);if(remote)url=URL.createObjectURL(remote)}catch(error){console.warn(error)}}if(url)files.push({name:f.name||'Foto',url,storagePath:f.storagePath||'',originalIndex:(item.fotos||[]).indexOf(f)})}
   const missing=(item.fotos||[]).length-files.length;
   if(!files.length){grid.innerHTML=`<div class="no-img muted">${missing?'Las fotografías están guardadas en otro equipo o en Drive; no están disponibles aquí.':'Sin fotos'}</div>`;caption.textContent='';img.removeAttribute('src');dialog.showModal();return;}
   let idx=0;
@@ -932,6 +955,7 @@ async function openLifeGallery(item){
   prev.onclick=()=>{if(!files.length)return;idx=(idx-1+files.length)%files.length;renderGalleryFile(files[idx],idx,files,img,caption,grid)};
   next.onclick=()=>{if(!files.length)return;idx=(idx+1)%files.length;renderGalleryFile(files[idx],idx,files,img,caption,grid)};
   download.onclick=()=>{const file=files[idx];if(!file)return;const a=document.createElement('a');a.href=file.url;a.download=file.name||`foto_${idx+1}.jpg`;a.target='_blank';a.rel='noopener';a.click();};
+  const del=$('#lifeGalleryDelete');if(del)del.onclick=async()=>{const file=files[idx];if(!file)return;await deleteLifePhoto(item.id,file.originalIndex);dialog.close();};
   close.onclick=()=>dialog.close();
   const closeLifeGallery=$('#closeLifeGallery');
   if(closeLifeGallery){closeLifeGallery.onclick=()=>dialog.close();}
