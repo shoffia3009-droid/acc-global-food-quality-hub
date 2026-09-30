@@ -255,7 +255,8 @@ async function flushPending(){
 async function syncCloud(){
  if(!cloudReady||!currentUser){setFirebaseState('○ Sin sesión','warn');return}
  if(!navigator.onLine){pendingStatus('Sin conexión. Puede guardar recepciones y despachos en este equipo.');return}
- void flushPending();
+ await flushPending();
+ const waitingJobs=await pending(currentUser.uid);
  const targets=[['qualityRecords','acsa_records'],['qualityRequirements','acsa_requirements'],['vidaUtilReportes','acsa_life_reports'],['vidaUtilLevantamientos','acsa_life_levantamientos'],['documentosGenerados','acsa_generated_docs'],['aqlInspections','acsa_aql_inspections'],['qualityEvidence',null]];
  const results=await Promise.allSettled(targets.map(([name])=>getDocs(collection(db,name))));
  const errors=[];
@@ -263,10 +264,10 @@ async function syncCloud(){
   if(result.status==='rejected'){errors.push(`${targets[i][0]}: ${result.reason.code||result.reason.message}`);return}
   const rows=result.value.docs.map(d=>({...d.data(),id:d.id}));
   if(i===0){const waiting=records.filter(r=>r._pending);records=mergeById(records,rows);records=mergeById(records,waiting)}
-  if(i===1)requirements=mergeById(requirements,rows);
+  if(i===1){requirements=mergeById(requirements,rows);for(const job of waitingJobs.filter(j=>j.collection==='qualityRequirements')){const ix=requirements.findIndex(x=>x.id===job.id);if(ix<0)requirements.unshift(job.payload);else requirements[ix]={...requirements[ix],...job.payload}}}
   if(i===2)lifeReports=mergeById(lifeReports,rows);
   if(i===3){const deletedIds=new Set(rows.filter(r=>r.deleted===true).map(r=>String(r.id)));const activeRows=rows.filter(r=>r.deleted!==true);const waitingLife=lifeLevantamientos.filter(r=>r._pending&&!deletedIds.has(String(r.id)));lifeLevantamientos=mergeById(mergeById(lifeLevantamientos.filter(r=>!deletedIds.has(String(r.id))),activeRows),waitingLife)}
-  if(i===4)generatedDocs=mergeById(generatedDocs,rows);if(i===5){const waitingAql=aqlInspections.filter(r=>r._pending);aqlInspections=mergeById(mergeById(aqlInspections,rows),waitingAql)}if(i===6)qualityEvidence=rows;
+  if(i===4)generatedDocs=mergeById(generatedDocs,rows);if(i===5){const waitingAql=aqlInspections.filter(r=>r._pending);aqlInspections=mergeById(mergeById(aqlInspections,rows),waitingAql)}if(i===6){qualityEvidence=rows;for(const job of waitingJobs.filter(j=>j.collection==='qualityEvidence')){const ix=qualityEvidence.findIndex(x=>x.id===job.id);if(ix<0)qualityEvidence.push({id:job.id,...job.payload});else qualityEvidence[ix]={...qualityEvidence[ix],...job.payload}}}
  });
  [records,requirements,lifeReports,lifeLevantamientos,generatedDocs,aqlInspections].forEach((data,i)=>local.set(targets[i][1],data));mergeEvidenceIntoLocal();local.set('acsa_aql_inspections',aqlInspections);
  renderAll();
