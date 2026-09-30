@@ -37,4 +37,7 @@ assert.match(app,/let tools=host\.querySelector\('\.photo-tools'\)/);
 assert.match(app,/if\(take\)take\.onclick=\(\)=>openCamera\(input\)/);
 assert.match(app,/if\(choose\)choose\.onclick=\(\)=>input\.click\(\)/);
 assert.match(app,/syncRetryTimer=setTimeout\(\(\)=>\{syncRetryTimer=null;if\(navigator\.onLine\)\{void flushPending\(\);void syncPendingMedia\(\)\}\},delay\);/);
+const sw=fs.readFileSync(new URL('../sw.js',import.meta.url),'utf8');
+assert.match(sw,/acsa-shell-20260930-release-1/);
+assert.match(sw,/app\.js\?v=20260930-release-1/);
 console.log('AQL, Vida Útil, selectores y persistencia: pruebas estáticas/unitarias aprobadas.');
