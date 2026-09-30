@@ -468,3 +468,5 @@ input,select,textarea{border:1px solid #dfe2e7;border-radius:12px;padding:12px 1
 .aql-record-extra{margin-top:14px}.aql-record-extra textarea{min-height:76px}
 
 .aql-evidence-preview{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.aql-evidence-chip{display:inline-flex;align-items:center;gap:7px;padding:7px 9px;border:1px solid #d8d2c6;border-radius:10px;background:#fff}.aql-evidence-chip small{color:var(--muted)}.aql-evidence-chip button{border:0;background:transparent;font-size:18px;cursor:pointer}
+
+.evidence-manager-dialog{width:min(720px,94vw);border:0;border-radius:16px;padding:18px}.evidence-manager-dialog::backdrop{background:#0008}.evidence-manager-dialog .dialog-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.evidence-manager-dialog .dialog-head small{display:block;color:var(--muted);margin-top:3px}.evidence-manager-list{display:grid;gap:8px;margin:14px 0}.evidence-manager-list article{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);border-radius:12px;padding:11px}.evidence-manager-list article small{display:block;color:var(--muted);margin-top:3px}
