@@ -473,3 +473,5 @@ input,select,textarea{border:1px solid #dfe2e7;border-radius:12px;padding:12px 1
 
 .photo-staged{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.photo-staged-item{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:5px 8px;border:1px solid var(--line);border-radius:9px;background:var(--card,#fff)}.photo-staged-item b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}.photo-staged-item button{border:0;background:transparent;cursor:pointer;font-size:18px;line-height:1}
 .pool-files .danger-outline{display:block;margin-top:6px}
+
+.photo-staged-item img{width:48px;height:48px;object-fit:cover;border-radius:7px;flex:0 0 auto}
