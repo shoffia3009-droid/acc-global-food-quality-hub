@@ -55,6 +55,7 @@
     <div class="brand"><img src="assets/globalfood-logo.svg" alt="ACC Global Food"><div><b>Calidad</b><span>ACC Global Food</span></div></div>
     <nav class="side">
       <button data-view="home" class="active"><span>⌂</span> Inicio</button>
+      <button data-view="asistente"><span>✦</span> <b>Asistente IA</b></button>
       <p>RECEPCIONES</p>
       <button data-view="recepcion" data-kind="materiales"><span>▣</span> Materiales</button>
       <button data-view="recepcion" data-kind="fruta"><span>♧</span> Fruta</button>
@@ -131,6 +132,35 @@
               </div>
             </aside>
           </div>
+        </div>
+      </section>
+
+      <section id="asistente" class="view">
+        <div class="pagehead"><div><p class="eyebrow">QUALITY INTELLIGENCE</p><h1>Asistente IA de Calidad e Inocuidad</h1><p>Especialista técnico y supervisor digital del Quality Hub.</p></div><span class="autosave">Asistencia con trazabilidad</span></div>
+        <div class="ai-hub-grid">
+          <section class="panel ai-expert-card">
+            <p class="eyebrow">EXPERTO TÉCNICO</p><h2>Normativa y cumplimiento</h2>
+            <p>Consultas de RSA Chile, Codex Alimentarius, BRCGS, NCh, FDA/FSMA, Unión Europea, ANVISA y requisitos de calidad e inocuidad.</p>
+            <div class="ai-scope"><span>RSA</span><span>CODEX</span><span>BRCGS</span><span>NCh</span><span>FDA / FSMA</span><span>UE</span><span>ANVISA</span></div>
+            <small>Las respuestas normativas deben identificar jurisdicción, fuente y versión/fecha aplicable. La IA no declara cumplimiento sin evidencia.</small>
+          </section>
+          <section class="panel ai-system-card">
+            <p class="eyebrow">SUPERVISOR DIGITAL</p><h2>Control de la aplicación</h2>
+            <p>Revisa pendientes, alertas, registros incompletos, sincronización, evidencias y estado operativo de los módulos.</p>
+            <div class="ai-system-list"><button data-go="piscinas">Revisar Piscinas</button><button data-go="vida">Revisar Vida útil</button><button data-go="aql">Revisar AQL</button><button data-go="registros">Revisar registros</button></div>
+          </section>
+          <section class="panel ai-chat-card">
+            <div class="ai-chat-head"><div><p class="eyebrow">ASISTENTE</p><h2>¿Qué necesitas revisar?</h2></div><span>✦</span></div>
+            <div class="ai-prompts">
+              <button class="ai-prompt">¿Qué requiere atención hoy?</button>
+              <button class="ai-prompt">Audita el estado de mi aplicación</button>
+              <button class="ai-prompt">Revisa riesgos de inocuidad pendientes</button>
+              <button class="ai-prompt">Ayúdame con un requisito normativo</button>
+            </div>
+            <textarea id="qualityAiQuestion" rows="5" placeholder="Ej.: Revisa qué piscinas requieren atención y qué controles están pendientes..."></textarea>
+            <div class="form-actions"><button class="primary" id="qualityAiAsk" type="button">Consultar al Asistente IA</button></div>
+            <p class="muted">La IA puede analizar, buscar, resumir y recomendar. Las aprobaciones, liberaciones y modificaciones de registros requieren decisión humana.</p>
+          </section>
         </div>
       </section>
 
