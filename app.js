@@ -23,7 +23,7 @@ const uid=()=>`${Date.now()}_${Math.random().toString(36).slice(2,8)}`;
 let auth,db,currentUser=null,currentRole='',cloudReady=false,gmailToken=sessionStorage.getItem('acsa_gmail_token')||'',driveToken=sessionStorage.getItem('acsa_drive_token')||'';
 const DRIVE_ROOT_FOLDER_ID=String(window.ACSA_DRIVE_ROOT_FOLDER_ID||'').trim();
 let qualityEvidence=[];
-let records=local.get('acsa_records',[]), requirements=local.get('acsa_requirements',[]), ovCache=local.get('acsa_ov_cache',[]), lifeReports=local.get('acsa_life_reports',[]), lifeLevantamientos=local.get('acsa_life_levantamientos',[]), generatedDocs=local.get('acsa_generated_docs',[]);
+let records=local.get('acsa_records',[]), requirements=local.get('acsa_requirements',[]), ovCache=local.get('acsa_ov_cache',[]), lifeReports=local.get('acsa_life_reports',[]), lifeLevantamientos=local.get('acsa_life_levantamientos',[]), generatedDocs=local.get('acsa_generated_docs',[]), aqlInspections=local.get('acsa_aql_inspections',[]);
 let lastAql=null, pendingLifeAlert=null, lifeException=null;
 try{const app=initializeApp(cfg);auth=getAuth(app);db=getFirestore(app);cloudReady=true}catch(e){console.error('Firebase init',e)}
 
@@ -78,7 +78,7 @@ function loadUserData(owner){
  // Datos de la versión anterior (sin separación): los adopta el primer usuario que ingresa.
  for(const k of USER_KEYS){const raw=localStorage.getItem(k);if(raw===null)continue;try{if(localStorage.getItem(`${k}::${owner}`)===null)localStorage.setItem(`${k}::${owner}`,raw);localStorage.removeItem(k)}catch(error){console.warn('Migración local pendiente',k,error);try{legacy[k]=JSON.parse(raw)}catch{}}}
  const get=(k,d)=>legacy[k]??local.get(k,d);
- records=get('acsa_records',[]);requirements=get('acsa_requirements',[]);ovCache=get('acsa_ov_cache',[]);lifeReports=get('acsa_life_reports',[]);lifeLevantamientos=get('acsa_life_levantamientos',[]);generatedDocs=get('acsa_generated_docs',[]);
+ records=get('acsa_records',[]);requirements=get('acsa_requirements',[]);ovCache=get('acsa_ov_cache',[]);lifeReports=get('acsa_life_reports',[]);lifeLevantamientos=get('acsa_life_levantamientos',[]);generatedDocs=get('acsa_generated_docs',[]);aqlInspections=get('acsa_aql_inspections',[]);
  if(changed)resetWorkspace();
 }
 function resetWorkspace(){
@@ -92,7 +92,7 @@ function resetWorkspace(){
  setReceptionKind('materiales');setDispatchKind('nacional');setDefaultDates();
 }
 async function showApp(u){currentUser=u;$('#pendingView').classList.add('hidden');loadUserData(u.uid);await pools.refresh();void pools.sync();await recoverPending();$('#loginView').classList.add('hidden');$('#appView').classList.remove('hidden');$('#userEmail').textContent=u?.email||'';ensureDriveButton();updateDriveButton();setFirebaseState('● Sincronizando','warn');await syncCloud();void syncPendingMedia();await restoreDrafts();renderAll()}
-function showLogin(message=''){$('#pendingView').classList.add('hidden');currentUser=null;currentRole='';storageOwner=null;records=[];requirements=[];ovCache=[];lifeReports=[];lifeLevantamientos=[];generatedDocs=[];resetWorkspace();renderAll();void pools.refresh();$('#appView').classList.add('hidden');$('#loginView').classList.remove('hidden');if(message&&$('#loginMsg'))$('#loginMsg').textContent=message}
+function showLogin(message=''){$('#pendingView').classList.add('hidden');currentUser=null;currentRole='';storageOwner=null;records=[];requirements=[];ovCache=[];lifeReports=[];lifeLevantamientos=[];generatedDocs=[];aqlInspections=[];resetWorkspace();renderAll();void pools.refresh();$('#appView').classList.add('hidden');$('#loginView').classList.remove('hidden');if(message&&$('#loginMsg'))$('#loginMsg').textContent=message}
 function showPending(u,message=''){currentUser=u;$('#loginView').classList.add('hidden');$('#appView').classList.add('hidden');$('#pendingView').classList.remove('hidden');$('#pendingEmail').textContent=u?.email||'';$('#pendingMsg').textContent=message}
 function authCacheKey(u){return u?.uid?`acsa_authorized_${u.uid}`:''}
 const AUTH_CACHE_TTL_MS=12*60*60*1000; // máximo un turno sin revalidar autorización
@@ -199,19 +199,21 @@ async function recoverPending(){
   const ix=records.findIndex(r=>r.id===job.id);
   const row={...job.payload,_pending:true};if(ix<0)records.unshift(row);else records[ix]=row;
  }
+ for(const job of jobs.filter(j=>j.collection==='aqlInspections')){const ix=aqlInspections.findIndex(r=>r.id===job.id);if(ix<0)aqlInspections.unshift({...job.payload,_pending:true});else aqlInspections[ix]={...aqlInspections[ix],...job.payload,_pending:true};}
  for(const job of jobs.filter(j=>j.collection==='vidaUtilLevantamientos')){
   const ix=lifeLevantamientos.findIndex(r=>r.id===job.id);
   if(ix<0)lifeLevantamientos.unshift({...job.payload,_pending:true});else lifeLevantamientos[ix]={...lifeLevantamientos[ix],...job.payload,_pending:true};
  }
- local.set('acsa_records',records);
+ local.set('acsa_records',records);local.set('acsa_aql_inspections',aqlInspections);
  try{local.set('acsa_life_levantamientos',lifeLevantamientos)}catch(error){console.warn('Levantamientos recuperables desde la cola local.',error)}
 }
 function pendingStatus(detail=''){
  let poolCount=0;try{poolCount=pools?.pending?.()||0}catch{}
- const dataCount=records.filter(r=>r._pending).length+lifeLevantamientos.filter(r=>r._pending).length+poolCount;
+ const dataCount=records.filter(r=>r._pending).length+lifeLevantamientos.filter(r=>r._pending).length+aqlInspections.filter(r=>r._pending).length+poolCount;
  const mediaCount=records.filter(r=>r.ownerUid===currentUser?.uid).reduce((n,r)=>n+(r.evidencias||[]).filter(e=>e?.localPhotoId&&!(e.driveFileId||evidenceFor('qualityRecords',r.id).some(x=>x.id===evidenceId('qualityRecords',r.id,e.localPhotoId)))).length,0)
   +requirements.filter(r=>r.createdBy===currentUser?.email).reduce((n,r)=>n+(r.archivo?.localPhotoId&&!(r.archivo?.storageUploaded||r.archivo?.driveUrl||r.archivo?.driveFileId)?1:0),0)
-  +lifeLevantamientos.filter(r=>r.createdBy===currentUser?.email).reduce((n,r)=>n+(r.fotos||[]).filter(e=>e?.localPhotoId&&!(e.storageUploaded||e.driveUrl||e.driveFileId)).length,0);
+  +lifeLevantamientos.filter(r=>r.createdBy===currentUser?.email).reduce((n,r)=>n+(r.fotos||[]).filter(e=>e?.localPhotoId&&!(e.storageUploaded||e.driveUrl||e.driveFileId)).length,0)
+  +aqlInspections.filter(r=>r.ownerUid===currentUser?.uid).reduce((n,r)=>n+(r.evidence||[]).filter(e=>e?.localPhotoId&&!(e.driveFileId||e.driveUrl)).length,0);
  const count=dataCount+mediaCount;
  const autoDetail=dataCount&&mediaCount?`${dataCount} registro(s) y ${mediaCount} evidencia(s) pendientes de nube.`:dataCount?`${dataCount} registro(s) pendiente(s) de confirmación en Firebase.`:mediaCount?`${mediaCount} evidencia(s) guardada(s) localmente pendiente(s) de respaldo remoto.`:'Registros y evidencias confirmados.';
  setFirebaseState(count?`● ${count} pendiente(s)`:'● Datos sincronizados',count?'warn':'ok',detail||autoDetail);
@@ -232,6 +234,7 @@ async function flushPending(){
     if(row&&row.updatedAt===job.payload.updatedAt)row._pending=false;
     local.set('acsa_records',records);
    }
+   if(job.collection==='aqlInspections'){const row=aqlInspections.find(r=>r.id===job.id);if(row)row._pending=false;local.set('acsa_aql_inspections',aqlInspections);}
    if(job.collection==='vidaUtilLevantamientos'){
     const row=lifeLevantamientos.find(r=>r.id===job.id);
     if(row&&row.updatedAt===job.payload.updatedAt)row._pending=false;
@@ -246,7 +249,7 @@ async function syncCloud(){
  if(!cloudReady||!currentUser){setFirebaseState('○ Sin sesión','warn');return}
  if(!navigator.onLine){pendingStatus('Sin conexión. Puede guardar recepciones y despachos en este equipo.');return}
  void flushPending();
- const targets=[['qualityRecords','acsa_records'],['qualityRequirements','acsa_requirements'],['vidaUtilReportes','acsa_life_reports'],['vidaUtilLevantamientos','acsa_life_levantamientos'],['documentosGenerados','acsa_generated_docs'],['qualityEvidence',null]];
+ const targets=[['qualityRecords','acsa_records'],['qualityRequirements','acsa_requirements'],['vidaUtilReportes','acsa_life_reports'],['vidaUtilLevantamientos','acsa_life_levantamientos'],['documentosGenerados','acsa_generated_docs'],['aqlInspections','acsa_aql_inspections'],['qualityEvidence',null]];
  const results=await Promise.allSettled(targets.map(([name])=>getDocs(collection(db,name))));
  const errors=[];
  results.forEach((result,i)=>{
@@ -256,9 +259,9 @@ async function syncCloud(){
   if(i===1)requirements=mergeById(requirements,rows);
   if(i===2)lifeReports=mergeById(lifeReports,rows);
   if(i===3){const waitingLife=lifeLevantamientos.filter(r=>r._pending);lifeLevantamientos=mergeById(mergeById(lifeLevantamientos,rows),waitingLife)}
-  if(i===4)generatedDocs=mergeById(generatedDocs,rows);if(i===5)qualityEvidence=rows;
+  if(i===4)generatedDocs=mergeById(generatedDocs,rows);if(i===5){const waitingAql=aqlInspections.filter(r=>r._pending);aqlInspections=mergeById(mergeById(aqlInspections,rows),waitingAql)}if(i===6)qualityEvidence=rows;
  });
- [records,requirements,lifeReports,lifeLevantamientos,generatedDocs].forEach((data,i)=>local.set(targets[i][1],data));mergeEvidenceIntoLocal();
+ [records,requirements,lifeReports,lifeLevantamientos,generatedDocs,aqlInspections].forEach((data,i)=>local.set(targets[i][1],data));mergeEvidenceIntoLocal();
  renderAll();
  if(errors.length)setFirebaseState('● Sincronización incompleta','warn',errors.join(' · '));else pendingStatus();
 }
@@ -399,7 +402,7 @@ async function uploadFile(file,path,opts={}){
 async function collectEvidence(type,id){const out=[];const main=type==='recepcion'?$('#recepcionForm [name="fotos"]'):$('#despachoForm [name="fotos"]');for(const f of [...(main?.files||[])]){const label='Evidencia general';out.push({...await uploadFile(f,`registros/${id}/evidencias/${Date.now()}_${clean(f.name)}`,{rgLocal:true,recordId:id,label}),label})}if(type==='despacho'){const sections=[['fotosCondiciones','Condiciones de transporte'],['fotosCargaAprobada','Carga aprobada'],['fotosCargaObservada','Carga observada / acción tomada'],['fotosControlPeso','Control de peso / estiba'],['fotosOtros','Otros / observaciones']];for(const [name,label] of sections){const input=$(`#despachoForm [name="${name}"]`);for(const f of [...(input?.files||[])])out.push({...await uploadFile(f,`registros/${id}/evidencias/${name}_${Date.now()}_${clean(f.name)}`,{rgLocal:true,recordId:id,label,section:name}),label,section:name})}for(const [i,el] of $$('#items .item').entries()){const f=$('[data-f="etiqueta"]',el)?.files[0];if(f){const label='Etiqueta';out.push({...await uploadFile(f,`registros/${id}/etiquetas/item_${i+1}_${Date.now()}_${clean(f.name)}`,{rgLocal:true,recordId:id,label,item:i+1}),label,item:i+1})}}}return out}
 
 function evidenceId(entityCollection,entityId,fileId){return `${entityCollection}__${entityId}__${fileId||uid()}`.replace(/[^a-zA-Z0-9_-]/g,'_')}
-function evidenceFor(entityCollection,entityId){return qualityEvidence.filter(e=>e.entityCollection===entityCollection&&String(e.entityId)===String(entityId)&&e.status!=='reemplazada')}
+function evidenceFor(entityCollection,entityId){const inactive=new Set(['reemplazada','retirada','eliminada','deleted','removed']);return qualityEvidence.filter(e=>e.entityCollection===entityCollection&&String(e.entityId)===String(entityId)&&!inactive.has(String(e.status||'').toLowerCase()))}
 async function saveEvidenceLink(entityCollection,entityId,meta,extra={}){
  if(!currentUser||!meta?.driveFileId)return null;
  const id=evidenceId(entityCollection,entityId,meta.localPhotoId||meta.id||meta.driveFileId);
@@ -417,6 +420,7 @@ function mergeEvidenceIntoLocal(){
  for(const r of records){const remote=evidenceFor('qualityRecords',r.id);if(remote.length){const localItems=r.evidencias||[];r.evidencias=[...localItems,...remote.filter(e=>!localItems.some(x=>x.driveFileId&&x.driveFileId===e.driveFileId))]}}
  for(const r of requirements){const remote=evidenceFor('qualityRequirements',r.id)[0];if(remote&&!r.archivo?.driveFileId)r.archivo={...(r.archivo||{}),...remote,localOnly:false,uploadPending:false}}
  for(const r of lifeLevantamientos){const remote=evidenceFor('vidaUtilLevantamientos',r.id);if(remote.length){const localItems=r.fotos||[];r.fotos=[...localItems,...remote.filter(e=>!localItems.some(x=>x.driveFileId&&x.driveFileId===e.driveFileId))]}}
+ for(const r of aqlInspections){const remote=evidenceFor('aqlInspections',r.id);if(remote.length){const localItems=r.evidence||[];r.evidence=[...localItems,...remote.filter(e=>!localItems.some(x=>x.driveFileId&&x.driveFileId===e.driveFileId))]}}
 }
 const mediaSyncing=new Set();
 async function uploadLocalMedia(meta){
@@ -470,6 +474,7 @@ async function syncPendingMedia(){
  for(const record of records)await syncRecordMedia(record);
  for(const req of requirements)await syncRequirementMedia(req);
  for(const item of lifeLevantamientos)await syncLifeMedia(item);
+ for(const item of aqlInspections)await syncAqlMedia(item);
 }
 
 async function enqueueAudit(entityCollection,entityId,action,extra={}){
@@ -585,7 +590,7 @@ async function syncAqlMedia(item){
 }
 function renderAqlHistory(){
  const list=$('#aqlHistory');if(!list)return;const q=($('#aqlHistorySearch')?.value||'').trim().toLowerCase(),result=$('#aqlHistoryResult')?.value||'all';
- const rows=local.get('acsa_aql_inspections',[]).filter(x=>(result==='all'||x.overall===result)&&[x.product,x.batch,x.party,x.document,x.lot].join(' ').toLowerCase().includes(q));
+ const rows=aqlInspections.filter(x=>(result==='all'||x.overall===result)&&[x.product,x.batch,x.party,x.document,x.lot].join(' ').toLowerCase().includes(q));
  list.innerHTML=rows.length?rows.slice().reverse().map(x=>`<article class="record-card"><div><b>${esc(x.product||'Inspección AQL')} · ${esc(x.batch||'Sin lote identificado')}</b><span>${esc(x.party||'')} ${x.document?'· '+esc(x.document):''}</span><span>${esc(x.dateLabel||'')} · lote de ${esc(x.lot)} unidades · Nivel ${esc(x.level)} · ${esc(x.type)}</span></div><div><b class="${x.overall==='ACEPTAR'?'ok':'bad'}">${esc(x.overall)}</b><span>Muestra ${esc(x.maxSample)} · Críticos ${esc(x.counts?.critical||0)} · Mayores ${esc(x.counts?.major||0)} · Menores ${esc(x.counts?.minor||0)}</span><span>${(x.evidence||[]).length} evidencia(s) · ${esc(x.user||'')}</span></div></article>`).join(''):'<p class="muted">Aún no hay inspecciones AQL que coincidan con los filtros.</p>';
 }
 $('#aqlHistorySearch')?.addEventListener('input',renderAqlHistory);$('#aqlHistoryResult')?.addEventListener('change',renderAqlHistory);
@@ -599,7 +604,7 @@ $('#saveAqlInspection').onclick=async()=>{
  try{requireWriteAccess()}catch(e){return alert(e.message)}
  const identity=aqlIdentity();if(!identity.product||!identity.batch)return alert('Complete Producto y Lote / código antes de guardar.');
  const id=uid(),evidence=await collectAqlEvidence(id),row={...lastAql,...identity,id,evidence,dateLabel:new Date().toLocaleString('es-CL'),createdAt:new Date().toISOString(),user:currentUser.email||'',ownerUid:currentUser.uid,_pending:true};
- const rows=local.get('acsa_aql_inspections',[]);rows.push(row);local.set('acsa_aql_inspections',rows);
+ aqlInspections.push(row);local.set('acsa_aql_inspections',aqlInspections);
  await enqueue(currentUser.uid,'aqlInspections',id,{...row,_pending:undefined});await enqueueAudit('aqlInspections',id,'creación de inspección AQL',{product:identity.product,batch:identity.batch,result:row.overall});
  renderAqlHistory();pendingStatus();void flushPending();void syncAqlMedia(row);alert('Inspección AQL guardada con trazabilidad.');
 };
