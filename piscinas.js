@@ -231,7 +231,7 @@ export function mountPools(host, api) {
     api.changed?.();
     if (!syncing)
       message(
-        `${pending ? pending + " registro(s) pendientes de nube" : "Registros locales al día"} · ${events.filter((e) => e.files?.some((f) => !(f.storagePath || f.url))).length} registro(s) con archivos pendientes.`,
+        `${pending ? pending + " registro(s) pendientes de nube" : "Registros locales al día"} · ${events.reduce((n,e)=>n+(e.files||[]).filter((f)=>f.blob&&!f.driveFileId).length,0)} evidencia(s) pendiente(s) de respaldo.`,
       );
   }
   async function detail(p) {
@@ -310,13 +310,18 @@ export function mountPools(host, api) {
         data,
         at: new Date().toISOString(),
         by: user.displayName || data.responsable || user.email,
-        files: files.map((f) => ({
-          id: uid(),
-          name: f.name,
-          type: f.type,
-          blob: f,
-          url: "",
-        })),
+        files: files.map((f) => {
+          const evidenceId = uid();
+          return {
+            id: evidenceId,
+            localPhotoId: evidenceId,
+            name: f.name,
+            type: f.type,
+            blob: f,
+            url: "",
+            uploadPending: true,
+          };
+        }),
         synced: false,
       };
     await store("readwrite", (s) => s.put(entry));
@@ -348,7 +353,7 @@ export function mountPools(host, api) {
         const copy = { ...entry, files: entry.files.map((f) => ({ ...f })) };
         // Evento operativo append-only: Firestore recibe una sola creación.
         // Las evidencias no provocan una segunda escritura del evento.
-        const remote = { ...copy, files: copy.files.map(({ blob, localPhotoId, ...rest }) => rest) };
+        const remote = { ...copy, files: copy.files.map(({ blob, ...rest }) => rest) };
         delete remote.key; delete remote.synced;
         try {
           await api.push(entry.id, remote);
@@ -440,9 +445,11 @@ export function mountPools(host, api) {
       }
       render();
       clearRetry();
+      const pendingEvents = events.filter((e) => !e.synced).length;
+      const pendingEvidence = events.reduce((n,e)=>n+(e.files||[]).filter((f)=>f.blob&&!f.driveFileId).length,0);
       message(
-        "Consulta de nube completada. Registros y archivos pendientes: " +
-          events.filter((e) => !e.synced).length,
+        "Consulta de nube completada. Registros pendientes: " + pendingEvents +
+        " · evidencias pendientes: " + pendingEvidence,
       );
     } catch (error) {
       scheduleRetry();
