@@ -576,16 +576,32 @@ function calculateAql(){
   $('#useAqlRecep').onclick=()=>{$('#recepcionForm [name="aqlResumen"]').value=txt;go('recepcion')};
  }catch(error){box.textContent=error.message}
 }
-function renderAqlHistory(){
- const list=$('#aqlHistory');if(!list)return;const rows=local.get('acsa_aql_inspections',[]);
- list.innerHTML=rows.length?rows.slice().reverse().map(x=>`<article class="record-card"><div><b>${esc(x.dateLabel||'')}</b><span>Lote ${esc(x.lot)} · Nivel ${esc(x.level)} · ${esc(x.type)}</span></div><div><b class="${x.overall==='ACEPTAR'?'ok':'bad'}">${esc(x.overall)}</b><span>Críticos ${esc(x.counts?.critical||0)} · Mayores ${esc(x.counts?.major||0)} · Menores ${esc(x.counts?.minor||0)}</span></div></article>`).join(''):'<p class="muted">Aún no hay inspecciones AQL guardadas.</p>';
+function aqlIdentity(){return {product:$('#aqlProduct')?.value.trim()||'',batch:$('#aqlBatch')?.value.trim()||'',party:$('#aqlParty')?.value.trim()||'',document:$('#aqlDocument')?.value.trim()||'',observations:$('#aqlObservations')?.value.trim()||''}}
+async function collectAqlEvidence(id){
+ const out=[];for(const file of [...($('#aqlEvidence')?.files||[])]){const prepared=await prepareRgPhoto(file),localPhotoId=await rgPhotoPut(prepared,id,'Evidencia AQL','aql');out.push({name:prepared.name,type:prepared.type,size:prepared.size,localPhotoId,storagePath:`aql/${id}/${clean(prepared.name)}`,localOnly:true,uploadPending:true,driveFileId:'',driveUrl:'',label:'Evidencia AQL'})}return out;
 }
+async function syncAqlMedia(item){
+ if(!item?.id)return;let changed=false;const evidence=[];for(const ev of item.evidence||[]){const next=await syncEvidenceMeta('aqlInspections',item.id,ev,{label:'Evidencia AQL'});evidence.push(next);if(JSON.stringify(next)!==JSON.stringify(ev))changed=true}if(changed){item.evidence=evidence;const rows=local.get('acsa_aql_inspections',[]),i=rows.findIndex(x=>x.id===item.id);if(i>=0){rows[i]=item;local.set('acsa_aql_inspections',rows)}renderAqlHistory()}
+}
+function renderAqlHistory(){
+ const list=$('#aqlHistory');if(!list)return;const q=($('#aqlHistorySearch')?.value||'').trim().toLowerCase(),result=$('#aqlHistoryResult')?.value||'all';
+ const rows=local.get('acsa_aql_inspections',[]).filter(x=>(result==='all'||x.overall===result)&&[x.product,x.batch,x.party,x.document,x.lot].join(' ').toLowerCase().includes(q));
+ list.innerHTML=rows.length?rows.slice().reverse().map(x=>`<article class="record-card"><div><b>${esc(x.product||'Inspección AQL')} · ${esc(x.batch||'Sin lote identificado')}</b><span>${esc(x.party||'')} ${x.document?'· '+esc(x.document):''}</span><span>${esc(x.dateLabel||'')} · lote de ${esc(x.lot)} unidades · Nivel ${esc(x.level)} · ${esc(x.type)}</span></div><div><b class="${x.overall==='ACEPTAR'?'ok':'bad'}">${esc(x.overall)}</b><span>Muestra ${esc(x.maxSample)} · Críticos ${esc(x.counts?.critical||0)} · Mayores ${esc(x.counts?.major||0)} · Menores ${esc(x.counts?.minor||0)}</span><span>${(x.evidence||[]).length} evidencia(s) · ${esc(x.user||'')}</span></div></article>`).join(''):'<p class="muted">Aún no hay inspecciones AQL que coincidan con los filtros.</p>';
+}
+$('#aqlHistorySearch')?.addEventListener('input',renderAqlHistory);$('#aqlHistoryResult')?.addEventListener('change',renderAqlHistory);
 $('#calcAql').onclick=calculateAql;
 for(const id of ['aqlLot','aqlLevel','aqlType','aqlCritical','aqlMajor','aqlMinor','aqlCriticalFound','aqlMajorFound','aqlMinorFound'])$('#'+id)?.addEventListener('change',calculateAql);
-$('#saveAqlInspection').onclick=()=>{
+$('#aqlEvidence')?.addEventListener('change',()=>{const el=$('[data-photo-for="aqlEvidence"]');if(el)el.textContent=$('#aqlEvidence').files.length?`${$('#aqlEvidence').files.length} archivo(s) seleccionado(s)`:'Sin archivos'});
+$('#saveAqlInspection').onclick=async()=>{
  calculateAql();if(!lastAql)return;
  if(lastAql.overall==='PENDIENTE')return alert('Ingrese los defectos encontrados en las tres categorías antes de guardar la inspección.');
- const rows=local.get('acsa_aql_inspections',[]);rows.push({...lastAql,id:uid(),dateLabel:new Date().toLocaleString('es-CL'),user:currentUser?.email||''});local.set('acsa_aql_inspections',rows);renderAqlHistory();alert('Inspección AQL guardada.');
+ if(!currentUser)return alert('Inicie sesión antes de guardar la inspección.');
+ try{requireWriteAccess()}catch(e){return alert(e.message)}
+ const identity=aqlIdentity();if(!identity.product||!identity.batch)return alert('Complete Producto y Lote / código antes de guardar.');
+ const id=uid(),evidence=await collectAqlEvidence(id),row={...lastAql,...identity,id,evidence,dateLabel:new Date().toLocaleString('es-CL'),createdAt:new Date().toISOString(),user:currentUser.email||'',ownerUid:currentUser.uid,_pending:true};
+ const rows=local.get('acsa_aql_inspections',[]);rows.push(row);local.set('acsa_aql_inspections',rows);
+ await enqueue(currentUser.uid,'aqlInspections',id,{...row,_pending:undefined});await enqueueAudit('aqlInspections',id,'creación de inspección AQL',{product:identity.product,batch:identity.batch,result:row.overall});
+ renderAqlHistory();pendingStatus();void flushPending();void syncAqlMedia(row);alert('Inspección AQL guardada con trazabilidad.');
 };
 initAql();
 
