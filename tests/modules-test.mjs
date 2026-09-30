@@ -32,4 +32,8 @@ for(const bad of ["$('[data-aql-evidence]',list).forEach","$('[data-aql-file-rem
 }
 assert.match(app,/job\.collection==='qualityEvidence'\?\{\.\.\.job\.payload\}/);
 assert.match(app,/job\.payload\?\.deleted===true/);
+assert.ok(!app.includes("if(host.querySelector('.photo-tools'))return"),'Los controles de foto existentes deben conectarse, no quedar inactivos.');
+assert.match(app,/let tools=host\.querySelector\('\.photo-tools'\)/);
+assert.match(app,/if\(take\)take\.onclick=\(\)=>openCamera\(input\)/);
+assert.match(app,/if\(choose\)choose\.onclick=\(\)=>input\.click\(\)/);
 console.log('AQL, Vida Útil, selectores y persistencia: pruebas estáticas/unitarias aprobadas.');
