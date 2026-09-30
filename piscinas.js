@@ -174,8 +174,12 @@ export function mountPools(host, api) {
     const followups = activeIds.map((p) => {
       const controls = rows(p).filter((e) => e.kind === "control").slice().reverse();
       const action = controls[0]?.data.accionSeguimiento || "";
-      let repeated = 0;
-      if (action) for (const c of controls) { if (c.data.accionSeguimiento === action) repeated++; else break; }
+      let repeated = 0, lastDate = "";
+      if (action) for (const c of controls) {
+        if (c.data.accionSeguimiento !== action) break;
+        const controlDate = c.data.fecha || c.at.slice(0,10);
+        if (controlDate !== lastDate) { repeated++; lastDate = controlDate; }
+      }
       return { p, c: controls[0], action, repeated };
     }).filter((x) => x.action && x.repeated > 1);
     q("#poolOverview").innerHTML = `<div class="pool-kpis">${[
@@ -184,7 +188,7 @@ export function mountPools(host, api) {
       [Math.max(0, activeIds.length - reviewedToday.length), "Pendientes hoy"],
       [followups.length, "Seguimientos repetidos"],
     ].map(([n, t]) => `<div><strong>${n}</strong><span>${t}</span></div>`).join("")}</div>
-    ${followups.length ? `<div class="panel"><h3>Seguimientos que se repiten</h3>${followups.map(({p,c,action,repeated}) => `<p><button class="secondary" data-pool="${escape(p)}">Piscina ${escape(p)}</button> · ${escape(action)} · ${repeated} controles consecutivos${c?.data.estadoFruta ? ` · ${escape(c.data.estadoFruta)}` : ""}</p>`).join("")}</div>` : ""}
+    ${followups.length ? `<div class="panel"><h3>Seguimientos que se repiten</h3>${followups.map(({p,c,action,repeated}) => `<p><button class="secondary" data-pool="${escape(p)}">Piscina ${escape(p)}</button> · ${escape(action)} · ${repeated} día(s) registrado(s)${c?.data.estadoFruta ? ` · ${escape(c.data.estadoFruta)}` : ""}</p>`).join("")}</div>` : ""}
     ${stageCounts().length ? `<div class="panel"><h3>Activas por etapa</h3><div class="pool-kpis">${stageCounts().map(([stage,count]) => `<div><strong>${count}</strong><span>${escape(stage)}</span></div>`).join("")}</div></div>` : ""}`;
     const matches = ids.filter((p) => {
       const occupied = activeLoads(p).length ? "Ocupada" : "Vacía";
@@ -520,7 +524,8 @@ export function mountPools(host, api) {
         field("°Brix fruta", "brixF", "number", 'min="0" max="100" step="0.01" data-process-measure="brixF"') +
         field("°Brix solución", "brixS", "number", 'min="0" max="100" step="0.01" data-process-measure="brixS"') +
         field("Clorito activo (ppm)", "clorito", "number", 'min="0" step="0.01" data-process-measure="clorito"') +
-        '<p class="wide muted" id="poolMeasureHint">Seleccione la etapa para mostrar los controles de proceso correspondientes.</p>';
+        '<p class="wide muted" id="poolMeasureHint">Seleccione la etapa para mostrar los controles de proceso correspondientes.</p>' +
+        '<label class="wide">Fotografías (opcional)<input type="file" name="archivos" multiple accept="image/*" capture="environment"><small>Solo adjunte evidencia cuando aporte al seguimiento. No es requisito para completar la revisión diaria.</small></label>';
     }
     if (kind === "digital") {
       const key=f.dataset.formKey, spec=digitalForms[key];
@@ -578,7 +583,7 @@ export function mountPools(host, api) {
             ),
           )
           .join("");
-    if (kind === "photos") html += '<label class="wide">Fotografías<input type="file" name="archivos" multiple required accept="image/*" capture="environment"><small>Puede tomar varias fotos. Quedarán vinculadas a esta piscina, fecha, usuario y control.</small></label>';
+    if (kind === "photos") html += '<label class="wide">Fotografías (opcional)<input type="file" name="archivos" multiple accept="image/*" capture="environment"><small>Puede tomar varias fotos. La ausencia de foto no bloquea el registro ni marca la piscina como pendiente.</small></label>';
     if (kind === "closeLoad")
       html +=
         '<p class="wide">Confirme el vaciado completo. La carga y todos sus controles permanecerán en el historial.</p><label class="wide">Confirmación<select name="vacia" required><option value="">Seleccione</option><option>Sí, la piscina quedó sin fruta</option></select></label>';
@@ -678,6 +683,7 @@ export function mountPools(host, api) {
       if (kind === "daily") {
         const pools = [...f.querySelectorAll('input[name="dailyPools"]:checked')].map((x) => x.value);
         if (!pools.length) throw Error("Seleccione al menos una piscina activa.");
+        if (files.length && pools.length > 1) throw Error("Para adjuntar fotografías, revise una piscina a la vez. La foto debe quedar vinculada a la piscina correcta.");
         delete data.dailyPools;
         for (const p of pools) {
           const currentLoad = activeLoads(p)[0]?.id || "";
@@ -685,7 +691,8 @@ export function mountPools(host, api) {
           const merged = { ...data };
           if (!merged.estadoFruta) merged.estadoFruta = previous.estadoFruta || "";
           if (!merged.fechaEtapa) merged.fechaEtapa = previous.fechaEtapa || "";
-          await save("control", p, merged, [], currentLoad);
+          const dailyFiles = pools.length === 1 ? files : [];
+          await save("control", p, merged, dailyFiles, currentLoad);
         }
         selected = pools.at(-1) || "";
         q("#poolDialog").close();
