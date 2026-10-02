@@ -477,3 +477,15 @@ input,select,textarea{border:1px solid #dfe2e7;border-radius:12px;padding:12px 1
 .photo-staged-item img{width:48px;height:48px;object-fit:cover;border-radius:7px;flex:0 0 auto}
 
 .aql-evidence-chip img{width:48px;height:48px;object-fit:cover;border-radius:7px;flex:0 0 auto}
+
+
+/* v38.27 — acceso: una sola portada HD, sin logo superpuesto ni escalado vertical */
+#loginView.approved-login{
+  background-image:url('assets/portada-aprobada-hd.png')!important;
+  background-size:cover!important;
+  background-position:center center!important;
+  background-repeat:no-repeat!important;
+  background-color:#eef7fd!important;
+}
+#loginView.approved-login:before,
+#loginView.approved-login .approved-brand{display:none!important;}
