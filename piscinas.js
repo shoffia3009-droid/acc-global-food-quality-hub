@@ -318,20 +318,17 @@ export function mountPools(host, api) {
     q("#poolDailyReviewStats").textContent =
       `Revisadas: ${reviewProgress.reviewed} / 100 · Pendientes: ${reviewProgress.pending} · ${today}`;
     q("#poolDailyGrid").innerHTML = MASTER_POOL_IDS.map((p) => {
-      const reviewed = reviewProgress.reviewedPools.has(p),
-        reviewEvent = reviewsByPool.get(p),
-        current = activeLoads(p),
-        control = latestControl(p),
-        occupancy = current.length ? "Ocupada" : "Vacía",
-        checked = reviewed ? "checked disabled" : owner ? "" : "disabled",
-        reviewLabel = reviewed
-          ? `Revisada${reviewEvent?.data?.hora ? ` · ${reviewEvent.data.hora}` : " hoy"}`
-          : "Pendiente";
-      return `<article class="pool-daily-tile ${reviewed ? "reviewed" : ""}">
-        <label class="pool-daily-check"><input type="checkbox" data-review-pool="${p}" aria-label="Piscina ${p}: ${reviewLabel}" ${checked}><span class="pool-daily-checkmark" aria-hidden="true">✓</span><b>Piscina ${p.padStart(2, "0")}</b><small>${escape(reviewLabel)}</small></label>
-        <div class="pool-daily-meta"><span class="${current.length ? "occupied" : "empty"}">${occupancy}</span><small>${escape(control?.data?.estadoFruta || "Sin etapa registrada")}</small></div>
-        <button class="pool-daily-detail" type="button" data-pool="${p}">Abrir historial</button>
-      </article>`;
+      const reviewed = reviewProgress.reviewedPools.has(p);
+      const reviewEvent = reviewsByPool.get(p);
+      const checked = reviewed ? "checked disabled" : owner ? "" : "disabled";
+      const reviewLabel = reviewed
+        ? `Revisada${reviewEvent?.data?.hora ? ` · ${reviewEvent.data.hora}` : " hoy"}`
+        : "Pendiente";
+      return `<label class="pool-daily-tile ${reviewed ? "reviewed" : ""}" title="Piscina ${p} · ${escape(reviewLabel)}">
+        <input type="checkbox" data-review-pool="${p}" aria-label="Piscina ${p}: ${reviewLabel}" ${checked}>
+        <span class="pool-daily-checkmark" aria-hidden="true">✓</span>
+        <b>${p}</b>
+      </label>`;
     }).join("");
     const followups = activeIds.map((p) => {
       const controls = rows(p).filter((e) => e.kind === "control").slice().reverse();
