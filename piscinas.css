@@ -41,3 +41,9 @@
 @media(max-width:1050px){#piscinas .pool-daily-grid{grid-template-columns:repeat(8,minmax(70px,1fr))}}
 @media(max-width:760px){#piscinas .pool-daily-grid{grid-template-columns:repeat(5,minmax(62px,1fr))}}
 @media(max-width:520px){#piscinas .pool-daily-grid{grid-template-columns:repeat(4,minmax(58px,1fr))}}
+
+.pool-condition-fieldset{margin:0;padding:0;border:0}.pool-condition-fieldset legend{margin-bottom:7px;font-size:12px;font-weight:800}
+.pool-condition-options{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pool-condition-options label{display:flex;align-items:center;gap:7px;padding:8px;border:1px solid #ddd7d0;border-radius:8px;background:#faf9f7;font-size:11px;font-weight:600;cursor:pointer}
+.pool-condition-options input{margin:0}.pool-condition-options label:has(input:checked){border-color:#b88b35;background:#fff7e7}
+@media(max-width:520px){.pool-condition-options{grid-template-columns:1fr}}
