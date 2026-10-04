@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import {fileURLToPath} from 'node:url';
 import {resolveAql,decideAql,resolveAqlInspection,decideAqlInspection} from '../aql-engine.js';
 import {lifeStatus,calendarDay} from '../life-engine.js';
-import {MASTER_POOL_IDS,dailyReviewId,dailyReviewProgress,isDuplicateDailyReview} from '../piscinas.js';
+import {MASTER_POOL_IDS,DAILY_POOL_CONDITIONS,dailyReviewId,dailyReviewProgress,isDuplicateDailyReview} from '../piscinas.js';
 
 for(const file of ['app.js','piscinas.js','aql-engine.js','life-engine.js','sync-store.js','ai-expert.js','sw.js','config.js']){
  execFileSync(process.execPath,['--check',fileURLToPath(new URL(`../${file}`,import.meta.url))]);
@@ -35,6 +35,8 @@ assert.equal(lifeStatus('2026-09-05','2026-09-07','2026-09-06').pct,50);
 
 
 assert.equal(MASTER_POOL_IDS.length,100);
+assert.deepEqual(MASTER_POOL_IDS,Array.from({length:100},(_,i)=>String(i+1)));
+for(const condition of ['Buena','Mala','Vacía','Drenada','Sucia','Tapa rota','Sin tapa','Tapa sucia','Sin agua','Restos de fruta','Mal olor / fermentación','Rebalse','En clorito']) assert.ok(DAILY_POOL_CONDITIONS.includes(condition));
 assert.equal(MASTER_POOL_IDS[0],'1');
 assert.equal(MASTER_POOL_IDS[99],'100');
 assert.equal(new Set(MASTER_POOL_IDS).size,100);
