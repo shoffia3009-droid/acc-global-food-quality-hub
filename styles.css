@@ -1307,3 +1307,115 @@ input,select,textarea{border:1px solid #dfe2e7;border-radius:12px;padding:12px 1
   #home .qh-n-food{top:3%!important}
   #home .qh-dashboard{padding:12px 10px!important}
 }
+
+/* HOME EXACTO — RECONSTRUCCIÓN PORTADA OBJETIVO */
+@media (min-width:1101px){
+  #appView:has(#home.active-view){grid-template-columns:136px minmax(0,1fr)!important;background:#020b11!important}
+  #appView:has(#home.active-view)>aside{width:136px!important;min-width:136px!important;background:linear-gradient(180deg,#06131c,#020a10)!important;border-right:1px solid rgba(235,183,67,.22)!important}
+  #appView:has(#home.active-view) .brand{height:64px!important;padding:7px 6px!important}
+  #appView:has(#home.active-view) .brand img{width:118px!important;height:44px!important;max-height:44px!important}
+  #appView:has(#home.active-view) nav.side button{min-height:31px!important;font-size:8px!important;border-radius:6px!important}
+  #appView:has(#home.active-view) nav.side p{font-size:6px!important;margin:6px 4px 2px!important}
+
+  #home .qh-stage{height:100dvh!important;background:#020b11!important}
+  #home .qh-topbar{height:64px!important;padding:8px 18px!important;background:linear-gradient(90deg,rgba(2,13,20,.98),rgba(3,16,23,.92))!important}
+  #home .qh-title b{font-size:15px!important;letter-spacing:.23em!important;color:#f1c45b!important}
+  #home .qh-title span{font-size:7px!important;color:#b8c9cf!important}
+  #home .qh-week b{font-size:8px!important;color:#e8bd55!important}
+  #home .qh-week span{font-size:7px!important;color:#a9bec6!important}
+
+  #home .qh-layout{grid-template-columns:minmax(0,1fr) 350px!important;height:calc(100dvh - 64px)!important}
+  #home .qh-network{
+    isolation:isolate!important;
+    background:
+      linear-gradient(180deg,rgba(1,10,16,.18),rgba(1,10,16,.03) 55%,rgba(1,10,16,.28)),
+      radial-gradient(circle at 50% 49%,rgba(255,190,58,.22),transparent 30%),
+      url("assets/planta-real-hd.png") center/cover no-repeat!important;
+  }
+  #home .qh-network:before{
+    content:""!important;position:absolute!important;inset:0!important;z-index:1!important;pointer-events:none!important;
+    background:
+      repeating-radial-gradient(circle at 50% 49%,transparent 0 96px,rgba(235,183,67,.18) 97px 98px,transparent 99px 126px),
+      radial-gradient(circle at 50% 49%,transparent 0 190px,rgba(235,183,67,.11) 191px 192px,transparent 193px)!important;
+    filter:drop-shadow(0 0 9px rgba(239,186,66,.22))!important;
+  }
+  #home .qh-network:after{
+    content:""!important;position:absolute!important;left:5%!important;right:5%!important;bottom:-6%!important;height:24%!important;z-index:1!important;pointer-events:none!important;
+    background:radial-gradient(ellipse at center,rgba(237,183,62,.20),rgba(5,21,29,.14) 40%,transparent 70%)!important;
+    border-top:1px solid rgba(238,187,72,.16)!important;transform:perspective(520px) rotateX(63deg)!important;
+  }
+  #home .qh-connections{z-index:4!important;opacity:1!important;filter:drop-shadow(0 0 5px rgba(245,196,85,.55))!important}
+  #home .qh-link-lines{stroke-width:1.55!important}
+
+  #home .qh-brain{
+    left:50%!important;top:50%!important;width:520px!important;height:430px!important;z-index:15!important;
+    transform:translate(-50%,-50%)!important;
+  }
+  #home .qh-brain:before,#home .qh-brain:after{
+    content:""!important;position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;border-radius:50%!important;pointer-events:none!important;
+  }
+  #home .qh-brain:before{width:112%!important;height:112%!important;border:1px solid rgba(243,194,83,.58)!important;box-shadow:0 0 20px rgba(240,184,59,.24),inset 0 0 24px rgba(240,184,59,.12)!important}
+  #home .qh-brain:after{width:126%!important;height:126%!important;border:1px solid rgba(113,169,193,.22)!important;box-shadow:0 0 28px rgba(235,180,57,.12)!important}
+  #home .qh-neural-brain{filter:drop-shadow(0 0 26px rgba(235,184,72,.52)) drop-shadow(0 0 18px rgba(78,145,176,.28))!important}
+  #home .qh-brain-quality{top:49%!important;z-index:40!important}
+  #home .qh-brain-quality b{font-size:29px!important;color:#fff0b8!important;text-shadow:0 0 16px #e8ad3f,0 3px 8px #000!important}
+  #home .qh-brain-quality span{font-size:10px!important;color:#fff6dc!important;text-shadow:0 2px 7px #000!important}
+  #home .qh-brain-concepts{display:none!important}
+
+  #home .qh-node{
+    width:126px!important;min-height:126px!important;padding:8px!important;border-radius:50%!important;
+    border:1px solid rgba(239,185,60,.82)!important;
+    background:radial-gradient(circle at 50% 32%,rgba(25,48,58,.93),rgba(2,13,19,.98) 68%)!important;
+    box-shadow:0 0 0 5px rgba(229,177,62,.04),0 0 22px rgba(229,177,62,.20),inset 0 0 18px rgba(105,163,185,.10)!important;
+    z-index:20!important;
+  }
+  #home .qh-node:before{content:""!important;position:absolute!important;inset:-8px!important;border-radius:50%!important;border:1px solid rgba(238,188,73,.22)!important;pointer-events:none!important}
+  #home .qh-node-photo,#home .qh-icon{width:54px!important;height:48px!important;margin-bottom:3px!important;border-radius:50%!important}
+  #home .qh-node b{font-size:8px!important;color:#ffe2a0!important;letter-spacing:.06em!important}
+  #home .qh-node small{font-size:6px!important;line-height:1.15!important;color:#e9eef0!important;max-width:104px!important}
+  #home .qh-photo-recep{background-image:url("assets/planta-real.png")!important}
+  #home .qh-photo-desp{background-image:url("assets/logistica-premium.png")!important}
+  #home .qh-photo-prov{background-image:url("assets/hero-nuts.jpg")!important}
+  #home .qh-photo-client{background-image:url("assets/logistica-premium.png")!important}
+  #home .qh-photo-proc{background-image:url("assets/planta-real-hd.png")!important}
+  #home .qh-photo-life{background-image:url("assets/hero-nuts.jpg")!important}
+
+  #home .qh-n-food{left:50%!important;top:4%!important;transform:translateX(-50%)!important}
+  #home .qh-n-recep{left:12%!important;top:12%!important}
+  #home .qh-n-desp{right:11%!important;top:12%!important}
+  #home .qh-n-prov{left:3%!important;top:40%!important}
+  #home .qh-n-client{right:3%!important;top:40%!important}
+  #home .qh-n-proc{left:12%!important;bottom:7%!important}
+  #home .qh-n-life{right:11%!important;bottom:7%!important}
+  #home .qh-n-aql{left:35%!important;bottom:0!important}
+  #home .qh-n-doc{right:27%!important;bottom:0!important}
+
+  #home .qh-principles{
+    position:absolute!important;left:56%!important;top:5%!important;z-index:22!important;
+    display:flex!important;flex-direction:column!important;gap:2px!important;padding-left:10px!important;
+    border-left:1px solid rgba(235,184,70,.45)!important;color:#d9e3e7!important;
+  }
+  #home .qh-principles span{font-size:6px!important;letter-spacing:.05em!important;line-height:1.2!important}
+  #home .qh-floor-brand{
+    position:absolute!important;left:50%!important;bottom:1%!important;transform:translateX(-50%)!important;z-index:9!important;
+    width:150px!important;text-align:center!important;opacity:.68!important;pointer-events:none!important;
+  }
+  #home .qh-floor-brand img{width:76px!important;max-height:30px!important;object-fit:contain!important;filter:drop-shadow(0 0 8px rgba(235,183,67,.42))!important}
+  #home .qh-floor-brand span{display:block!important;font-size:5px!important;letter-spacing:.14em!important;color:#d7b25b!important}
+
+  #home .qh-dashboard{
+    width:auto!important;height:100%!important;padding:10px!important;background:linear-gradient(180deg,rgba(3,16,23,.98),rgba(2,11,17,.99))!important;
+    border-left:1px solid rgba(232,182,67,.34)!important;box-shadow:-10px 0 30px rgba(0,0,0,.28)!important;z-index:30!important;
+  }
+  #home .qh-dash-head{border-bottom:1px solid rgba(230,179,65,.25)!important}
+  #home .qh-dash-head>div>b{font-size:13px!important;color:#f0bf4d!important}
+  #home .qh-periods{border:1px solid rgba(93,128,139,.25)!important;background:rgba(11,31,39,.72)!important}
+  #home .qh-periods button[aria-selected="true"]{background:linear-gradient(180deg,#e3b03d,#c99024)!important;color:#0d1720!important}
+  #home .qh-kpis .kpi,#home .qh-panel,#home .qh-reminders{background:rgba(4,23,31,.86)!important;border:1px solid rgba(90,130,143,.34)!important}
+}
+@media (min-width:1101px) and (max-height:820px){
+  #home .qh-brain{width:440px!important;height:360px!important}
+  #home .qh-node{width:104px!important;min-height:104px!important}
+  #home .qh-node-photo,#home .qh-icon{width:44px!important;height:38px!important}
+  #home .qh-n-proc,#home .qh-n-life{bottom:6%!important}
+}
