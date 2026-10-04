@@ -114,7 +114,8 @@ function canCurrentUserAuthorize(){return APPROVE_ROLES.has(String(currentRole||
 function requireWriteAccess(){if(!canCurrentUserWrite())throw new Error('Su perfil es de consulta y no permite modificar registros de Calidad.')}
 function requireAuthorizationRole(){if(!canCurrentUserAuthorize())throw new Error('Esta acción requiere perfil Jefatura o Administrador.')}
 async function isAuthorizedUser(u){
- if(!u?.email||!db)return false;
+ if(!u?.email)return false;
+ if(!db)throw new Error('Firebase no está disponible. Recarga la página e inténtalo de nuevo.');
  const cached=readAuthCache(u);
  if(!navigator.onLine){currentRole=cached?.role||'';return Boolean(cached)}
  try{
@@ -125,8 +126,29 @@ async function isAuthorizedUser(u){
   return allowed;
  }catch(error){
   console.error('Validación de acceso',error);
-  currentRole=cached?.role||'';return Boolean(cached);
+  if(cached){currentRole=cached.role||'';return true}
+  throw error;
  }
+}
+
+function authErrorMessage(error){
+ const messages={
+  'auth/invalid-credential':'El correo o la contraseña no son correctos.',
+  'auth/invalid-login-credentials':'El correo o la contraseña no son correctos.',
+  'auth/wrong-password':'El correo o la contraseña no son correctos.',
+  'auth/user-not-found':'No existe una cuenta con ese correo. Crea una cuenta o revisa la dirección.',
+  'auth/invalid-email':'El correo electrónico no tiene un formato válido.',
+  'auth/user-disabled':'Esta cuenta está deshabilitada. Contacta a Calidad.',
+  'auth/too-many-requests':'Hubo demasiados intentos. Espera unos minutos antes de volver a intentarlo.',
+  'auth/network-request-failed':'No se pudo conectar con Firebase. Revisa tu conexión e inténtalo de nuevo.',
+  'auth/operation-not-allowed':'Este método de acceso no está habilitado. Contacta al administrador del sistema.',
+  'auth/unauthorized-domain':'Este dominio no está autorizado en Firebase Authentication. Contacta al administrador.',
+  'auth/popup-blocked':'El navegador bloqueó la ventana de Google. Permite las ventanas emergentes para este sitio.',
+  'auth/popup-closed-by-user':'Se cerró la ventana de Google antes de completar el acceso.',
+  'permission-denied':'No se pudo consultar tu autorización. Contacta a Calidad o al administrador.',
+  'unavailable':'Firebase no está disponible en este momento. Revisa tu conexión e inténtalo de nuevo.'
+ };
+ return messages[error?.code]||error?.message||error?.code||'Ocurrió un error inesperado.';
 }
 
 async function ensureAccessRequest(u){
@@ -137,12 +159,26 @@ async function ensureAccessRequest(u){
 
 if(auth)onAuthStateChanged(auth,async u=>{
  if(!u)return showLogin();
- if(await isAuthorizedUser(u))return showApp(u);
- if(navigator.onLine){try{await ensureAccessRequest(u)}catch(error){console.warn('Solicitud de acceso',error)}}
- showPending(u,navigator.onLine?'Tu cuenta está activa y esperando aprobación de Calidad.':'Conéctate a Internet para revisar la aprobación.');
-});else showLogin();
+ try{
+  if(await isAuthorizedUser(u))return showApp(u);
+  if(navigator.onLine){try{await ensureAccessRequest(u)}catch(error){console.warn('Solicitud de acceso',error)}}
+  showPending(u,navigator.onLine?'Tu cuenta está activa y esperando aprobación de Calidad.':'Conéctate a Internet para revisar la aprobación.');
+ }catch(error){
+  console.error('Verificación de acceso',error);
+  showPending(u,`No se pudo verificar tu autorización: ${authErrorMessage(error)} Revisa la conexión y vuelve a intentarlo.`);
+ }
+});else showLogin('Firebase no está disponible. Recarga la página e inténtalo de nuevo.');
 
-$('#loginBtn')?.addEventListener('click',async e=>{e.preventDefault();e.stopPropagation();$('#loginMsg').textContent='';try{await signInWithEmailAndPassword(auth,$('#email').value.trim(),$('#password').value)}catch(e){$('#loginMsg').textContent=`No fue posible ingresar: ${e.code||e.message}`}});
+$('#loginBtn')?.addEventListener('click',async e=>{
+ e.preventDefault();e.stopPropagation();
+ const msg=$('#loginMsg'),email=$('#email').value.trim(),password=$('#password').value;
+ msg.textContent='';
+ if(!email){msg.textContent='Ingresa tu correo electrónico.';return}
+ if(!password){msg.textContent='Ingresa tu contraseña.';return}
+ if(!auth){msg.textContent='Firebase no está disponible. Recarga la página e inténtalo de nuevo.';return}
+ try{await signInWithEmailAndPassword(auth,email,password)}
+ catch(error){console.error('Inicio de sesión',error);msg.textContent=`No fue posible ingresar: ${authErrorMessage(error)}`}
+});
 
 function toggleRegister(show){$('#registerBox')?.classList.toggle('hidden',!show);if(show){$('#registerEmail').value=$('#email')?.value.trim()||'';$('#registerMsg').textContent='';}}
 $('#showRegisterBtn')?.addEventListener('click',()=>toggleRegister(true));
@@ -157,7 +193,13 @@ $('#registerBtn')?.addEventListener('click',async()=>{
  try{
    const cred=await createUserWithEmailAndPassword(auth,email,password);
    await updateProfile(cred.user,{displayName:name});
-   await ensureAccessRequest({...cred.user,displayName:name});
+   try{await ensureAccessRequest({...cred.user,displayName:name})}
+   catch(error){
+    console.error('Solicitud de acceso',error);
+    toggleRegister(false);
+    showPending(cred.user,`La cuenta se creó, pero no se pudo enviar la solicitud de acceso: ${authErrorMessage(error)} Contacta a Calidad.`);
+    return;
+   }
    toggleRegister(false);
    showPending(cred.user,'Cuenta creada correctamente. Tu solicitud ya quedó enviada a Calidad.');
  }catch(e){
@@ -168,9 +210,24 @@ $('#registerBtn')?.addEventListener('click',async()=>{
 async function googlePopup(withGmail=false){const p=new GoogleAuthProvider();p.setCustomParameters({prompt:withGmail?'consent select_account':'select_account'});if(withGmail)p.addScope('https://www.googleapis.com/auth/gmail.readonly');const res=(withGmail&&currentUser)?await reauthenticateWithPopup(currentUser,p):await signInWithPopup(auth,p);const cred=GoogleAuthProvider.credentialFromResult(res);if(withGmail){if(!cred?.accessToken)throw new Error('Google no entregó el permiso de Gmail. Revise que Gmail esté habilitado para esta cuenta.');gmailToken=cred.accessToken;sessionStorage.setItem('acsa_gmail_token',gmailToken)}return res}
 
 $('#pendingLogoutBtn')?.addEventListener('click',()=>signOut(auth));
-$('#pendingRefreshBtn')?.addEventListener('click',async()=>{const u=auth.currentUser;if(!u)return showLogin();$('#pendingMsg').textContent='Revisando…';if(await isAuthorizedUser(u))return showApp(u);$('#pendingMsg').textContent='Aún pendiente de aprobación.';});
+$('#pendingRefreshBtn')?.addEventListener('click',async()=>{
+ const u=auth?.currentUser;if(!u)return showLogin();
+ const msg=$('#pendingMsg');msg.textContent='Revisando…';
+ try{
+  if(await isAuthorizedUser(u))return showApp(u);
+  msg.textContent='Aún pendiente de aprobación.';
+ }catch(error){
+  console.error('Revisión de autorización',error);
+  msg.textContent=`No se pudo verificar tu autorización: ${authErrorMessage(error)} Revisa la conexión y vuelve a intentarlo.`;
+ }
+});
 
-$('#googleLoginBtn')?.addEventListener('click',async e=>{e.preventDefault();e.stopPropagation();$('#loginMsg').textContent='';try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){let msg=`No fue posible ingresar con Google: ${e?.code||''} ${e?.message||''}`;if(e?.code==='auth/unauthorized-domain')msg='Autorice este dominio en Firebase Authentication > Dominios autorizados.';$('#loginMsg').textContent=msg}});
+$('#googleLoginBtn')?.addEventListener('click',async e=>{
+ e.preventDefault();e.stopPropagation();const msg=$('#loginMsg');msg.textContent='';
+ if(!auth){msg.textContent='Firebase no está disponible. Recarga la página e inténtalo de nuevo.';return}
+ try{await signInWithPopup(auth,new GoogleAuthProvider())}
+ catch(error){console.error('Inicio con Google',error);msg.textContent=`No fue posible ingresar con Google: ${authErrorMessage(error)}`}
+});
 $('#logoutBtn')?.addEventListener('click',()=>{gmailToken='';driveToken='';sessionStorage.removeItem('acsa_gmail_token');sessionStorage.removeItem('acsa_drive_token');return signOut(auth)});
 
 const DRIVE_SCOPE='https://www.googleapis.com/auth/drive';
@@ -717,7 +774,57 @@ function renderAudit(){
 $('#auditSearch')?.addEventListener('input',renderAudit);$('#auditAction')?.addEventListener('change',renderAudit);$('#auditRefresh')?.addEventListener('click',loadAudit);
 
 function renderAll(){renderKpis();renderAttention();renderQualityReminders();$('#usersNavBtn')?.classList.toggle('hidden',String(currentRole)!=='administrador');renderRecords();renderRequirements();renderBlocked();renderLife();renderLifeReports();renderOvInbox();renderLevantamientoHistory();renderGeneratedDocumentsHistory();updateRelease()}
-function renderKpis(){const day=today(),rx=records.filter(r=>r.type==='recepcion'&&r.fecha===day).length,dx=records.filter(r=>r.type==='despacho'&&(r.fechaFinal===day||r.fecha===day)).length,bl=records.filter(r=>['Bloqueado','Rechazado'].includes(r.estado)).length,pe=records.filter(r=>r.estado==='Pendiente').length;$('#kpis').innerHTML=[[rx,'Recepciones hoy'],[dx,'Despachos hoy'],[bl,'Bloqueados'],[pe,'Pendientes']].map(([n,t])=>`<div class="kpi"><b>${n}</b><span>${t}</span></div>`).join('')}
+let qhPeriod='week';
+$('#qhPeriods')?.addEventListener('click',event=>{
+ const button=event.target.closest('[data-period]');if(!button)return;
+ qhPeriod=button.dataset.period;
+ $('#qhPeriods').querySelectorAll('[data-period]').forEach(tab=>tab.setAttribute('aria-selected',String(tab===button)));
+ renderKpis();
+});
+function qhDate(value){const text=String(value||'').slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(text))return null;const date=new Date(`${text}T12:00:00`);return Number.isFinite(date.getTime())?date:null}
+function qhDateKey(date){return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`}
+function qhPeriodRange(){
+ const current=qhDate(today())||new Date(),start=new Date(current),end=new Date(current);let label='esta semana';
+ if(qhPeriod==='week'){start.setDate(current.getDate()-((current.getDay()+6)%7));end.setDate(start.getDate()+6)}
+ else if(qhPeriod==='month'){start.setDate(1);label='este mes'}
+ else if(qhPeriod==='quarter'){start.setMonth(Math.floor(current.getMonth()/3)*3,1);label='este trimestre'}
+ else{start.setMonth(0,1);label='este año'}
+ return {start,end,label,startKey:qhDateKey(start),endKey:qhDateKey(end)}
+}
+function qhInPeriod(record,range){const date=qhDate(record.type==='despacho'?(record.fechaFinal||record.fecha):record.fecha);if(!date)return false;const key=qhDateKey(date);return key>=range.startKey&&key<=range.endKey}
+function qhDispatchSeries(dispatches,range){
+ const slots=[];
+ if(qhPeriod==='week'){
+  const cursor=new Date(range.start);
+  for(let i=0;i<7;i++){const start=new Date(cursor);start.setDate(start.getDate()+i);const key=qhDateKey(start);slots.push({label:new Intl.DateTimeFormat('es-CL',{weekday:'short'}).format(start).replace('.',''),start:key,end:key})}
+ }else if(qhPeriod==='month'){
+  for(let i=0;i<5;i++){const from=i*7+1;if(from>range.end.getDate())break;const to=Math.min(from+6,range.end.getDate());slots.push({label:`${from}–${to}`,start:qhDateKey(new Date(range.start.getFullYear(),range.start.getMonth(),from,12)),end:qhDateKey(new Date(range.start.getFullYear(),range.start.getMonth(),to,12))})}
+ }else if(qhPeriod==='quarter'){
+  for(let i=0;i<3;i++){const date=new Date(range.start.getFullYear(),range.start.getMonth()+i,1,12);if(date>range.end)break;const last=new Date(date.getFullYear(),date.getMonth()+1,0,12);slots.push({label:new Intl.DateTimeFormat('es-CL',{month:'short'}).format(date).replace('.',''),start:qhDateKey(date),end:qhDateKey(last>range.end?range.end:last)})}
+ }else{
+  for(let i=0;i<12;i++){const date=new Date(range.start.getFullYear(),i,1,12);if(date>range.end)break;const last=new Date(date.getFullYear(),i+1,0,12);slots.push({label:new Intl.DateTimeFormat('es-CL',{month:'short'}).format(date).replace('.',''),start:qhDateKey(date),end:qhDateKey(last>range.end?range.end:last)})}
+ }
+ return slots.map(slot=>({...slot,count:dispatches.filter(record=>{const date=qhDate(record.fechaFinal||record.fecha);if(!date)return false;const key=qhDateKey(date);return key>=slot.start&&key<=slot.end}).length}))
+}
+function renderKpis(){
+ const range=qhPeriodRange(),periodRecords=records.filter(record=>record.estado!=='Anulado'&&qhInPeriod(record,range));
+ const dispatches=periodRecords.filter(record=>record.type==='despacho'&&record.estado==='Despachado'),receipts=periodRecords.filter(record=>record.type==='recepcion');
+ const clients=new Set(dispatches.map(record=>String(record.cliente||'').trim().toLocaleLowerCase('es-CL')).filter(Boolean));
+ const blocked=records.filter(record=>['Bloqueado','Rechazado'].includes(record.estado)).length,pending=records.filter(record=>record.estado==='Pendiente').length;
+ const lifeRows=[...allLifeRows('materia'),...allLifeRows('terminado')],lifeAlerts=lifeRows.filter(row=>row.alert).sort((a,b)=>(a.days??Infinity)-(b.days??Infinity));
+ const hasDispatchData=records.some(record=>record.type==='despacho'&&record.estado==='Despachado'),hasReceiptData=records.some(record=>record.type==='recepcion'&&record.estado!=='Anulado'),hasRecordData=records.length>0;
+ const hasInboxData=ovCache.length>0,hasOperationalData=hasRecordData||requirements.length>0||lifeReports.length>0||lifeLevantamientos.length>0||generatedDocs.length>0||aqlInspections.length>0||hasInboxData||qualityEvidence.length>0;
+ $('#qhPeriodLabel').textContent=range.label;
+ $('#kpis').innerHTML=[[hasDispatchData?dispatches.length:'Sin datos','Despachos confirmados'],[hasDispatchData?clients.size:'Sin datos','Clientes atendidos'],[hasReceiptData?receipts.length:'Sin datos','Recepciones']].map(([count,label])=>`<div class="kpi"><b>${count}</b><span>${label}</span></div>`).join('');
+ const series=qhDispatchSeries(dispatches,range),max=Math.max(1,...series.map(item=>item.count));
+ $('#qhDispatchChart').innerHTML=hasDispatchData?series.map(item=>`<div class="qh-chart-column" title="${esc(item.label)}: ${item.count} despacho(s)"><b>${item.count||''}</b><span class="qh-bar" style="--bar-height:${Math.max(4,item.count/max*100)}%"></span><small>${esc(item.label)}</small></div>`).join(''):'<p class="qh-empty">Sin datos</p>';
+ $('#qhDispatchChart').setAttribute('aria-label',`Despachos por intervalo, ${range.label}`);
+ $('#qhSummaryCaption').textContent=`${range.label} · datos disponibles`;
+ $('#qhSummary').innerHTML=[["Recepciones",hasReceiptData?receipts.length:'Sin datos'],["Despachos confirmados",hasDispatchData?dispatches.length:'Sin datos'],["Lotes bloqueados",hasRecordData?blocked:'Sin datos'],["Pendientes de cierre",hasRecordData?pending:'Sin datos'],["Alertas de vida útil",lifeRows.length?lifeAlerts.length:'Sin datos']].map(([label,count])=>`<div class="qh-summary-row"><span>${label}</span><b>${count}</b></div>`).join('');
+ $('#qhUpcoming').innerHTML=lifeRows.length?(lifeAlerts.length?lifeAlerts.slice(0,4).map(row=>`<button class="qh-upcoming-row" data-go="vida"><span class="qh-upcoming-mark"></span><span class="qh-upcoming-copy"><b>${esc(row.product||'Producto sin nombre')}</b><small>${esc(row.provider||row.client||row.lote||'Registro de vida útil')}</small></span><strong>${row.days===0?'Hoy':Number.isFinite(row.days)?`${row.days} d`:'Revisar'}</strong></button>`).join(''):'<p class="qh-empty">Sin vencimientos próximos registrados.</p>'):'<p class="qh-empty">Sin datos</p>';
+ $('#qhUpcoming').querySelectorAll('[data-go]').forEach(button=>button.onclick=()=>go(button.dataset.go));
+ $('#qhSummaryCaption').textContent=hasOperationalData?`${range.label} · datos disponibles`:`${range.label} · Sin datos`;
+}
 function monthsFromToday(months){const d=new Date();d.setHours(12,0,0,0);d.setMonth(d.getMonth()+months);return d}
 function lifeRowStatus(elab,venc){return lifeStatus(elab,venc,today())}
 function lifeKey(...values){return values.map(value=>String(value||'').trim().toLowerCase()).join('\u001f')}
@@ -730,8 +837,8 @@ function allLifeRows(type){
 .filter(r=>r.section===type||(type==='materia'&&r.section==='recepcion')).forEach(r=>add({provider:type==='materia'?r.clienteProveedor:'',client:type==='terminado'?r.clienteProveedor:'',product:r.producto,lote:r.loteInterno||r.loteExterno||'',loteInterno:r.loteInterno||'',loteExterno:r.loteExterno||'',elab:r.fechaElaboracion||'',venc:r.fechaVencimiento||'',factura:r.factura||'',source:r.section==='recepcion'?'Levantamiento recepción':'Levantamiento',id:r.id}));
  return rows.sort((a,b)=>(a.days??Infinity)-(b.days??Infinity));
 }
-function renderAttention(){const lr=[...allLifeRows('materia'),...allLifeRows('terminado')].filter(x=>x.alert).length,bl=records.filter(r=>r.estado==='Bloqueado').length,pe=records.filter(r=>r.estado==='Pendiente').length;$('#attention').innerHTML=`<span class="attention-chip ${lr?'alert':''}">Vida útil: ${lr} alerta(s)</span><span class="attention-chip ${bl?'alert':''}">Bloqueados: ${bl}</span><span class="attention-chip">Pendientes: ${pe}</span><span class="attention-chip">OV en bandeja: ${ovCache.length}</span>`}
-function renderQualityReminders(){const host=$('#qualityReminders');if(!host)return;const rows=[];const life=[...allLifeRows('materia'),...allLifeRows('terminado')].filter(x=>x.alert);if(life.length)rows.push({tag:'Vida útil',text:`${life.length} producto(s) requieren revisión`,go:'vida',level:'alert'});const blocked=records.filter(r=>['Bloqueado','Rechazado'].includes(r.estado));if(blocked.length)rows.push({tag:'Lotes',text:`${blocked.length} lote(s) bloqueado(s) o rechazado(s)`,go:'bloqueados',level:'alert'});const pend=records.filter(r=>r.estado==='Pendiente');if(pend.length)rows.push({tag:'Registros',text:`${pend.length} registro(s) pendientes de cierre`,go:'registros'});if(ovCache.length)rows.push({tag:'Despachos',text:`${ovCache.length} OV disponibles en bandeja`,go:'despacho'});const localPending=qualityEvidence.filter(e=>!e.driveFileId);if(localPending.length)rows.push({tag:'Evidencias',text:`${localPending.length} evidencia(s) pendientes de respaldo`,go:'registros'});if(!rows.length)rows.push({tag:'Hoy',text:'Sin acciones críticas pendientes para hoy',go:'home',level:'ok'});host.innerHTML=rows.map(r=>`<button class="reminder-row ${r.level||''}" data-go="${r.go}"><span class="reminder-dot"></span><b>${esc(r.tag)}</b><span>${esc(r.text)}</span><strong>Ver</strong></button>`).join('');$('#qualityReminderCount').textContent=rows[0].level==='ok'?'Al día':`${rows.length} pendiente(s)`;host.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));}
+function renderAttention(){const life=[...allLifeRows('materia'),...allLifeRows('terminado')],lr=life.filter(x=>x.alert).length,bl=records.filter(r=>r.estado==='Bloqueado').length,pe=records.filter(r=>r.estado==='Pendiente').length;$('#attention').innerHTML=`<span class="attention-chip ${lr?'alert':''}">Vida útil: ${life.length?`${lr} alerta(s)`:'Sin datos'}</span><span class="attention-chip ${bl?'alert':''}">Bloqueados: ${records.length?bl:'Sin datos'}</span><span class="attention-chip">Pendientes: ${records.length?pe:'Sin datos'}</span><span class="attention-chip">OV en bandeja: ${ovCache.length||'Sin datos'}</span>`}
+function renderQualityReminders(){const host=$('#qualityReminders');if(!host)return;const rows=[];const life=[...allLifeRows('materia'),...allLifeRows('terminado')].filter(x=>x.alert);if(life.length)rows.push({tag:'Vida útil',text:`${life.length} producto(s) requieren revisión`,go:'vida',level:'alert'});const blocked=records.filter(r=>['Bloqueado','Rechazado'].includes(r.estado));if(blocked.length)rows.push({tag:'Lotes',text:`${blocked.length} lote(s) bloqueado(s) o rechazado(s)`,go:'bloqueados',level:'alert'});const pend=records.filter(r=>r.estado==='Pendiente');if(pend.length)rows.push({tag:'Registros',text:`${pend.length} registro(s) pendientes de cierre`,go:'registros'});if(ovCache.length)rows.push({tag:'Despachos',text:`${ovCache.length} OV disponibles en bandeja`,go:'despacho'});const localPending=qualityEvidence.filter(e=>!e.driveFileId);if(localPending.length)rows.push({tag:'Evidencias',text:`${localPending.length} evidencia(s) pendientes de respaldo`,go:'registros'});if(!rows.length){const hasData=records.length||requirements.length||lifeReports.length||lifeLevantamientos.length||generatedDocs.length||aqlInspections.length||ovCache.length||qualityEvidence.length;rows.push(hasData?{tag:'Hoy',text:'Sin acciones críticas pendientes para hoy',go:'home',level:'ok'}:{tag:'Datos',text:'Sin datos operacionales para mostrar',go:'home',level:'nodata'})}host.innerHTML=rows.map(r=>`<button class="reminder-row ${r.level||''}" data-go="${r.go}"><span class="reminder-dot"></span><b>${esc(r.tag)}</b><span>${esc(r.text)}</span><strong>Ver</strong></button>`).join('');$('#qualityReminderCount').textContent=rows[0].level==='ok'?'Al día':rows[0].level==='nodata'?'Sin datos':`${rows.length} pendiente(s)`;host.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));}
 
 async function removeRecordEvidence(recordId,index){
  const record=records.find(r=>r.id===recordId),evidence=record?.evidencias?.[index];if(!record||!evidence)return;

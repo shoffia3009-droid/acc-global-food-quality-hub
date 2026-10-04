@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>ACC Global Food · Quality Hub</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=20261004-qh-home-3">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="assets/nch44-data.js"></script>
 <link rel="stylesheet" href="piscinas.css">
@@ -13,7 +13,6 @@
 <div id="loginView" class="screen center approved-login">
   <img src="assets/globalfood-logo.svg" class="approved-brand" alt="ACC Global Food">
   <div class="login-card">
-    <img src="assets/globalfood-logo.svg" class="login-logo" alt="ACC Global Food">
     <h1>Departamento de Calidad</h1>
     <p>ACC Global Food · Calidad e Inocuidad</p>
     <label>Correo electrónico<input id="email" type="email" placeholder="Correo corporativo o personal"></label>
@@ -34,6 +33,7 @@
       <p id="registerMsg" class="msg"></p>
     </div>
   </div>
+  <img src="assets/logistica-premium.png" class="login-logistics" alt="" aria-hidden="true">
 </div>
 
 <div id="pendingView" class="screen center hidden">
@@ -55,7 +55,7 @@
     <div class="brand"><img src="assets/globalfood-logo.svg" alt="ACC Global Food"><div><b>Calidad</b><span>ACC Global Food</span></div></div>
     <nav class="side">
       <button data-view="home" class="active"><span>⌂</span> Inicio</button>
-      <button data-view="asistente"><span>✦</span> <b>Asistente IA</b></button>
+      <button data-view="home"><span>▦</span> Dashboard</button>
       <p>RECEPCIONES</p>
       <button data-view="recepcion" data-kind="materiales"><span>▣</span> Materiales</button>
       <button data-view="recepcion" data-kind="fruta"><span>♧</span> Fruta</button>
@@ -93,44 +93,184 @@
 
           <div class="qh-layout">
             <div class="qh-network" aria-label="Mapa operativo de Calidad">
-              <div class="qh-orbit qh-orbit-a"></div>
-              <div class="qh-orbit qh-orbit-b"></div>
-              <div class="qh-orbit qh-orbit-c"></div>
-              <div class="qh-lines"></div>
+              <svg class="qh-connections" viewBox="0 0 1000 760" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                <defs>
+                  <linearGradient id="qhConnection" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#d5a33a" stop-opacity=".18"/>
+                    <stop offset=".5" stop-color="#ffe5a0" stop-opacity=".82"/>
+                    <stop offset="1" stop-color="#d5a33a" stop-opacity=".18"/>
+                  </linearGradient>
+                  <filter id="qhConnectionGlow" x="-50%" y="-50%" width="200%" height="200%">
+                    <feGaussianBlur stdDeviation="3" result="blur"/>
+                    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                  </filter>
+                </defs>
+                <g class="qh-link-lines" fill="none" stroke="url(#qhConnection)" stroke-width="1.15" filter="url(#qhConnectionGlow)">
+                  <path d="M500 380 C390 315 245 195 120 125"/><path d="M500 380 C485 255 455 130 430 55"/>
+                  <path d="M500 380 C625 315 770 205 880 135"/><path d="M500 380 C355 365 205 335 65 320"/>
+                  <path d="M500 380 C655 370 810 340 935 320"/><path d="M500 380 C385 470 245 590 110 655"/>
+                  <path d="M500 380 C625 475 765 590 890 650"/><path d="M500 380 C450 500 390 615 350 720"/>
+                  <path d="M500 380 C570 505 630 615 690 725"/>
+                </g>
+                <g class="qh-link-nodes" filter="url(#qhConnectionGlow)">
+                  <circle cx="500" cy="380" r="5"/><circle cx="120" cy="125" r="3"/><circle cx="430" cy="55" r="3"/>
+                  <circle cx="880" cy="135" r="3"/><circle cx="65" cy="320" r="3"/><circle cx="935" cy="320" r="3"/>
+                  <circle cx="110" cy="655" r="3"/><circle cx="890" cy="650" r="3"/><circle cx="350" cy="720" r="3"/><circle cx="690" cy="725" r="3"/>
+                </g>
+              </svg>
 
               <button class="qh-node qh-n-recep" data-go="recepcion"><span class="qh-node-photo qh-photo-recep"></span><b>RECEPCIONES</b><small>Fruta · Materiales · Registros</small></button>
               <button class="qh-node qh-n-food" data-go="requisitos"><span class="qh-icon">♢</span><b>INOCUIDAD</b><small>HACCP · PCC · PRP · Food Defense</small></button>
               <button class="qh-node qh-n-desp" data-go="despacho"><span class="qh-node-photo qh-photo-desp"></span><b>DESPACHOS</b><small>Nacional · Exportación · Registros</small></button>
-              <button class="qh-node qh-n-prov" data-go="requisitos"><span class="qh-icon">◇</span><b>PROVEEDORES</b><small>Evaluación · Certificados · Desempeño</small></button>
-              <button class="qh-node qh-n-client" data-go="registros"><span class="qh-icon">◎</span><b>CLIENTES</b><small>Requisitos · Reclamos · Desempeño</small></button>
-              <button class="qh-node qh-n-proc" data-go="piscinas"><span class="qh-node-photo qh-photo-proc"></span><b>PROCESOS</b><small>Piscinas · Sulfitado · Controles</small></button>
-              <button class="qh-node qh-n-life" data-go="vida"><span class="qh-icon">◷</span><b>VIDA ÚTIL</b><small>Materias primas · Producto terminado</small></button>
-              <button class="qh-node qh-n-aql" data-go="aql"><span class="qh-icon">▥</span><b>AQL</b><small>Planes · Inspecciones · Liberación</small></button>
+              <button class="qh-node qh-n-prov" data-go="recepcion"><span class="qh-icon">◇</span><b>PROVEEDORES</b><small>Proveedores · Registros de recepción</small></button>
+              <button class="qh-node qh-n-client" data-go="registros"><span class="qh-icon">◎</span><b>CLIENTES</b><small>Clientes · Despachos · Registros</small></button>
+              <button class="qh-node qh-n-proc" data-go="piscinas"><span class="qh-node-photo qh-photo-proc"></span><b>PROCESOS</b><small>Piscinas · Revisión diaria · Historial</small></button>
+              <button class="qh-node qh-n-life" data-go="vida"><span class="qh-icon">◷</span><b>VIDA ÚTIL</b><small>Materias primas · Producto terminado · Alertas</small></button>
+              <button class="qh-node qh-n-aql" data-go="aql"><span class="qh-icon">▥</span><b>AQL</b><small>Planes AQL · Inspecciones · Liberación</small></button>
               <button class="qh-node qh-n-doc" data-go="documentos"><span class="qh-icon">▤</span><b>CONOCIMIENTO</b><small>Documentos · Normas · Registros</small></button>
 
-              <div class="qh-brain" role="img" aria-label="Calidad, cerebro de la empresa">
-                <div class="qh-brain-core"></div>
-                <div class="qh-brain-glow"></div>
-                <b>CALIDAD</b>
-                <span>es el cerebro<br>de nuestra empresa</span>
+              <div class="qh-brain" role="group" aria-label="Calidad es el cerebro de nuestra empresa">
+                <svg class="qh-neural-brain" viewBox="0 0 320 260" aria-hidden="true" focusable="false">
+                  <defs>
+                    <linearGradient id="qhNeuralShell" x1=".12" x2=".88" y1=".08" y2=".94">
+                      <stop offset="0" stop-color="#9bb5c2" stop-opacity=".25"/>
+                      <stop offset=".28" stop-color="#344958" stop-opacity=".72"/>
+                      <stop offset=".56" stop-color="#111d28" stop-opacity=".94"/>
+                      <stop offset=".82" stop-color="#765b36" stop-opacity=".48"/>
+                      <stop offset="1" stop-color="#c89c55" stop-opacity=".2"/>
+                    </linearGradient>
+                    <linearGradient id="qhNeuralRim" x1="0" x2="1" y1="0" y2="1">
+                      <stop offset="0" stop-color="#e5d9bd"/>
+                      <stop offset=".18" stop-color="#7f9bad"/>
+                      <stop offset=".48" stop-color="#e4bd70"/>
+                      <stop offset=".73" stop-color="#7192a6"/>
+                      <stop offset="1" stop-color="#f1cd83"/>
+                    </linearGradient>
+                    <linearGradient id="qhNeuralFold" x1="0" x2="1" y1="0" y2="1">
+                      <stop offset="0" stop-color="#dce5de" stop-opacity=".88"/>
+                      <stop offset=".42" stop-color="#88a6b5" stop-opacity=".64"/>
+                      <stop offset="1" stop-color="#e2b65e" stop-opacity=".94"/>
+                    </linearGradient>
+                    <radialGradient id="qhNeuralHalo" cx=".5" cy=".46" r=".54">
+                      <stop offset="0" stop-color="#efd28f" stop-opacity=".62"/>
+                      <stop offset=".22" stop-color="#ba8637" stop-opacity=".22"/>
+                      <stop offset=".58" stop-color="#365c70" stop-opacity=".11"/>
+                      <stop offset="1" stop-color="#d8a84e" stop-opacity="0"/>
+                    </radialGradient>
+                    <radialGradient id="qhNeuralCore">
+                      <stop offset="0" stop-color="#fffce5" stop-opacity="1"/>
+                      <stop offset=".16" stop-color="#ffe7aa" stop-opacity=".98"/>
+                      <stop offset=".38" stop-color="#e9af3f" stop-opacity=".73"/>
+                      <stop offset="1" stop-color="#e9af3f" stop-opacity="0"/>
+                    </radialGradient>
+                    <filter id="qhNeuralDepth" x="-25%" y="-25%" width="150%" height="160%">
+                      <feGaussianBlur in="SourceAlpha" stdDeviation="8" result="shadow"/>
+                      <feOffset dy="7" result="offsetShadow"/>
+                      <feColorMatrix in="offsetShadow" type="matrix" values="0 0 0 0 0.01 0 0 0 0 0.035 0 0 0 0 0.055 0 0 0 .92 0" result="shadowColor"/>
+                      <feMerge><feMergeNode in="shadowColor"/><feMergeNode in="SourceGraphic"/></feMerge>
+                    </filter>
+                    <filter id="qhNeuralBloom" x="-150%" y="-150%" width="400%" height="400%">
+                      <feGaussianBlur stdDeviation="4.5" result="blur"/>
+                      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                    </filter>
+                  </defs>
+                  <ellipse class="qh-neural-halo" cx="160" cy="124" rx="158" ry="124" fill="url(#qhNeuralHalo)"/>
+                  <g class="qh-neural-shells" fill="url(#qhNeuralShell)" stroke="url(#qhNeuralRim)" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.1" filter="url(#qhNeuralDepth)">
+                    <path d="M157 53C148 39 132 31 117 35 106 21 86 18 72 28 56 22 39 32 37 49 21 52 13 69 20 83 7 97 13 116 28 124 21 140 30 156 46 158 49 176 66 187 82 180 93 193 113 190 124 178 137 184 151 176 157 163Z"/>
+                    <path d="M163 53C172 39 188 31 203 35 214 21 234 18 248 28 264 22 281 32 283 49 299 52 307 69 300 83 313 97 307 116 292 124 299 140 290 156 274 158 271 176 254 187 238 180 227 193 207 190 196 178 183 184 169 176 163 163Z"/>
+                  </g>
+                  <path class="qh-neural-seam" d="M160 43C151 58 166 69 157 83 169 96 151 108 162 122 150 136 168 150 158 165 166 174 158 183 160 190" fill="none" stroke="#d7c08d" stroke-opacity=".68" stroke-width="1.7"/>
+                  <g class="qh-neural-folds" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                    <g class="qh-neural-fold-set" stroke="url(#qhNeuralFold)" stroke-width="1.55">
+                      <path d="M145 57C135 47 119 46 111 55 104 63 111 72 121 68 131 64 139 71 137 81 135 91 122 94 114 87 103 78 91 84 94 96 97 106 109 108 119 100 130 93 144 100 143 112"/>
+                      <path d="M97 38C104 47 98 55 89 58 78 62 78 74 88 79 98 83 106 75 103 68"/>
+                      <path d="M57 49C69 41 82 47 80 58 78 67 66 71 67 81 68 92 80 95 88 88"/>
+                      <path d="M36 78C48 69 61 74 59 85 57 96 47 101 51 111 55 122 68 121 76 114"/>
+                      <path d="M46 132C58 122 71 128 70 139 69 149 59 155 64 164 69 174 80 170 88 164"/>
+                      <path d="M83 105C94 99 105 106 101 116 97 127 85 131 90 141 94 150 107 148 114 140"/>
+                      <path d="M110 123C121 115 133 121 130 132 127 141 119 146 122 154"/>
+                      <path d="M175 57C185 47 201 46 209 55 216 63 209 72 199 68 189 64 181 71 183 81 185 91 198 94 206 87 217 78 229 84 226 96 223 106 211 108 201 100 190 93 176 100 177 112"/>
+                      <path d="M223 38C216 47 222 55 231 58 242 62 242 74 232 79 222 83 214 75 217 68"/>
+                      <path d="M263 49C251 41 238 47 240 58 242 67 254 71 253 81 252 92 240 95 232 88"/>
+                      <path d="M284 78C272 69 259 74 261 85 263 96 273 101 269 111 265 122 252 121 244 114"/>
+                      <path d="M274 132C262 122 249 128 250 139 251 149 261 155 256 164 251 174 240 170 232 164"/>
+                      <path d="M237 105C226 99 215 106 219 116 223 127 235 131 230 141 226 150 213 148 206 140"/>
+                      <path d="M210 123C199 115 187 121 190 132 193 141 201 146 198 154"/>
+                      <path d="M119 47C112 37 98 37 92 45 86 53 91 60 99 59"/>
+                      <path d="M201 47C208 37 222 37 228 45 234 53 229 60 221 59"/>
+                      <path d="M75 96C81 89 90 91 92 99"/>
+                      <path d="M245 96C239 89 230 91 228 99"/>
+                    </g>
+                    <g class="qh-neural-routes" fill="none" stroke="#f4d58f" stroke-width="1.45">
+                      <path class="qh-neural-route qh-neural-route-a" d="M39 64C62 58 74 77 94 83S126 100 158 122"/>
+                      <path class="qh-neural-route qh-neural-route-b" d="M281 64C258 58 246 77 226 83S194 100 162 122"/>
+                      <path class="qh-neural-route qh-neural-route-c" d="M43 145C73 130 91 151 116 139S143 123 158 122 185 111 207 126 247 146 277 144"/>
+                      <path class="qh-neural-route qh-neural-route-d" d="M77 34C83 62 113 68 126 89S151 112 160 122 185 151 225 173"/>
+                      <path class="qh-neural-route qh-neural-route-e" d="M243 34C237 62 207 68 194 89S169 112 160 122 135 151 95 173"/>
+                      <path class="qh-neural-route qh-neural-route-f" d="M34 100C67 103 83 91 108 107S143 123 160 122 194 104 216 98 256 106 286 99"/>
+                      <path class="qh-neural-route qh-neural-route-g" d="M59 165C84 153 102 162 122 149S148 129 160 122 184 98 203 84 231 78 260 60"/>
+                      <path class="qh-neural-route qh-neural-route-h" d="M98 29C106 61 130 69 142 92S155 113 160 122 174 143 177 174"/>
+                    </g>
+                  </g>
+                  <g class="qh-neural-nodes" filter="url(#qhNeuralBloom)">
+                    <circle cx="39" cy="64" r="2.5"/><circle cx="74" cy="77" r="2.2"/>
+                    <circle cx="94" cy="83" r="1.7"/>
+                    <circle cx="158" cy="122" r="3.2"/><circle cx="281" cy="64" r="2.5"/><circle cx="264" cy="61" r="1.8"/>
+                    <circle cx="246" cy="77" r="2.2"/><circle cx="226" cy="83" r="1.7"/>
+                    <circle cx="43" cy="145" r="2.4"/>
+                    <circle cx="91" cy="151" r="2"/><circle cx="116" cy="139" r="2.4"/><circle cx="143" cy="123" r="1.8"/>
+                    <circle cx="177" cy="119" r="1.8"/><circle cx="207" cy="126" r="2.4"/><circle cx="247" cy="145" r="1.9"/>
+                    <circle cx="277" cy="144" r="2.4"/><circle cx="77" cy="34" r="2.1"/><circle cx="126" cy="89" r="2"/>
+                    <circle cx="194" cy="89" r="2"/><circle cx="243" cy="34" r="2.1"/><circle cx="34" cy="100" r="2"/>
+                    <circle cx="108" cy="107" r="2.2"/><circle cx="216" cy="98" r="2.1"/><circle cx="286" cy="99" r="2"/>
+                    <circle cx="59" cy="165" r="2.2"/><circle cx="203" cy="84" r="2"/>
+                    <circle cx="260" cy="60" r="2.1"/><circle cx="98" cy="29" r="1.9"/><circle cx="142" cy="92" r="2"/>
+                    <circle cx="177" cy="174" r="1.9"/>
+                  </g>
+                  <circle class="qh-neural-core-aura" cx="160" cy="122" r="28" fill="url(#qhNeuralCore)"/>
+                  <circle class="qh-neural-core-light" cx="160" cy="122" r="5.3" fill="#fff2c6" filter="url(#qhNeuralBloom)"/>
+                  <path class="qh-neural-core-cross" d="M160 109v26M147 122h26" stroke="#fff1c4" stroke-opacity=".8" stroke-width="1.1"/>
+                </svg>
+                <div class="qh-brain-copy" aria-hidden="true">
+                  <div class="qh-brain-quality"><b>CALIDAD</b><span>es el cerebro<br>de nuestra empresa</span></div>
+                  <div class="qh-brain-concepts">
+                    <div class="qh-brain-concept"><b>HACCP</b><span>Análisis de peligros y puntos críticos de control</span></div>
+                    <div class="qh-brain-concept"><b>INOCUIDAD</b><span>Prevenir peligros antes de que lleguen al consumidor</span></div>
+                    <div class="qh-brain-concept"><b>BRCGS</b><span>Sistema · control · evidencia</span></div>
+                    <div class="qh-brain-concept"><b>TRAZABILIDAD</b><span>Saber qué ocurrió · cuándo · dónde</span></div>
+                    <div class="qh-brain-concept"><b>CONTROL DE PROCESOS</b><span>Medir · verificar · corregir</span></div>
+                    <div class="qh-brain-concept"><b>MEJORA CONTINUA</b><span>Analizar · aprender · mejorar</span></div>
+                  </div>
+                </div>
               </div>
-              <img src="assets/globalfood-logo.svg" class="qh-center-logo" alt="ACC Global Food">
             </div>
 
             <aside class="qh-dashboard" aria-label="Dashboard de Calidad">
-              <div class="qh-dash-head"><div><b>DASHBOARD</b><span>Vista operativa</span></div><span class="qh-live">● EN LÍNEA</span></div>
+              <div class="qh-dash-head"><div><b>DASHBOARD</b><span>Indicadores reales · <span id="qhPeriodLabel">esta semana</span></span></div><span class="qh-live">● EN LÍNEA</span></div>
+              <div id="qhPeriods" class="qh-periods" role="tablist" aria-label="Período del dashboard">
+                <button type="button" role="tab" data-period="week" aria-selected="true">Semana</button>
+                <button type="button" role="tab" data-period="month" aria-selected="false">Mes</button>
+                <button type="button" role="tab" data-period="quarter" aria-selected="false">Trimestre</button>
+                <button type="button" role="tab" data-period="year" aria-selected="false">Año</button>
+              </div>
               <div id="attention" class="attention-strip qh-attention"></div>
               <div id="kpis" class="kpis compact qh-kpis"></div>
+              <section class="qh-panel qh-chart-panel" aria-labelledby="qhChartTitle">
+                <div class="qh-section-head"><div><h2 id="qhChartTitle">Despachos confirmados por intervalo</h2><span>Registros confirmados del período</span></div></div>
+                <div id="qhDispatchChart" class="qh-dispatch-chart" role="img" aria-label="Gráfico de despachos del período"></div>
+              </section>
+              <section class="qh-panel qh-summary-panel" aria-labelledby="qhSummaryTitle">
+                <div class="qh-section-head"><div><h2 id="qhSummaryTitle">Resumen del período</h2><span id="qhSummaryCaption">Datos operacionales disponibles</span></div></div>
+                <div id="qhSummary" class="qh-summary-list"></div>
+              </section>
+              <section class="qh-panel qh-upcoming-panel" aria-labelledby="qhUpcomingTitle">
+                <div class="qh-section-head"><div><h2 id="qhUpcomingTitle">Vida útil · Próximos vencimientos</h2><span>Registros con fechas disponibles</span></div></div>
+                <div id="qhUpcoming" class="qh-upcoming-list"></div>
+              </section>
               <section class="quality-reminders qh-reminders" aria-labelledby="qualityRemindersTitle">
                 <div class="reminders-head"><div><p class="eyebrow">RESUMEN</p><h2 id="qualityRemindersTitle">Recordatorios de Calidad</h2></div><span id="qualityReminderCount" class="reminder-count">0 pendientes</span></div>
                 <div id="qualityReminders" class="reminder-list"></div>
               </section>
-              <div class="qh-quick">
-                <button data-go="recepcion">＋ Recepción</button>
-                <button data-go="piscinas">Piscinas</button>
-                <button data-go="vida">Vida útil</button>
-                <button data-go="aql">AQL</button>
-              </div>
             </aside>
           </div>
         </div>
@@ -307,5 +447,5 @@
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
-<script type="module" src="app.js?v=20260930-closure-1"></script>
+  <script type="module" src="app.js?v=20261004-qh-home-3"></script>
 </body></html>

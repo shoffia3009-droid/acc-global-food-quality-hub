@@ -59,6 +59,47 @@ const daysBetween = (from, to = date()) => {
   return Math.max(0, Math.floor((b - a) / 86400000));
 };
 
+export const MASTER_POOL_IDS = Object.freeze(
+  Array.from({ length: 100 }, (_, index) => String(index + 1)),
+);
+const MASTER_POOL_SET = new Set(MASTER_POOL_IDS);
+const isReviewEventForDay = (event, day) =>
+  event.data?.fecha === day &&
+  (event.kind === "daily_review" ||
+    (event.kind === "control" && event.data?.tipoControl === "revision-diaria"));
+
+export function dailyReviewId(day, pool) {
+  const poolId = String(pool);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day)) || !MASTER_POOL_SET.has(poolId))
+    throw new RangeError("La revisión diaria requiere una fecha válida y una piscina del 1 al 100.");
+  return `daily-review-${String(day).replaceAll("-", "")}-${poolId.padStart(3, "0")}`;
+}
+
+export function dailyReviewProgress(events, day) {
+  const reviewedPools = new Set(
+    events
+      .filter((event) => isReviewEventForDay(event, day))
+      .map((event) => String(event.pool || ""))
+      .filter((pool) => MASTER_POOL_SET.has(pool)),
+  );
+  return {
+    reviewed: reviewedPools.size,
+    total: MASTER_POOL_IDS.length,
+    pending: MASTER_POOL_IDS.length - reviewedPools.size,
+    reviewedPools,
+  };
+}
+
+export function isDuplicateDailyReview(remote, local) {
+  return Boolean(
+    remote?.kind === "daily_review" &&
+      local?.kind === "daily_review" &&
+      remote.id === local.id &&
+      String(remote.pool) === String(local.pool) &&
+      remote.data?.fecha === local.data?.fecha,
+  );
+}
+
 const digitalForms = {
   ppm:{code:"RG-CL-072",title:"Medición PPM",fields:[["Etapa","etapa","select","Inicial|Chequeo|Recambio|Final"],["SO₂ (ppm)","so2","number"],["Cal (ppm)","cal","number"],["pH","ph","number"],["°Brix solución","brixS","number"],["°Brix fruta","brixF","number"]]},
   pedicelo:{code:"RG-CL-073",title:"Control de pedicelo",fields:[["Con pedicelo (%)","pedicelo","number"],["Sin pedicelo (%)","sinPedicelo","number"],["Pedicelo corto (%)","pediceloCorto","number"],["Nota","nota","text"]]},
@@ -87,10 +128,26 @@ export function mountPools(host, api) {
     retryTimer = null,
     retryAttempt = 0,
     urls = [],
-    generation = 0;
+    generation = 0,
+    markingReviews = new Set();
   host.innerHTML = `<div class="pool-hero"><div><p class="eyebrow">PROCESOS · PISCINAS</p><h1>Piscinas</h1><p>Seguimiento diario por etapa, trazabilidad madre-hijas y balance real de ingreso/salida. El historial de cada temporada se conserva.</p><p class="muted"><b>Control Piscinas · versión 2026.09.30</b></p><div class="row"><button class="primary" data-action="new">+ Registrar piscina</button><button class="secondary" data-action="sync">Sincronizar</button></div></div><div class="pool-hero-photo" aria-label="Vista panorámica de piscinas"><div class="pool-photo-placeholder"><b>ACC Global Food · Requínoa</b><span>Portada panorámica de piscinas</span></div></div></div><div class="panel"><div class="row"><span id="poolSync" role="status">Inicie sesión para consultar registros.</span></div></div><div id="poolOverview"></div><div class="panel pool-digital"><h2>Registros digitales</h2><p>Complete los registros dentro de la aplicación. Los Excel originales se mantienen como respaldo sin modificaciones.</p><div class="pool-form-cards">${Object.entries(digitalForms).map(([key,f])=>`<button class="pool-form-card" data-action="digital" data-form="${key}"><b>${f.code}</b><span>${f.title}</span></button>`).join("")}</div></div><div class="panel"><div class="filters"><input id="poolSearch" aria-label="Buscar piscina, productor o lote" placeholder="Piscina, productor o lote"><select id="poolFilter" aria-label="Filtrar ocupación"><option value="">Todas</option><option>Ocupada</option><option>Vacía</option></select><button class="primary" data-action="daily">Revisión diaria</button><button class="secondary" data-action="summary">Resumen diario</button></div><div id="poolList"></div></div><div id="poolDetail"></div><div class="panel"><h2>Archivos originales</h2><p>Respaldo documental: descarga sin modificaciones. El trabajo diario se realiza en los registros digitales de arriba.</p><div id="poolOriginals"></div></div><dialog id="poolDialog"><div class="dialog-head"><b id="poolDialogTitle"></b><button type="button" class="secondary" data-action="close">Cerrar</button></div><form id="poolForm" class="form-grid pool-form"></form></dialog><dialog id="poolPhoto"><div class="dialog-head"><b>Fotografía original</b><button type="button" class="secondary" data-action="closePhoto">Cerrar</button></div><img id="poolPhotoImage" alt="Evidencia del control" style="width:100%;height:calc(100% - 54px);object-fit:contain"></dialog>`;
   const q = (s) => host.querySelector(s),
     message = (s) => (q("#poolSync").textContent = s);
+  const createPoolButton = host.querySelector('.pool-hero button[data-action="new"]');
+  if (createPoolButton) {
+    createPoolButton.dataset.action = "focus-master";
+    createPoolButton.textContent = "Maestro Piscinas 1–100";
+  }
+  const technicalDailyButton = host.querySelector('.filters button[data-action="daily"]');
+  if (technicalDailyButton) technicalDailyButton.textContent = "Control técnico diario";
+  q("#poolOverview").insertAdjacentHTML(
+    "beforebegin",
+    `<section id="poolDailyReview" class="panel pool-daily-master" aria-labelledby="poolDailyTitle">
+      <div class="pool-daily-head"><div><p class="eyebrow">REVISIÓN DIARIA</p><h2 id="poolDailyTitle">Revisión diaria de piscinas</h2><p>Marque únicamente cada piscina que revisó hoy. La marca no indica conformidad ni reemplaza los controles técnicos.</p></div>
+        <span id="poolDailyReviewStats" class="pool-daily-stats" role="status" aria-live="polite"></span></div>
+      <div id="poolDailyGrid" class="pool-daily-grid"></div>
+    </section>`,
+  );
   fetch("./assets/piscinas-originales.json")
     .then((r) => {
       if (!r.ok) throw Error();
@@ -131,6 +188,63 @@ export function mountPools(host, api) {
     [...new Set(events.map((e) => e.pool))].sort((a, b) =>
       a.localeCompare(b, "es", { numeric: true }),
     );
+  const isReviewedToday = (pool) =>
+    dailyReviewProgress(events, date()).reviewedPools.has(String(pool));
+  async function markDailyReviewed(pool) {
+    const user = api.user(), day = date(), id = dailyReviewId(day, pool);
+    if (!user || user.uid !== owner) {
+      message("Inicie sesión para registrar la revisión diaria.");
+      render();
+      return;
+    }
+    if (isReviewedToday(pool) || markingReviews.has(id)) {
+      render();
+      return;
+    }
+    markingReviews.add(id);
+    try {
+      const now = new Date();
+      const entry = {
+        id,
+        key: `${owner}/${id}`,
+        owner,
+        pool: String(pool),
+        kind: "daily_review",
+        load: "",
+        data: {
+          fecha: day,
+          hora: new Intl.DateTimeFormat("es-CL", {
+            timeZone: "America/Santiago",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false,
+          }).format(now),
+          responsable: user.displayName || user.email || "",
+        },
+        at: now.toISOString(),
+        by: user.displayName || user.email || "",
+        files: [],
+        synced: false,
+      };
+      await store("readwrite", (s) => s.put(entry));
+      if (owner !== user.uid) return;
+      events = events.filter((event) => event.id !== id);
+      events.push(entry);
+      render();
+      void sync();
+    } catch (error) {
+      message(error.message || "No se pudo guardar la revisión en este equipo.");
+      render();
+    } finally {
+      markingReviews.delete(id);
+    }
+  }
+  host.onchange = (event) => {
+    const checkbox = event.target.closest('input[data-review-pool]');
+    if (!checkbox || !checkbox.checked) return;
+    checkbox.disabled = true;
+    void markDailyReviewed(checkbox.value);
+  };
   const retiredEvidenceIds = () => new Set(events.filter(e=>e.kind==="evidence_correction"&&e.data?.action==="retire").map(e=>String(e.data.fileId||"")).filter(Boolean));
   const rows = (p) =>
     events
@@ -195,7 +309,33 @@ export function mountPools(host, api) {
       busy = ids.filter((p) => activeLoads(p).length),
       pending = events.filter((e) => !e.synced).length;
     const activeIds = activePoolIds();
-    const reviewedToday = activeIds.filter((p) => latestControl(p)?.data.fecha === date());
+    const today = date();
+    const reviewProgress = dailyReviewProgress(events, today);
+    const reviewsByPool = new Map();
+    for (const event of events) {
+      const pool = String(event.pool || "");
+      if (!MASTER_POOL_SET.has(pool) || !isReviewEventForDay(event, today)) continue;
+      const previous = reviewsByPool.get(pool);
+      if (!previous || String(event.at || "") > String(previous.at || "")) reviewsByPool.set(pool, event);
+    }
+    q("#poolDailyReviewStats").textContent =
+      `Revisadas: ${reviewProgress.reviewed} / 100 · Pendientes: ${reviewProgress.pending} · ${today}`;
+    q("#poolDailyGrid").innerHTML = MASTER_POOL_IDS.map((p) => {
+      const reviewed = reviewProgress.reviewedPools.has(p),
+        reviewEvent = reviewsByPool.get(p),
+        current = activeLoads(p),
+        control = latestControl(p),
+        occupancy = current.length ? "Ocupada" : "Vacía",
+        checked = reviewed ? "checked disabled" : owner ? "" : "disabled",
+        reviewLabel = reviewed
+          ? `Revisada${reviewEvent?.data?.hora ? ` · ${reviewEvent.data.hora}` : " hoy"}`
+          : "Pendiente";
+      return `<article class="pool-daily-tile ${reviewed ? "reviewed" : ""}">
+        <label class="pool-daily-check"><input type="checkbox" data-review-pool="${p}" aria-label="Piscina ${p}: ${reviewLabel}" ${checked}><span class="pool-daily-checkmark" aria-hidden="true">✓</span><b>Piscina ${p.padStart(2, "0")}</b><small>${escape(reviewLabel)}</small></label>
+        <div class="pool-daily-meta"><span class="${current.length ? "occupied" : "empty"}">${occupancy}</span><small>${escape(control?.data?.estadoFruta || "Sin etapa registrada")}</small></div>
+        <button class="pool-daily-detail" type="button" data-pool="${p}">Abrir historial</button>
+      </article>`;
+    }).join("");
     const followups = activeIds.map((p) => {
       const controls = rows(p).filter((e) => e.kind === "control").slice().reverse();
       const action = controls[0]?.data.accionSeguimiento || "";
@@ -209,8 +349,8 @@ export function mountPools(host, api) {
     }).filter((x) => x.action && x.repeated > 1);
     q("#poolOverview").innerHTML = `<div class="pool-kpis">${[
       [activeIds.length, "Piscinas activas"],
-      [reviewedToday.length, "Revisadas hoy"],
-      [Math.max(0, activeIds.length - reviewedToday.length), "Pendientes hoy"],
+      [reviewProgress.reviewed, "Revisadas hoy"],
+      [reviewProgress.pending, "Pendientes hoy"],
       [followups.length, "Seguimientos repetidos"],
       [activeIds.filter((p)=>attentionFor(p).some((x)=>x.type==="procedure")).length, "Revisar por procedimiento"],
     ].map(([n, t]) => `<div><strong>${n}</strong><span>${t}</span></div>`).join("")}</div>
@@ -365,6 +505,24 @@ export function mountPools(host, api) {
         try {
           await api.push(entry.id, remote);
         } catch (error) {
+          if (
+            copy.kind === "daily_review" &&
+            navigator.onLine &&
+            ["permission-denied", "already-exists"].includes(error?.code)
+          ) {
+            try {
+              const duplicate = (await api.pull()).find((item) =>
+                isDuplicateDailyReview(item, copy),
+              );
+              if (duplicate) {
+                copy.synced = true;
+                delete copy.syncError;
+                await store("readwrite", (s) => s.put(copy));
+                events = events.map((e) => (e.id === copy.id ? copy : e));
+                continue;
+              }
+            } catch {}
+          }
           copy.syncError = error?.code || error?.message || String(error);
           await store("readwrite", (s) => s.put(copy));
           events = events.map((e) => (e.id === copy.id ? copy : e));
@@ -487,7 +645,7 @@ export function mountPools(host, api) {
       closeLoad: "Cerrar carga vacía",
       photos: "Agregar fotografías a piscina " + selected,
       digital: "Registro digital",
-      daily: "Revisión diaria de piscinas activas",
+      daily: "Control técnico diario · piscinas activas",
       transition: "Cambio de etapa / genealogía",
       output: "Salida de piscina / proceso",
     }[kind];
@@ -545,7 +703,7 @@ export function mountPools(host, api) {
     }
     if (kind === "daily") {
       const activeIds = activePoolIds();
-      html += `<div class="wide"><p><b>${activeIds.length} piscina(s) activa(s)</b>. Marque solo las que revisará ahora.</p><div class="pool-daily-select">${activeIds.map((p) => {
+      html += `<div class="wide"><p><b>${activeIds.length} piscina(s) activa(s)</b>. Seleccione las piscinas a las que registrará controles técnicos. El check de revisión diaria está separado.</p><div class="pool-daily-select">${activeIds.map((p) => {
         const c = latestControl(p);
         return `<label><input type="checkbox" name="dailyPools" value="${escape(p)}"> Piscina ${escape(p)} · ${escape(c?.data.estadoFruta || "etapa sin registrar")}${c?.data.fecha === date() ? " · revisada hoy" : ""}</label>`;
       }).join("") || "<p>No hay piscinas activas.</p>"}</div></div>`;
@@ -565,7 +723,7 @@ export function mountPools(host, api) {
       const key=f.dataset.formKey, spec=digitalForms[key];
       q("#poolDialogTitle").textContent=`${spec.code} · ${spec.title}`;
       if (key === "ppm") html += '<p class="wide muted">RG-CL-072 conserva Inicial / Chequeo / Recambio / Final. Los límites se evalúan según la etapa del proceso; no se aplica un único límite PPM a todas las piscinas.</p>';
-      html += `<input type="hidden" name="formKey" value="${escape(key)}"><label>Piscina<select name="numero" required><option value="">Seleccione</option>${poolIds().map(p=>`<option ${p===selected?"selected":""}>${escape(p)}</option>`).join("")}</select></label>`;
+      html += `<input type="hidden" name="formKey" value="${escape(key)}"><label>Piscina<select name="numero" required><option value="">Seleccione</option>${MASTER_POOL_IDS.map(p=>`<option ${p===selected?"selected":""}>${escape(p)}</option>`).join("")}</select></label>`;
       html += spec.fields.map(([label,name,type,opts])=>{
         if(type==="select") return select(label,name,String(opts).split("|"));
         if(type!=="number") return field(label,name,type,"");
@@ -700,8 +858,8 @@ export function mountPools(host, api) {
         if (mother && children.length) throw Error("Registre la piscina como madre o como hija, no ambas relaciones en el mismo cambio.");
         if (data.relacion === "Piscina hija" && !mother) throw Error("Indique la piscina madre.");
         if (data.relacion === "Piscina madre" && !children.length) throw Error("Indique al menos una piscina hija.");
-        if (mother && !poolIds().includes(mother)) throw Error("La piscina madre indicada no está registrada.");
-        for (const child of children) if (!poolIds().includes(child)) throw Error(`La piscina hija ${child} no está registrada.`);
+        if (mother && !MASTER_POOL_SET.has(mother)) throw Error("La piscina madre debe ser una piscina del 1 al 100.");
+        for (const child of children) if (!MASTER_POOL_SET.has(child)) throw Error(`La piscina hija ${child} debe estar entre 1 y 100.`);
         data.piscinasHijas = children.join(", ");
         await save("control", selected, data, [], activeLoads(selected)[0]?.id || "");
         if (mother) {
@@ -747,6 +905,8 @@ export function mountPools(host, api) {
       }
       if (kind === "new") {
         pool = String(Number(data.numero));
+        if (!MASTER_POOL_SET.has(pool))
+          throw Error("La piscina debe estar entre 1 y 100; el maestro físico es fijo.");
         if (poolIds().includes(pool))
           throw Error("Esta piscina ya está registrada.");
       }
@@ -818,7 +978,11 @@ export function mountPools(host, api) {
       return;
     }
     const action = target.dataset.action;
-    if (action === "close") q("#poolDialog").close();
+    if (action === "focus-master") {
+      q("#poolDailyReview").scrollIntoView({ behavior: "smooth", block: "start" });
+      q('#poolDailyGrid input:not(:checked)')?.focus({ preventScroll: true });
+    }
+    else if (action === "close") q("#poolDialog").close();
     else if (action === "closePhoto") q("#poolPhoto").close();
     else if (action === "sync") void sync();
     else if (action === "output") { if(!owner)return message("Inicie sesión para registrar."); if(!selected)return message("Seleccione una piscina."); dialog("output"); }
@@ -875,7 +1039,30 @@ export function mountPools(host, api) {
       const pools=[...new Set(matched.map(e=>String(e.pool||"")).filter(Boolean))];
       const related=new Set(pools);
       for(const p of pools){const g=genealogy(p);if(g.mother)related.add(g.mother);g.children.forEach(x=>related.add(x))}
-      return [...related].map(pool=>{const rowsPool=rows(pool),loads=rowsPool.filter(e=>e.kind==="load"),controls=rowsPool.filter(e=>e.kind==="control"),outputs=rowsPool.filter(e=>e.kind==="output"),g=genealogy(pool);return {pool,mother:g.mother,children:g.children,loads:loads.map(e=>({id:e.id,lote:e.data?.lote||"",productor:e.data?.productor||"",kilos:e.data?.kilos||"",fecha:e.data?.fecha||e.at?.slice(0,10)||""})),stage:controls.at(-1)?.data?.estadoFruta||"",lastControl:controls.at(-1)?.data?.fecha||"",outputs:outputs.map(e=>({kilos:e.data?.kilosSalida||"",fecha:e.data?.fecha||e.at?.slice(0,10)||""}))}}
+      return [...related].map((pool) => {
+        const rowsPool = rows(pool);
+        const loads = rowsPool.filter((e) => e.kind === "load");
+        const controls = rowsPool.filter((e) => e.kind === "control");
+        const outputs = rowsPool.filter((e) => e.kind === "output");
+        const g = genealogy(pool);
+        return {
+          pool,
+          mother: g.mother,
+          children: g.children,
+          loads: loads.map((e) => ({
+            id: e.id,
+            lote: e.data?.lote || "",
+            productor: e.data?.productor || "",
+            kilos: e.data?.kilos || "",
+            fecha: e.data?.fecha || e.at?.slice(0, 10) || "",
+          })),
+          stage: controls.at(-1)?.data?.estadoFruta || "",
+          lastControl: controls.at(-1)?.data?.fecha || "",
+          outputs: outputs.map((e) => ({
+            kilos: e.data?.kilosSalida || "",
+            fecha: e.data?.fecha || e.at?.slice(0, 10) || "",
+          })),
+        };
       });
     },
   };

@@ -1,8 +1,14 @@
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import {fileURLToPath} from 'node:url';
 import {resolveAql,decideAql,resolveAqlInspection,decideAqlInspection} from '../aql-engine.js';
 import {lifeStatus,calendarDay} from '../life-engine.js';
+
+for(const file of ['app.js','piscinas.js','aql-engine.js','life-engine.js','sync-store.js','ai-expert.js','sw.js','config.js']){
+ execFileSync(process.execPath,['--check',fileURLToPath(new URL(`../${file}`,import.meta.url))]);
+}
 
 const context={window:{}};vm.runInNewContext(fs.readFileSync(new URL('../assets/nch44-data.js',import.meta.url),'utf8'),context);
 const data=context.window.NCH44_DATA;
@@ -38,6 +44,23 @@ assert.match(app,/if\(take\)take\.onclick=\(\)=>openCamera\(input\)/);
 assert.match(app,/if\(choose\)choose\.onclick=\(\)=>input\.click\(\)/);
 assert.match(app,/syncRetryTimer=setTimeout\(\(\)=>\{syncRetryTimer=null;if\(navigator\.onLine\)\{void flushPending\(\);void syncPendingMedia\(\)\}\},delay\);/);
 const sw=fs.readFileSync(new URL('../sw.js',import.meta.url),'utf8');
-assert.match(sw,/acsa-shell-20260930-release-1/);
-assert.match(sw,/app\.js\?v=20260930-release-1/);
+assert.match(sw,/acsa-shell-20261004-qh-home-3/);
+assert.match(sw,/app\.js\?v=20261004-qh-home-3/);
+assert.match(sw,/styles\.css\?v=20261004-qh-home-3/);
+const index=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+assert.match(index,/id="qhPeriods"/);
+assert.match(index,/id="qhDispatchChart"/);
+assert.match(index,/id="qhUpcoming"/);
+assert.doesNotMatch(index,/Camiones despachados|Kg despachados/);
+assert.match(app,/new Set\(dispatches\.map\(record=>String\(record\.cliente/);
+assert.match(app,/record\.type==='despacho'&&record\.estado==='Despachado'/);
+assert.match(app,/record\.fechaFinal\|\|record\.fecha/);
+assert.match(app,/Sin datos/);
+const styles=fs.readFileSync(new URL('../styles.css',import.meta.url),'utf8');
+assert.doesNotMatch(styles,/\.qh-orbit|\.qh-lines|\.qh-brain:before|\.qh-brain:after/);
+assert.match(styles,/@media\(prefers-reduced-motion:reduce\)/);
+for(const [,path] of sw.matchAll(/["']\.\/([^"']+)["']/g)){
+ const localPath=decodeURIComponent(path.split('?')[0]);
+ if(localPath)assert.ok(fs.existsSync(new URL(`../${localPath}`,import.meta.url)),`Recurso de precache inexistente: ${localPath}`);
+}
 console.log('AQL, Vida Útil, selectores y persistencia: pruebas estáticas/unitarias aprobadas.');
