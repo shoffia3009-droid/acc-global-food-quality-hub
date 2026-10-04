@@ -11,7 +11,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - run: npm install --no-save playwright@1.55.0
+      - run: npm install --no-save playwright@1.55.0 http-server@14
       - run: npx playwright install --with-deps chromium
       - name: Capture Home
         run: |
@@ -41,7 +41,6 @@ jobs:
           })));
           await browser.close(); server.kill();
           EOF
-          npm install --no-save http-server@14
           node audit.mjs
       - uses: actions/upload-artifact@v4
         with:
