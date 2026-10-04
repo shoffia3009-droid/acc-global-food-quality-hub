@@ -594,3 +594,81 @@ input,select,textarea{border:1px solid #dfe2e7;border-radius:12px;padding:12px 1
  #home .qh-brain{width:320px!important;height:260px!important}
  #home .qh-node{width:100px!important;min-height:88px!important}
 }
+
+/* FINAL HOME DESKTOP SAFETY OVERRIDE */
+@media (min-width:701px) and (max-width:1100px){
+  #appView:has(#home.active-view){
+    grid-template-columns:206px minmax(0,1fr)!important;
+  }
+  #appView:has(#home.active-view)>aside{
+    position:relative!important;
+    left:auto!important;
+    top:auto!important;
+    bottom:auto!important;
+    width:auto!important;
+    display:flex!important;
+    padding:14px 10px!important;
+    z-index:20!important;
+    box-shadow:none!important;
+  }
+  #appView:has(#home.active-view) .workspace{
+    grid-column:auto!important;
+    width:auto!important;
+    min-width:0!important;
+  }
+  #home .qh-stage{
+    height:calc(100dvh - 42px)!important;
+    min-height:620px!important;
+    overflow:hidden!important;
+  }
+  #home .qh-layout{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) minmax(320px,36%)!important;
+    gap:0!important;
+    min-height:0!important;
+    height:calc(100% - 66px)!important;
+  }
+  #home .qh-network{
+    display:block!important;
+    position:relative!important;
+    height:100%!important;
+    min-height:0!important;
+    padding:0!important;
+    overflow:hidden!important;
+  }
+  #home .qh-connections{display:block!important}
+  #home .qh-dashboard{
+    display:block!important;
+    height:100%!important;
+    max-height:none!important;
+    overflow:auto!important;
+    border-left:1px solid rgba(220,177,84,.23)!important;
+    border-top:0!important;
+  }
+  #home .qh-brain{
+    position:absolute!important;
+    left:50%!important;
+    top:49%!important;
+    transform:translate(-50%,-50%)!important;
+    width:min(39vw,390px)!important;
+    height:min(34vw,330px)!important;
+    margin:0!important;
+  }
+  #home .qh-node{
+    position:absolute!important;
+    width:108px!important;
+    min-height:92px!important;
+    height:auto!important;
+    padding:8px!important;
+    transform:translate(-50%,-50%)!important;
+  }
+  #home .qh-n-food{left:50%!important;top:8%!important}
+  #home .qh-n-recep{left:15%!important;top:18%!important}
+  #home .qh-n-desp{right:auto!important;left:85%!important;top:18%!important}
+  #home .qh-n-prov{left:8%!important;top:50%!important}
+  #home .qh-n-client{right:auto!important;left:92%!important;top:50%!important}
+  #home .qh-n-proc{left:17%!important;top:82%!important;bottom:auto!important}
+  #home .qh-n-life{right:auto!important;left:83%!important;top:82%!important;bottom:auto!important}
+  #home .qh-n-aql{left:39%!important;top:94%!important;bottom:auto!important}
+  #home .qh-n-doc{right:auto!important;left:61%!important;top:94%!important;bottom:auto!important}
+}
