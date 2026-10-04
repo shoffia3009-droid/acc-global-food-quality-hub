@@ -1269,3 +1269,41 @@ input,select,textarea{border:1px solid #dfe2e7;border-radius:12px;padding:12px 1
   #home .qh-node{width:88px!important;min-height:78px!important}
   #home .qh-node-photo,#home .qh-icon{width:28px!important;height:28px!important}
 }
+
+/* PORTADA REFERENCIA FINAL — ESCALA Y FONDO */
+@media (min-width:1201px){
+  #home .qh-layout{grid-template-columns:minmax(0,1fr) 360px!important}
+  #home .qh-network{
+    background:
+      linear-gradient(180deg,rgba(3,15,22,.42),rgba(3,15,22,.20) 55%,rgba(3,15,22,.55)),
+      radial-gradient(circle at 50% 48%,rgba(229,180,76,.19),transparent 35%),
+      url("assets/planta-real.png") center/cover no-repeat!important;
+  }
+  #home .qh-brain{
+    width:520px!important;
+    height:422px!important;
+    top:48%!important;
+  }
+  #home .qh-brain-quality b{font-size:30px!important}
+  #home .qh-brain-quality span{font-size:11px!important}
+  #home .qh-node{
+    width:128px!important;
+    min-height:112px!important;
+    padding:8px!important;
+    border-radius:50%!important;
+  }
+  #home .qh-node-photo{width:58px!important;height:48px!important}
+  #home .qh-photo-prov{background-image:url("assets/hero-nuts.jpg")!important}
+  #home .qh-photo-client{background-image:url("assets/logistica-premium.png")!important}
+  #home .qh-photo-life{background-image:url("assets/hero-nuts.jpg")!important}
+  #home .qh-n-recep{left:12%!important;top:12%!important}
+  #home .qh-n-desp{right:10%!important;top:12%!important}
+  #home .qh-n-prov{left:3%!important;top:41%!important}
+  #home .qh-n-client{right:3%!important;top:41%!important}
+  #home .qh-n-proc{left:12%!important;bottom:8%!important}
+  #home .qh-n-life{right:10%!important;bottom:8%!important}
+  #home .qh-n-aql{left:35%!important;bottom:2%!important}
+  #home .qh-n-doc{right:28%!important;bottom:2%!important}
+  #home .qh-n-food{top:3%!important}
+  #home .qh-dashboard{padding:12px 10px!important}
+}
