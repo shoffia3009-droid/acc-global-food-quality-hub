@@ -1,8 +1,15 @@
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import {fileURLToPath} from 'node:url';
 import {resolveAql,decideAql,resolveAqlInspection,decideAqlInspection} from '../aql-engine.js';
 import {lifeStatus,calendarDay} from '../life-engine.js';
+import {MASTER_POOL_IDS,dailyReviewId,dailyReviewProgress,isDuplicateDailyReview} from '../piscinas.js';
+
+for(const file of ['app.js','piscinas.js','aql-engine.js','life-engine.js','sync-store.js','ai-expert.js','sw.js','config.js']){
+ execFileSync(process.execPath,['--check',fileURLToPath(new URL(`../${file}`,import.meta.url))]);
+}
 
 const context={window:{}};vm.runInNewContext(fs.readFileSync(new URL('../assets/nch44-data.js',import.meta.url),'utf8'),context);
 const data=context.window.NCH44_DATA;
@@ -26,6 +33,26 @@ assert.equal(lifeStatus('','2026-10-10','2026-09-28').pct,null);
 assert.equal(lifeStatus('2027-01-01','2028-01-01','2026-09-28').status,'invalid');
 assert.equal(lifeStatus('2026-09-05','2026-09-07','2026-09-06').pct,50);
 
+
+assert.equal(MASTER_POOL_IDS.length,100);
+assert.equal(MASTER_POOL_IDS[0],'1');
+assert.equal(MASTER_POOL_IDS[99],'100');
+assert.equal(new Set(MASTER_POOL_IDS).size,100);
+assert.equal(dailyReviewId('2026-10-04','1'),'daily-review-20261004-001');
+assert.equal(dailyReviewId('2026-10-04','100'),'daily-review-20261004-100');
+assert.throws(()=>dailyReviewId('2026-10-04','0'));
+assert.throws(()=>dailyReviewId('2026-10-04','101'));
+const poolReviews=[
+ {id:'daily-review-20261004-001',pool:'1',kind:'daily_review',data:{fecha:'2026-10-04'}},
+ {id:'daily-review-20261004-100',pool:'100',kind:'daily_review',data:{fecha:'2026-10-04'}},
+ {id:'daily-review-20261003-002',pool:'2',kind:'daily_review',data:{fecha:'2026-10-03'}},
+];
+assert.equal(dailyReviewProgress(poolReviews,'2026-10-04').reviewed,2);
+assert.equal(dailyReviewProgress(poolReviews,'2026-10-04').pending,98);
+assert.equal(dailyReviewProgress(poolReviews,'2026-10-05').reviewed,0);
+assert.equal(dailyReviewProgress(poolReviews,'2026-10-05').pending,100);
+assert.equal(isDuplicateDailyReview(poolReviews[0],{...poolReviews[0]}),true);
+
 const app=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
 for(const bad of ["$('[data-aql-evidence]',list).forEach","$('[data-aql-file-remove]',box).forEach","$('[data-temp-preview]',box).forEach","$('[data-evidence]').forEach","$('[data-pdf]').forEach","$('[data-ft]',$('#reqList')).forEach","$('[data-ft-remove]',$('#reqList')).forEach"]){
  const index=app.indexOf(bad);assert.ok(index<0 || app[index-1]==='$',`Selector múltiple incorrecto: ${bad}`);
@@ -38,6 +65,26 @@ assert.match(app,/if\(take\)take\.onclick=\(\)=>openCamera\(input\)/);
 assert.match(app,/if\(choose\)choose\.onclick=\(\)=>input\.click\(\)/);
 assert.match(app,/syncRetryTimer=setTimeout\(\(\)=>\{syncRetryTimer=null;if\(navigator\.onLine\)\{void flushPending\(\);void syncPendingMedia\(\)\}\},delay\);/);
 const sw=fs.readFileSync(new URL('../sw.js',import.meta.url),'utf8');
-assert.match(sw,/acsa-shell-20260930-release-1/);
-assert.match(sw,/app\.js\?v=20260930-release-1/);
+assert.match(sw,/acsa-shell-20261004-home-piscinas-4/);
+assert.match(sw,/app\.js\?v=20261004-qh-home-3/);
+assert.match(sw,/styles\.css\?v=20261004-qh-home-3/);
+assert.match(sw,/piscinas\.js\?v=20261004-home-piscinas-4/);
+assert.match(sw,/piscinas\.css\?v=20261004-home-piscinas-4/);
+const index=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+assert.match(index,/id="qhPeriods"/);
+assert.match(index,/id="qhDispatchChart"/);
+assert.match(index,/id="qhUpcoming"/);
+assert.match(index,/piscinas\.css\?v=20261004-home-piscinas-4/);
+assert.doesNotMatch(index,/Camiones despachados|Kg despachados/);
+assert.match(app,/new Set\(dispatches\.map\(record=>String\(record\.cliente/);
+assert.match(app,/record\.type==='despacho'&&record\.estado==='Despachado'/);
+assert.match(app,/record\.fechaFinal\|\|record\.fecha/);
+assert.match(app,/Sin datos/);
+const styles=fs.readFileSync(new URL('../styles.css',import.meta.url),'utf8');
+assert.doesNotMatch(styles,/\.qh-orbit|\.qh-lines|\.qh-brain:before|\.qh-brain:after/);
+assert.match(styles,/@media\(prefers-reduced-motion:reduce\)/);
+for(const [,path] of sw.matchAll(/["']\.\/([^"']+)["']/g)){
+ const localPath=decodeURIComponent(path.split('?')[0]);
+ if(localPath)assert.ok(fs.existsSync(new URL(`../${localPath}`,import.meta.url)),`Recurso de precache inexistente: ${localPath}`);
+}
 console.log('AQL, Vida Útil, selectores y persistencia: pruebas estáticas/unitarias aprobadas.');
