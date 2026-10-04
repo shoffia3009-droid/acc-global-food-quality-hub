@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>ACC Global Food · Quality Hub</title>
-  <link rel="stylesheet" href="styles.css?v=20261004-qh-home-5">
+  <link rel="stylesheet" href="styles.css?v=20261004-qh-home-6">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="assets/nch44-data.js"></script>
 <link rel="stylesheet" href="piscinas.css?v=20261004-home-piscinas-5">
@@ -53,27 +53,20 @@
   <div id="menuOverlay" class="menu-overlay"></div>
   <aside>
     <div class="brand"><img src="assets/globalfood-logo.svg" alt="ACC Global Food"><div><b>Calidad</b><span>ACC Global Food</span></div></div>
-    <nav class="side">
+    <nav class="side qh-main-nav">
       <button data-view="home" class="active"><span>⌂</span> Inicio</button>
       <button data-view="home"><span>▦</span> Dashboard</button>
-      <p>RECEPCIONES</p>
-      <button data-view="recepcion" data-kind="materiales"><span>▣</span> Materiales</button>
-      <button data-view="recepcion" data-kind="fruta"><span>♧</span> Fruta</button>
-      <p>DESPACHOS</p>
-      <button data-view="despacho" data-kind="nacional"><span>▤</span> Nacionales</button>
-      <button data-view="despacho" data-kind="exportacion"><span>✈</span> Exportación RG-CL-004</button>
-      <p>PROCESOS</p>
-      <button data-view="piscinas"><span>▤</span> Piscinas</button>
-      <p>CONTROL</p>
-      <button data-view="aql"><span>◉</span> AQL · NCh 44</button>
-      <button data-view="vida"><span>◷</span> Vida útil</button>
-      <button data-view="requisitos"><span>✓</span> FT / Requisitos cliente</button>
-      <button data-view="bloqueados"><span>▰</span> Lotes bloqueados</button>
-      <button data-view="devoluciones"><span>↩</span> Devoluciones</button>
+      <button data-view="recepcion"><span>▣</span> Recepciones</button>
+      <button data-view="despacho"><span>⇢</span> Despachos</button>
+      <button data-view="piscinas"><span>◫</span> Procesos</button>
+      <button data-view="registros"><span>♙</span> Clientes</button>
+      <button data-view="recepcion"><span>◇</span> Proveedores</button>
+      <button data-view="vida"><span>◷</span> Vida Útil</button>
+      <button data-view="aql"><span>◎</span> AQL</button>
+      <button data-view="devoluciones"><span>!</span> Reclamos</button>
       <button data-view="documentos"><span>▤</span> Documentos</button>
-      <button data-view="trazabilidad"><span>⌕</span> Trazabilidad</button>
-      <button data-view="registros"><span>☷</span> Registros</button>
-        <button data-view="auditoria"><span>◎</span> Auditoría</button>
+      <button data-view="requisitos"><span>✦</span> IA Asistente</button>
+      <button data-view="auditoria"><span>⚙</span> Configuración</button>
       <button id="usersNavBtn" data-view="usuarios" class="hidden"><span>◎</span> Usuarios</button>
     </nav>
   </aside>
@@ -81,7 +74,7 @@
   <div class="workspace">
     <header>
       <div class="mobile-brand"><button id="menuBtn" class="ghost menu-btn">☰</button><b>ACC Global Food</b><span>Calidad e Inocuidad</span></div>
-      <div class="header-right"><button id="firebaseStatus" class="status-pill" title="Estado de sincronización">● Firebase</button><span id="userEmail"></span><button id="logoutBtn" class="ghost">Cerrar sesión</button></div>
+      <div class="header-right qh-userbar"><div class="qh-dateblock"><b>SEMANA 52</b><span>22–28 Dic 2026</span></div><div class="qh-today">Lun 28 Dic 2026 <b>10:24</b></div><span class="qh-bell">♢</span><span class="qh-avatar">MF</span><div class="qh-usercopy"><b>María Fernanda</b><span>Calidad</span></div><button id="firebaseStatus" class="status-pill qh-sync" title="Estado de sincronización">●</button><span id="userEmail" class="qh-hidden-email"></span><button id="logoutBtn" class="ghost qh-logout" title="Cerrar sesión">↪</button></div>
     </header>
     <main>
       <section id="home" class="view active-view quality-hub-home">
