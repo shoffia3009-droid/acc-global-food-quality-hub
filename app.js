@@ -1,5 +1,5 @@
 import {chileToday, lifeStatus} from './life-engine.js';
-import {mountPools} from './piscinas.js';
+import {mountPools} from './piscinas.js?v=20261004-home-piscinas-4';
 import {resolveAqlInspection, decideAqlInspection} from './aql-engine.js';
 import {enqueue, pending, acknowledge} from './sync-store.js';
 import {buildExpertAnswer} from './ai-expert.js';
