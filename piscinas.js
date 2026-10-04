@@ -296,18 +296,6 @@ export function mountPools(host, api) {
     dialog.showModal();
   }
 
-  host.onclick = (event) => {
-    const tile = event.target.closest('[data-daily-pool]');
-    if (tile) {
-      openDailyReview(tile.dataset.dailyPool);
-      return;
-    }
-    const poolButton = event.target.closest('[data-pool]');
-    if (poolButton) {
-      selected = String(poolButton.dataset.pool || "");
-      detail(selected);
-    }
-  };
   const retiredEvidenceIds = () => new Set(events.filter(e=>e.kind==="evidence_correction"&&e.data?.action==="retire").map(e=>String(e.data.fileId||"")).filter(Boolean));
   const rows = (p) =>
     events
@@ -1008,6 +996,10 @@ export function mountPools(host, api) {
   host.onclick = async (e) => {
     const target = e.target.closest("button");
     if (!target) return;
+    if (target.dataset.dailyPool) {
+      openDailyReview(target.dataset.dailyPool);
+      return;
+    }
     if (target.dataset.pool) {
       selected = target.dataset.pool;
       detail(selected);
