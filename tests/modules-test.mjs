@@ -71,7 +71,7 @@ assert.match(sw,/acsa-shell-20261004-home-pools-fix-2/);
 assert.match(sw,/app\.js\?v=20261004-qh-home-3/);
 assert.match(sw,/styles\.css\?v=20261004-qh-home-3/);
 assert.match(sw,/piscinas\.js\?v=20261004-home-piscinas-5/);
-assert.match(sw,/piscinas\.css\?v=20261004-home-piscinas-4/);
+assert.match(sw,/piscinas\.css\?v=20261004-home-piscinas-5/);
 const index=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 assert.match(index,/id="qhPeriods"/);
 assert.match(index,/id="qhDispatchChart"/);
