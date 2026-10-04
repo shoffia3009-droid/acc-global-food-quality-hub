@@ -160,7 +160,7 @@ export function mountPools(host, api) {
   q("#poolOverview").insertAdjacentHTML(
     "beforebegin",
     `<section id="poolDailyReview" class="panel pool-daily-master" aria-labelledby="poolDailyTitle">
-      <div class="pool-daily-head"><div><p class="eyebrow">REVISIÓN DIARIA</p><h2 id="poolDailyTitle">Revisión diaria de piscinas</h2><p>Marque únicamente cada piscina que revisó hoy. La marca no indica conformidad ni reemplaza los controles técnicos.</p></div>
+      <div class="pool-daily-head"><div><p class="eyebrow">REVISIÓN DIARIA</p><h2 id="poolDailyTitle">Revisión diaria de piscinas</h2><p>Registre la condición real de cada piscina durante la revisión diaria. Una piscina puede tener más de una condición; este registro no reemplaza los controles técnicos.</p></div>
         <span id="poolDailyReviewStats" class="pool-daily-stats" role="status" aria-live="polite"></span></div>
       <div id="poolDailyGrid" class="pool-daily-grid"></div>
     </section>`,
