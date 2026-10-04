@@ -5,6 +5,7 @@ import vm from 'node:vm';
 import {fileURLToPath} from 'node:url';
 import {resolveAql,decideAql,resolveAqlInspection,decideAqlInspection} from '../aql-engine.js';
 import {lifeStatus,calendarDay} from '../life-engine.js';
+import {MASTER_POOL_IDS,dailyReviewId,dailyReviewProgress,isDuplicateDailyReview} from '../piscinas.js';
 
 for(const file of ['app.js','piscinas.js','aql-engine.js','life-engine.js','sync-store.js','ai-expert.js','sw.js','config.js']){
  execFileSync(process.execPath,['--check',fileURLToPath(new URL(`../${file}`,import.meta.url))]);
@@ -31,6 +32,26 @@ assert.equal(lifeStatus('2026-01-01','2026-10-28','2026-09-28').status,'orange')
 assert.equal(lifeStatus('','2026-10-10','2026-09-28').pct,null);
 assert.equal(lifeStatus('2027-01-01','2028-01-01','2026-09-28').status,'invalid');
 assert.equal(lifeStatus('2026-09-05','2026-09-07','2026-09-06').pct,50);
+
+
+assert.equal(MASTER_POOL_IDS.length,100);
+assert.equal(MASTER_POOL_IDS[0],'1');
+assert.equal(MASTER_POOL_IDS[99],'100');
+assert.equal(new Set(MASTER_POOL_IDS).size,100);
+assert.equal(dailyReviewId('2026-10-04','1'),'daily-review-20261004-001');
+assert.equal(dailyReviewId('2026-10-04','100'),'daily-review-20261004-100');
+assert.throws(()=>dailyReviewId('2026-10-04','0'));
+assert.throws(()=>dailyReviewId('2026-10-04','101'));
+const poolReviews=[
+ {id:'daily-review-20261004-001',pool:'1',kind:'daily_review',data:{fecha:'2026-10-04'}},
+ {id:'daily-review-20261004-100',pool:'100',kind:'daily_review',data:{fecha:'2026-10-04'}},
+ {id:'daily-review-20261003-002',pool:'2',kind:'daily_review',data:{fecha:'2026-10-03'}},
+];
+assert.equal(dailyReviewProgress(poolReviews,'2026-10-04').reviewed,2);
+assert.equal(dailyReviewProgress(poolReviews,'2026-10-04').pending,98);
+assert.equal(dailyReviewProgress(poolReviews,'2026-10-05').reviewed,0);
+assert.equal(dailyReviewProgress(poolReviews,'2026-10-05').pending,100);
+assert.equal(isDuplicateDailyReview(poolReviews[0],{...poolReviews[0]}),true);
 
 const app=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
 for(const bad of ["$('[data-aql-evidence]',list).forEach","$('[data-aql-file-remove]',box).forEach","$('[data-temp-preview]',box).forEach","$('[data-evidence]').forEach","$('[data-pdf]').forEach","$('[data-ft]',$('#reqList')).forEach","$('[data-ft-remove]',$('#reqList')).forEach"]){
