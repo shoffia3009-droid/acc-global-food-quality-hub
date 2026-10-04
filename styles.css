@@ -544,3 +544,53 @@ input,select,textarea{border:1px solid #dfe2e7;border-radius:12px;padding:12px 1
 #home .qh-reminders{display:block!important}
 @media(max-width:1350px){#home .qh-layout{grid-template-columns:minmax(0,1.85fr) minmax(330px,.9fr)}#home .qh-brain{width:430px;height:370px}#home .qh-node{width:112px;min-height:92px}#home .qh-n-prov{left:1%}#home .qh-n-client{right:1%}}
 @media(max-width:1050px){#home.quality-hub-home{overflow:auto}#home .qh-stage{height:auto;min-height:100vh}#home .qh-layout{display:block}#home .qh-network{height:720px}#home .qh-dashboard{height:auto;border-left:0;border-top:1px solid rgba(215,170,65,.28)}}
+
+/* AUDITORÍA VISUAL FINAL · Portada según composición aprobada */
+#home.quality-hub-home{background:#06141c!important}
+#home .qh-stage{height:calc(100vh - 42px);min-height:690px}
+#home .qh-topbar{height:58px;flex-basis:58px;padding:9px 22px}
+#home .qh-layout{grid-template-columns:minmax(0,1fr) 430px!important}
+#home .qh-network{position:relative}
+#home .qh-connections{inset:2% 1% 2%;width:98%;height:96%;opacity:1}
+#home .qh-link-lines{stroke-width:1.4}
+#home .qh-link-nodes circle{r:3.5}
+#home .qh-brain{width:390px!important;height:318px!important;max-width:none;max-height:none;top:50%;left:50%}
+#home .qh-neural-brain{filter:drop-shadow(0 0 34px rgba(224,177,79,.28))}
+#home .qh-brain-quality b{font-size:24px;letter-spacing:.08em}
+#home .qh-brain-quality span{font-size:10px}
+#home .qh-node{width:126px!important;min-height:108px!important;padding:10px 9px!important;border-radius:50%!important;background:radial-gradient(circle at 50% 35%,rgba(21,43,54,.96),rgba(3,15,22,.98) 70%)!important;box-shadow:0 0 26px rgba(208,163,61,.16),inset 0 0 18px rgba(216,169,65,.05)!important}
+#home .qh-node b{font-size:10px!important;letter-spacing:.05em}
+#home .qh-node small{font-size:7.5px!important;line-height:1.25;max-width:108px}
+#home .qh-node-photo,#home .qh-icon{width:42px!important;height:42px!important;margin-bottom:6px}
+#home .qh-n-food{top:3%;left:50%}
+#home .qh-n-recep{left:10%;top:13%}
+#home .qh-n-desp{right:10%;top:13%}
+#home .qh-n-prov{left:2%;top:42%}
+#home .qh-n-client{right:2%;top:42%}
+#home .qh-n-proc{left:10%;bottom:7%}
+#home .qh-n-life{right:10%;bottom:7%}
+#home .qh-n-aql{left:33%;bottom:1%}
+#home .qh-n-doc{right:30%;bottom:1%}
+#home .qh-dashboard{padding:16px 14px 20px!important;background:linear-gradient(180deg,rgba(5,22,29,.98),rgba(3,16,23,.98))!important}
+#home .qh-dash-head{display:flex;align-items:flex-start;justify-content:space-between;padding-bottom:9px;border-bottom:1px solid rgba(215,170,65,.22)}
+#home .qh-dash-head>div>b{font-size:15px!important}
+#home .qh-periods{margin:10px 0 8px}
+#home .qh-periods button{min-height:29px}
+#home .qh-kpis{grid-template-columns:repeat(3,1fr)!important}
+#home .qh-kpis .kpi{border:1px solid rgba(116,151,164,.25);background:rgba(8,28,36,.8);border-radius:7px}
+#home .qh-panel,#home .qh-reminders{background:rgba(7,27,35,.78)!important;border-color:rgba(116,151,164,.24)!important}
+#home .qh-chart-panel{min-height:150px}
+#home .qh-dispatch-chart{min-height:105px!important}
+#home .qh-summary-panel{min-height:100px}
+#home .qh-upcoming-panel{min-height:120px}
+#home .qh-reminders{min-height:80px}
+@media(max-width:1350px){
+ #home .qh-layout{grid-template-columns:minmax(0,1fr) 380px!important}
+ #home .qh-brain{width:350px!important;height:285px!important}
+ #home .qh-node{width:112px!important;min-height:96px!important}
+}
+@media(max-width:1100px){
+ #home .qh-layout{grid-template-columns:minmax(0,1fr) 350px!important}
+ #home .qh-brain{width:320px!important;height:260px!important}
+ #home .qh-node{width:100px!important;min-height:88px!important}
+}
