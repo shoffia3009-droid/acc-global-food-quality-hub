@@ -1,0 +1,49 @@
+name: Visual Home Audit
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  screenshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install --no-save playwright@1.55.0
+      - run: npx playwright install --with-deps chromium
+      - name: Capture Home
+        run: |
+          cat > /tmp/audit.mjs <<'EOF'
+          import { chromium } from 'playwright';
+          import { spawn } from 'node:child_process';
+          const server=spawn('npx',['http-server','.','-p','4173','-c-1'],{stdio:'ignore'});
+          await new Promise(r=>setTimeout(r,2500));
+          const browser=await chromium.launch({headless:true});
+          const page=await browser.newPage({viewport:{width:1536,height:960},deviceScaleFactor:1});
+          await page.goto('http://127.0.0.1:4173/index.html',{waitUntil:'networkidle'});
+          await page.evaluate(()=>{
+            const login=document.querySelector('#loginView'); if(login) login.classList.add('hidden');
+            const app=document.querySelector('#appView'); if(app) app.classList.remove('hidden');
+            document.querySelectorAll('.view').forEach(v=>v.classList.remove('active-view'));
+            const home=document.querySelector('#home'); if(home){home.classList.add('active-view'); home.style.display='block';}
+          });
+          await page.waitForTimeout(1000);
+          await page.screenshot({path:'home-audit.png',fullPage:true});
+          console.log(await page.evaluate(()=>JSON.stringify({
+            viewport:[innerWidth,innerHeight],
+            body:[document.body.scrollWidth,document.body.scrollHeight],
+            home:document.querySelector('#home')?.getBoundingClientRect().toJSON(),
+            brain:document.querySelector('.qh-brain')?.getBoundingClientRect().toJSON(),
+            dash:document.querySelector('.qh-dashboard')?.getBoundingClientRect().toJSON(),
+            nodes:[...document.querySelectorAll('.qh-node')].map(n=>({text:n.innerText.slice(0,30),rect:n.getBoundingClientRect().toJSON()}))
+          })));
+          await browser.close(); server.kill();
+          EOF
+          npm install --no-save http-server@14
+          node /tmp/audit.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: home-visual-audit
+          path: home-audit.png
