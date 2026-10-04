@@ -63,6 +63,23 @@ export const MASTER_POOL_IDS = Object.freeze(
   Array.from({ length: 100 }, (_, index) => String(index + 1)),
 );
 const MASTER_POOL_SET = new Set(MASTER_POOL_IDS);
+export const DAILY_POOL_CONDITIONS = Object.freeze([
+  "Buena",
+  "Mala",
+  "Vacía",
+  "Drenada",
+  "Sucia",
+  "Tapa rota",
+  "Sin tapa",
+  "Tapa sucia",
+  "Sin agua",
+  "Restos de fruta",
+  "Mal olor / fermentación",
+  "Rebalse",
+  "En clorito",
+  "Lista para lavar",
+]);
+
 const isReviewEventForDay = (event, day) =>
   event.data?.fecha === day &&
   (event.kind === "daily_review" ||
@@ -143,7 +160,7 @@ export function mountPools(host, api) {
   q("#poolOverview").insertAdjacentHTML(
     "beforebegin",
     `<section id="poolDailyReview" class="panel pool-daily-master" aria-labelledby="poolDailyTitle">
-      <div class="pool-daily-head"><div><p class="eyebrow">REVISIÓN DIARIA</p><h2 id="poolDailyTitle">Revisión diaria de piscinas</h2><p>Marque únicamente cada piscina que revisó hoy. La marca no indica conformidad ni reemplaza los controles técnicos.</p></div>
+      <div class="pool-daily-head"><div><p class="eyebrow">REVISIÓN DIARIA</p><h2 id="poolDailyTitle">Revisión diaria de piscinas</h2><p>Registre la condición real de cada piscina durante la revisión diaria. Una piscina puede tener más de una condición; este registro no reemplaza los controles técnicos.</p></div>
         <span id="poolDailyReviewStats" class="pool-daily-stats" role="status" aria-live="polite"></span></div>
       <div id="poolDailyGrid" class="pool-daily-grid"></div>
     </section>`,
@@ -187,13 +204,17 @@ export function mountPools(host, api) {
   const poolIds = () => MASTER_POOL_IDS;
   const isReviewedToday = (pool) =>
     dailyReviewProgress(events, date()).reviewedPools.has(String(pool));
-  async function markDailyReviewed(pool) {
+  async function saveDailyReview(pool, condiciones, observaciones = "") {
     const user = api.user(), day = date(), id = dailyReviewId(day, pool);
     if (!user || user.uid !== owner) {
       message("Inicie sesión para registrar la revisión diaria.");
       render();
       return;
     }
+    const cleanConditions = [...new Set((Array.isArray(condiciones) ? condiciones : [condiciones])
+      .map((item) => String(item || "").trim())
+      .filter((item) => DAILY_POOL_CONDITIONS.includes(item)))];
+    if (!cleanConditions.length) throw Error("Seleccione al menos una condición observada de la piscina.");
     if (isReviewedToday(pool) || markingReviews.has(id)) {
       render();
       return;
@@ -217,6 +238,9 @@ export function mountPools(host, api) {
             hour12: false,
           }).format(now),
           responsable: user.displayName || user.email || "",
+          condicion: cleanConditions.join(" · "),
+          condiciones: cleanConditions,
+          observaciones: String(observaciones || "").trim(),
         },
         at: now.toISOString(),
         by: user.displayName || user.email || "",
@@ -236,12 +260,47 @@ export function mountPools(host, api) {
       markingReviews.delete(id);
     }
   }
-  host.onchange = (event) => {
-    const checkbox = event.target.closest('input[data-review-pool]');
-    if (!checkbox || !checkbox.checked) return;
-    checkbox.disabled = true;
-    void markDailyReviewed(checkbox.value);
-  };
+
+  function openDailyReview(pool) {
+    if (isReviewedToday(pool)) return;
+    const dialog = document.createElement("dialog");
+    dialog.className = "pool-daily-dialog";
+    dialog.innerHTML = `<form method="dialog" class="pool-daily-form">
+      <div class="dialog-head"><div><small>REVISIÓN DIARIA</small><b>Piscina ${escape(pool)}</b></div><button type="button" class="ghost" data-close-daily>×</button></div>
+      <fieldset class="pool-condition-fieldset"><legend>Condición observada</legend>
+        <div class="pool-condition-options">
+          ${DAILY_POOL_CONDITIONS.map((item) => `<label><input type="checkbox" name="condiciones" value="${escape(item)}"><span>${escape(item)}</span></label>`).join("")}
+        </div>
+      </fieldset>
+      <label>Observación <span class="muted">(opcional)</span>
+        <textarea name="observaciones" rows="3" placeholder="Detalle solo cuando sea necesario"></textarea>
+      </label>
+      <div class="row"><button type="submit" class="primary">Guardar revisión</button><button type="button" class="secondary" data-close-daily>Cancelar</button></div>
+    </form>`;
+    document.body.appendChild(dialog);
+    const close = () => { dialog.close(); dialog.remove(); };
+    dialog.querySelectorAll("[data-close-daily]").forEach((button) => button.addEventListener("click", close));
+    dialog.addEventListener("cancel", (event) => { event.preventDefault(); close(); });
+    dialog.querySelector("form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const condiciones = [...form.querySelectorAll('input[name="condiciones"]:checked')].map((input) => input.value);
+      if (!condiciones.length) {
+        message("Seleccione al menos una condición observada.");
+        return;
+      }
+      form.querySelector('button[type="submit"]').disabled = true;
+      try {
+        await saveDailyReview(pool, condiciones, form.elements.observaciones.value);
+        close();
+      } catch (error) {
+        message(error.message || "No se pudo guardar la revisión.");
+        form.querySelector('button[type="submit"]').disabled = false;
+      }
+    });
+    dialog.showModal();
+  }
+
   const retiredEvidenceIds = () => new Set(events.filter(e=>e.kind==="evidence_correction"&&e.data?.action==="retire").map(e=>String(e.data.fileId||"")).filter(Boolean));
   const rows = (p) =>
     events
@@ -318,20 +377,17 @@ export function mountPools(host, api) {
     q("#poolDailyReviewStats").textContent =
       `Revisadas: ${reviewProgress.reviewed} / 100 · Pendientes: ${reviewProgress.pending} · ${today}`;
     q("#poolDailyGrid").innerHTML = MASTER_POOL_IDS.map((p) => {
-      const reviewed = reviewProgress.reviewedPools.has(p),
-        reviewEvent = reviewsByPool.get(p),
-        current = activeLoads(p),
-        control = latestControl(p),
-        occupancy = current.length ? "Ocupada" : "Vacía",
-        checked = reviewed ? "checked disabled" : owner ? "" : "disabled",
-        reviewLabel = reviewed
-          ? `Revisada${reviewEvent?.data?.hora ? ` · ${reviewEvent.data.hora}` : " hoy"}`
-          : "Pendiente";
-      return `<article class="pool-daily-tile ${reviewed ? "reviewed" : ""}">
-        <label class="pool-daily-check"><input type="checkbox" data-review-pool="${p}" aria-label="Piscina ${p}: ${reviewLabel}" ${checked}><span class="pool-daily-checkmark" aria-hidden="true">✓</span><b>Piscina ${p.padStart(2, "0")}</b><small>${escape(reviewLabel)}</small></label>
-        <div class="pool-daily-meta"><span class="${current.length ? "occupied" : "empty"}">${occupancy}</span><small>${escape(control?.data?.estadoFruta || "Sin etapa registrada")}</small></div>
-        <button class="pool-daily-detail" type="button" data-pool="${p}">Abrir historial</button>
-      </article>`;
+      const reviewEvent = reviewsByPool.get(p);
+      const condition = (Array.isArray(reviewEvent?.data?.condiciones) ? reviewEvent.data.condiciones.join(" · ") : String(reviewEvent?.data?.condicion || "")).trim();
+      const reviewed = Boolean(reviewEvent);
+      const label = reviewed ? (condition || "Revisada") : "Pendiente";
+      const conditionClass = reviewed
+        ? (condition === "Buena" ? "good" : ["Vacía","Drenada"].includes(condition) ? "neutral" : "attention")
+        : "pending";
+      return `<button type="button" class="pool-daily-tile ${reviewed ? "reviewed" : ""} ${conditionClass}" data-daily-pool="${p}" ${reviewed || !owner ? "disabled" : ""} aria-label="Piscina ${p}: ${escape(label)}">
+        <b>${p}</b>
+        <span>${escape(label)}</span>
+      </button>`;
     }).join("");
     const followups = activeIds.map((p) => {
       const controls = rows(p).filter((e) => e.kind === "control").slice().reverse();
@@ -945,6 +1001,10 @@ export function mountPools(host, api) {
   host.onclick = async (e) => {
     const target = e.target.closest("button");
     if (!target) return;
+    if (target.dataset.dailyPool) {
+      openDailyReview(target.dataset.dailyPool);
+      return;
+    }
     if (target.dataset.pool) {
       selected = target.dataset.pool;
       detail(selected);

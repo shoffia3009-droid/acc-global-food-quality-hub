@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import {fileURLToPath} from 'node:url';
 import {resolveAql,decideAql,resolveAqlInspection,decideAqlInspection} from '../aql-engine.js';
 import {lifeStatus,calendarDay} from '../life-engine.js';
-import {MASTER_POOL_IDS,dailyReviewId,dailyReviewProgress,isDuplicateDailyReview} from '../piscinas.js';
+import {MASTER_POOL_IDS,DAILY_POOL_CONDITIONS,dailyReviewId,dailyReviewProgress,isDuplicateDailyReview} from '../piscinas.js';
 
 for(const file of ['app.js','piscinas.js','aql-engine.js','life-engine.js','sync-store.js','ai-expert.js','sw.js','config.js']){
  execFileSync(process.execPath,['--check',fileURLToPath(new URL(`../${file}`,import.meta.url))]);
@@ -35,6 +35,8 @@ assert.equal(lifeStatus('2026-09-05','2026-09-07','2026-09-06').pct,50);
 
 
 assert.equal(MASTER_POOL_IDS.length,100);
+assert.deepEqual(MASTER_POOL_IDS,Array.from({length:100},(_,i)=>String(i+1)));
+for(const condition of ['Buena','Mala','Vacía','Drenada','Sucia','Tapa rota','Sin tapa','Tapa sucia','Sin agua','Restos de fruta','Mal olor / fermentación','Rebalse','En clorito','Lista para lavar']) assert.ok(DAILY_POOL_CONDITIONS.includes(condition));
 assert.equal(MASTER_POOL_IDS[0],'1');
 assert.equal(MASTER_POOL_IDS[99],'100');
 assert.equal(new Set(MASTER_POOL_IDS).size,100);
@@ -65,11 +67,11 @@ assert.match(app,/if\(take\)take\.onclick=\(\)=>openCamera\(input\)/);
 assert.match(app,/if\(choose\)choose\.onclick=\(\)=>input\.click\(\)/);
 assert.match(app,/syncRetryTimer=setTimeout\(\(\)=>\{syncRetryTimer=null;if\(navigator\.onLine\)\{void flushPending\(\);void syncPendingMedia\(\)\}\},delay\);/);
 const sw=fs.readFileSync(new URL('../sw.js',import.meta.url),'utf8');
-assert.match(sw,/acsa-shell-20261004-home-piscinas-4/);
+assert.match(sw,/acsa-shell-20261004-home-pools-fix-2/);
 assert.match(sw,/app\.js\?v=20261004-qh-home-3/);
 assert.match(sw,/styles\.css\?v=20261004-qh-home-3/);
-assert.match(sw,/piscinas\.js\?v=20261004-home-piscinas-4/);
-assert.match(sw,/piscinas\.css\?v=20261004-home-piscinas-4/);
+assert.match(sw,/piscinas\.js\?v=20261004-home-piscinas-5/);
+assert.match(sw,/piscinas\.css\?v=20261004-home-piscinas-5/);
 const index=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 assert.match(index,/id="qhPeriods"/);
 assert.match(index,/id="qhDispatchChart"/);
