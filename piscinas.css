@@ -20,3 +20,24 @@
 @media(max-width:1050px){#piscinas .pool-daily-grid{grid-template-columns:repeat(8,minmax(52px,1fr))}}
 @media(max-width:760px){#piscinas .pool-daily-grid{grid-template-columns:repeat(5,minmax(52px,1fr))}}
 @media(max-width:520px){#piscinas .pool-daily-head{display:block}#piscinas .pool-daily-stats{display:inline-block;margin-top:9px}#piscinas .pool-daily-grid{grid-template-columns:repeat(4,minmax(52px,1fr))}}
+
+/* Auditoría 2026-10-04 · condición diaria visible por Piscina 1–100 */
+#piscinas .pool-daily-grid{grid-template-columns:repeat(10,minmax(70px,1fr));gap:7px}
+#piscinas .pool-daily-tile{display:flex!important;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:54px;padding:7px 9px!important;text-align:left;border:1px solid #ddd7d0;border-radius:9px;background:#fbfaf8;color:#252a2d;cursor:pointer}
+#piscinas .pool-daily-tile b{font-size:14px;line-height:1}
+#piscinas .pool-daily-tile span{font-size:9px;line-height:1.15;color:#697177;white-space:normal}
+#piscinas .pool-daily-tile.pending{background:#fbfaf8}
+#piscinas .pool-daily-tile.good{border-color:#8fbea1;background:#eff8f2}
+#piscinas .pool-daily-tile.neutral{border-color:#9db4c2;background:#f0f6f8}
+#piscinas .pool-daily-tile.attention{border-color:#d3a06a;background:#fff5e9}
+#piscinas .pool-daily-tile:disabled{opacity:1;cursor:default}
+.pool-daily-dialog{width:min(460px,calc(100vw - 28px));border:0;border-radius:14px;padding:0;box-shadow:0 20px 70px #0005}
+.pool-daily-dialog::backdrop{background:#071117aa}
+.pool-daily-form{display:grid;gap:14px;padding:18px}
+.pool-daily-form .dialog-head{display:flex;justify-content:space-between;align-items:center}
+.pool-daily-form .dialog-head div{display:grid;gap:2px}.pool-daily-form .dialog-head small{font-size:9px;letter-spacing:.12em;color:#8a6b2b}.pool-daily-form .dialog-head b{font-size:20px}
+.pool-daily-form label{display:grid;gap:6px;font-size:12px;font-weight:700}
+.pool-daily-form select,.pool-daily-form textarea{width:100%}
+@media(max-width:1050px){#piscinas .pool-daily-grid{grid-template-columns:repeat(8,minmax(70px,1fr))}}
+@media(max-width:760px){#piscinas .pool-daily-grid{grid-template-columns:repeat(5,minmax(62px,1fr))}}
+@media(max-width:520px){#piscinas .pool-daily-grid{grid-template-columns:repeat(4,minmax(58px,1fr))}}
