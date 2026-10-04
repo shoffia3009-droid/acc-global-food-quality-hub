@@ -63,6 +63,22 @@ export const MASTER_POOL_IDS = Object.freeze(
   Array.from({ length: 100 }, (_, index) => String(index + 1)),
 );
 const MASTER_POOL_SET = new Set(MASTER_POOL_IDS);
+export const DAILY_POOL_CONDITIONS = Object.freeze([
+  "Buena",
+  "Mala",
+  "Vacía",
+  "Drenada",
+  "Sucia",
+  "Tapa rota",
+  "Sin tapa",
+  "Tapa sucia",
+  "Sin agua",
+  "Restos de fruta",
+  "Mal olor / fermentación",
+  "Rebalse",
+  "En clorito",
+]);
+
 const isReviewEventForDay = (event, day) =>
   event.data?.fecha === day &&
   (event.kind === "daily_review" ||
@@ -187,13 +203,16 @@ export function mountPools(host, api) {
   const poolIds = () => MASTER_POOL_IDS;
   const isReviewedToday = (pool) =>
     dailyReviewProgress(events, date()).reviewedPools.has(String(pool));
-  async function markDailyReviewed(pool) {
+  async function saveDailyReview(pool, condicion, observaciones = "") {
     const user = api.user(), day = date(), id = dailyReviewId(day, pool);
     if (!user || user.uid !== owner) {
       message("Inicie sesión para registrar la revisión diaria.");
       render();
       return;
     }
+    const cleanCondition = String(condicion || "").trim();
+    if (!DAILY_POOL_CONDITIONS.includes(cleanCondition))
+      throw Error("Seleccione la condición observada de la piscina.");
     if (isReviewedToday(pool) || markingReviews.has(id)) {
       render();
       return;
@@ -217,6 +236,8 @@ export function mountPools(host, api) {
             hour12: false,
           }).format(now),
           responsable: user.displayName || user.email || "",
+          condicion: cleanCondition,
+          observaciones: String(observaciones || "").trim(),
         },
         at: now.toISOString(),
         by: user.displayName || user.email || "",
@@ -236,11 +257,56 @@ export function mountPools(host, api) {
       markingReviews.delete(id);
     }
   }
-  host.onchange = (event) => {
-    const checkbox = event.target.closest('input[data-review-pool]');
-    if (!checkbox || !checkbox.checked) return;
-    checkbox.disabled = true;
-    void markDailyReviewed(checkbox.value);
+
+  function openDailyReview(pool) {
+    if (isReviewedToday(pool)) return;
+    const dialog = document.createElement("dialog");
+    dialog.className = "pool-daily-dialog";
+    dialog.innerHTML = `<form method="dialog" class="pool-daily-form">
+      <div class="dialog-head"><div><small>REVISIÓN DIARIA</small><b>Piscina ${escape(pool)}</b></div><button type="button" class="ghost" data-close-daily>×</button></div>
+      <label>Condición observada
+        <select name="condicion" required>
+          <option value="">Seleccione…</option>
+          ${DAILY_POOL_CONDITIONS.map((item) => `<option value="${escape(item)}">${escape(item)}</option>`).join("")}
+        </select>
+      </label>
+      <label>Observación <span class="muted">(opcional)</span>
+        <textarea name="observaciones" rows="3" placeholder="Detalle solo cuando sea necesario"></textarea>
+      </label>
+      <div class="row"><button type="submit" class="primary">Guardar revisión</button><button type="button" class="secondary" data-close-daily>Cancelar</button></div>
+    </form>`;
+    document.body.appendChild(dialog);
+    const close = () => { dialog.close(); dialog.remove(); };
+    dialog.querySelectorAll("[data-close-daily]").forEach((button) => button.addEventListener("click", close));
+    dialog.addEventListener("cancel", (event) => { event.preventDefault(); close(); });
+    dialog.querySelector("form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const condicion = form.elements.condicion.value;
+      if (!condicion) { form.elements.condicion.focus(); return; }
+      form.querySelector('button[type="submit"]').disabled = true;
+      try {
+        await saveDailyReview(pool, condicion, form.elements.observaciones.value);
+        close();
+      } catch (error) {
+        message(error.message || "No se pudo guardar la revisión.");
+        form.querySelector('button[type="submit"]').disabled = false;
+      }
+    });
+    dialog.showModal();
+  }
+
+  host.onclick = (event) => {
+    const tile = event.target.closest('[data-daily-pool]');
+    if (tile) {
+      openDailyReview(tile.dataset.dailyPool);
+      return;
+    }
+    const poolButton = event.target.closest('[data-pool]');
+    if (poolButton) {
+      selected = String(poolButton.dataset.pool || "");
+      detail(selected);
+    }
   };
   const retiredEvidenceIds = () => new Set(events.filter(e=>e.kind==="evidence_correction"&&e.data?.action==="retire").map(e=>String(e.data.fileId||"")).filter(Boolean));
   const rows = (p) =>
@@ -318,17 +384,17 @@ export function mountPools(host, api) {
     q("#poolDailyReviewStats").textContent =
       `Revisadas: ${reviewProgress.reviewed} / 100 · Pendientes: ${reviewProgress.pending} · ${today}`;
     q("#poolDailyGrid").innerHTML = MASTER_POOL_IDS.map((p) => {
-      const reviewed = reviewProgress.reviewedPools.has(p);
       const reviewEvent = reviewsByPool.get(p);
-      const checked = reviewed ? "checked disabled" : owner ? "" : "disabled";
-      const reviewLabel = reviewed
-        ? `Revisada${reviewEvent?.data?.hora ? ` · ${reviewEvent.data.hora}` : " hoy"}`
-        : "Pendiente";
-      return `<label class="pool-daily-tile ${reviewed ? "reviewed" : ""}" title="Piscina ${p} · ${escape(reviewLabel)}">
-        <input type="checkbox" data-review-pool="${p}" aria-label="Piscina ${p}: ${reviewLabel}" ${checked}>
-        <span class="pool-daily-checkmark" aria-hidden="true">✓</span>
+      const condition = String(reviewEvent?.data?.condicion || "").trim();
+      const reviewed = Boolean(reviewEvent);
+      const label = reviewed ? (condition || "Revisada") : "Pendiente";
+      const conditionClass = reviewed
+        ? (condition === "Buena" ? "good" : ["Vacía","Drenada"].includes(condition) ? "neutral" : "attention")
+        : "pending";
+      return `<button type="button" class="pool-daily-tile ${reviewed ? "reviewed" : ""} ${conditionClass}" data-daily-pool="${p}" ${reviewed || !owner ? "disabled" : ""} aria-label="Piscina ${p}: ${escape(label)}">
         <b>${p}</b>
-      </label>`;
+        <span>${escape(label)}</span>
+      </button>`;
     }).join("");
     const followups = activeIds.map((p) => {
       const controls = rows(p).filter((e) => e.kind === "control").slice().reverse();
