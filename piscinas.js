@@ -77,6 +77,7 @@ export const DAILY_POOL_CONDITIONS = Object.freeze([
   "Mal olor / fermentación",
   "Rebalse",
   "En clorito",
+  "Lista para lavar",
 ]);
 
 const isReviewEventForDay = (event, day) =>
