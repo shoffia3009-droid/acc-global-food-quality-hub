@@ -67,7 +67,7 @@ assert.match(app,/if\(take\)take\.onclick=\(\)=>openCamera\(input\)/);
 assert.match(app,/if\(choose\)choose\.onclick=\(\)=>input\.click\(\)/);
 assert.match(app,/syncRetryTimer=setTimeout\(\(\)=>\{syncRetryTimer=null;if\(navigator\.onLine\)\{void flushPending\(\);void syncPendingMedia\(\)\}\},delay\);/);
 const sw=fs.readFileSync(new URL('../sw.js',import.meta.url),'utf8');
-assert.match(sw,/acsa-shell-20261004-home-pools-fix-\d+/);
+assert.match(sw,/acsa-shell-20261004-home-(?:pools-fix-\d+|exact-\d+)/);
 assert.match(sw,/app\.js\?v=20261004-qh-home-\d+/);
 assert.match(sw,/styles\.css\?v=20261004-qh-home-\d+/);
 assert.match(sw,/piscinas\.js\?v=20261004-home-piscinas-5/);
