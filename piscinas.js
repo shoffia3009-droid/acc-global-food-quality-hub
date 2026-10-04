@@ -203,16 +203,17 @@ export function mountPools(host, api) {
   const poolIds = () => MASTER_POOL_IDS;
   const isReviewedToday = (pool) =>
     dailyReviewProgress(events, date()).reviewedPools.has(String(pool));
-  async function saveDailyReview(pool, condicion, observaciones = "") {
+  async function saveDailyReview(pool, condiciones, observaciones = "") {
     const user = api.user(), day = date(), id = dailyReviewId(day, pool);
     if (!user || user.uid !== owner) {
       message("Inicie sesión para registrar la revisión diaria.");
       render();
       return;
     }
-    const cleanCondition = String(condicion || "").trim();
-    if (!DAILY_POOL_CONDITIONS.includes(cleanCondition))
-      throw Error("Seleccione la condición observada de la piscina.");
+    const cleanConditions = [...new Set((Array.isArray(condiciones) ? condiciones : [condiciones])
+      .map((item) => String(item || "").trim())
+      .filter((item) => DAILY_POOL_CONDITIONS.includes(item)))];
+    if (!cleanConditions.length) throw Error("Seleccione al menos una condición observada de la piscina.");
     if (isReviewedToday(pool) || markingReviews.has(id)) {
       render();
       return;
@@ -236,7 +237,8 @@ export function mountPools(host, api) {
             hour12: false,
           }).format(now),
           responsable: user.displayName || user.email || "",
-          condicion: cleanCondition,
+          condicion: cleanConditions.join(" · "),
+          condiciones: cleanConditions,
           observaciones: String(observaciones || "").trim(),
         },
         at: now.toISOString(),
@@ -264,12 +266,11 @@ export function mountPools(host, api) {
     dialog.className = "pool-daily-dialog";
     dialog.innerHTML = `<form method="dialog" class="pool-daily-form">
       <div class="dialog-head"><div><small>REVISIÓN DIARIA</small><b>Piscina ${escape(pool)}</b></div><button type="button" class="ghost" data-close-daily>×</button></div>
-      <label>Condición observada
-        <select name="condicion" required>
-          <option value="">Seleccione…</option>
-          ${DAILY_POOL_CONDITIONS.map((item) => `<option value="${escape(item)}">${escape(item)}</option>`).join("")}
-        </select>
-      </label>
+      <fieldset class="pool-condition-fieldset"><legend>Condición observada</legend>
+        <div class="pool-condition-options">
+          ${DAILY_POOL_CONDITIONS.map((item) => `<label><input type="checkbox" name="condiciones" value="${escape(item)}"><span>${escape(item)}</span></label>`).join("")}
+        </div>
+      </fieldset>
       <label>Observación <span class="muted">(opcional)</span>
         <textarea name="observaciones" rows="3" placeholder="Detalle solo cuando sea necesario"></textarea>
       </label>
@@ -282,11 +283,14 @@ export function mountPools(host, api) {
     dialog.querySelector("form").addEventListener("submit", async (event) => {
       event.preventDefault();
       const form = event.currentTarget;
-      const condicion = form.elements.condicion.value;
-      if (!condicion) { form.elements.condicion.focus(); return; }
+      const condiciones = [...form.querySelectorAll('input[name="condiciones"]:checked')].map((input) => input.value);
+      if (!condiciones.length) {
+        message("Seleccione al menos una condición observada.");
+        return;
+      }
       form.querySelector('button[type="submit"]').disabled = true;
       try {
-        await saveDailyReview(pool, condicion, form.elements.observaciones.value);
+        await saveDailyReview(pool, condiciones, form.elements.observaciones.value);
         close();
       } catch (error) {
         message(error.message || "No se pudo guardar la revisión.");
@@ -373,7 +377,7 @@ export function mountPools(host, api) {
       `Revisadas: ${reviewProgress.reviewed} / 100 · Pendientes: ${reviewProgress.pending} · ${today}`;
     q("#poolDailyGrid").innerHTML = MASTER_POOL_IDS.map((p) => {
       const reviewEvent = reviewsByPool.get(p);
-      const condition = String(reviewEvent?.data?.condicion || "").trim();
+      const condition = (Array.isArray(reviewEvent?.data?.condiciones) ? reviewEvent.data.condiciones.join(" · ") : String(reviewEvent?.data?.condicion || "")).trim();
       const reviewed = Boolean(reviewEvent);
       const label = reviewed ? (condition || "Revisada") : "Pendiente";
       const conditionClass = reviewed
