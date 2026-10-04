@@ -184,10 +184,7 @@ export function mountPools(host, api) {
       alert("No fue posible descargar el archivo original. Abra la aplicación con conexión al menos una vez en este equipo.");
     }
   });
-  const poolIds = () =>
-    [...new Set(events.map((e) => e.pool))].sort((a, b) =>
-      a.localeCompare(b, "es", { numeric: true }),
-    );
+  const poolIds = () => MASTER_POOL_IDS;
   const isReviewedToday = (pool) =>
     dailyReviewProgress(events, date()).reviewedPools.has(String(pool));
   async function markDailyReviewed(pool) {
@@ -372,7 +369,7 @@ export function mountPools(host, api) {
             return `<tr><td><button class="secondary" data-pool="${escape(p)}">${escape(p)}</button></td><td>${current.length ? "Ocupada" : "Vacía"}${current.length > 1 ? " · Revisar cargas simultáneas" : ""}</td><td>${current.map((x) => escape(x.data.productor) + " / " + escape(x.data.lote)).join("<br>") || "—"}</td><td>${current.length ? current.map((x) => escape(x.data.kilos)).join(" + ") : "—"}</td><td>${c ? escape(c.data.fecha) : "Sin registro"}</td><td>${val(c?.data.estadoFruta)}</td><td>${c?.data.fechaEtapa ? daysBetween(c.data.fechaEtapa) : "—"}</td><td>${val(c?.data.accionSeguimiento)}</td><td>${attentionFor(p).map((a)=>escape(a.text)).join("<br>") || "—"}</td><td><button class="pool-photo-quick" data-photo-pool="${escape(p)}">Agregar / tomar foto</button></td></tr>`;
           })
           .join("")}</tbody></table></div>`
-      : "<p>No hay piscinas que mostrar. Registre una piscina para comenzar.</p>";
+      : "<p>No hay piscinas que coincidan con el filtro.</p>";
     if (selected) detail(selected);
     else q("#poolDetail").innerHTML = "";
     api.changed?.();
@@ -661,12 +658,7 @@ export function mountPools(host, api) {
       html += `<label class="wide">Carga<select name="carga" required><option value="">Hay ${active.length} cargas activas: seleccione una</option>${active.map((x) => `<option value="${escape(x.id)}">${escape(x.data.productor)} · Lote ${escape(x.data.lote)} · ${escape(x.data.kilos)} kg · ${escape(x.data.fecha)}</option>`).join("")}</select></label>`;
     const usedLoads = (id) => events.filter((x) => x.kind === "load" && x.data.recepcion === id);
     if (kind === "new")
-      html += field(
-        "Número de piscina",
-        "numero",
-        "number",
-        'required min="1" step="1"',
-      );
+      html += '<p class="wide">El maestro físico ya contiene las Piscinas 1–100. Seleccione una piscina desde la revisión diaria o la tabla para abrir su historial.</p>';
     if (kind === "load")
       html +=
         `<label>Recepción de fruta<select name="recepcion" required><option value="">Seleccione una recepción existente</option>${receps.map((r) => `<option value="${escape(r.id)}">${escape(r.fecha)} · ${escape(r.proveedor)} · ${escape(r.lote)}${usedLoads(r.id).length ? ` · ya cargada ${usedLoads(r.id).length} vez/veces` : ""}</option>`).join("")}</select></label>` +
