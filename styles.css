@@ -1458,3 +1458,67 @@ input,select,textarea{border:1px solid #dfe2e7;border-radius:12px;padding:12px 1
   #home .qh-panel{padding:8px!important;margin-top:7px!important}
   #home .qh-dash-head>div>b{letter-spacing:.1em!important}
 }
+
+/* HOME v7 — corrección tras auditoría visual real */
+@media (min-width:1101px){
+  #appView:has(#home.active-view) .workspace>header{display:none!important}
+  #home .qh-stage{height:100dvh!important;background:#020a10!important}
+  #home .qh-topbar{height:62px!important;padding:7px 16px 7px 22px!important;background:linear-gradient(90deg,#020b12 0%,#06151d 55%,#020b11 100%)!important;border-bottom:1px solid rgba(225,173,55,.34)!important}
+  #home .qh-layout{height:calc(100dvh - 62px)!important;grid-template-columns:minmax(0,1fr) 350px!important}
+  #home .qh-title b{font-size:15px!important;letter-spacing:.25em!important}
+  #home .qh-title span{font-size:7px!important}
+  #home .qh-home-userbar{margin-left:auto!important;display:flex!important;align-items:center!important;gap:10px!important;color:#c8d5da!important}
+  #home .qh-home-week,#home .qh-home-clock,#home .qh-home-user{display:flex!important;flex-direction:column!important}
+  #home .qh-home-week{align-items:flex-end!important;padding-right:10px!important;border-right:1px solid rgba(120,149,160,.25)!important}
+  #home .qh-home-week b{font-size:7px!important;color:#efbc48!important;letter-spacing:.08em!important}
+  #home .qh-home-week span,#home .qh-home-clock span,#home .qh-home-user span{font-size:6px!important;color:#8fa5ae!important}
+  #home .qh-home-clock b,#home .qh-home-user b{font-size:7px!important;color:#e3ecef!important}
+  #home .qh-home-bell{font-size:15px!important;color:#d7ae4e!important}
+  #home .qh-home-avatar{width:28px!important;height:28px!important;border-radius:50%!important;display:grid!important;place-items:center!important;background:radial-gradient(circle at 35% 30%,#f4cf70,#9d701e 72%)!important;color:#061018!important;font-size:8px!important;font-weight:900!important;box-shadow:0 0 13px rgba(232,180,60,.26)!important}
+
+  #home .qh-network{
+    min-height:0!important;
+    background:
+      radial-gradient(circle at 50% 49%,rgba(218,161,42,.16) 0%,rgba(7,31,42,.20) 24%,transparent 43%),
+      linear-gradient(115deg,rgba(10,42,54,.34),transparent 35%,rgba(2,10,15,.05) 68%,rgba(8,31,40,.30)),
+      linear-gradient(180deg,#061821 0%,#031018 48%,#020a10 100%)!important;
+    overflow:hidden!important;
+  }
+  #home .qh-network:before{
+    background:
+      repeating-radial-gradient(circle at 50% 49%,transparent 0 88px,rgba(229,174,54,.13) 89px 90px,transparent 91px 122px),
+      repeating-conic-gradient(from 0deg at 50% 49%,rgba(231,178,59,.11) 0deg .45deg,transparent .7deg 30deg),
+      linear-gradient(rgba(82,138,157,.045) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(82,138,157,.045) 1px,transparent 1px)!important;
+    background-size:auto,auto,46px 46px,46px 46px!important;
+  }
+  #home .qh-network:after{
+    left:9%!important;right:9%!important;bottom:-8%!important;height:28%!important;
+    background:
+      linear-gradient(90deg,transparent,rgba(225,172,55,.14),transparent),
+      repeating-linear-gradient(90deg,transparent 0 47px,rgba(81,139,158,.08) 48px 49px)!important;
+    border-top:1px solid rgba(229,178,61,.22)!important;
+  }
+  #home .qh-brain{width:510px!important;height:410px!important;top:50%!important}
+  #home .qh-neural-brain{opacity:.96!important;filter:drop-shadow(0 0 30px rgba(229,177,63,.45)) drop-shadow(0 0 20px rgba(70,135,160,.35))!important}
+  #home .qh-brain-quality b{font-size:27px!important}
+  #home .qh-node{
+    width:118px!important;min-height:118px!important;
+    background:radial-gradient(circle at 50% 30%,rgba(21,48,60,.96),rgba(2,12,18,.98) 72%)!important;
+    border-color:rgba(236,183,60,.88)!important;
+    box-shadow:0 0 0 6px rgba(223,169,48,.035),0 0 25px rgba(225,172,53,.18),inset 0 0 20px rgba(68,135,158,.13)!important;
+  }
+  #home .qh-node-photo,#home .qh-icon{width:52px!important;height:44px!important}
+  #home .qh-n-food{top:3%!important}
+  #home .qh-n-recep{left:11%!important;top:13%!important}
+  #home .qh-n-desp{right:10%!important;top:13%!important}
+  #home .qh-n-prov{left:3%!important;top:42%!important}
+  #home .qh-n-client{right:3%!important;top:42%!important}
+  #home .qh-n-proc{left:12%!important;bottom:8%!important}
+  #home .qh-n-life{right:11%!important;bottom:8%!important}
+  #home .qh-n-aql{left:36%!important;bottom:1%!important}
+  #home .qh-n-doc{right:28%!important;bottom:1%!important}
+  #home .qh-principles{left:57%!important;top:4%!important}
+  #home .qh-floor-brand{bottom:1.5%!important;opacity:.8!important}
+  #home .qh-dashboard{background:linear-gradient(180deg,#04151d,#020c12)!important}
+}
