@@ -501,3 +501,46 @@ input,select,textarea{border:1px solid #dfe2e7;border-radius:12px;padding:12px 1
 .photo-staged-item img{width:48px;height:48px;object-fit:cover;border-radius:7px;flex:0 0 auto}
 
 .aql-evidence-chip img{width:48px;height:48px;object-fit:cover;border-radius:7px;flex:0 0 auto}
+
+/* Home Quality Hub · composición consolidada */
+#home.quality-hub-home{background:#06131b;overflow:hidden}
+#home .qh-stage{height:calc(100vh - 52px);min-height:700px;display:flex;flex-direction:column;background:radial-gradient(circle at 44% 46%,rgba(199,151,58,.13),transparent 26%),linear-gradient(135deg,#06131b,#071820 55%,#061219)}
+#home .qh-topbar{height:66px;flex:0 0 66px;padding:13px 22px;border-bottom:1px solid rgba(209,164,69,.22)}
+#home .qh-title b{font-size:15px;letter-spacing:.24em}.qh-title span{font-size:10px}
+#home .qh-layout{flex:1;min-height:0;grid-template-columns:minmax(0,2.05fr) minmax(360px,.95fr);gap:0}
+#home .qh-network{min-height:0;height:100%;overflow:hidden}
+#home .qh-connections{inset:4% 3% 3%;width:94%;height:93%;opacity:.9}
+#home .qh-brain{width:min(46vw,540px);height:min(40vw,460px);max-width:540px;max-height:460px;left:50%;top:49%;transform:translate(-50%,-50%)}
+#home .qh-neural-brain{width:100%;height:100%;filter:drop-shadow(0 0 24px rgba(224,177,79,.22))}
+#home .qh-brain-copy{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+#home .qh-brain-quality{text-align:center;text-shadow:0 2px 14px #000}
+#home .qh-brain-quality b{display:block;font-size:22px;letter-spacing:.12em;color:#fff3ca}
+#home .qh-brain-quality span{display:block;margin-top:5px;font-size:12px;line-height:1.25;color:#f2e6c7}
+#home .qh-brain-concepts{display:none!important}
+#home .qh-node{width:132px;min-height:104px;padding:9px 8px;border:1px solid rgba(215,170,65,.72);border-radius:50%;background:radial-gradient(circle at 50% 35%,rgba(28,47,57,.94),rgba(5,18,25,.96) 67%);box-shadow:0 0 20px rgba(201,154,55,.09);color:#f7e7ba}
+#home .qh-node b{font-size:11px;letter-spacing:.03em}
+#home .qh-node small{max-width:108px;font-size:8px;line-height:1.25;color:#d4d6d0}
+#home .qh-node-photo,#home .qh-icon{width:40px;height:40px;margin-bottom:5px}
+#home .qh-n-food{left:50%;top:4%;transform:translateX(-50%)}
+#home .qh-n-recep{left:8%;top:14%}#home .qh-n-desp{right:8%;top:14%}
+#home .qh-n-prov{left:2.5%;top:43%}#home .qh-n-client{right:2.5%;top:43%}
+#home .qh-n-proc{left:7%;bottom:8%}#home .qh-n-life{right:7%;bottom:8%}
+#home .qh-n-aql{left:32%;bottom:1%}#home .qh-n-doc{right:30%;bottom:1%}
+#home .qh-dashboard{height:100%;overflow:auto;padding:18px 18px 22px;border-left:1px solid rgba(215,170,65,.28);background:rgba(3,15,22,.9)}
+#home .qh-dash-head{margin-bottom:12px}#home .qh-dash-head>div>b{font-size:15px;letter-spacing:.08em;color:#e8bd59}
+#home .qh-periods{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:12px}
+#home .qh-periods button{padding:7px 4px;font-size:9px}
+#home .qh-attention{display:flex;gap:5px;overflow-x:auto;margin-bottom:10px}
+#home .qh-kpis{display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:7px!important;margin-bottom:10px}
+#home .qh-kpis .kpi{min-height:68px;padding:10px!important}
+#home .qh-kpis .kpi b{font-size:18px}#home .qh-kpis .kpi span{font-size:8px}
+#home .qh-panel,#home .qh-reminders{margin:0 0 9px;padding:11px;border:1px solid rgba(126,157,167,.2);border-radius:8px;background:rgba(8,27,35,.64)}
+#home .qh-section-head h2,#home .reminders-head h2{font-size:11px;margin:0}
+#home .qh-section-head span{font-size:8px}
+#home .qh-dispatch-chart{min-height:96px}
+#home .qh-summary-list{display:grid;grid-template-columns:1fr 1fr;gap:3px 10px}
+#home .qh-summary-row{padding:5px 0;font-size:9px}
+#home .qh-upcoming-row{min-height:34px;padding:5px 0}
+#home .qh-reminders{display:block!important}
+@media(max-width:1350px){#home .qh-layout{grid-template-columns:minmax(0,1.85fr) minmax(330px,.9fr)}#home .qh-brain{width:430px;height:370px}#home .qh-node{width:112px;min-height:92px}#home .qh-n-prov{left:1%}#home .qh-n-client{right:1%}}
+@media(max-width:1050px){#home.quality-hub-home{overflow:auto}#home .qh-stage{height:auto;min-height:100vh}#home .qh-layout{display:block}#home .qh-network{height:720px}#home .qh-dashboard{height:auto;border-left:0;border-top:1px solid rgba(215,170,65,.28)}}
