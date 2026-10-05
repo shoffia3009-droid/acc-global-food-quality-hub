@@ -1,0 +1,26 @@
+name: Build Release ZIP
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify release
+        run: |
+          npm test
+          grep -q 'qh-v14-home' index.html
+          grep -q 'qh-home-14' index.html
+      - name: Package current app
+        run: |
+          mkdir -p release
+          rsync -a --exclude='.git' --exclude='.github' --exclude='release' ./ release/ACSA_QUALITY_HUB_V14/
+          cd release
+          zip -r ACSA_QUALITY_HUB_V14.zip ACSA_QUALITY_HUB_V14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ACSA-QUALITY-HUB-V14
+          path: release/ACSA_QUALITY_HUB_V14.zip
+          retention-days: 7
