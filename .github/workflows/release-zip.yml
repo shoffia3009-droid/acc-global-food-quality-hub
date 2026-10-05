@@ -13,6 +13,8 @@ jobs:
           npm test
           grep -q 'qh-v14-home' index.html
           grep -q 'qh-home-14' index.html
+          grep -q 'DE LA RECEPCIÓN' index.html
+          grep -q 'Cliente / Mercado' index.html
       - name: Package current app
         run: |
           mkdir -p release
