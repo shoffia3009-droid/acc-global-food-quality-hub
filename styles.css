@@ -1558,3 +1558,53 @@ input,select,textarea{border:1px solid #dfe2e7;border-radius:12px;padding:12px 1
  #home .qh-kpis{gap:6px!important}
  #home .qh-kpis .kpi{min-height:62px!important;padding:7px!important}
 }
+
+/* HOME v9 — reconstrucción limpia desde la composición solicitada */
+@media (min-width:1101px){
+ #appView:has(#home.active-view){grid-template-columns:132px minmax(0,1fr)!important;background:#02080d!important}
+ #appView:has(#home.active-view)>aside{width:132px!important;background:linear-gradient(180deg,#06131a,#02090e)!important;border-right:1px solid rgba(218,165,48,.28)!important}
+ #home .qh-topbar{height:58px!important}
+ #home .qh-layout{height:calc(100dvh - 58px)!important;grid-template-columns:minmax(720px,1fr) 330px!important}
+ #home .qh-network{isolation:isolate!important}
+ #home .qh-network:before{z-index:0!important;background:
+  radial-gradient(ellipse at 50% 48%,transparent 0 25%,rgba(228,176,57,.18) 25.2% 25.45%,transparent 25.7% 36%,rgba(228,176,57,.11) 36.2% 36.4%,transparent 36.7% 49%,rgba(85,146,166,.09) 49.2% 49.4%,transparent 49.7%),
+  repeating-conic-gradient(from 0deg at 50% 48%,rgba(227,174,54,.16) 0 .28deg,transparent .45deg 30deg),
+  linear-gradient(rgba(83,139,157,.045) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(83,139,157,.045) 1px,transparent 1px)!important;background-size:auto,auto,32px 32px,32px 32px!important}
+ #home .qh-network:after{content:""!important;position:absolute!important;z-index:1!important;left:7%!important;right:7%!important;bottom:-3%!important;height:28%!important;transform:perspective(380px) rotateX(62deg)!important;transform-origin:bottom!important;background:repeating-linear-gradient(90deg,transparent 0 42px,rgba(224,172,56,.12) 43px 44px),repeating-linear-gradient(0deg,transparent 0 25px,rgba(79,140,160,.10) 26px 27px)!important;border-top:1px solid rgba(228,176,57,.28)!important}
+ #home .qh-connections{z-index:3!important}
+ #home .qh-link-lines path{stroke-width:1.1!important;stroke-dasharray:2 4!important}
+ #home .qh-brain{top:48%!important;width:530px!important;height:430px!important;z-index:10!important}
+ #home .qh-neural-brain{transform:scale(1.08)!important;filter:drop-shadow(0 0 45px rgba(221,168,48,.46)) drop-shadow(0 0 24px rgba(89,157,180,.42))!important}
+ #home .qh-neural-brain>g:first-of-type path{stroke-width:2.8!important;fill-opacity:.9!important}
+ #home .qh-brain-quality{top:49%!important}
+ #home .qh-brain-quality b{font-size:30px!important}
+ #home .qh-node{width:112px!important;height:112px!important;min-height:112px!important;border-width:1px!important;background:radial-gradient(circle at 50% 24%,rgba(30,62,73,.98),rgba(3,13,19,.99) 69%)!important}
+ #home .qh-node:after{content:""!important;position:absolute!important;inset:6px!important;border-radius:50%!important;border:1px solid rgba(86,145,164,.18)!important;pointer-events:none!important}
+ #home .qh-node-photo,#home .qh-icon{width:48px!important;height:39px!important}
+ #home .qh-node b{font-size:7.5px!important}
+ #home .qh-node small{font-size:5.3px!important;max-width:96px!important}
+ #home .qh-n-food{top:2%!important}
+ #home .qh-n-recep{left:10%!important;top:9%!important}
+ #home .qh-n-desp{right:9%!important;top:9%!important}
+ #home .qh-n-prov{left:2%!important;top:39%!important}
+ #home .qh-n-client{right:2%!important;top:39%!important}
+ #home .qh-n-proc{left:10%!important;bottom:9%!important}
+ #home .qh-n-life{right:9%!important;bottom:9%!important}
+ #home .qh-n-aql{left:31%!important;bottom:1%!important}
+ #home .qh-n-doc{right:28%!important;bottom:1%!important}
+ #home .qh-principles{left:58%!important;top:3.5%!important}
+ #home .qh-floor-brand{bottom:2.5%!important}
+ #home .qh-dashboard{padding:9px!important}
+ #home .qh-dash-head{padding-bottom:6px!important}
+ #home .qh-dash-head>div>b{font-size:12px!important}
+ #home .qh-dash-head>div>span{font-size:6px!important}
+ #home .qh-periods{margin:6px 0!important;height:26px!important}
+ #home .qh-periods button{font-size:6px!important;padding:4px!important}
+ #home .qh-attention{min-height:24px!important;font-size:6px!important}
+ #home .qh-kpis{grid-template-columns:repeat(3,1fr)!important}
+ #home .qh-kpis .kpi{min-height:54px!important;padding:6px!important}
+ #home .qh-panel,#home .qh-reminders{padding:7px!important;margin-top:6px!important}
+ #home .qh-section-head h2,#home .reminders-head h2{font-size:8px!important}
+ #home .qh-section-head span,#home .qh-summary-list,#home .qh-upcoming-list,#home .reminder-list{font-size:6px!important}
+}
