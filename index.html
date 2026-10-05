@@ -77,40 +77,32 @@
       <div class="header-right qh-userbar"><div class="qh-dateblock"><b>SEMANA 52</b><span>22–28 Dic 2026</span></div><div class="qh-today">Lun 28 Dic 2026 <b>10:24</b></div><span class="qh-bell">♢</span><span class="qh-avatar">MF</span><div class="qh-usercopy"><b>María Fernanda</b><span>Calidad</span></div><button id="firebaseStatus" class="status-pill qh-sync" title="Estado de sincronización">●</button><span id="userEmail" class="qh-hidden-email"></span><button id="logoutBtn" class="ghost qh-logout" title="Cerrar sesión">↪</button></div>
     </header>
     <main>
-      <section id="home" class="view active-view quality-hub-home">
-<div class="qh-stage qh-simple">
-  <div class="qh-topbar">
-    <div class="qh-title"><b>QUALITY HUB</b><span>Calidad · Inocuidad · Trazabilidad</span></div>
-    <div class="qh-home-userbar"><span class="qh-home-bell">◇</span><span class="qh-home-avatar">Q</span><div class="qh-home-user"><b>Calidad</b><span>ACC Global Food</span></div></div>
+      <section id="home" class="view active-view quality-hub-home qh-approved-home">
+  <div class="qh-approved-canvas" aria-label="Quality Hub ACC Global Food">
+    <img class="qh-approved-art" src="assets/portada-home-aprobada.png" alt="Quality Hub · Calidad es el cerebro de nuestra empresa">
+    <div class="qh-approved-hotspots" aria-label="Accesos del Quality Hub">
+      <button class="qh-hotspot hs-recepcion" data-go="recepcion" title="Recepciones"><span>Recepciones</span></button>
+      <button class="qh-hotspot hs-inocuidad" data-go="requisitos" title="Inocuidad"><span>Inocuidad</span></button>
+      <button class="qh-hotspot hs-despachos" data-go="despacho" title="Despachos"><span>Despachos</span></button>
+      <button class="qh-hotspot hs-proveedores" data-go="recepcion" title="Proveedores"><span>Proveedores</span></button>
+      <button class="qh-hotspot hs-clientes" data-go="registros" title="Clientes"><span>Clientes</span></button>
+      <button class="qh-hotspot hs-procesos" data-go="piscinas" title="Procesos"><span>Procesos</span></button>
+      <button class="qh-hotspot hs-aql" data-go="aql" title="AQL"><span>AQL</span></button>
+      <button class="qh-hotspot hs-conocimiento" data-go="documentos" title="Conocimiento"><span>Conocimiento</span></button>
+      <button class="qh-hotspot hs-vida" data-go="vida" title="Vida útil"><span>Vida útil</span></button>
+    </div>
+    <div class="qh-approved-mobile">
+      <div class="qh-mobile-brand"><img src="assets/globalfood-logo.svg" alt="ACC Global Food"><div><b>QUALITY HUB</b><span>Calidad es el cerebro de nuestra empresa</span></div></div>
+      <div class="qh-mobile-grid">
+        <button data-go="recepcion"><b>Recepciones</b><span>Materias primas · Fruta</span></button>
+        <button data-go="despacho"><b>Despachos</b><span>Nacional · Exportación</span></button>
+        <button data-go="piscinas"><b>Procesos</b><span>Piscinas · Sulfitado</span></button>
+        <button data-go="aql"><b>AQL · NCh 44</b><span>Inspección · Liberación</span></button>
+        <button data-go="vida"><b>Vida útil</b><span>Alertas · Seguimiento</span></button>
+        <button data-go="documentos"><b>Documentos</b><span>Normas · Registros</span></button>
+      </div>
+    </div>
   </div>
-  <div class="qh-simple-layout">
-    <main class="qh-simple-main">
-      <section class="qh-welcome">
-        <div><p class="qh-kicker">CENTRO DE CONTROL</p><h1>Calidad es el cerebro<br>de nuestra empresa</h1><p>Acceso directo a los controles operacionales, registros y herramientas del sistema de calidad.</p></div>
-        <img src="assets/globalfood-logo.svg" alt="ACC Global Food">
-      </section>
-      <section class="qh-module-grid" aria-label="Módulos de Calidad">
-        <button data-go="recepcion"><span>01</span><b>Recepciones</b><small>Ingreso y control de materias primas</small></button>
-        <button data-go="despacho"><span>02</span><b>Despachos</b><small>Nacional · Exportación · Registros</small></button>
-        <button data-go="piscinas"><span>03</span><b>Procesos</b><small>Piscinas · Sulfitado · Marrasquinos</small></button>
-        <button data-go="vida"><span>04</span><b>Vida Útil</b><small>Alertas · Trazabilidad · Seguimiento</small></button>
-        <button data-go="aql"><span>05</span><b>AQL</b><small>Planes · Inspección · Liberación</small></button>
-        <button data-go="devoluciones"><span>06</span><b>Reclamos</b><small>Investigación · CAPA · Seguimiento</small></button>
-        <button data-go="documentos"><span>07</span><b>Documentos</b><small>Registros · Normas · Evidencias</small></button>
-        <button data-go="asistente"><span>08</span><b>IA Calidad</b><small>Normativa · Revisión · Apoyo técnico</small></button>
-      </section>
-    </main>
-    <aside class="qh-dashboard" aria-label="Dashboard de Calidad">
-      <div class="qh-dash-head"><div><b>DASHBOARD</b><span>Indicadores reales · <span id="qhPeriodLabel">esta semana</span></span></div></div>
-      <div id="qhPeriods" class="qh-periods" role="tablist" aria-label="Período del dashboard"><button type="button" role="tab" data-period="week" aria-selected="true">Semana</button><button type="button" role="tab" data-period="month" aria-selected="false">Mes</button><button type="button" role="tab" data-period="quarter" aria-selected="false">Trimestre</button><button type="button" role="tab" data-period="year" aria-selected="false">Año</button></div>
-      <div id="attention" class="attention-strip qh-attention"></div><div id="kpis" class="kpis compact qh-kpis"></div>
-      <section class="qh-panel qh-chart-panel"><div class="qh-section-head"><div><h2 id="qhChartTitle">Despachos del período</h2><span>Datos disponibles en el sistema</span></div></div><div id="qhDispatchChart" class="qh-dispatch-chart"></div></section>
-      <section class="qh-panel qh-summary-panel"><div class="qh-section-head"><div><h2>Resumen</h2><span id="qhSummaryCaption">Actividad registrada</span></div></div><div id="qhSummary" class="qh-summary-list"></div></section>
-      <section class="qh-panel qh-upcoming-panel"><div class="qh-section-head"><div><h2>Vida útil · Próximos</h2><span>Registros con fecha disponible</span></div></div><div id="qhUpcoming" class="qh-upcoming-list"></div></section>
-      <section class="quality-reminders qh-reminders"><div class="reminders-head"><div><p class="eyebrow">CALIDAD</p><h2>Recordatorios</h2></div><span id="qualityReminderCount" class="reminder-count">0 pendientes</span></div><div id="qualityReminders" class="reminder-list"></div></section>
-    </aside>
-  </div>
-</div>
 </section>
 
 <section id="asistente" class="view">
