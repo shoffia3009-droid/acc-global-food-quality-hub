@@ -7,7 +7,7 @@ import {resolveAql,decideAql,resolveAqlInspection,decideAqlInspection} from '../
 import {lifeStatus,calendarDay} from '../life-engine.js';
 import {MASTER_POOL_IDS,DAILY_POOL_CONDITIONS,dailyReviewId,dailyReviewProgress,isDuplicateDailyReview} from '../piscinas.js';
 
-for(const file of ['app.js','piscinas.js','aql-engine.js','life-engine.js','sync-store.js','ai-expert.js','sw.js','config.js']){
+for(const file of ['app.js','piscinas.js','aql-engine.js','life-engine.js','sync-store.js','ai-expert.js','sw.js','config.js','portada.js']){
  execFileSync(process.execPath,['--check',fileURLToPath(new URL(`../${file}`,import.meta.url))]);
 }
 
@@ -23,6 +23,12 @@ const inspection=resolveAqlInspection(data,{lot:1000,level:'II',type:'Normal',cr
 assert.equal(decideAqlInspection(inspection,{critical:0,major:0,minor:0}).overall,'ACEPTAR');
 assert.equal(decideAqlInspection(inspection,{critical:1,major:0,minor:0}).overall,'RECHAZAR');
 
+
+// Casos de flechas ISO/NCh observados en auditoría independiente.
+let fp=resolveAql(data,50,'II','Normal','2.5');assert.equal(fp.letter,'D');assert.equal(fp.sourceLetter,'C');assert.equal(fp.sample,5);assert.equal(fp.ac,0);assert.equal(fp.re,1);
+fp=resolveAql(data,150,'II','Normal','1.0');assert.equal(fp.letter,'F');assert.equal(fp.sourceLetter,'E');assert.equal(fp.sample,13);assert.equal(fp.ac,0);assert.equal(fp.re,1);
+fp=resolveAql(data,800,'S-3','Normal','2.5');assert.equal(fp.letter,'E');assert.equal(fp.sourceLetter,'F');assert.equal(fp.sample,20);assert.equal(fp.ac,1);assert.equal(fp.re,2);
+fp=resolveAql(data,1200,'II','Normal','2.5');assert.equal(fp.letter,'J');assert.equal(fp.sample,80);assert.equal(fp.ac,5);assert.equal(fp.re,6);
 assert.equal(calendarDay('2026-02-30'),null);
 assert.equal(lifeStatus('2026-01-01','2027-01-01','2026-09-28').days,95);
 assert.equal(lifeStatus('2026-01-01','2026-09-27','2026-09-28').status,'expired');
@@ -59,7 +65,9 @@ const app=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
 for(const bad of ["$('[data-aql-evidence]',list).forEach","$('[data-aql-file-remove]',box).forEach","$('[data-temp-preview]',box).forEach","$('[data-evidence]').forEach","$('[data-pdf]').forEach","$('[data-ft]',$('#reqList')).forEach","$('[data-ft-remove]',$('#reqList')).forEach"]){
  const index=app.indexOf(bad);assert.ok(index<0 || app[index-1]==='$',`Selector múltiple incorrecto: ${bad}`);
 }
-assert.match(app,/job\.collection==='qualityEvidence'\?\{\.\.\.job\.payload\}/);
+assert.match(app,/const wirePayload=\{\.\.\.job\.payload\}/);
+// h5: el retiro también cubre «reemplazada» (excepción de Administradora en registros Conforme).
+assert.match(app,/job\.collection==='qualityEvidence'&&\['retirada','reemplazada'\]\.includes\(wirePayload\.status\)/);
 assert.match(app,/job\.payload\?\.deleted===true/);
 assert.ok(!app.includes("if(host.querySelector('.photo-tools'))return"),'Los controles de foto existentes deben conectarse, no quedar inactivos.');
 assert.match(app,/let tools=host\.querySelector\('\.photo-tools'\)/);
@@ -67,12 +75,31 @@ assert.match(app,/if\(take\)take\.onclick=\(\)=>openCamera\(input\)/);
 assert.match(app,/if\(choose\)choose\.onclick=\(\)=>input\.click\(\)/);
 assert.match(app,/syncRetryTimer=setTimeout\(\(\)=>\{syncRetryTimer=null;if\(navigator\.onLine\)\{void flushPending\(\);void syncPendingMedia\(\)\}\},delay\);/);
 const sw=fs.readFileSync(new URL('../sw.js',import.meta.url),'utf8');
-assert.match(sw,/acsa-shell-20261004-home-(?:pools-fix-\d+|exact-\d+)/);
-assert.match(sw,/app\.js\?v=20261004-qh-home-\d+/);
-assert.match(sw,/styles\.css\?v=20261004-qh-home-\d+/);
-assert.match(sw,/piscinas\.js\?v=20261004-home-piscinas-5/);
+// Nombre de caché: formato estable, sin fijar una fecha (cambia en cada entrega).
+assert.match(sw,/const CACHE='acsa-shell-\d{8}-[\w-]+'/);
+assert.match(sw,/app\.js\?v=[\w-]+/);
+assert.match(sw,/styles\.css\?v=[\w-]+/);
+assert.match(sw,/piscinas\.js\?v=[\w-]+/);
 assert.match(sw,/piscinas\.css\?v=20261004-home-piscinas-5/);
 const index=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+// Cada recurso versionado que carga index.html debe estar precacheado con la MISMA versión.
+for(const [,ref] of index.matchAll(/(?:src|href)="((?:\.\/)?[\w./-]+\.(?:js|css)\?v=[\w-]+)"/g)){
+ const clean=ref.replace(/^\.\//,'');
+ assert.ok(sw.includes(`'./${clean}'`),`index.html carga ${clean} pero sw.js precachea otra versión o no lo incluye`);
+}
+// Portada: fotos reales, sin 3D ni video simulado; el SW deja pasar videos por rangos.
+assert.match(index,/id="qp4"/);
+assert.doesNotMatch(index,/portada3d\.js|three-r128|assets\/video\//);
+assert.match(sw,/\.\(\?:mp4\|webm\)\$/);
+assert.match(sw,/headers\.has\('range'\)/);
+const portada=fs.readFileSync(new URL('../portada.js',import.meta.url),'utf8');
+assert.match(portada,/timeZone:ZONA/);
+assert.match(portada,/ZONA = 'America\/Santiago'/);
+assert.match(portada,/api\.open-meteo\.com/);
+// Clima de la planta en Requínoa (O'Higgins), no de Santiago.
+const coord=portada.match(/lat:(-?[\d.]+), lon:(-?[\d.]+)/);
+assert.ok(coord,'Faltan las coordenadas de la planta en portada.js');
+assert.ok(+coord[1]<-34.1 && +coord[1]>-34.5 && +coord[2]<-70.6 && +coord[2]>-71.0,'El clima no apunta a Requínoa');
 assert.match(index,/id="qhPeriods"/);
 assert.match(index,/id="qhDispatchChart"/);
 assert.match(index,/id="qhUpcoming"/);
