@@ -48,5 +48,18 @@ try {
   await assertSucceeds(setDoc(doc(dbFor(profiles[1]),'receptionImports',logId),logFor(profiles[1])));
   await assertFails(setDoc(doc(dbFor(profiles[0]),'receptionImports',logId),logFor(profiles[0])));
   await assertFails(setDoc(doc(dbFor(profiles[0]),'receptionImports','invalid-id'),logFor(profiles[0])));
+  // Prueba de estrés idempotente: 57 registros sintéticos, no sustituyen fixture del Excel.
+  for (let n=0;n<57;n++) {
+    const lote=String(3000+n),id='rg001_2026-10-24_'+lote+'_hoja-'+n;
+    const p=profiles[1];
+    const d={...record(p),lote,source:{hoja:'HOJA '+n}};
+    await assertSucceeds(setDoc(doc(dbFor(p),'receptionAnalyses',id),d));
+  }
+  const after57=await env.withSecurityRulesDisabled(async ctx => {
+    const {getDocs,collection}=await import('firebase/firestore');
+    return (await getDocs(collection(ctx.firestore(),'receptionAnalyses'))).size;
+  });
+  if(after57!==59)throw new Error('Se esperaban 59 registros, se hallaron '+after57);
+  console.log('57 escrituras sintéticas y conteo sin duplicados: OK');
   console.log('OK: autorización de Recepciones — usuarios y documentos válidos e inválidos');
 } finally { await env.cleanup(); }
