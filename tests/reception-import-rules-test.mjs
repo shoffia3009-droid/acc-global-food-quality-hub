@@ -1,0 +1,40 @@
+import {initializeTestEnvironment,assertFails,assertSucceeds} from '@firebase/rules-unit-testing';
+import {doc,setDoc,getDoc,serverTimestamp} from 'firebase/firestore';
+import fs from 'node:fs';
+const env=await initializeTestEnvironment({
+  projectId:'demo-acsa-quality-hub',
+  firestore:{rules:fs.readFileSync(new URL('../firestore.rules',import.meta.url),'utf8')}
+});
+const profiles=[
+  {uid:'admin-1',email:'admin@test.example',rol:'administrador',activo:true},
+  {uid:'calidad-1',email:'calidad@test.example',rol:'calidad',activo:true},
+  {uid:'consulta-1',email:'consulta@test.example',rol:'consulta',activo:true},
+  {uid:'inactive-1',email:'inactive@test.example',rol:'calidad',activo:false}
+];
+const dbFor = p => env.authenticatedContext(p.uid,{email:p.email,email_verified:true}).firestore();
+const documentId='rg001_2026-10-24_2651_camion-1';
+const record=p=>({
+  lote:'2651',fecha:'2026-10-24',productor:'',variedad:'',presentacion:{},color:{},
+  defectos:{},humedadFinal:4.5,rendimiento:45,muestraPepaGr:100,
+  observaciones:'',source:{hoja:'CAMION 1'},ownerEmail:p.email,
+  createdAt:serverTimestamp(),updatedBy:p.email,updatedAt:serverTimestamp(),schemaVersion:1
+});
+try {
+  await env.withSecurityRulesDisabled(async ctx=>{
+    for(const p of profiles)await setDoc(doc(ctx.firestore(),'usuariosAutorizados',p.email),p);
+  });
+  for(const p of profiles.slice(0,2)){
+    const id=p.uid==='admin-1'?documentId:'rg001_2026-10-24_2652_camion-2';
+    const data={...record(p),lote:p.uid==='admin-1'?'2651':'2652'};
+    await assertSucceeds(setDoc(doc(dbFor(p),'receptionAnalyses',id),data));
+    await assertSucceeds(getDoc(doc(dbFor(p),'receptionAnalyses',id)));
+    await assertFails(setDoc(doc(dbFor(p),'receptionAnalyses',id),{...data,lote:'2651',source:{},extra:'evil'}));
+  }
+  for(const p of profiles.slice(2)){
+    await assertFails(setDoc(doc(dbFor(p),'receptionAnalyses','rg001_2026-10-24_2653_camion-1'),{...record(p),lote:'2653'}));
+  }
+  const outsider=env.unauthenticatedContext().firestore();
+  await assertFails(getDoc(doc(outsider,'receptionAnalyses',documentId)));
+  await assertFails(setDoc(doc(outsider,'receptionAnalyses',documentId),record(profiles[0])));
+  console.log('OK: autorización de Recepciones — usuarios y documentos válidos e inválidos');
+} finally { await env.cleanup(); }
