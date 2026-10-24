@@ -55,10 +55,8 @@ try {
     const d={...record(p),lote,source:{hoja:'HOJA '+n}};
     await assertSucceeds(setDoc(doc(dbFor(p),'receptionAnalyses',id),d));
   }
-  const after57=await env.withSecurityRulesDisabled(async ctx => {
-    const {getDocs,collection}=await import('firebase/firestore');
-    return (await getDocs(collection(ctx.firestore(),'receptionAnalyses'))).size;
-  });
+  const {getDocs,collection}=await import('firebase/firestore');
+  const after57=(await getDocs(collection(dbFor(profiles[0]),'receptionAnalyses'))).size;
   if(after57!==59)throw new Error('Se esperaban 59 registros, se hallaron '+after57);
   console.log('57 escrituras sintéticas y conteo sin duplicados: OK');
   console.log('OK: autorización de Recepciones — usuarios y documentos válidos e inválidos');
