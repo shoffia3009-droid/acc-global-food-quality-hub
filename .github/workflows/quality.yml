@@ -35,9 +35,18 @@ jobs:
         id: modules
         continue-on-error: true
         run: |
+          failed=0
           for testfile in modules access mailbox retail remediation security-hardening aql-reference aql-rules-table aql-switching ai-llm piscinas-whatsapp mail-bridge backup-restore reception-analytics xlsx-lite verificar-importacion review-identity recuperar-administradoras diagnosticar-permisos; do
-            node "tests/${testfile}-test.mjs" || exit 1
+            echo "::group::Prueba $testfile"
+            if node "tests/${testfile}-test.mjs"; then
+              echo "OK $testfile" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "FALLÓ $testfile" >> "$GITHUB_STEP_SUMMARY"
+              failed=1
+            fi
+            echo "::endgroup::"
           done
+          exit "$failed"
       - name: Resultado final (no ocultar fallos)
         if: always()
         env:
