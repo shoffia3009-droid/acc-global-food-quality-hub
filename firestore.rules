@@ -2,214 +2,840 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() {
-      return request.auth != null && request.auth.token.email != null;
+      // Sin verificación de correo obligatoria (decisión 14-10-2026). La identidad se exige en identityOk().
+      return request.auth != null
+        && request.auth.token.email != null;
     }
 
     function userPath() {
       return /databases/$(database)/documents/usuariosAutorizados/$(request.auth.token.email);
     }
 
+    // El perfil pertenece a quien inicia sesión si el correo está verificado (Google lo está siempre)
+    // o si el perfil fue creado por esa misma cuenta (autoregistro, uid igual). Así nadie puede
+    // registrarse con un correo ajeno sin verificar y heredar un perfil creado por el administrador.
+    function identityOk() {
+      return request.auth.token.email_verified == true
+        || get(userPath()).data.get('uid', '') == request.auth.uid;
+    }
+
+    // Consultar el perfil una sola vez por validación: evita reevaluar
+    // la ruta y las comprobaciones de identidad en cada rama de permisos.
+    function profile() {
+      return get(userPath()).data;
+    }
+
+    function profileIdentityOk(p) {
+      return request.auth.token.email_verified == true
+        || p.get('uid', '') == request.auth.uid;
+    }
+
     function authorized() {
-      return signedIn()
-        && exists(userPath())
-        && get(userPath()).data.activo == true
-        && (request.auth.token.email_verified == true
-          || get(userPath()).data.get('uid', '') == request.auth.uid);
+      let p = profile();
+      return signedIn() && p.activo == true && profileIdentityOk(p);
     }
 
     function role() {
-      return authorized() ? get(userPath()).data.rol : '';
+      let p = profile();
+      return signedIn() && profileIdentityOk(p) ? p.rol : '';
     }
 
     function canWriteQuality() {
-      return authorized() && role() in ['administrador', 'jefatura', 'calidad'];
+      let p = profile();
+      return signedIn() && p.activo == true && profileIdentityOk(p)
+        && p.rol in ['administrador', 'calidad'];
     }
 
-    function canAuthorizeException() {
-      return authorized() && role() in ['administrador', 'jefatura'];
+    function isAdmin() {
+      let p = profile();
+      return signedIn() && p.activo == true && profileIdentityOk(p)
+        && p.rol == 'administrador';
     }
 
-    function canUpdateOwnedRecord() {
-      return canWriteQuality();
+    function nonBlank(v, maxLen) {
+      return v is string && v.size() > 0 && v.size() <= maxLen && v.matches('.*\\S.*');
+    }
+
+    function sameOwnerOrAdmin() {
+      return resource.data.ownerUid == request.auth.uid || role() == 'administrador';
+    }
+
+    // 23-10-2026 (decisión de Calidad): trabajo por turnos. Cualquier Control de Calidad puede continuar
+    // un registro operativo de otra mientras no esté cerrado (Despachado o Anulado). La autora original
+    // (ownerUid, createdBy) no cambia y cada edición queda con updatedBy, hora de servidor, revisión y auditoría.
+    function recordEditableByTeam() {
+      return sameOwnerOrAdmin() || !(resource.data.get('estado', '') in ['Despachado','Anulado']);
+    }
+
+    // Edición en equipo de datos sin estado (FT/requisitos, levantamientos de vida útil): conserva la autoría.
+    function teamUpdateMetadata() {
+      return request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.createdAtServer == resource.data.createdAtServer
+        && request.resource.data.updatedAtServer == request.time
+        && request.resource.data.updatedBy == request.auth.token.email;
+    }
+
+    function revisionCreateOk() {
+      return request.resource.data.revision is int && request.resource.data.revision == 1;
+    }
+
+    function revisionUpdateOk() {
+      return request.resource.data.revision is int
+        && resource.data.revision is int
+        && request.resource.data.revision == resource.data.revision + 1;
+    }
+
+    function validCreateMetadata() {
+      return request.resource.data.createdBy == request.auth.token.email
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.createdAtServer == request.time
+        && request.resource.data.updatedAtServer == request.time
+        && request.resource.data.updatedBy == request.auth.token.email
+        && revisionCreateOk();
+    }
+
+    function validUpdateMetadata() {
+      return request.resource.data.updatedAtServer == request.time
+        && request.resource.data.updatedBy == request.auth.token.email
+        && revisionUpdateOk()
+        && (
+          (('createdAtServer' in resource.data)
+            && request.resource.data.createdAtServer == resource.data.createdAtServer)
+          || (!('createdAtServer' in resource.data)
+            && request.resource.data.createdAtServer == request.time)
+        );
     }
 
     function protectedRecordFieldsUnchanged() {
       return !request.resource.data.diff(resource.data).affectedKeys()
-        .hasAny(['createdAt', 'createdBy', 'ownerUid', 'auditTrail']);
+        .hasAny(['createdAt', 'createdBy', 'ownerUid', 'auditTrail', 'type']);
     }
 
-    function protectedLifeFieldsUnchanged() {
-      return !request.resource.data.diff(resource.data).affectedKeys()
-        .hasAny(['createdAt', 'createdBy']);
+    function validAllowedState() {
+      let type = request.resource.data.type;
+      let state = request.resource.data.estado;
+      return type == 'despacho'
+        ? state in ['Pendiente','Revisión','Aprobado','Observado','Despachado','Bloqueado','Anulado']
+        : type == 'recepcion'
+          ? state in ['Pendiente','Conforme','Conforme con observación','Bloqueado','Rechazado','Anulado']
+          : type == 'retail'
+            && state in ['Pendiente','Conforme','Observado','Bloqueado','Anulado'];
     }
 
-    function protectedGeneratedFieldsUnchanged() {
-      return !request.resource.data.diff(resource.data).affectedKeys()
-        .hasAny(['createdAt', 'createdBy']);
+    function validCreateState() {
+      return validAllowedState()
+        && request.resource.data.estado != 'Despachado'
+        && request.resource.data.estado != 'Anulado'
+        && (request.resource.data.type != 'despacho' || request.resource.data.estado == 'Pendiente')
+        && (request.resource.data.type != 'retail' || request.resource.data.estado == 'Pendiente');
     }
 
-    function validRestrictedQualityState() {
-      return !('estado' in request.resource.data)
-        || request.resource.data.estado != 'Anulado'
-        || canAuthorizeException();
+    function dispatchTransitionAllowed(from, to) {
+      let transition = from + '>' + to;
+      return transition in [
+        'Pendiente>Revisión','Pendiente>Aprobado','Pendiente>Observado','Pendiente>Bloqueado',
+        'Revisión>Aprobado','Revisión>Observado','Revisión>Bloqueado',
+        'Aprobado>Despachado','Aprobado>Observado','Aprobado>Bloqueado',
+        'Observado>Revisión','Observado>Aprobado','Observado>Bloqueado',
+        'Bloqueado>Revisión'
+      ];
+    }
+
+    function receptionTransitionAllowed(from, to) {
+      let transition = from + '>' + to;
+      return transition in [
+        'Pendiente>Conforme','Pendiente>Conforme con observación','Pendiente>Bloqueado','Pendiente>Rechazado',
+        'Conforme>Conforme con observación','Conforme>Bloqueado',
+        'Conforme con observación>Conforme','Conforme con observación>Bloqueado',
+        'Bloqueado>Pendiente','Bloqueado>Rechazado','Rechazado>Rechazado'
+      ];
+    }
+
+    function retailTransitionAllowed(from, to) {
+      let transition = from + '>' + to;
+      return transition in [
+        'Pendiente>Conforme','Pendiente>Observado','Pendiente>Bloqueado',
+        'Conforme>Observado','Conforme>Bloqueado',
+        'Observado>Conforme','Observado>Bloqueado',
+        'Bloqueado>Pendiente'
+      ];
+    }
+
+    function validStateTransition() {
+      let type = request.resource.data.type;
+      let from = resource.data.estado;
+      let to = request.resource.data.estado;
+      let sameStateValid = type == 'despacho'
+        ? from in ['Pendiente','Revisión','Aprobado','Observado','Bloqueado']
+        : type == 'recepcion'
+          ? from in ['Pendiente','Conforme','Conforme con observación','Bloqueado','Rechazado']
+          : type == 'retail' && from in ['Pendiente','Conforme','Observado','Bloqueado'];
+      return (
+        !('estado' in resource.data)
+          ? (isAdmin() && to == 'Pendiente')
+          : from in ['Despachado','Anulado']
+            ? false
+            : to == 'Anulado'
+              ? isAdmin()
+              : from == to
+                ? sameStateValid
+                : type == 'despacho'
+                  ? dispatchTransitionAllowed(from, to)
+                  : type == 'recepcion'
+                    ? receptionTransitionAllowed(from, to)
+                    : type == 'retail' && retailTransitionAllowed(from, to)
+      );
+    }
+
+    function validAnulationMetadata() {
+      return request.resource.data.estado != 'Anulado'
+        || (isAdmin()
+          && nonBlank(request.resource.data.motivoAnulacion, 1000)
+          && request.resource.data.updatedBy == request.auth.token.email);
+    }
+
+    function adminExceptionValid(data) {
+      return data is map
+        && data.authorizedBy == request.auth.token.email
+        && role() == 'administrador'
+        && nonBlank(data.reason, 1000);
     }
 
     function validLifeExceptionCreate() {
       return !('lifeException' in request.resource.data)
         || request.resource.data.lifeException == null
-        || canAuthorizeException();
+        || (isAdmin() && adminExceptionValid(request.resource.data.lifeException));
     }
 
     function validLifeExceptionUpdate() {
       return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['lifeException'])
-        || canAuthorizeException();
+        || (isAdmin() && adminExceptionValid(request.resource.data.lifeException));
+    }
+
+    function requirementPath(id) {
+      return /databases/$(database)/documents/qualityRequirements/$(id);
+    }
+
+    function lifeRequirementOk(item, client) {
+      let hasReq = item.requirementId is string && item.requirementId.size() > 0;
+      let reqPath = hasReq ? requirementPath(item.requirementId) : requirementPath('');
+      let req = hasReq ? get(reqPath).data : {};
+      let reqOk = hasReq
+        ? (req.vidaMin == item.vidaMin
+          && req.cliente == client
+          && (!('producto' in req) || req.producto == '' || req.producto == item.producto))
+        : item.vidaMin == 60;
+      let manufacturedAt = item.elaboracionAt.toMillis();
+      let expiresAt = item.vencimientoAt.toMillis();
+      let now = request.time.toMillis();
+      let totalMs = expiresAt - manufacturedAt;
+      let remainingMs = expiresAt - now;
+      let datesValid = item.elaboracionAt is timestamp
+        && item.vencimientoAt is timestamp
+        && totalMs > 0
+        && (item.vidaMin is int || item.vidaMin is float)
+        && item.vidaMin >= 60 && item.vidaMin <= 100;
+      let lifeOk = remainingMs * 100.0 >= totalMs * item.vidaMin;
+      return datesValid && reqOk
+        && (lifeOk || (('lifeException' in request.resource.data)
+          && adminExceptionValid(request.resource.data.lifeException)));
+    }
+
+    function sampleMatchesLot(baseSample, sample, lot) {
+      return baseSample is int && baseSample > 0
+        && sample is int && sample > 0
+        && sample == ((lot < baseSample) ? lot : baseSample);
+    }
+
+    function aqlPlanKey(type, level, rangeKey) {
+      return 'nch44-plan-' + type + '-' + level + '-' + rangeKey;
+    }
+
+    function aqlPlanPath(type, level, rangeKey) {
+      return /databases/$(database)/documents/systemCatalog/$(aqlPlanKey(type, level, rangeKey));
+    }
+
+    function validAqlCatalog(catalog, data) {
+      return catalog.kind == 'nch44-plan-set'
+        && catalog.version == 'NCH44-ISO2859-1-v2-20261008'
+        && catalog.checksum == '507f31ace047b30d20678147e63809223d97526661468be9ac404e6ddc4f8521'
+        && catalog.type == data.type
+        && catalog.level == data.level
+        && catalog.rangeKey == data.rangeKey
+        && catalog.plans is map
+        && data.lot >= catalog.minLot && data.lot <= catalog.maxLot;
+    }
+
+    function aqlPlanMatches(plan, aqlValue, data, catalog) {
+      let expected = aqlValue in catalog.plans ? catalog.plans[aqlValue] : {};
+      return plan is map
+        && expected is map
+        && plan.letter == catalog.letter
+        && plan.sourceLetter == expected.sourceLetter
+        && plan.sample == ((data.lot < expected.sample) ? data.lot : expected.sample)
+        && plan.ac == expected.ac
+        && plan.re == expected.re;
+    }
+
+    function planOk(plan, defects, decision) {
+      return defects is int && defects >= 0 && defects <= plan.sample
+        && decision == (defects <= plan.ac ? 'ACEPTAR' : 'RECHAZAR');
+    }
+
+    function auditPath(id) {
+      return /databases/$(database)/documents/qualityAudit/$(id);
+    }
+
+    function linkedRecordAuditOk(id, oldState) {
+      let aid = request.resource.data.lastAuditId;
+      let p = auditPath(aid);
+      let found = existsAfter(p);
+      let audit = found ? getAfter(p).data : {};
+      return nonBlank(aid, 200)
+        && found
+        && audit.entityCollection == 'qualityRecords'
+        && audit.entityId == id
+        && audit.entityRevision == request.resource.data.revision
+        && audit.fromState == oldState
+        && audit.toState == request.resource.data.estado;
+    }
+
+    function aqlInspectionPath(id) {
+      return /databases/$(database)/documents/aqlInspections/$(id);
+    }
+
+    function linkedAqlAuditOk(id) {
+      let aid = request.resource.data.lastAuditId;
+      let p = auditPath(aid);
+      let auditExists = existsAfter(p);
+      let audit = auditExists ? getAfter(p).data : {};
+      let data = request.resource.data;
+      return aid == id + '__r1'
+        && auditExists
+        && audit.entityCollection == 'aqlInspections'
+        && audit.entityId == id
+        && audit.entityRevision == 1
+        && audit.action == 'creación de inspección AQL'
+        && audit.byUid == request.auth.uid
+        && audit.by == request.auth.token.email
+        && audit.product == data.product
+        && audit.batch == data.batch
+        && audit.result == data.overall
+        && audit.atServer == request.time;
+    }
+
+    function aqlInspectionOkForItem(item) {
+      let p = aqlInspectionPath(item.aqlInspectionId);
+      let found = exists(p);
+      let inspection = found ? get(p).data : {};
+      return nonBlank(item.aqlInspectionId, 160)
+        && found
+        && inspection.final == true
+        && inspection.catalogVersion == 'NCH44-ISO2859-1-v2-20261008'
+        && inspection.overall == 'ACEPTAR'
+        && inspection.ownerUid == request.resource.data.ownerUid
+        && inspection.product == item.producto
+        && inspection.batch == item.lote;
+    }
+
+    function itemReleaseOk(item, national) {
+      return item is map
+        && nonBlank(item.producto, 250)
+        && nonBlank(item.lote, 160)
+        && (item.cantidad is int || item.cantidad is float)
+        && item.cantidad > 0
+        && item.resultado == 'Conforme'
+        && lifeRequirementOk(item, request.resource.data.cliente)
+        && (!national || (
+          item.aqlResultado == 'ACEPTAR'
+          && aqlInspectionOkForItem(item)
+        ));
+    }
+
+    function allReleasedItemsOk(national) {
+      let items = request.resource.data.items;
+      let secondOk = items.size() > 1 ? itemReleaseOk(items[1], national) : true;
+      let thirdOk = items.size() > 2 ? itemReleaseOk(items[2], national) : true;
+      return items is list
+        && items.size() > 0
+        && items.size() <= 3
+        && itemReleaseOk(items[0], national)
+        && secondOk
+        && thirdOk;
+    }
+
+    function weightRowOk(rows, i, nominal, tolerance) {
+      let row = i < rows.size() ? rows[i] : {};
+      return i >= rows.size()
+        || (row is map
+          && (row.peso is int || row.peso is float)
+          && row.peso > 0
+          && row.peso <= 1000000
+          && row.peso >= nominal - tolerance
+          && row.peso <= nominal + tolerance
+          && row.resultado == 'Cumple');
+    }
+
+    function exportWeightOk() {
+      let nominal = request.resource.data.pesoNominal;
+      let tolerance = request.resource.data.pesoTolerancia;
+      return (nominal is int || nominal is float) && nominal > 0
+        && (tolerance is int || tolerance is float) && tolerance >= 0 && tolerance <= nominal
+        && request.resource.data.controlPesos is list
+        && request.resource.data.controlPesos.size() > 0
+        && request.resource.data.controlPesos.size() <= 25
+        && weightRowOk(request.resource.data.controlPesos, 0, nominal, tolerance)
+        && weightRowOk(request.resource.data.controlPesos, 1, nominal, tolerance)
+        && weightRowOk(request.resource.data.controlPesos, 2, nominal, tolerance)
+        && weightRowOk(request.resource.data.controlPesos, 3, nominal, tolerance)
+        && weightRowOk(request.resource.data.controlPesos, 4, nominal, tolerance)
+        && weightRowOk(request.resource.data.controlPesos, 5, nominal, tolerance)
+        && weightRowOk(request.resource.data.controlPesos, 6, nominal, tolerance)
+        && weightRowOk(request.resource.data.controlPesos, 7, nominal, tolerance)
+        && weightRowOk(request.resource.data.controlPesos, 8, nominal, tolerance)
+        && weightRowOk(request.resource.data.controlPesos, 9, nominal, tolerance)
+        && weightRowOk(request.resource.data.controlPesos, 10, nominal, tolerance)
+        && weightRowOk(request.resource.data.controlPesos, 11, nominal, tolerance)
+        && weightRowOk(request.resource.data.controlPesos, 12, nominal, tolerance)
+        && weightRowOk(request.resource.data.controlPesos, 13, nominal, tolerance)
+        && weightRowOk(request.resource.data.controlPesos, 14, nominal, tolerance)
+        && weightRowOk(request.resource.data.controlPesos, 15, nominal, tolerance)
+        && weightRowOk(request.resource.data.controlPesos, 16, nominal, tolerance)
+        && weightRowOk(request.resource.data.controlPesos, 17, nominal, tolerance)
+        && weightRowOk(request.resource.data.controlPesos, 18, nominal, tolerance)
+        && weightRowOk(request.resource.data.controlPesos, 19, nominal, tolerance)
+        && weightRowOk(request.resource.data.controlPesos, 20, nominal, tolerance)
+        && weightRowOk(request.resource.data.controlPesos, 21, nominal, tolerance)
+        && weightRowOk(request.resource.data.controlPesos, 22, nominal, tolerance)
+        && weightRowOk(request.resource.data.controlPesos, 23, nominal, tolerance)
+        && weightRowOk(request.resource.data.controlPesos, 24, nominal, tolerance);
+    }
+
+    function dispatchReleaseValid() {
+      return !(request.resource.data.estado in ['Aprobado','Despachado'])
+        || (
+          request.resource.data.kind in ['nacional','exportacion']
+          && nonBlank(request.resource.data.cliente, 250)
+          && nonBlank(request.resource.data.documentoFinal, 200)
+          && nonBlank(request.resource.data.condiciones, 2000)
+          && nonBlank(request.resource.data.revisadoPor, 250)
+          && nonBlank(request.resource.data.fechaFinal, 20)
+          && (request.resource.data.kind != 'nacional' || nonBlank(request.resource.data.ovNumero, 160))
+          && (request.resource.data.kind != 'exportacion' || nonBlank(request.resource.data.documento, 200))
+          && allReleasedItemsOk(request.resource.data.kind == 'nacional')
+          && (request.resource.data.kind != 'exportacion' || exportWeightOk())
+        );
+    }
+
+    function validReceptionRecord() {
+      // Los formularios oficiales pueden guardarse incompletos como Pendiente.
+      // Autenticación, rol, propietario, revisión y auditoría se validan en qualityRecords.
+      return (
+        request.resource.data.kind in ['rg-cl-001','rg-cl-063']
+        // 23-10-2026 (h4): también 'Anulado'. Antes un RG-CL-001/063 de prueba NO se podía anular nunca
+        // (quedaba rechazado en la cola). La anulación sigue exigiendo Administradora y motivo
+        // (validStateTransition + validAnulationMetadata) y no se permite al crear (validCreateState).
+        && request.resource.data.estado in ['Pendiente','Anulado']
+      ) || (
+        request.resource.data.kind in ['fruta','materiales']
+        && nonBlank(request.resource.data.fecha, 20)
+        && nonBlank(request.resource.data.proveedor, 250)
+        && nonBlank(request.resource.data.producto, 250)
+        && nonBlank(request.resource.data.lote, 160)
+        && nonBlank(request.resource.data.fechaElaboracion, 20)
+        && nonBlank(request.resource.data.fechaVencimiento, 20)
+        && (!('cantidadEsperada' in request.resource.data) || request.resource.data.cantidadEsperada == '' || ((request.resource.data.cantidadEsperada is int || request.resource.data.cantidadEsperada is float) && request.resource.data.cantidadEsperada >= 0))
+        && (!('cantidadRecibida' in request.resource.data) || request.resource.data.cantidadRecibida == '' || ((request.resource.data.cantidadRecibida is int || request.resource.data.cantidadRecibida is float) && request.resource.data.cantidadRecibida >= 0))
+      );
+    }
+
+    function retailEvidenceRefOk(evidenceId, recordId, section, itemNumber) {
+      let p = /databases/$(database)/documents/qualityEvidence/$(evidenceId);
+      let found = nonBlank(evidenceId, 240) && exists(p);
+      let evidence = found ? get(p).data : {};
+      return found
+        && evidence.get('entityCollection', '') == 'qualityRecords'
+        && evidence.get('entityId', '') == recordId
+        && evidence.get('section', '') == section
+        && evidence.get('status', '') == 'respaldada'
+        && (itemNumber == 0 || evidence.get('item', 0) == itemNumber);
+    }
+
+    function retailManifestOk(data) {
+      return data.evidenceManifest is map
+        && data.evidenceManifest.keys().hasAll(['fotoProducto','fotoEnvase','fotoFruta','fotoPesos','fotoFormato','fotoCajasPT','fotoEtiquetas'])
+        && retailEvidenceRefOk(data.evidenceManifest.fotoProducto, data.id, 'fotoProducto', 0)
+        && retailEvidenceRefOk(data.evidenceManifest.fotoEnvase, data.id, 'fotoEnvase', 0)
+        && retailEvidenceRefOk(data.evidenceManifest.fotoFruta, data.id, 'fotoFruta', 0)
+        && retailEvidenceRefOk(data.evidenceManifest.fotoPesos, data.id, 'fotoPesos', 0)
+        && retailEvidenceRefOk(data.evidenceManifest.fotoFormato, data.id, 'fotoFormato', 0)
+        && retailEvidenceRefOk(data.evidenceManifest.fotoCajasPT, data.id, 'fotoCajasPT', 0)
+        && retailEvidenceRefOk(data.evidenceManifest.fotoEtiquetas, data.id, 'fotoEtiquetas', 0);
+    }
+
+    function retailControlOk(rows, i, recordId) {
+      let row = i < rows.size() ? rows[i] : {};
+      return i >= rows.size()
+        || (row is map
+          && nonBlank(row.hora, 10)
+          && row.estado in ['Conforme','Observado','No conforme']
+          && (
+            !(row.estado == 'No conforme'
+              || row.materiaPrima == 'N/C'
+              || row.sellado == 'N/C'
+              || row.rotulado == 'N/C'
+              || row.fechaEnvasado == 'N/C'
+              || row.fechaVencimiento == 'N/C')
+            || (nonBlank(row.accionCorrectiva, 2000)
+              && retailEvidenceRefOk(row.evidenceId, recordId, 'control', i + 1))
+          )
+        );
+    }
+
+    function validRetailRecord() {
+      return (
+        nonBlank(request.resource.data.productor, 250)
+        && nonBlank(request.resource.data.fechaProceso, 20)
+        && nonBlank(request.resource.data.productoVariedad, 250)
+        && nonBlank(request.resource.data.lote, 160)
+        && nonBlank(request.resource.data.cliente, 250)
+        && nonBlank(request.resource.data.tipoEnvase, 100)
+        && nonBlank(request.resource.data.realizadoPor, 250)
+        && request.resource.data.controls is list
+        && request.resource.data.controls.size() > 0
+        && request.resource.data.controls.size() <= 25
+        && retailControlOk(request.resource.data.controls, 0, request.resource.data.id)
+        && retailControlOk(request.resource.data.controls, 1, request.resource.data.id)
+        && retailControlOk(request.resource.data.controls, 2, request.resource.data.id)
+        && retailControlOk(request.resource.data.controls, 3, request.resource.data.id)
+        && retailControlOk(request.resource.data.controls, 4, request.resource.data.id)
+        && retailControlOk(request.resource.data.controls, 5, request.resource.data.id)
+        && retailControlOk(request.resource.data.controls, 6, request.resource.data.id)
+        && retailControlOk(request.resource.data.controls, 7, request.resource.data.id)
+        && retailControlOk(request.resource.data.controls, 8, request.resource.data.id)
+        && retailControlOk(request.resource.data.controls, 9, request.resource.data.id)
+        && retailControlOk(request.resource.data.controls, 10, request.resource.data.id)
+        && retailControlOk(request.resource.data.controls, 11, request.resource.data.id)
+        && retailControlOk(request.resource.data.controls, 12, request.resource.data.id)
+        && retailControlOk(request.resource.data.controls, 13, request.resource.data.id)
+        && retailControlOk(request.resource.data.controls, 14, request.resource.data.id)
+        && retailControlOk(request.resource.data.controls, 15, request.resource.data.id)
+        && retailControlOk(request.resource.data.controls, 16, request.resource.data.id)
+        && retailControlOk(request.resource.data.controls, 17, request.resource.data.id)
+        && retailControlOk(request.resource.data.controls, 18, request.resource.data.id)
+        && retailControlOk(request.resource.data.controls, 19, request.resource.data.id)
+        && retailControlOk(request.resource.data.controls, 20, request.resource.data.id)
+        && retailControlOk(request.resource.data.controls, 21, request.resource.data.id)
+        && retailControlOk(request.resource.data.controls, 22, request.resource.data.id)
+        && retailControlOk(request.resource.data.controls, 23, request.resource.data.id)
+        && retailControlOk(request.resource.data.controls, 24, request.resource.data.id)
+        && (request.resource.data.estado in ['Pendiente','Anulado'] || retailManifestOk(request.resource.data))
+      );
+    }
+
+    function validTypeSpecificRecord() {
+      let type = request.resource.data.type;
+      return type == 'recepcion'
+        ? validReceptionRecord()
+        : type == 'retail'
+          ? validRetailRecord()
+          : type == 'despacho' && dispatchReleaseValid();
+    }
+
+    // Optimización de escrituras: una revisión o actualización de metadatos no necesita
+    // volver a evaluar los 25 controles Retail / 25 pesajes de Exportación si el contenido
+    // operativo permanece idéntico. Si cambia cualquier campo operativo, se valida completo.
+    // Los controles de estado, permisos, revisión, evidencias y auditoría siguen ejecutándose.
+    function validTypeSpecificUpdate() {
+      let type = request.resource.data.type;
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let onlyMetadata = changed.hasOnly([
+        'revision','updatedAtServer','updatedBy','lastAuditId',
+        'revisionEvidencia','historialRevisionEvidencia','evidenciasRetiradas',
+        'conformado','anuladoPor','anuladoAt','motivoAnulacion',
+        'fechaAnulacion','observaciones'
+      ]);
+      return (type in ['recepcion','retail','despacho'] && onlyMetadata)
+        ? true : validTypeSpecificRecord();
+    }
+
+    function validAqlMetadata(id) {
+      let data = request.resource.data;
+      return data.id == id
+        && data.ownerUid == request.auth.uid
+        && data.user == request.auth.token.email
+        && data.createdAtServer == request.time
+        && data.updatedAtServer == request.time
+        && data.updatedBy == request.auth.token.email
+        && data.revision == 1
+        && data.final == true
+        && data.catalogVersion == 'NCH44-ISO2859-1-v2-20261008'
+        && nonBlank(data.product, 250)
+        && nonBlank(data.batch, 160);
+    }
+
+    function validAqlPlanReferences() {
+      let data = request.resource.data;
+      let plans = data.plans;
+      let p = aqlPlanPath(data.type, data.level, data.rangeKey);
+      let catalog = get(p).data;
+      return validAqlCatalog(catalog, data)
+        && aqlPlanMatches(plans.critical, data.critical, data, catalog)
+        && aqlPlanMatches(plans.major, data.major, data, catalog)
+        && aqlPlanMatches(plans.minor, data.minor, data, catalog);
+    }
+
+    function validAqlOutcomes() {
+      let data = request.resource.data;
+      let plans = data.plans;
+      let counts = data.counts;
+      let decisions = data.decisions;
+      return planOk(plans.critical, counts.critical, decisions.critical)
+        && planOk(plans.major, counts.major, decisions.major)
+        && planOk(plans.minor, counts.minor, decisions.minor)
+        && data.overall == ((decisions.critical == 'RECHAZAR'
+        || decisions.major == 'RECHAZAR'
+        || decisions.minor == 'RECHAZAR') ? 'RECHAZAR' : 'ACEPTAR');
+    }
+
+    function validAqlFinalCreate(id) {
+      let data = request.resource.data;
+      return validAqlMetadata(id)
+        && data.lot is int && data.lot >= 2
+        && data.level in ['I','II','III','S-1','S-2','S-3','S-4']
+        && data.type in ['Normal','Rigurosa','Reducida']
+        && data.rangeKey in ['0','1','2','3','4','5','6','7','8','9','10','11','12','13','14']
+        && data.critical is string && data.major is string && data.minor is string
+        && data.plans is map && data.counts is map && data.decisions is map
+        && data.plans.keys().hasOnly(['critical','major','minor'])
+        && data.counts.keys().hasOnly(['critical','major','minor'])
+        && data.decisions.keys().hasOnly(['critical','major','minor'])
+        && validAqlPlanReferences()
+        && validAqlOutcomes()
+        && linkedAqlAuditOk(id);
+    }
+
+    function ownedCreateMetadata() {
+      return request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.createdBy == request.auth.token.email
+        && request.resource.data.createdAtServer == request.time
+        && request.resource.data.updatedAtServer == request.time
+        && request.resource.data.updatedBy == request.auth.token.email;
+    }
+
+    function ownedUpdateMetadata() {
+      return sameOwnerOrAdmin()
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.createdAtServer == resource.data.createdAtServer
+        && request.resource.data.updatedAtServer == request.time
+        && request.resource.data.updatedBy == request.auth.token.email;
+    }
+
+    function entityPath(collectionName, id) {
+      return /databases/$(database)/documents/$(collectionName)/$(id);
+    }
+
+    function auditEntityExistsAfter() {
+      // usuariosAutorizados: cambios de perfil y respaldos quedan en la auditoría (23-10-2026).
+      return request.resource.data.entityCollection in ['qualityRequirements','vidaUtilReportes','vidaUtilLevantamientos','documentosGenerados','piscinasEventos','usuariosAutorizados']
+        && existsAfter(entityPath(request.resource.data.entityCollection, request.resource.data.entityId));
+    }
+
+    function evidenceEntityOwnedAndExists() {
+      let c = request.resource.data.entityCollection;
+      let id = request.resource.data.entityId;
+      let p = entityPath(c, id);
+      return c in ['qualityRecords','qualityRequirements','vidaUtilLevantamientos','aqlInspections','piscinasEventos']
+        && exists(p)
+        && (
+          isAdmin()
+          || (c == 'piscinasEventos' && get(p).data.owner == request.auth.uid)
+          || (c != 'piscinasEventos' && get(p).data.ownerUid == request.auth.uid)
+          // Turnos: evidencias de cualquier Control de Calidad en registros abiertos, FT y levantamientos.
+          || (c == 'qualityRecords' && !(get(p).data.get('estado', '') in ['Despachado','Anulado']))
+          || c in ['qualityRequirements','vidaUtilLevantamientos']
+        );
+    }
+
+    // FINAL: un registro que alguna vez fue Conforme queda «conformado» para siempre (no se evita la
+    // protección pasando a Bloqueado/Pendiente y volviendo).
+    function conformeRecord(d) {
+      return d.get('conformado', false) == true
+        || d.get('estado', '') in ['Conforme','Conforme con observación'];
+    }
+
+    function conformadoFlagOk() {
+      return (!(request.resource.data.get('estado', '') in ['Conforme','Conforme con observación'])
+          || request.resource.data.get('conformado', false) == true)
+        // También para registros antiguos que ya estaban Conforme sin la marca: al salir de Conforme la llevan.
+        && (!conformeRecord(resource.data)
+          || request.resource.data.get('conformado', false) == true);
+    }
+
+    function evidenceRetirementAllowed() {
+      let c = resource.data.entityCollection;
+      let p = entityPath(c, resource.data.entityId);
+      return exists(p)
+        && (c != 'aqlInspections')
+        && resource.data.get('status', 'respaldada') == 'respaldada'
+        && (
+          c != 'qualityRecords'
+          || (!(get(p).data.get('estado', '') in ['Despachado','Anulado']) && !conformeRecord(get(p).data))
+          || (!(get(p).data.get('estado', '') in ['Despachado','Anulado']) && conformeEvidenceExceptionOk(get(p).data))
+        );
+    }
+
+    // h5 (decisión de Calidad 23-10-2026): en un registro Conforme / Conforme con observación, SOLO una
+    // Administradora puede retirar o reemplazar evidencia. El archivo no se borra (solo cambia su estado),
+    // el registro no cambia de estado y debe haber quedado marcado «Requiere revisión» por esa misma
+    // Administradora antes de retirar; la auditoría del retiro lleva el alcance 'excepcion-conforme'.
+    function conformeEvidenceExceptionOk(r) {
+      let rv = r.get('revisionEvidencia', {});
+      return conformeRecord(r)
+        && isAdmin()
+        && rv.get('pendiente', false) == true
+        && rv.get('por', '') == request.auth.token.email
+        && getAfter(auditPath(request.resource.data.lastAuditId)).data.get('scope', '') == 'excepcion-conforme';
+    }
+
+    // h5: solo una Administradora marca o cierra «Requiere revisión» y escribe el historial de retiros
+    // de un registro Conforme (una Control de Calidad no puede borrar ni falsificar esa señal).
+    // Control de doble aprobación (h6, corregido en h7).
+    // Las dos cuentas de Cristina Parraguez cuentan como UNA persona. Mantener igual que SAME_PERSON_ACCOUNTS en app.js.
+    function personKey(email) {
+      return email.lower() in ['cparraguez@acc-globalfood.com', 'calidad@chilefood.com']
+        ? 'persona:cristina-parraguez' : email.lower();
+    }
+
+    // revisionEvidencia.autores = personas que hicieron algún cambio mientras la revisión está pendiente.
+    //  - Abrir o ampliar (pendiente=true): quien escribe debe ser 'por' y sumarse a autores; nunca se quita a nadie.
+    //  - Cerrar (true → false): Administradora que NO sea ninguna de las autoras (ni su otra cuenta), con resultado,
+    //    sin tocar autores/por/archivo/motivo.
+    //  - Una revisión cerrada no se edita (solo se reabre con un cambio nuevo).
+    // h7: en h6 se podía reescribir 'por' con otro correo mientras estaba pendiente y luego cerrarla una misma.
+    function independentEvidenceReviewOk() {
+      let before = resource.data.get('revisionEvidencia', {});
+      let after = request.resource.data.get('revisionEvidencia', {});
+      let wasPending = before.get('pendiente', false) == true;
+      let isPending = after.get('pendiente', false) == true;
+      let me = personKey(request.auth.token.email);
+      let beforeAuthors = before.get('autores', [personKey(before.get('por', ''))]);
+      let histBefore = resource.data.get('historialRevisionEvidencia', []);
+      let histAfter = request.resource.data.get('historialRevisionEvidencia', []);
+      return (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['revisionEvidencia'])
+          && histAfter == histBefore)
+        || (isPending
+          && histAfter == histBefore
+          && after.get('por', '') == request.auth.token.email
+          && after.get('autores', null) is list
+          && after.autores.size() <= 50
+          && after.autores.hasAll([me])
+          && (!wasPending || after.autores.hasAll(beforeAuthors)))
+        || (wasPending && !isPending
+          && isAdmin()
+          && !(me in beforeAuthors)
+          && after.get('revisadoPor', '') == request.auth.token.email
+          && nonBlank(after.get('resultado', ''), 2000)
+          && after.get('por', '') == before.get('por', '')
+          && after.get('archivo', '') == before.get('archivo', '')
+          && after.get('motivo', '') == before.get('motivo', '')
+          && after.get('autores', []) == before.get('autores', [])
+          && histAfter == histBefore.concat([after]));
+    }
+
+    function evidenceReviewFieldsOk() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return (!changed.hasAny(['revisionEvidencia','historialRevisionEvidencia']) || isAdmin())
+        // FINAL: el historial de archivos retirados solo crece (no se borra ni se reescribe).
+        && request.resource.data.get('evidenciasRetiradas', []).hasAll(resource.data.get('evidenciasRetiradas', []))
+        && (!changed.hasAny(['evidenciasRetiradas']) || !conformeRecord(resource.data) || isAdmin());
+    }
+
+    function linkedEvidenceAuditOk(id) {
+      let aid = request.resource.data.lastAuditId;
+      let p = auditPath(aid);
+      let found = nonBlank(aid, 220) && existsAfter(p);
+      let audit = found ? getAfter(p).data : {};
+      return found
+        && audit.get('entityCollection', '') == 'qualityEvidence'
+        && audit.get('entityId', '') == id
+        && audit.get('action', '') == 'retiro de evidencia'
+        && audit.get('byUid', '') == request.auth.uid
+        && audit.get('by', '') == request.auth.token.email
+        && audit.get('atServer', null) == request.time;
+    }
+
+    function auditBacklinkOk(auditId) {
+      let c = request.resource.data.entityCollection;
+      let p = entityPath(c, request.resource.data.entityId);
+      let tracked = c in ['qualityRecords','qualityEvidence','aqlInspections'];
+      let found = tracked && existsAfter(p);
+      let entity = found ? getAfter(p).data : {};
+      return !tracked || (found && entity.lastAuditId == auditId);
     }
 
     function validAuditAction() {
-      return request.resource.data.action in ['creación', 'actualización', 'anulación', 'autorización', 'cambio_estado', 'retiro de evidencia', 'retiro de fotografía por corrección', 'retiro de registro por corrección', 'creación de inspección AQL'];
+      return request.resource.data.action in ['creación','actualización','anulación','autorización','cambio_estado','retiro de evidencia','retiro de fotografía por corrección','retiro de registro por corrección','creación de inspección AQL'];
     }
 
-    function validAuditEntity() {
-      return request.resource.data.entityCollection in [
-        'qualityRecords',
-        'qualityRequirements',
-        'vidaUtilReportes',
-        'vidaUtilLevantamientos',
-        'documentosGenerados',
-        'piscinasEventos',
-        'qualityEvidence',
-        'aqlInspections'
-      ];
+    function recordAuditCreateOk(auditId) {
+      return request.resource.data.action in ['creación','actualización','anulación','cambio_estado']
+        && request.resource.data.entityRevision is int
+        && request.resource.data.entityRevision > 0
+        && auditBacklinkOk(auditId);
     }
 
-    // Lista de usuarios autorizados. Cada usuario solo lee su ficha; el administrador gestiona altas desde la app.
-    match /usuariosAutorizados/{email} {
-      allow read: if signedIn() && (request.auth.token.email == email || (authorized() && role() == 'administrador'));
-      allow create, update: if authorized() && role() == 'administrador'
-        && request.resource.data.email == email
-        && request.resource.data.rol in ['administrador','jefatura','calidad','consulta'];
-      allow delete: if false;
+    function aqlAuditCreateOk(auditId) {
+      return request.resource.data.action == 'creación de inspección AQL'
+        && request.resource.data.entityRevision == 1
+        && auditBacklinkOk(auditId);
     }
 
-    // Autoregistro: el usuario autenticado puede crear/leer solo su propia solicitud.
-    // Solo el administrador puede listar y resolver solicitudes.
-    match /solicitudesAcceso/{uid} {
-      allow create: if signedIn() && request.auth.uid == uid
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.email == request.auth.token.email
-        && request.resource.data.estado == 'pendiente';
-      allow read: if signedIn() && (request.auth.uid == uid || (authorized() && role() == 'administrador'));
-      allow update: if authorized() && role() == 'administrador';
-      allow delete: if false;
+    function evidenceAuditCreateOk(auditId) {
+      return request.resource.data.action == 'retiro de evidencia'
+        && auditBacklinkOk(auditId);
     }
 
-    // Registros de Calidad compartidos por el equipo autorizado.
-    match /qualityRecords/{id} {
+    // AUD-B03 (22-10-2026): la aplicación registra creación, actualización y retiro de evidencia de
+    // FT/requisitos, levantamientos de vida útil y piscinas. Antes estas acciones eran rechazadas
+    // siempre y quedaban en la cola local sin trazabilidad. Sigue exigiendo autor (uid/correo/rol),
+    // hora de servidor, entidad existente y es inmutable (sin update/delete).
+    function otherAuditCreateOk() {
+      return request.resource.data.action in ['autorización','retiro de fotografía por corrección','retiro de registro por corrección','creación','actualización','retiro de evidencia']
+        && auditEntityExistsAfter();
+    }
+
+    match /systemCatalog/{id} {
       allow read: if authorized();
-      allow create: if canWriteQuality()
-        && request.resource.data.createdBy == request.auth.token.email
-        && request.resource.data.ownerUid == request.auth.uid
-        && validRestrictedQualityState()
-        && validLifeExceptionCreate();
-      allow update: if canUpdateOwnedRecord()
-        && protectedRecordFieldsUnchanged()
-        && validRestrictedQualityState()
-        && validLifeExceptionUpdate();
-      allow delete: if false;
-    }
-
-    match /qualityRequirements/{id} {
-      allow read: if authorized();
-      allow create: if canWriteQuality() && request.resource.data.createdBy == request.auth.token.email;
-      allow update: if canWriteQuality();
-      allow delete: if false;
-    }
-
-    match /vidaUtilReportes/{id} {
-      allow read: if authorized();
-      allow create: if canWriteQuality();
-      allow update: if canWriteQuality() && protectedGeneratedFieldsUnchanged();
-      allow delete: if false;
-    }
-
-    match /vidaUtilLevantamientos/{id} {
-      allow read: if authorized();
-      allow create: if canWriteQuality()
-        && request.resource.data.createdBy == request.auth.token.email;
-      allow update: if canWriteQuality() && protectedLifeFieldsUnchanged();
-      allow delete: if false;
-    }
-
-    match /documentosGenerados/{id} {
-      allow read: if authorized();
-      allow create: if canWriteQuality();
-      allow update: if canWriteQuality() && protectedGeneratedFieldsUnchanged();
-      allow delete: if false;
-    }
-
-    match /aqlInspections/{id} {
-      allow read: if authorized();
-      allow create: if canWriteQuality()
-        && request.resource.data.ownerUid == request.auth.uid
-        && request.resource.data.user == request.auth.token.email;
-      allow update: if canWriteQuality()
-        && request.resource.data.ownerUid == resource.data.ownerUid
-        && request.resource.data.createdAt == resource.data.createdAt;
-      allow delete: if false;
-    }
-
-    // Índice auditable de evidencias. El archivo vive en Drive institucional; Firestore conserva la asociación.
-    match /qualityEvidence/{id} {
-      allow read: if authorized();
-      allow create: if canWriteQuality()
-        && request.resource.data.createdBy == request.auth.token.email
-        && request.resource.data.ownerUid == request.auth.uid
-        && request.resource.data.entityId is string
-        && request.resource.data.driveFileId is string;
-      allow update: if canWriteQuality()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','removedAt','removedBy','removeReason'])
-        && request.resource.data.status in ['reemplazada','retirada'];
-      allow delete: if false;
-    }
-
-    // Los eventos de Piscinas son evidencia: una vez creados no se editan ni se borran.
-    match /piscinasEventos/{id} {
-      allow read: if authorized();
-      allow create: if canWriteQuality()
-        && request.resource.data.owner == request.auth.uid
-        && request.resource.data.createdAtServer == request.time;
+      allow create: if isAdmin()
+        && id == aqlPlanKey(request.resource.data.type, request.resource.data.level, request.resource.data.rangeKey)
+        && request.resource.data.kind == 'nch44-plan-set'
+        && request.resource.data.version == 'NCH44-ISO2859-1-v2-20261008'
+        && request.resource.data.checksum == '507f31ace047b30d20678147e63809223d97526661468be9ac404e6ddc4f8521'
+        && request.resource.data.type in ['Normal','Rigurosa','Reducida']
+        && request.resource.data.level in ['I','II','III','S-1','S-2','S-3','S-4']
+        && request.resource.data.rangeKey in ['0','1','2','3','4','5','6','7','8','9','10','11','12','13','14']
+        && request.resource.data.minLot is int && request.resource.data.minLot >= 2
+        && request.resource.data.maxLot is int && request.resource.data.maxLot >= request.resource.data.minLot
+        && request.resource.data.letter in ['A','B','C','D','E','F','G','H','J','K','L','M','N','P','Q','R','S']
+        && request.resource.data.plans is map
+        && request.resource.data.plans.keys().hasOnly(['0','0.010','0.015','0.025','0.040','0.065','0.10','0.15','0.25','0.40','0.65','1.0','1.5','2.5','4.0','6.5','10','15','25','40','65','100','150','250','400','650','1000'])
+        && request.resource.data.keys().hasAll(['kind','version','checksum','type','level','rangeKey','minLot','maxLot','letter','plans'])
+        && request.resource.data.keys().hasOnly(['kind','version','checksum','type','level','rangeKey','minLot','maxLot','letter','plans']);
       allow update, delete: if false;
     }
 
-    // Auditoría append-only. Cada evento nuevo queda separado del registro operativo.
-    match /qualityAudit/{id} {
-      allow read: if authorized();
-      allow create: if canWriteQuality()
-        && request.resource.data.byUid == request.auth.uid
-        && request.resource.data.by == request.auth.token.email
-        && request.resource.data.role == role()
-        && request.resource.data.atServer == request.time
-        && request.resource.data.entityId is string
-        && request.resource.data.entityId.size() > 0
-        && validAuditAction()
-        && validAuditEntity()
-        && request.resource.data.keys().hasOnly(['id','entityCollection','entityId','action','atClient','atServer','byUid','by','byName','role','fromState','toState','evidenceName','evidenceLabel','reason','product','batch','result','authorizedBy','authorizedRole','scope']);
-      allow update, delete: if false;
-    }
-
-    // Los borradores pertenecen a cada usuario y no forman parte del registro oficial.
-    match /borradoresUsuarios/{uid} {
-      allow read, create, update: if authorized() && request.auth.uid == uid;
-      allow delete: if false;
-    }
-
-    // Importación RG-CL-001: permiso mínimo y trazabilidad, sin modificar registros existentes.
-    function validReceptionAnalysis(id) {
+    // Indicadores extraídos de RG-CL-001: lectura de perfiles activos, escritura solo Calidad/Administración.
+    // Dashboard RG-CL-001 (indicadores extraídos del Excel; el original queda en el equipo / Drive).
+    // Calidad y Administradora importan y reimportan; se conserva la primera importadora; nunca se borra.
+    function receptionAnalysisOk(id) {
       let d = request.resource.data;
       return canWriteQuality()
-        && d.keys().hasOnly(['lote','fecha','productor','variedad','presentacion','color','defectos',
-          'humedadFinal','rendimiento','muestraPepaGr','observaciones','source','ownerEmail',
-          'createdAt','updatedBy','updatedAt','schemaVersion','alertas'])
+        && d.keys().hasOnly(['lote', 'fecha', 'productor', 'variedad', 'presentacion', 'color', 'defectos',
+             'humedadFinal', 'rendimiento', 'muestraPepaGr', 'observaciones', 'source', 'ownerEmail',
+             'createdAt', 'updatedBy', 'updatedAt', 'schemaVersion', 'alertas'])
         && d.schemaVersion == 1
         && d.lote is string && d.lote.matches('^[0-9]{3,8}$')
         && d.fecha is string && d.fecha.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$')
@@ -226,23 +852,23 @@ service cloud.firestore {
     }
     match /receptionAnalyses/{id} {
       allow read: if authorized();
-      allow create: if validReceptionAnalysis(id)
+      allow create: if receptionAnalysisOk(id)
         && request.resource.data.ownerEmail == request.auth.token.email
         && request.resource.data.createdAt == request.time;
-      allow update: if validReceptionAnalysis(id)
+      allow update: if receptionAnalysisOk(id)
         && request.resource.data.ownerEmail == resource.data.ownerEmail
         && request.resource.data.createdAt == resource.data.createdAt;
       allow delete: if false;
     }
+    // Registro de cada importación (archivo, huella, resultado por hoja). Solo se crea; nunca se modifica ni borra.
     match /receptionImports/{id} {
       allow read: if authorized();
       allow create: if canWriteQuality()
-        && request.resource.data.keys().hasOnly(['formato','archivo','sha256','tamano','hojas','unicas',
-          'verificados','fallidos','sinConfirmar','omitidas','requierenCorreccion','repetidas','reintento',
-          'driveFileId','detalle','importedBy','at'])
+        && request.resource.data.keys().hasOnly(['formato', 'archivo', 'sha256', 'tamano', 'hojas', 'unicas',
+             'verificados', 'fallidos', 'sinConfirmar', 'omitidas', 'requierenCorreccion', 'repetidas', 'reintento', 'driveFileId',
+             'detalle', 'importedBy', 'at'])
         && request.resource.data.formato == 'RG-CL-001'
-        && request.resource.data.sha256 is string
-        && request.resource.data.sha256.matches('^[0-9a-f]{64}$')
+        && request.resource.data.sha256 is string && request.resource.data.sha256.matches('^[0-9a-f]{64}$')
         && id.matches('^imp_[0-9]+_[0-9a-f]{12}$')
         && request.resource.data.archivo is string && request.resource.data.archivo.size() <= 200
         && request.resource.data.detalle is list && request.resource.data.detalle.size() <= 300
@@ -251,7 +877,193 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // Todo lo no declarado queda cerrado.
+    match /usuariosAutorizados/{email} {
+      allow read: if signedIn() && (request.auth.token.email == email || (authorized() && role() == 'administrador'));
+      allow create: if signedIn() && (
+        (request.auth.token.email == email
+          && request.resource.data.email == email
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.activo == true
+          && request.resource.data.rol == 'consulta'
+          && request.resource.data.createdBy == 'autoregistro'
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.keys().hasOnly(['uid','email','nombre','activo','rol','createdAt','createdBy']))
+        || (authorized() && role() == 'administrador'
+          && request.resource.data.email == email
+          && request.resource.data.rol in ['administrador','calidad','consulta'])
+      );
+      // Autoregistro pendiente (antes del 14-10-2026) se activa al reintentar, solo como Consulta y
+      // solo cambiando 'activo'. Un perfil desactivado por un administrador no puede reactivarse así.
+      allow update: if (signedIn()
+          && request.auth.token.email == email
+          && resource.data.uid == request.auth.uid
+          && resource.data.createdBy == 'autoregistro'
+          && resource.data.rol == 'consulta'
+          && resource.data.activo == false
+          && !('updatedBy' in resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activo'])
+          && request.resource.data.activo == true)
+        || (authorized() && role() == 'administrador'
+          && request.resource.data.email == email
+          && request.resource.data.rol in ['administrador','calidad','consulta']);
+      allow delete: if false;
+    }
+
+    match /solicitudesAcceso/{uid} {
+      allow read: if authorized() && role() == 'administrador';
+      allow write: if false;
+    }
+
+    match /qualityRecords/{id} {
+      allow read: if authorized();
+      allow create: if canWriteQuality()
+        && request.resource.data.id == id
+        && validCreateMetadata()
+        && validCreateState()
+        && validAnulationMetadata()
+        && validTypeSpecificRecord()
+        && validLifeExceptionCreate()
+        && !request.resource.data.keys().hasAny(['revisionEvidencia','historialRevisionEvidencia','evidenciasRetiradas'])
+        && (!(request.resource.data.get('estado', '') in ['Conforme','Conforme con observación']) || request.resource.data.get('conformado', false) == true)
+        && linkedRecordAuditOk(id, '');
+      allow update: if canWriteQuality()
+        && request.resource.data.id == id
+        && recordEditableByTeam()
+        && protectedRecordFieldsUnchanged()
+        && validUpdateMetadata()
+        && validStateTransition()
+        && validAnulationMetadata()
+        && validTypeSpecificUpdate()
+        && validLifeExceptionUpdate()
+        && evidenceReviewFieldsOk()
+        && conformadoFlagOk()
+        && independentEvidenceReviewOk()
+        && linkedRecordAuditOk(id, resource.data.get('estado', ''));
+      allow delete: if false;
+    }
+
+    match /qualityRequirements/{id} {
+      allow read: if authorized();
+      // 23-10-2026: Control de Calidad también crea y edita FT / requisitos (decisión de Calidad).
+      allow create: if canWriteQuality() && ownedCreateMetadata()
+        && nonBlank(request.resource.data.cliente,250)
+        && (request.resource.data.vidaMin is int || request.resource.data.vidaMin is float)
+        && request.resource.data.vidaMin >= 60 && request.resource.data.vidaMin <= 100;
+      allow update: if canWriteQuality() && teamUpdateMetadata()
+        && nonBlank(request.resource.data.cliente,250)
+        && (request.resource.data.vidaMin is int || request.resource.data.vidaMin is float)
+        && request.resource.data.vidaMin >= 60 && request.resource.data.vidaMin <= 100;
+      allow delete: if false;
+    }
+
+    match /vidaUtilReportes/{id} {
+      allow read: if authorized();
+      allow create: if canWriteQuality() && ownedCreateMetadata();
+      allow update: if canWriteQuality() && ownedUpdateMetadata();
+      allow delete: if false;
+    }
+
+    match /vidaUtilLevantamientos/{id} {
+      allow read: if authorized();
+      allow create: if canWriteQuality() && ownedCreateMetadata();
+      allow update: if canWriteQuality() && teamUpdateMetadata();
+      allow delete: if false;
+    }
+
+    match /documentosGenerados/{id} {
+      allow read: if authorized();
+      allow create: if canWriteQuality() && ownedCreateMetadata();
+      allow update: if canWriteQuality() && ownedUpdateMetadata();
+      allow delete: if false;
+    }
+
+
+    match /aqlInspections/{id} {
+      allow read: if authorized();
+      allow create: if canWriteQuality() && validAqlFinalCreate(id);
+      allow update, delete: if false;
+    }
+
+    match /qualityEvidence/{id} {
+      allow read: if authorized();
+      allow create: if canWriteQuality()
+        && request.resource.data.createdBy == request.auth.token.email
+        && request.resource.data.ownerUid == request.auth.uid
+        && nonBlank(request.resource.data.entityId, 200)
+        && request.resource.data.entityCollection in ['qualityRecords','qualityRequirements','vidaUtilLevantamientos','aqlInspections','piscinasEventos']
+        && evidenceEntityOwnedAndExists()
+        && (
+          // 23-10-2026: evidencia respaldada en Firebase Storage, solo bajo la carpeta del propio usuario.
+          (request.resource.data.storageRef is string
+            && request.resource.data.storageRef.matches('^evidencias/' + request.auth.uid + '/.+'))
+          || (request.resource.data.driveFileId is string && request.resource.data.driveFileId.size() > 0)
+          || (request.resource.data.dataUrl is string
+            && request.resource.data.dataUrl.size() > 0
+            && request.resource.data.dataUrl.size() <= 850000
+            && request.resource.data.dataUrl.matches('^data:(image/(jpeg|png|webp)|application/pdf|application/vnd[.]openxmlformats-officedocument[.]spreadsheetml[.]sheet|application/vnd[.]ms-excel);base64,.*'))
+        );
+      allow update: if canWriteQuality()
+        && (isAdmin() || resource.data.ownerUid == request.auth.uid)
+        && evidenceRetirementAllowed()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','removedAt','removedBy','removeReason','lastAuditId'])
+        && request.resource.data.status in ['reemplazada','retirada']
+        && request.resource.data.removedBy == request.auth.token.email
+        && request.resource.data.removedAt == request.time
+        && nonBlank(request.resource.data.removeReason, 1000)
+        && linkedEvidenceAuditOk(id);
+      allow delete: if false;
+    }
+
+    match /piscinasEventos/{id} {
+      allow read: if authorized();
+      allow create: if canWriteQuality()
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.createdAtServer == request.time;
+      allow update, delete: if false;
+    }
+
+    match /qualityAudit/{id} {
+      allow read: if authorized();
+      allow create: if canWriteQuality()
+        && request.resource.data.byUid == request.auth.uid
+        && request.resource.data.by == request.auth.token.email
+        && request.resource.data.role == role()
+        && request.resource.data.atServer == request.time
+        && nonBlank(request.resource.data.entityId, 200)
+        && (request.resource.data.entityCollection == 'qualityRecords'
+          ? recordAuditCreateOk(id)
+          : request.resource.data.entityCollection == 'aqlInspections'
+            ? aqlAuditCreateOk(id)
+            : request.resource.data.entityCollection == 'qualityEvidence'
+              ? evidenceAuditCreateOk(id)
+              : otherAuditCreateOk())
+        && request.resource.data.keys().hasOnly(['id','entityCollection','entityId','entityRevision','action','atClient','atServer','byUid','by','byName','role','fromState','toState','evidenceName','evidenceLabel','reason','product','batch','result','authorizedBy','authorizedRole','scope']);
+      allow update, delete: if false;
+    }
+
+    match /borradoresUsuarios/{uid} {
+      allow read, create, update: if authorized() && request.auth.uid == uid;
+      allow delete: if false;
+    }
+
+    // 23-10-2026: facturas y OV son información comercial: solo Calidad y Administrador.
+    // Las escribe únicamente el puente Apps Script (cuenta de servicio con IAM; las reglas no le aplican).
+    match /mailInbox/{id} {
+      allow read: if canWriteQuality();
+      allow write: if false;
+    }
+
+    // Estado individual de cada adjunto procesado por el puente de correo (trazabilidad).
+    match /mailProcessing/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /systemStatus/{id} {
+      allow read: if authorized();
+      allow write: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
