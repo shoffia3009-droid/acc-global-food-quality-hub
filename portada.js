@@ -1,0 +1,141 @@
+/* Portada Quality Hub: fecha y hora de Chile, clima de la planta y usuario conectado. */
+(function(){
+  /* ---- Ubicación de la planta para el clima. Cambia estos valores si es necesario. ---- */
+  const PLANTA = window.QH_PLANTA || { nombre:'Requínoa', lat:-34.2867, lon:-70.8150 };   // Requínoa, Región de O'Higgins
+  const ZONA = 'America/Santiago';
+  const CLIMA_CADA_MIN = 30;
+
+  const $=id=>document.getElementById(id);
+  const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+
+  /* ---------- fecha y hora en la zona horaria de Chile ---------- */
+  const fDay=new Intl.DateTimeFormat('es-CL',{timeZone:ZONA,weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const fShort=new Intl.DateTimeFormat('es-CL',{timeZone:ZONA,day:'numeric',month:'short'});
+  const fTime=new Intl.DateTimeFormat('es-CL',{timeZone:ZONA,hour:'2-digit',minute:'2-digit',hour12:false});
+  const fSec=new Intl.DateTimeFormat('es-CL',{timeZone:ZONA,second:'2-digit'});
+  const fParts=new Intl.DateTimeFormat('en-CA',{timeZone:ZONA,year:'numeric',month:'2-digit',day:'2-digit',weekday:'short'});
+  function chileDate(now){ // fecha civil en Chile, como Date a mediodía UTC
+    const p=Object.fromEntries(fParts.formatToParts(now).map(x=>[x.type,x.value]));
+    return new Date(Date.UTC(+p.year,+p.month-1,+p.day,12));
+  }
+  function isoWeek(d){const t=new Date(d);const day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-day);const y0=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y0)/864e5+1)/7)}
+  function tick(){
+    const now=new Date(),today=chileDate(now);
+    const mon=new Date(today);mon.setUTCDate(today.getUTCDate()-((today.getUTCDay()+6)%7));
+    const sun=new Date(mon);sun.setUTCDate(mon.getUTCDate()+6);
+    const fs=d=>fShort.format(new Date(d.getTime())).replace('.','');
+    if($('qhpWeek'))$('qhpWeek').textContent='Semana '+isoWeek(today);
+    if($('qhpWeekRange'))$('qhpWeekRange').textContent=fs(mon)+' al '+fs(sun)+' '+sun.getUTCFullYear();
+    if($('qhpDate'))$('qhpDate').textContent=cap(fDay.format(now));
+    if($('qhpTime'))$('qhpTime').textContent=fTime.format(now);
+    if($('qhpSec'))$('qhpSec').textContent=fSec.format(now).padStart(2,'0');
+  }
+
+  /* ---------- clima (Open-Meteo, sin clave) ---------- */
+  const ICON={
+    sol:'<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/>',
+    luna:'<path d="M19.5 14.8A7.8 7.8 0 0 1 9.2 4.5a7.8 7.8 0 1 0 10.3 10.3Z"/>',
+    parcial:'<circle cx="8.5" cy="8.5" r="3.4"/><path d="M8.5 2.3v1.4M2.3 8.5h1.4M4.1 4.1l1 1M12.9 4.1l-1 1"/><path d="M8.5 19.5h9a3.6 3.6 0 0 0 .3-7.2 5 5 0 0 0-9.6.9 3.2 3.2 0 0 0 .3 6.3Z"/>',
+    nube:'<path d="M7 19h10.5a4 4 0 0 0 .4-8 5.6 5.6 0 0 0-10.8 1A3.5 3.5 0 0 0 7 19Z"/>',
+    niebla:'<path d="M4 9h16M3 13h18M5 17h14"/>',
+    lluvia:'<path d="M7 15h10.5a4 4 0 0 0 .4-8 5.6 5.6 0 0 0-10.8 1A3.5 3.5 0 0 0 7 15Z"/><path d="M8.5 18l-1 2.5M12.5 18l-1 2.5M16.5 18l-1 2.5"/>',
+    nieve:'<path d="M7 15h10.5a4 4 0 0 0 .4-8 5.6 5.6 0 0 0-10.8 1A3.5 3.5 0 0 0 7 15Z"/><path d="M8.5 18.5h.01M12 20h.01M15.5 18.5h.01" stroke-width="2.6"/>',
+    tormenta:'<path d="M7 14h10.5a4 4 0 0 0 .4-8 5.6 5.6 0 0 0-10.8 1A3.5 3.5 0 0 0 7 14Z"/><path d="m12.5 15-2.5 4h3l-2 3.5"/>'
+  };
+  function describe(code,isDay){
+    if(code===0)return[isDay?'sol':'luna','Despejado'];
+    if(code===1)return[isDay?'sol':'luna','Mayormente despejado'];
+    if(code===2)return['parcial','Parcialmente nublado'];
+    if(code===3)return['nube','Nublado'];
+    if(code===45||code===48)return['niebla','Niebla'];
+    if(code>=51&&code<=57)return['lluvia','Llovizna'];
+    if(code>=61&&code<=67)return['lluvia','Lluvia'];
+    if(code>=71&&code<=77)return['nieve','Nieve'];
+    if(code>=80&&code<=82)return['lluvia','Chubascos'];
+    if(code===85||code===86)return['nieve','Chubascos de nieve'];
+    if(code>=95)return['tormenta','Tormenta eléctrica'];
+    return['nube','Sin descripción'];
+  }
+  const CACHE_KEY='qh-clima-v1';
+  function render(d,stale){
+    const box=$('qhpWeather');if(!box)return;
+    const c=d.current,day=d.daily||{};
+    const [ic,txt]=describe(c.weather_code,c.is_day===1);
+    const max=day.temperature_2m_max?.[0],min=day.temperature_2m_min?.[0],rain=day.precipitation_probability_max?.[0];
+    const hora=fTime.format(new Date(d.fetchedAt));
+    box.classList.remove('is-loading','is-error');
+    box.innerHTML=`<svg class="q3-wx-icon" viewBox="0 0 24 24" aria-hidden="true">${ICON[ic]}</svg>
+      <div class="q3-wx-main"><b>${Math.round(c.temperature_2m)}°</b><span>${txt}</span></div>
+      <dl class="q3-wx-meta">
+        ${Number.isFinite(max)?`<div><dt>Máx / mín</dt><dd>${Math.round(max)}° / ${Math.round(min)}°</dd></div>`:''}
+        <div><dt>Sensación</dt><dd>${Math.round(c.apparent_temperature)}°</dd></div>
+        <div><dt>Humedad</dt><dd>${Math.round(c.relative_humidity_2m)}%</dd></div>
+        <div><dt>Viento</dt><dd>${Math.round(c.wind_speed_10m)} km/h</dd></div>
+        ${Number.isFinite(rain)?`<div><dt>Prob. lluvia</dt><dd>${Math.round(rain)}%</dd></div>`:''}
+      </dl>
+      <small class="q3-wx-src">${PLANTA.nombre} · ${stale?'última lectura':'actualizado'} ${hora}</small>`;
+  }
+  async function loadWeather(){
+    const box=$('qhpWeather');if(!box)return;
+    let cached=null;try{cached=JSON.parse(localStorage.getItem(CACHE_KEY)||'null')}catch(e){}
+    if(cached&&cached.current)render(cached,true);
+    const url='https://api.open-meteo.com/v1/forecast?latitude='+PLANTA.lat+'&longitude='+PLANTA.lon+
+      '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day'+
+      '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=1&timezone='+encodeURIComponent(ZONA);
+    try{
+      const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);
+      const d=await r.json();if(!d.current)throw new Error('sin datos');
+      d.fetchedAt=Date.now();render(d,false);
+      try{localStorage.setItem(CACHE_KEY,JSON.stringify(d))}catch(e){}
+    }catch(err){
+      if(!(cached&&cached.current)){box.classList.remove('is-loading');box.classList.add('is-error');box.innerHTML='<span>Clima no disponible sin conexión.</span>';}
+    }
+  }
+
+  /* ---------- carrusel de fotos reales ---------- */
+  function slideshow(){
+    const hero=$('qp4');if(!hero)return;
+    const slides=[...hero.querySelectorAll('.q4-slide')],dots=[...hero.querySelectorAll('.q4-dot')];
+    const DUR=7000,reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+    hero.style.setProperty('--q4-dur',DUR+'ms');
+    let i=0,timer=0,visible=true;
+    function show(n){
+      n=(n+slides.length)%slides.length;
+      slides.forEach((s,k)=>s.classList.toggle('is-active',k===n));
+      slides[n].querySelector('img')?.removeAttribute('loading');
+      dots.forEach((d,k)=>{d.classList.toggle('is-active',k===n);d.classList.toggle('is-done',k<n);d.setAttribute('aria-selected',String(k===n));const bar=d.querySelector('i');bar.style.animation='none';void bar.offsetWidth;bar.style.animation=''});
+      i=n;restart();
+      const next=slides[(n+1)%slides.length].querySelector('img');if(next)next.removeAttribute('loading');
+    }
+    function restart(){clearTimeout(timer);if(visible&&!document.hidden&&!reduce)timer=setTimeout(()=>show(i+1),DUR)}
+    dots.forEach((d,k)=>d.addEventListener('click',()=>show(k)));
+    document.addEventListener('visibilitychange',restart);
+    if('IntersectionObserver' in window)new IntersectionObserver(es=>{visible=es[0].isIntersecting;restart()}).observe(hero);
+    if(reduce)hero.classList.add('is-paused');
+    show(0);
+  }
+
+  /* ---------- usuario y estados vacíos ---------- */
+  function syncUser(){
+    const src=$('userEmail');const raw=(src&&src.textContent||'').trim();if(!raw)return;
+    const name=raw.includes('@')?raw.split('@')[0].replace(/[._-]+/g,' '):raw;
+    const words=name.split(/\s+/).filter(Boolean);
+    if($('qhpUserName'))$('qhpUserName').textContent=words.map(cap).join(' ')||'Calidad';
+    if($('qhpInitials'))$('qhpInitials').textContent=(words.slice(0,2).map(w=>w[0]).join('')||'QH').toUpperCase();
+  }
+  const numeric=t=>/^\s*[\d.,\s]+\s*(kg|d)?\s*$/i.test(t);
+  function markEmpty(){
+    document.querySelectorAll('#kpis .kpi, #qhSummary .qh-summary-row').forEach(el=>{const b=el.querySelector('b');el.classList.toggle('is-empty',!b||!numeric(b.textContent))});
+  }
+  function start(){
+    markEmpty();
+    ['kpis','qhSummary'].forEach(id=>{const el=$(id);if(el&&'MutationObserver' in window)new MutationObserver(markEmpty).observe(el,{childList:true,subtree:true,characterData:true})});
+    tick();setInterval(tick,1000);
+    slideshow();
+    loadWeather();setInterval(loadWeather,CLIMA_CADA_MIN*60000);
+    window.addEventListener('online',loadWeather);
+    syncUser();const src=$('userEmail');
+    if(src&&'MutationObserver' in window)new MutationObserver(syncUser).observe(src,{childList:true,characterData:true,subtree:true});
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();
