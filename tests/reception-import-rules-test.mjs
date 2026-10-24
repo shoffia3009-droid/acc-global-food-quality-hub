@@ -60,6 +60,28 @@ try {
   await assertSucceeds(setDoc(doc(dbFor(profiles[1]),'receptionImports',logId),logFor(profiles[1])));
   await assertFails(setDoc(doc(dbFor(profiles[0]),'receptionImports',logId),logFor(profiles[0])));
   await assertFails(setDoc(doc(dbFor(profiles[0]),'receptionImports','invalid-id'),logFor(profiles[0])));
+  // Primer documento efectivamente extraído del Excel histórico RG-CL-001.
+  const realRecord={
+    lote:'2271',fecha:'2026-04-07',productor:'OSCAR GODOY',variedad:'SERR',
+    presentacion:{mariposas:80.06932409012131,cuartos:17.504332755632582,cuartillos:2.4263431542461005},
+    color:{extraLight:46.79376083188908,light:38.128249566724435,lightAmbar:11.438474870017332,ambar:1.733102253032929,yellowI:0,yellowII:0},
+    defectos:1.9064124783362217,humedadFinal:2.9000000000000004,
+    rendimiento:57.699999999999996,muestraPepaGr:577,observaciones:'',alertas:[],
+    source:{hoja:'SECO 2271 ',archivo:'RG-CL-001 RECEPCION NCC SECA (1).xlsx',sha256:'0'.repeat(64),format:'RG-CL-001'},
+    schemaVersion:1,ownerEmail:profiles[1].email,updatedBy:profiles[1].email,
+    createdAt:serverTimestamp(),updatedAt:serverTimestamp()
+  };
+  const actualId='rg001_2026-04-07_2271_seco-2271';
+  await assertSucceeds(setDoc(doc(dbFor(profiles[1]),'receptionAnalyses',actualId),realRecord));
+  const original=await getDoc(doc(dbFor(profiles[0]),'receptionAnalyses',actualId));
+  await assertSucceeds(setDoc(doc(dbFor(profiles[0]),'receptionAnalyses',actualId),{
+    ...realRecord,ownerEmail:original.data().ownerEmail,
+    createdAt:original.data().createdAt,updatedBy:profiles[0].email,
+    updatedAt:serverTimestamp()
+  }));
+  const replay=await getDoc(doc(dbFor(profiles[0]),'receptionAnalyses',actualId));
+  if(replay.data().ownerEmail!==profiles[1].email)throw new Error('Se perdió el responsable original');
+  console.log('Registro auténtico Lote 2271: primera importación y reimportación sin duplicar');
   // Prueba de estrés idempotente: 57 registros sintéticos, no sustituyen fixture del Excel.
   for (let n=0;n<57;n++) {
     const lote=String(3000+n),id='rg001_2026-10-24_'+lote+'_hoja-'+n;
@@ -69,7 +91,7 @@ try {
   }
   const {getDocs,collection}=await import('firebase/firestore');
   const after57=(await getDocs(collection(dbFor(profiles[0]),'receptionAnalyses'))).size;
-  if(after57!==59)throw new Error('Se esperaban 59 registros, se hallaron '+after57);
+  if(after57!==60)throw new Error('Se esperaban 60 registros, se hallaron '+after57);
   console.log('57 escrituras sintéticas y conteo sin duplicados: OK');
   console.log('OK: autorización de Recepciones — usuarios y documentos válidos e inválidos');
 } finally { await env.cleanup(); }
