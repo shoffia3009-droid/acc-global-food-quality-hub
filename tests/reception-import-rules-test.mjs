@@ -33,6 +33,18 @@ try {
   for(const p of profiles.slice(2)){
     await assertFails(setDoc(doc(dbFor(p),'receptionAnalyses','rg001_2026-10-24_2653_camion-1'),{...record(p),lote:'2653'}));
   }
+  // Perfil activo con correo ajeno NO verificado: no debe heredar privilegios.
+  const forgedEmail='forged@test.example';
+  await env.withSecurityRulesDisabled(async ctx=>{
+    await setDoc(doc(ctx.firestore(),'usuariosAutorizados',forgedEmail),{
+      uid:'legitimate-owner', email:forgedEmail, rol:'calidad', activo:true
+    });
+  });
+  const forged=env.authenticatedContext('attacker',{email:forgedEmail,email_verified:false}).firestore();
+  await assertFails(setDoc(doc(forged,'receptionAnalyses','rg001_2026-10-24_2654_camion-3'),{
+    ...record({email:forgedEmail}),lote:'2654'
+  }));
+  await assertFails(getDoc(doc(forged,'receptionAnalyses',documentId)));
   const outsider=env.unauthenticatedContext().firestore();
   await assertFails(getDoc(doc(outsider,'receptionAnalyses',documentId)));
   await assertFails(setDoc(doc(outsider,'receptionAnalyses',documentId),record(profiles[0])));
