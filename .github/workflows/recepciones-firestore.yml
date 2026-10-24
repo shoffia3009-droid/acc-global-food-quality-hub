@@ -25,4 +25,4 @@ jobs:
       - name: Instalar dependencias
         run: npm install --no-audit --no-fund
       - name: Ejecutar reglas contra Firebase Emulator
-        run: npm run test:reception:rules
+        run: npx firebase emulators:exec --project demo-acsa-quality-hub --only firestore "node tests/reception-import-rules-test.mjs"
