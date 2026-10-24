@@ -36,5 +36,17 @@ try {
   const outsider=env.unauthenticatedContext().firestore();
   await assertFails(getDoc(doc(outsider,'receptionAnalyses',documentId)));
   await assertFails(setDoc(doc(outsider,'receptionAnalyses',documentId),record(profiles[0])));
+  const logId='imp_1729800000000_aaaaaaaaaaaa';
+  const logFor=p=>({
+    formato:'RG-CL-001',archivo:'RG-CL-001.xlsx',sha256:'a'.repeat(64),tamano:100,
+    hojas:1,unicas:1,verificados:1,fallidos:0,sinConfirmar:0,omitidas:0,
+    requierenCorreccion:0,repetidas:0,reintento:false,driveFileId:'',
+    detalle:[{hoja:'LOTE 2651',lote:'2651',fecha:'2026-10-24',estado:'verificado'}],
+    importedBy:p.email,at:serverTimestamp()
+  });
+  await assertFails(setDoc(doc(dbFor(profiles[2]),'receptionImports',logId),logFor(profiles[2])));
+  await assertSucceeds(setDoc(doc(dbFor(profiles[1]),'receptionImports',logId),logFor(profiles[1])));
+  await assertFails(setDoc(doc(dbFor(profiles[0]),'receptionImports',logId),logFor(profiles[0])));
+  await assertFails(setDoc(doc(dbFor(profiles[0]),'receptionImports','invalid-id'),logFor(profiles[0])));
   console.log('OK: autorización de Recepciones — usuarios y documentos válidos e inválidos');
 } finally { await env.cleanup(); }
