@@ -12,7 +12,9 @@ service cloud.firestore {
     function authorized() {
       return signedIn()
         && exists(userPath())
-        && get(userPath()).data.activo == true;
+        && get(userPath()).data.activo == true
+        && (request.auth.token.email_verified == true
+          || get(userPath()).data.get('uid', '') == request.auth.uid);
     }
 
     function role() {
