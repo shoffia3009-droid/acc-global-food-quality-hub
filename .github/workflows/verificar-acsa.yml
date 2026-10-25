@@ -28,7 +28,8 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Instalar dependencias reproducibles
-        run: npm ci
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
       - name: Ejecutar pruebas funcionales y autenticacion
         run: npm test
       - name: Probar reglas Firestore en emulador oficial
