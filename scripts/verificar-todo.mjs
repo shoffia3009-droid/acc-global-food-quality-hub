@@ -6,7 +6,7 @@
 import {spawnSync} from 'node:child_process';
 import fs from 'node:fs';
 const steps = [
-  ['Dependencias (npm ci)', 'npm ci'],
+  ['Dependencias (npm ci o npm install)', fs.existsSync('package-lock.json') ? 'npm ci' : 'npm install --no-audit --no-fund'],
   ['Pruebas unitarias e integradas + emulador de Auth (npm test)', 'npm test --silent'],
   ['Reglas de Firestore en el emulador oficial', 'npx firebase emulators:exec --project demo-acsa-quality-hub --only firestore "node tests/firestore-rules-runtime-test.mjs"']
 ];
