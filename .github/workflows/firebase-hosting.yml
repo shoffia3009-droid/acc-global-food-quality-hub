@@ -16,7 +16,20 @@ jobs:
         with:
           node-version: 20
 
-      - run: npm test
+      - name: Instalar dependencias
+        run: npm install --no-audit --no-fund
+
+      - name: Verificar formularios y Hosting
+        run: npm run verificar:hosting
+
+      - name: Pruebas funcionales y autenticación
+        run: npm test
+
+      - name: Pruebas reglas Firestore
+        run: npm run test:rules
+
+      - name: Pruebas importación 57 registros
+        run: npm run test:importacion
 
       - uses: FirebaseExtended/action-hosting-deploy@v0
         with:
