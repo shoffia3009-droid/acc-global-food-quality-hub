@@ -655,7 +655,7 @@ async function connectGoogleDrive(){
    if(!reuse){
     await loadGooglePicker();
     updateDriveButton('Seleccione la carpeta…');
-    const rootPick=await pickDriveFolders({title:`Paso 1 de 3 · Seleccione la carpeta «${DRIVE_ROOT_FOLDER_NAME}» (si no aparece, búsquela en las otras pestañas)`,fileIds:DRIVE_ROOT_FOLDER_ID,query:DRIVE_ROOT_FOLDER_NAME,browse:true});
+    const rootPick=await pickDriveFolders({title:`Paso 1 de 3 · Seleccione la carpeta «${DRIVE_ROOT_FOLDER_NAME}» (si no aparece, búsquela en las otras pestañas)`,query:DRIVE_ROOT_FOLDER_NAME,browse:true});
     if(!rootPick){let diag=[];try{diag=await diagnoseDriveSetup()}catch{}
      throw new Error(`Se cerró la ventana sin elegir la carpeta. Drive no quedó conectado.\n\nSi la carpeta no aparecía:\n1) Compruebe que la cuenta ${currentUser.email||''} puede abrirla: https://drive.google.com/drive/folders/${DRIVE_ROOT_FOLDER_ID}\n   Si dice «Necesitas acceso», pida acceso de edición a quien administra la carpeta.\n2) Búsquela en las pestañas «Compartidos conmigo», «Unidades compartidas» o «Buscar por nombre».\n3) Si la ventana mostraba un mensaje de error de Google, envíe una captura: suele ser la clave (apiKey) o la «Google Picker API» sin habilitar.${diag.length?`\n\nDiagnóstico de Google:\n${diag.join('\n')}`:''}`);}
     if(!rootPick.some(f=>f.id===DRIVE_ROOT_FOLDER_ID))throw new Error(`Se seleccionó «${rootPick[0]?.name||'otra carpeta'}», que no es la carpeta institucional configurada («${DRIVE_ROOT_FOLDER_NAME}»). No se conectó Drive.`);
