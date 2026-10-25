@@ -8,7 +8,6 @@
 //   Opcional: --coleccion=qualityRecords   para restaurar solo una colección.
 import fs from 'node:fs';
 import crypto from 'node:crypto';
-import {createRequire} from 'node:module';
 
 export function toFirestoreValue(v) {
   if (v === null || v === undefined) return {nullValue: null};
@@ -52,11 +51,18 @@ export async function restore(backup, {projectId, token, apply = false, only = '
 }
 
 export async function cliToken() {
-  const require = createRequire(import.meta.url);
-  const auth = require('firebase-tools/lib/auth'), scopes = require('firebase-tools/lib/scopes');
-  const account = auth.getGlobalDefaultAccount();
-  if (!account?.tokens?.refresh_token) throw new Error('Inicie sesión primero: npx firebase login');
-  return (await auth.getAccessToken(account.tokens.refresh_token, [scopes.CLOUD_PLATFORM])).access_token;
+  // API publica de Google. No depende de rutas internas (inestables) de firebase-tools.
+  // Inicio de sesion local: gcloud auth application-default login
+  const {GoogleAuth} = await import('google-auth-library');
+  const auth = new GoogleAuth({scopes: ['https://www.googleapis.com/auth/cloud-platform']});
+  try {
+    const client = await auth.getClient();
+    const token = await client.getAccessToken();
+    if (!token?.token) throw new Error('No se obtuvo un token de Google');
+    return token.token;
+  } catch (error) {
+    throw new Error('No se encontraron credenciales Google ADC. Ejecute: gcloud auth application-default login. Detalle: ' + error.message);
+  }
 }
 
 if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith('restaurar-respaldo.mjs')) {
