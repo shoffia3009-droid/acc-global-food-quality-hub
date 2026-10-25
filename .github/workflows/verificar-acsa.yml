@@ -29,6 +29,12 @@ jobs:
       - name: Instalar dependencias (sin lockfile en repositorio)
         run: |
           if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
+      - name: Comprobar sintaxis de scripts criticos
+        run: |
+          node --check tests/firestore-rules-runtime-test.mjs
+          node --check tests/importacion-57-reglas-test.mjs
+          node --check scripts/publicar-reglas.mjs
+          node --check scripts/restaurar-respaldo.mjs
       - name: Ejecutar pruebas funcionales y autenticacion
         run: npm test
       - name: Probar reglas Firestore en emulador oficial
