@@ -134,6 +134,39 @@ const measurement = [
   ["Con pedicelo (%)", "pedicelo"],
   ["Defectos (%)", "defectos"],
 ];
+// Compartir por WhatsApp (gratis): en celular abre el menú Compartir del sistema con texto y fotos;
+// en computador abre WhatsApp (web o escritorio) con el texto. La persona elige el chat y confirma el envío.
+const SHARE_LABELS = { so2:"SO₂ (ppm)", cal:"Cal (ppm)", ph:"pH", brixF:"°Brix fruta", brixS:"°Brix solución", clorito:"Clorito activo (ppm)", pedicelo:"Con pedicelo (%)", defectos:"Defectos (%)" };
+export function formatPoolShare({ pool, day, loads = [], control = null, review = null, attention = [], photos = 0 }) {
+  const lines = [`*Piscina ${pool}* · ${day}`];
+  for (const l of loads) lines.push(`Carga: ${l.productor || "s/i"} · Lote ${l.lote || "s/i"} · ${l.kilos || "s/i"} kg`);
+  if (!loads.length) lines.push("Sin carga activa");
+  if (control) {
+    const d = control.data || {};
+    lines.push(`Último control: ${d.fecha || ""}${d.hora ? " " + d.hora : ""}${d.estadoFruta ? " · " + d.estadoFruta : ""}`);
+    const m = Object.entries(SHARE_LABELS).filter(([k]) => d[k] !== "" && d[k] != null).map(([k, label]) => `${label}: ${d[k]}`);
+    if (m.length) lines.push(m.join(" · "));
+    if (d.accionSeguimiento) lines.push(`Acción: ${d.accionSeguimiento}`);
+    if (d.observaciones) lines.push(`Obs.: ${d.observaciones}`);
+  } else lines.push("Sin controles registrados");
+  if (review) lines.push(`Revisión diaria: ${review.data?.condicion || ""}${review.data?.observaciones ? " · " + review.data.observaciones : ""}`);
+  if (attention.length) lines.push(`⚠ ${attention.map((a) => a.text).join(" · ")}`);
+  if (photos) lines.push(`📷 ${photos} foto(s) adjunta(s)`);
+  lines.push("— ACSA Quality Hub");
+  return lines.join("\n");
+}
+export async function shareToWhatsApp(text, blobs = [], nav = globalThis.navigator, open = (u) => globalThis.open(u, "_blank", "noopener")) {
+  const files = blobs.filter((b) => b && /^image\//.test(b.type || "")).slice(0, 4)
+    .map((b, i) => (typeof File !== "undefined" && b instanceof File) ? b : new File([b], `piscina_foto_${i + 1}.jpg`, { type: b.type || "image/jpeg" }));
+  const mobile = /Android|iPhone|iPad|iPod/i.test(nav?.userAgent || "");
+  try {
+    if (files.length && nav?.canShare?.({ files, text })) { await nav.share({ files, text }); return "files"; }
+    if (mobile && nav?.share) { await nav.share({ text }); return "text"; }
+  } catch (error) { if (error?.name === "AbortError") return "cancel"; }
+  open(`https://wa.me/?text=${encodeURIComponent(text)}`);
+  return files.length ? "link-sin-fotos" : "link";
+}
+
 export function mountPools(host, api) {
   let owner = null,
     events = [],
@@ -431,7 +464,7 @@ export function mountPools(host, api) {
     api.changed?.();
     if (!syncing)
       message(
-        `${pending ? pending + " registro(s) pendientes de nube" : "Registros locales al día"} · ${events.reduce((n,e)=>n+(e.files||[]).filter((f)=>f.blob&&!f.driveFileId).length,0)} evidencia(s) pendiente(s) de respaldo.`,
+        `${pending ? pending + " registro(s) pendientes de nube" : "Registros locales al día"} · ${events.reduce((n,e)=>n+(e.files||[]).filter((f)=>f.blob&&!(f.driveFileId||f.storageRef)).length,0)} evidencia(s) pendiente(s) de respaldo.`,
       );
   }
   async function detail(p) {
@@ -442,13 +475,13 @@ export function mountPools(host, api) {
     const remoteUrls = new Map();
     if (navigator.onLine && api.download) {
       for (const e of history) for (const f of e.files || []) {
-        if (!f.blob && (f.driveFileId || f.storagePath)) {
-          try { const ref=f.driveFileId?`drive:${f.driveFileId}`:f.storagePath; const b = await api.download(ref); const u = URL.createObjectURL(b); urls.push(u); remoteUrls.set(`${e.id}:${f.id}`, u); } catch {}
+        if (!f.blob && (f.storageRef || f.driveFileId || f.storagePath)) {
+          try { const ref=f.storageRef?`storage:${f.storageRef}`:f.driveFileId?`drive:${f.driveFileId}`:f.storagePath; const b = await api.download(ref); const u = URL.createObjectURL(b); urls.push(u); remoteUrls.set(`${e.id}:${f.id}`, u); } catch {}
         }
       }
     }
     q("#poolDetail").innerHTML =
-      `<div class="panel"><h2>Piscina ${escape(p)}</h2><div class="row"><button class="primary" data-action="control">Registrar control</button><button class="secondary" data-action="transition">Cambiar etapa / madre-hijas</button><button class="secondary" data-action="output">Registrar salida / proceso</button><button class="secondary" data-action="photos">📷 Agregar fotos</button><button class="secondary" data-action="load" ${current.length ? "disabled" : ""}>Nueva carga</button><button class="secondary" data-action="closeLoad" ${current.length ? "" : "disabled"}>Cerrar carga vacía</button></div><h3>Carga actual</h3>${current.length ? current.map((e) => `<p>${escape(e.data.productor)} · Lote ${escape(e.data.lote)} · ${escape(e.data.kilos)} kg ingresados · ${escape(e.data.fecha)} · ${escape(e.data.condicion)}</p>`).join("") : "<p>Sin carga activa.</p>"}${(() => { const g=genealogy(p); return (g.mother||g.children.length) ? `<div class="pool-genealogy"><h3>Genealogía</h3>${g.mother ? `<p>Proviene de <button class="secondary" data-pool="${escape(g.mother)}">Piscina madre ${escape(g.mother)}</button></p>` : ""}${g.children.length ? `<p>Hijas: ${g.children.map((x)=>`<button class="secondary" data-pool="${escape(x)}">Piscina ${escape(x)}</button>`).join(" ")}</p>` : ""}</div>` : ""; })()}<p class="muted">Los movimientos madre → hijas son trazabilidad de proceso, no división de kilos. El balance se obtiene por piscina comparando el peso real de ingreso con el peso real de salida.</p>${current.length ? (() => { const ingreso=Number(current[0].data.kilos||0); const outs=history.filter((e)=>e.kind==="output" && e.load===current[0].id); const salida=outs.reduce((a,e)=>a+Number(e.data.kilosSalida||0),0); const perdida=ingreso&&salida ? ingreso-salida : null; const pct=perdida!==null&&ingreso ? (perdida/ingreso)*100 : null; return `<div class="pool-mass"><h3>Balance por piscina</h3><p>Ingreso pesado: <b>${ingreso ? ingreso.toFixed(3)+" kg" : "pendiente"}</b> · Salida pesada acumulada: <b>${salida ? salida.toFixed(3)+" kg" : "pendiente"}</b>${perdida!==null ? ` · Diferencia: <b>${perdida.toFixed(3)} kg (${pct.toFixed(2)}%)</b>` : ""}</p><small>La diferencia corresponde a pérdida de peso entre ingreso y salida. Se registra separada de su interpretación como pérdida de azúcar/solubles.</small></div>`; })() : ""}${(() => { const c=latestControl(p); if(!c) return ""; const d=c.data||{}, alerts=[]; if(d.estadoFruta==="Blanqueado / clorito"){ if(d.ph!=="" && d.ph!=null && (Number(d.ph)<3 || Number(d.ph)>3.5)) alerts.push("pH de blanqueado fuera de 3,0–3,5"); if(d.clorito!=="" && d.clorito!=null && Number(d.clorito)<4000) alerts.push("Clorito activo bajo 4.000 ppm"); } if(["Sulfitado","Mantención sulfitado"].includes(d.estadoFruta) && d.etapa==="Chequeo"){ if(d.so2!==""&&d.so2!=null&&Number(d.so2)<=3500) alerts.push("SO₂ de mantención requiere revisión"); if(d.cal!==""&&d.cal!=null&&Number(d.cal)<=3500) alerts.push("Calcio de mantención requiere revisión"); if(d.ph!==""&&d.ph!=null&&(Number(d.ph)<3.2||Number(d.ph)>3.6)) alerts.push("pH de mantención fuera de 3,2–3,6"); if(d.brixS!==""&&d.brixS!=null&&Number(d.brixS)>10) alerts.push("°Brix solución sobre 10"); } return alerts.length ? `<div class="panel"><h3>Revisión según procedimiento</h3>${alerts.map(x=>`<p class="bad">${escape(x)}</p>`).join("")}</div>` : ""; })()}<h3>Historial</h3>${history
+      `<div class="panel"><h2>Piscina ${escape(p)}</h2><div class="row"><button class="primary" data-action="control">Registrar control</button><button class="secondary" data-action="transition">Cambiar etapa / madre-hijas</button><button class="secondary" data-action="output">Registrar salida / proceso</button><button class="secondary" data-action="photos">📷 Agregar fotos</button><button class="secondary" data-action="sharePool">🟢 Compartir por WhatsApp</button><button class="secondary" data-action="load" ${current.length ? "disabled" : ""}>Nueva carga</button><button class="secondary" data-action="closeLoad" ${current.length ? "" : "disabled"}>Cerrar carga vacía</button></div><h3>Carga actual</h3>${current.length ? current.map((e) => `<p>${escape(e.data.productor)} · Lote ${escape(e.data.lote)} · ${escape(e.data.kilos)} kg ingresados · ${escape(e.data.fecha)} · ${escape(e.data.condicion)}</p>`).join("") : "<p>Sin carga activa.</p>"}${(() => { const g=genealogy(p); return (g.mother||g.children.length) ? `<div class="pool-genealogy"><h3>Genealogía</h3>${g.mother ? `<p>Proviene de <button class="secondary" data-pool="${escape(g.mother)}">Piscina madre ${escape(g.mother)}</button></p>` : ""}${g.children.length ? `<p>Hijas: ${g.children.map((x)=>`<button class="secondary" data-pool="${escape(x)}">Piscina ${escape(x)}</button>`).join(" ")}</p>` : ""}</div>` : ""; })()}<p class="muted">Los movimientos madre → hijas son trazabilidad de proceso, no división de kilos. El balance se obtiene por piscina comparando el peso real de ingreso con el peso real de salida.</p>${current.length ? (() => { const ingreso=Number(current[0].data.kilos||0); const outs=history.filter((e)=>e.kind==="output" && e.load===current[0].id); const salida=outs.reduce((a,e)=>a+Number(e.data.kilosSalida||0),0); const perdida=ingreso&&salida ? ingreso-salida : null; const pct=perdida!==null&&ingreso ? (perdida/ingreso)*100 : null; return `<div class="pool-mass"><h3>Balance por piscina</h3><p>Ingreso pesado: <b>${ingreso ? ingreso.toFixed(3)+" kg" : "pendiente"}</b> · Salida pesada acumulada: <b>${salida ? salida.toFixed(3)+" kg" : "pendiente"}</b>${perdida!==null ? ` · Diferencia: <b>${perdida.toFixed(3)} kg (${pct.toFixed(2)}%)</b>` : ""}</p><small>La diferencia corresponde a pérdida de peso entre ingreso y salida. Se registra separada de su interpretación como pérdida de azúcar/solubles.</small></div>`; })() : ""}${(() => { const c=latestControl(p); if(!c) return ""; const d=c.data||{}, alerts=[]; if(d.estadoFruta==="Blanqueado / clorito"){ if(d.ph!=="" && d.ph!=null && (Number(d.ph)<3 || Number(d.ph)>3.5)) alerts.push("pH de blanqueado fuera de 3,0–3,5"); if(d.clorito!=="" && d.clorito!=null && Number(d.clorito)<4000) alerts.push("Clorito activo bajo 4.000 ppm"); } if(["Sulfitado","Mantención sulfitado"].includes(d.estadoFruta) && d.etapa==="Chequeo"){ if(d.so2!==""&&d.so2!=null&&Number(d.so2)<=3500) alerts.push("SO₂ de mantención requiere revisión"); if(d.cal!==""&&d.cal!=null&&Number(d.cal)<=3500) alerts.push("Calcio de mantención requiere revisión"); if(d.ph!==""&&d.ph!=null&&(Number(d.ph)<3.2||Number(d.ph)>3.6)) alerts.push("pH de mantención fuera de 3,2–3,6"); if(d.brixS!==""&&d.brixS!=null&&Number(d.brixS)>10) alerts.push("°Brix solución sobre 10"); } return alerts.length ? `<div class="panel"><h3>Revisión según procedimiento</h3>${alerts.map(x=>`<p class="bad">${escape(x)}</p>`).join("")}</div>` : ""; })()}<h3>Historial</h3>${history
         .slice()
         .reverse()
         .map(
@@ -465,7 +498,7 @@ export function mountPools(host, api) {
               .map((f) => {
                 const href = f.blob ? URL.createObjectURL(f.blob) : (remoteUrls.get(`${e.id}:${f.id}`) || (f.url && /^https?:/i.test(f.url) ? f.url : ''));
                 if (f.blob) urls.push(href);
-                const remote = Boolean(f.driveFileId || f.driveUrl || (f.url && /^https?:/i.test(f.url)));
+                const remote = Boolean(f.storageRef || f.driveFileId || f.driveUrl || (f.url && /^https?:/i.test(f.url)));
                 return `<div>${href && f.type?.startsWith("image/") ? `<button type="button" class="ghost" data-photo="${escape(href)}"><img src="${escape(href)}" alt="${escape(f.name)}"></button>` : ""}${href ? `<a href="${escape(href)}" download="${escape(f.name)}">${escape(f.name)}</a>` : `<span>${escape(f.name)}</span>`}<small>${remote ? "Archivo confirmado en nube" : "Archivo solo en este equipo"}</small><button type="button" class="danger-outline" data-retire-evidence="${escape(e.id)}" data-file-id="${escape(f.id||f.localPhotoId||"")}">Retirar evidencia</button></div>`;
               })
               .join("")}</div></article>`,
@@ -585,10 +618,10 @@ export function mountPools(host, api) {
         // La evidencia se respalda fuera del evento append-only y queda asociada por eventId.
         if (api.evidence) {
           for (const f of copy.files || []) {
-            if (!f.blob || f.driveFileId) continue;
+            if (!f.blob || f.driveFileId || f.storageRef) continue;
             try {
               const meta = await api.evidence(copy.id, f);
-              if (meta?.driveFileId) Object.assign(f, { driveFileId: meta.driveFileId, driveUrl: meta.driveUrl || '', uploadPending: false });
+              if (meta?.driveFileId || meta?.storageRef) Object.assign(f, { driveFileId: meta.driveFileId || '', driveUrl: meta.driveUrl || '', storageRef: meta.storageRef || '', uploadPending: false });
             } catch (error) {
               f.uploadPending = true; f.uploadError = error?.message || String(error);
             }
@@ -602,16 +635,16 @@ export function mountPools(host, api) {
       // escribir en Firestore. Si Drive estaba desconectado/sin señal al primer intento,
       // sus archivos locales se vuelven a intentar en cada sincronización posterior.
       if (api.evidence) {
-        for (const entry of events.filter((e) => e.synced && (e.files || []).some((f) => f.blob && !f.driveFileId))) {
+        for (const entry of events.filter((e) => e.synced && (e.files || []).some((f) => f.blob && !(f.driveFileId || f.storageRef)))) {
           if (api.user()?.uid !== user || g !== generation) return;
           const copy = { ...entry, files: (entry.files || []).map((f) => ({ ...f })) };
           let changed = false;
           for (const f of copy.files) {
-            if (!f.blob || f.driveFileId) continue;
+            if (!f.blob || f.driveFileId || f.storageRef) continue;
             try {
               const meta = await api.evidence(copy.id, f);
-              if (meta?.driveFileId) {
-                Object.assign(f, { driveFileId: meta.driveFileId, driveUrl: meta.driveUrl || '', uploadPending: false, uploadError: '' });
+              if (meta?.driveFileId || meta?.storageRef) {
+                Object.assign(f, { driveFileId: meta.driveFileId || '', driveUrl: meta.driveUrl || '', storageRef: meta.storageRef || '', uploadPending: false, uploadError: '' });
                 changed = true;
               } else {
                 f.uploadPending = true;
@@ -664,7 +697,7 @@ export function mountPools(host, api) {
       render();
       clearRetry();
       const pendingEvents = events.filter((e) => !e.synced).length;
-      const pendingEvidence = events.reduce((n,e)=>n+(e.files||[]).filter((f)=>f.blob&&!f.driveFileId).length,0);
+      const pendingEvidence = events.reduce((n,e)=>n+(e.files||[]).filter((f)=>f.blob&&!(f.driveFileId||f.storageRef)).length,0);
       message(
         "Consulta de nube completada. Registros pendientes: " + pendingEvents +
         " · evidencias pendientes: " + pendingEvidence,
@@ -1062,7 +1095,24 @@ export function mountPools(host, api) {
       q("#poolDialog").showModal();
     } else if (action === "whatsapp") {
       const summary = q("#poolSummary")?.value || "";
-      if (summary) window.open(`https://wa.me/?text=${encodeURIComponent(summary)}`, "_blank", "noopener");
+      if (summary) void shareToWhatsApp(summary);
+    } else if (action === "sharePool") {
+      if (!selected) return message("Seleccione una piscina.");
+      const p = selected, today = date();
+      const review = rows(p).filter((e) => e.kind === "daily_review" && e.data?.fecha === today).at(-1) || null;
+      const retired = retiredEvidenceIds();
+      const recentFiles = rows(p).slice().reverse().filter((e) => (e.files || []).length).slice(0, 3)
+        .flatMap((e) => (e.files || []).filter((f) => !retired.has(String(f.id || f.localPhotoId || "")) && String(f.type || "").startsWith("image/")));
+      const blobs = [];
+      for (const f of recentFiles.slice(0, 4)) {
+        if (f.blob) blobs.push(f.blob);
+        else if (navigator.onLine && api.download && (f.storageRef || f.driveFileId || f.storagePath)) {
+          try { blobs.push(await api.download(f.storageRef ? `storage:${f.storageRef}` : f.driveFileId ? `drive:${f.driveFileId}` : f.storagePath)); } catch {}
+        }
+      }
+      const text = formatPoolShare({ pool: p, day: today, loads: activeLoads(p).map((e) => e.data || {}), control: latestControl(p) || null, review, attention: attentionFor(p), photos: blobs.length });
+      const result = await shareToWhatsApp(text, blobs);
+      if (result === "link-sin-fotos") message("Desde el computador WhatsApp solo recibe el texto. Para enviar también las fotos, comparta desde el celular.");
     } else if (["new", "load", "control", "closeLoad"].includes(action)) {
       if (!owner) return message("Inicie sesión para registrar.");
       dialog(action);

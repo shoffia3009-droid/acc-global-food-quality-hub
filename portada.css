@@ -1,0 +1,269 @@
+/* ACC Global Food · Quality Hub · Portada v3 (fotos reales de la planta)
+   Todo vive bajo #home.qp3 para no alterar otros módulos. */
+@font-face{font-family:'Archivo';font-style:normal;font-display:swap;font-weight:100 900;font-stretch:62% 125%;src:url('assets/fonts/archivo-var.woff2') format('woff2-variations'),url('assets/fonts/archivo-var.woff2') format('woff2')}
+
+#home.qp3{
+  --asphalt:#24262b;
+  --steel:#33363d;
+  --concrete:#eef0f1;
+  --white:#ffffff;
+  --ink:#1c1e22;
+  --muted:#686d75;
+  --line:#dfe2e5;
+  --yellow:#f4b915;
+  --orange:#e8731a;
+  --alert:#d9480f;
+  --font:'Archivo','Segoe UI',Roboto,Arial,sans-serif;
+  margin:0;padding:0 0 0;min-height:100dvh;color:var(--ink);font-family:var(--font);background:var(--concrete);
+}
+#home.qp3 *{box-sizing:border-box}
+#home.qp3 button{font:inherit;color:inherit}
+#home.qp3 :focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
+
+/* ---------- héroe con las fotos reales, estilo cine ---------- */
+#home.qp3 .q4-hero{position:relative;isolation:isolate;height:100dvh;min-height:640px;max-height:1100px;overflow:hidden;color:#fff;background:#111}
+#home.qp3 .q4-slides{position:absolute;inset:0;z-index:0}
+#home.qp3 .q4-slide{position:absolute;inset:0;margin:0;opacity:0;transition:opacity 1.6s ease}
+#home.qp3 .q4-slide.is-active{opacity:1;z-index:1}
+#home.qp3 .q4-slide.is-leaving{opacity:0;z-index:2;transition:opacity 1.6s ease}
+#home.qp3 .q4-slide picture,#home.qp3 .q4-slide img{display:block;width:100%;height:100%}
+#home.qp3 .q4-slide img{object-fit:cover;transform:scale(1.02)}
+#home.qp3 .q4-slide.is-active img{animation:q4Ken 9s ease-out forwards}
+#home.qp3 .q4-slide:nth-child(even).is-active img{animation-name:q4Ken2}
+@keyframes q4Ken{from{transform:scale(1.08) translate(.8%,.5%)}to{transform:scale(1.01) translate(0,0)}}
+@keyframes q4Ken2{from{transform:scale(1.01)}to{transform:scale(1.07) translate(.6%,-.6%)}}
+#home.qp3 .q4-shade{position:absolute;inset:0;z-index:3;pointer-events:none;background:
+  linear-gradient(0deg,rgba(10,10,12,.88) 0%,rgba(10,10,12,.55) 26%,rgba(10,10,12,0) 55%),
+  linear-gradient(90deg,rgba(10,10,12,.5) 0%,rgba(10,10,12,0) 55%),
+  linear-gradient(180deg,rgba(10,10,12,.45) 0%,rgba(10,10,12,0) 18%),
+  radial-gradient(ellipse 90% 80% at 50% 50%,transparent 60%,rgba(0,0,0,.35) 100%)}
+#home.qp3 .q4-copy{position:absolute;z-index:4;left:clamp(20px,4vw,56px);right:clamp(20px,4vw,56px);bottom:170px;animation:q4Up 1.4s cubic-bezier(.2,.7,.2,1) .3s both}
+@keyframes q4Up{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+#home.qp3 .q3-kicker{margin:0 0 14px;font-size:14px;font-weight:700;letter-spacing:.02em;color:var(--yellow)}
+#home.qp3 .q4-copy h1{margin:0;max-width:19ch;font-weight:900;font-variation-settings:'wdth' 66;font-stretch:66%;font-size:clamp(52px,8.4vw,148px);line-height:.88;letter-spacing:-.005em;text-transform:uppercase;text-shadow:0 4px 40px rgba(0,0,0,.35)}
+#home.qp3 .q4-copy h1 span{display:block}
+#home.qp3 .q4-copy h1 span:last-child{color:var(--yellow)}
+#home.qp3 .q3-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+#home.qp3 .q3-btn{padding:15px 26px;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;transition:transform .2s,background .2s}
+#home.qp3 .q3-btn-yellow{border:0;background:var(--yellow);color:var(--ink)}
+#home.qp3 .q3-btn-yellow:hover{background:#ffcb3d;transform:translateY(-1px)}
+#home.qp3 .q3-btn-glass{border:1px solid rgba(255,255,255,.55);background:rgba(10,10,12,.3);backdrop-filter:blur(8px);color:#fff}
+#home.qp3 .q3-btn-glass:hover{background:rgba(10,10,12,.55)}
+
+/* barras tipo historias: muestran qué foto se ve y cuánto le queda */
+#home.qp3 .q4-dots{position:absolute;z-index:4;left:clamp(20px,4vw,56px);right:clamp(20px,4vw,56px);bottom:136px;display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+#home.qp3 .q4-dot{display:flex;flex-direction:column;gap:8px;padding:6px 0;border:0;background:none;text-align:left;cursor:pointer;color:rgba(255,255,255,.6)}
+#home.qp3 .q4-dot i{position:relative;display:block;height:3px;border-radius:2px;background:rgba(255,255,255,.28);overflow:hidden}
+#home.qp3 .q4-dot i::after{content:"";position:absolute;inset:0;background:#fff;transform:scaleX(0);transform-origin:left}
+#home.qp3 .q4-dot.is-done i::after{transform:scaleX(1)}
+#home.qp3 .q4-dot.is-active i::after{animation:q4Bar var(--q4-dur,7s) linear forwards}
+#home.qp3 .q4-hero.is-paused .q4-dot.is-active i::after{animation-play-state:paused}
+@keyframes q4Bar{to{transform:scaleX(1)}}
+#home.qp3 .q4-dot span{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#home.qp3 .q4-dot.is-active span,#home.qp3 .q4-dot:hover span{color:#fff}
+
+#home.qp3 .q4-hero .q3-topbar{position:absolute;z-index:5;top:0;left:0;right:0;display:flex;justify-content:flex-end;padding:20px clamp(20px,4vw,56px)}
+#home.qp3 .q3-user{display:flex;align-items:center;gap:10px}
+#home.qp3 .q3-bell{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(15,9,5,.35);backdrop-filter:blur(8px);cursor:pointer}
+#home.qp3 .q3-bell svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:1.7;stroke-linejoin:round}
+#home.qp3 .q3-bell:hover{border-color:var(--yellow)}
+#home.qp3 .q3-avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;color:var(--ink)!important;background:var(--yellow)}
+#home.qp3 .q3-user-copy{display:flex;flex-direction:column;line-height:1.2}
+#home.qp3 .q3-user-copy b{font-size:14px;font-weight:600;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#home.qp3 .q3-user-copy small{font-size:12px;opacity:.8}
+
+
+/* ---------- tarjeta del día, montada sobre el borde del héroe ---------- */
+#home.qp3 .q3-today{position:relative;z-index:2;display:grid;grid-template-columns:auto auto 1fr;gap:28px;align-items:center;margin:-110px clamp(20px,4vw,56px) 0;padding:22px 26px;border-radius:18px;background:var(--white);box-shadow:0 18px 50px rgba(20,21,24,.18);border-top:6px solid var(--yellow)}
+#home.qp3 .q3-clock{display:flex;flex-direction:column;padding-right:28px;border-right:1px solid var(--line)}
+#home.qp3 .q3-clock b{font-size:48px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+#home.qp3 .q3-clock span{font-size:13.5px;color:var(--muted)}
+#home.qp3 .q3-weekline{margin-top:6px}
+#home.qp3 .q3-weekline strong{color:var(--ink);font-weight:700}
+#home.qp3 .q3-today-data{display:grid;grid-template-columns:1fr auto;grid-template-areas:"kpis tabs" "kpis period";gap:8px 24px;align-items:center}
+#home.qp3 .q3-tabs{grid-area:tabs;display:flex;gap:2px;padding:3px;border-radius:10px;background:var(--concrete)}
+#home.qp3 .q3-tabs button{padding:7px 12px;border:0;border-radius:8px;background:transparent;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}
+#home.qp3 .q3-tabs button[aria-selected="true"]{background:var(--asphalt);color:#fff}
+#home.qp3 .q3-tabs button:not([aria-selected="true"]):hover{color:var(--ink)}
+#home.qp3 .q3-period{grid-area:period;margin:0;font-size:12.5px;color:var(--muted);text-align:right}
+#home.qp3 .q3-period b{color:var(--ink)}
+#home.qp3 .q3-kpis{grid-area:kpis;display:grid;grid-template-columns:repeat(3,1fr);gap:0}
+#appView #home.qp3 .q3-kpis .kpi{margin:0;padding:0 18px;min-height:0;border:0;border-left:1px solid var(--line);border-radius:0;background:none;box-shadow:none;color:var(--ink)}
+#appView #home.qp3 .q3-kpis .kpi:first-child{border-left:0;padding-left:0}
+#appView #home.qp3 .q3-kpis .kpi b{display:block;font-size:42px;font-weight:700;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+#appView #home.qp3 .q3-kpis .kpi span{display:block;margin-top:6px;font-size:13px;color:var(--muted)}
+#appView #home.qp3 .q3-kpis .kpi.is-empty b{font-size:16px;font-weight:600;line-height:1.3;color:var(--muted)}
+
+/* reloj y clima */
+#home.qp3 .q3-label{font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:2px}
+#home.qp3 .q3-clock b #qhpTime{font-size:inherit;color:var(--ink)}
+#home.qp3 .q3-clock b .q3-sec{font-size:20px;font-weight:600;color:var(--muted);margin-left:4px;vertical-align:top}
+#home.qp3 .q3-weather{display:grid;grid-template-columns:auto 1fr;justify-content:start;grid-template-rows:auto auto auto;column-gap:14px;align-items:center;padding-right:28px;border-right:1px solid var(--line);min-width:250px}
+#home.qp3 .q3-weather.is-loading,#home.qp3 .q3-weather.is-error{display:flex;font-size:13.5px;color:var(--muted)}
+#home.qp3 .q3-wx-icon{grid-row:1;width:46px;height:46px;fill:none;stroke:var(--orange);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#home.qp3 .q3-wx-main{grid-row:1;display:flex;flex-direction:column;line-height:1.1}
+#home.qp3 .q3-wx-main b{font-size:40px;font-weight:700;letter-spacing:-.02em}
+#home.qp3 .q3-wx-main span{font-size:13.5px;font-weight:600;color:var(--ink)}
+#home.qp3 .q3-wx-meta{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,max-content);gap:4px 14px;margin:10px 0 0}
+#home.qp3 .q3-wx-meta div{display:flex;flex-direction:column}
+#home.qp3 .q3-wx-meta dt{font-size:11px;color:var(--muted)}
+#home.qp3 .q3-wx-meta dd{margin:0;font-size:13px;font-weight:700;color:var(--ink)}
+#home.qp3 .q3-wx-src{grid-column:1/-1;margin-top:8px;font-size:11px;color:var(--muted)}
+
+/* ---------- bloques ---------- */
+#home.qp3 .q3-block{padding:0 clamp(20px,4vw,56px);margin-top:52px}
+#home.qp3 .q3-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 24px;margin-bottom:18px}
+#home.qp3 .q3-head h2{margin:0;font-weight:800;font-variation-settings:'wdth' 108;font-size:clamp(26px,2.4vw,34px);letter-spacing:-.02em}
+#home.qp3 .q3-head p{margin:0;font-size:14.5px;color:var(--muted)}
+
+/* productos */
+#home.qp3 .q3-products{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+#home.qp3 .q3-products figure{position:relative;margin:0;aspect-ratio:4/5;border-radius:16px;overflow:hidden;background:var(--line)}
+#home.qp3 .q3-products img{width:100%;height:100%;object-fit:cover;transition:transform .6s ease}
+#home.qp3 .q3-products figure::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(20,21,24,.75))}
+#home.qp3 .q3-products figcaption{position:absolute;z-index:1;left:14px;right:14px;bottom:12px;color:#fff;font-size:15px;font-weight:700;line-height:1.2}
+#home.qp3 .q3-products figure:hover img{transform:scale(1.05)}
+
+/* etapas: tarjetas asfalto con la franja amarilla del patio */
+#home.qp3 .q3-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+#home.qp3 .q3-steps button{position:relative;width:100%;height:100%;min-height:150px;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;padding:44px 18px 18px;border:0;border-radius:14px;overflow:hidden;text-align:left;cursor:pointer;color:#fff;background:var(--asphalt);transition:transform .2s,background .2s}
+#home.qp3 .q3-steps button::before{content:"";position:absolute;left:0;right:0;top:0;height:10px;background:repeating-linear-gradient(115deg,var(--yellow) 0 14px,transparent 14px 26px)}
+#home.qp3 .q3-steps button:hover{background:var(--steel);transform:translateY(-3px)}
+#home.qp3 .q3-n{position:absolute;top:24px;left:18px;font-size:14px;font-weight:700;color:var(--yellow)}
+#home.qp3 .q3-steps b{font-size:20px;font-weight:700;font-variation-settings:'wdth' 106}
+#home.qp3 .q3-steps small{font-size:13px;color:#c9ccd1}
+#home.qp3 .q3-more{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+#home.qp3 .q3-more button{padding:10px 16px;border:1px solid var(--line);border-radius:999px;background:var(--white);font-size:14px;font-weight:600;cursor:pointer;transition:border-color .2s}
+#home.qp3 .q3-more button:hover{border-color:var(--asphalt)}
+
+/* tablero */
+#home.qp3 .q3-board-grid{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:14px}
+#home.qp3 .q3-panel{padding:20px;border-radius:16px;background:var(--white);border:1px solid var(--line)}
+#home.qp3 .q3-panel h3{margin:0 0 10px;font-size:15px;font-weight:700}
+#home.qp3 .q3-panel-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+#home.qp3 .q3-link{border:0;background:none;padding:0;font-size:13px;font-weight:700;color:var(--ink);text-decoration:underline;text-decoration-color:var(--yellow);text-decoration-thickness:2px;text-underline-offset:3px;cursor:pointer}
+#home.qp3 #qhSummaryCaption{font-size:13.5px}
+#appView #home.qp3 .q3-summary .qh-summary-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:10px 0;border:0;border-top:1px solid var(--line);background:none}
+#appView #home.qp3 .q3-summary .qh-summary-row:first-child{border-top:0}
+#appView #home.qp3 .q3-summary .qh-summary-row span{font-size:14px;color:var(--ink)}
+#appView #home.qp3 .q3-summary .qh-summary-row b{font-size:20px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+#appView #home.qp3 .q3-summary .qh-summary-row:nth-child(3) b,#appView #home.qp3 .q3-summary .qh-summary-row:nth-child(5) b{color:var(--alert)}
+#appView #home.qp3 .q3-summary .qh-summary-row.is-empty b{font-size:13px;font-weight:600;color:var(--muted)}
+#home.qp3 .q3-chart{display:flex;align-items:flex-end;gap:8px;height:190px;padding-bottom:22px;border-bottom:1px solid var(--line)}
+#home.qp3 .q3-chart .qh-chart-column{position:relative;flex:1;height:100%;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px}
+#home.qp3 .q3-chart .qh-chart-column b{font-size:13px;font-weight:700;color:var(--ink)}
+#home.qp3 .q3-chart .qh-bar{display:block;width:68%;max-width:34px;height:calc(var(--bar-height,4%) * .8);min-height:3px;border-radius:6px 6px 2px 2px;background:var(--yellow)}
+#home.qp3 .q3-chart .qh-chart-column:nth-child(odd) .qh-bar{background:var(--asphalt)}
+#home.qp3 .q3-chart .qh-chart-column small{position:absolute;bottom:-22px;font-size:12px;color:var(--muted);text-transform:capitalize;white-space:nowrap}
+#appView #home.qp3 .qh-empty{margin:auto!important;padding:14px 0!important;font-size:14px!important;color:var(--muted)!important;text-align:center}
+#appView #home.qp3 .q3-upcoming .qh-upcoming-row{display:flex;align-items:center;gap:12px;width:100%;padding:10px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left;cursor:pointer}
+#appView #home.qp3 .q3-upcoming .qh-upcoming-row:first-child{border-top:0}
+#appView #home.qp3 .q3-upcoming .qh-upcoming-mark{width:9px;height:9px;border-radius:50%;background:var(--alert);flex:none}
+#appView #home.qp3 .q3-upcoming .qh-upcoming-copy{display:flex;flex-direction:column;flex:1;min-width:0}
+#appView #home.qp3 .q3-upcoming .qh-upcoming-copy b{font-size:14px!important;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#appView #home.qp3 .q3-upcoming .qh-upcoming-copy small{font-size:12px!important;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#appView #home.qp3 .q3-upcoming .qh-upcoming-row strong{font-size:17px!important;font-weight:700;color:var(--alert)}
+
+/* galería de cierre */
+#home.qp3 .q3-gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:60px;position:relative}
+#home.qp3 .q3-gallery figure{margin:0;aspect-ratio:4/5;overflow:hidden}
+#home.qp3 .q3-gallery img{width:100%;height:100%;object-fit:cover}
+#home.qp3 .q3-gallery p{grid-column:1/-1;margin:0;padding:22px clamp(20px,4vw,56px);background:var(--asphalt);color:#fff;font-size:15px;font-weight:600;border-top:6px solid var(--yellow)}
+
+/* ---------- menú lateral en la portada ---------- */
+#appView:has(#home.qp3.active-view)>aside{min-height:100dvh;background:#1c1e22!important;border-right:0!important}
+#appView:has(#home.qp3.active-view) nav.side button{font-size:13px!important;min-height:38px!important;color:#c9ccd1!important;background:transparent!important;border:1px solid transparent!important}
+#appView:has(#home.qp3.active-view) nav.side button span{color:#f4b915!important}
+#appView:has(#home.qp3.active-view) nav.side button:hover{color:#fff!important;background:rgba(255,255,255,.05)!important}
+#appView:has(#home.qp3.active-view) nav.side button.active{color:#1c1e22!important;background:#f4b915!important;border-color:#f4b915!important}
+#appView:has(#home.qp3.active-view) nav.side button.active span{color:#1c1e22!important}
+
+/* ---------- responsive ---------- */
+@media (max-width:1280px){
+  #home.qp3 .q3-products{grid-template-columns:repeat(2,1fr)}
+  #home.qp3 .q3-board-grid{grid-template-columns:1fr 1fr}
+  #home.qp3 .q3-board-grid .q3-panel:nth-child(2){grid-column:1/-1;order:-1}
+  #home.qp3 .q3-today-data{grid-template-columns:1fr;grid-template-areas:"tabs" "kpis" "period"}
+  #home.qp3 .q3-today{grid-template-columns:auto 1fr}
+  #home.qp3 .q3-today-data{grid-column:1/-1;padding-top:16px;border-top:1px solid var(--line)}
+  #home.qp3 .q3-weather{border-right:0;padding-right:0}
+  #home.qp3 .q3-tabs{justify-self:start}
+  #home.qp3 .q3-period{text-align:left}
+}
+@media (max-width:1000px){
+  #home.qp3 .q3-steps{grid-template-columns:repeat(5,minmax(170px,1fr));overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+  #home.qp3 .q3-steps li{scroll-snap-align:start}
+}
+@media (max-width:980px){
+  #appView:has(#home.qp3.active-view) .workspace>header{background:#1c1e22!important;border-bottom:0!important}
+  #appView:has(#home.qp3.active-view) .workspace>header .mobile-brand b{color:#f4b915!important}
+  #appView:has(#home.qp3.active-view) .qh-userbar .qh-dateblock,
+  #appView:has(#home.qp3.active-view) .qh-userbar .qh-today,
+  #appView:has(#home.qp3.active-view) .qh-userbar .qh-bell,
+  #appView:has(#home.qp3.active-view) .qh-userbar .qh-avatar,
+  #appView:has(#home.qp3.active-view) .qh-userbar .qh-usercopy{display:none!important}
+}
+@media (max-width:720px){
+  #home.qp3 .q3-user-copy{display:none}
+  #home.qp3 .q4-hero{height:92dvh;min-height:620px}
+  #home.qp3 .q4-copy{bottom:150px}
+  #home.qp3 .q4-copy h1{font-size:clamp(44px,14vw,76px)}
+  #home.qp3 .q3-actions{width:100%}
+  #home.qp3 .q4-dots{bottom:106px;gap:5px}
+  #home.qp3 .q4-dot span{display:none}
+  #home.qp3 .q3-btn{flex:1;text-align:center;padding:13px 14px}
+  #home.qp3 .q3-today{grid-template-columns:1fr;gap:16px;margin:-90px 14px 0;padding:18px}
+  #home.qp3 .q3-clock{padding:0 0 14px;border-right:0;border-bottom:1px solid var(--line)}
+  #home.qp3 .q3-weather{min-width:0;padding:0 0 14px;border-bottom:1px solid var(--line)}
+  #home.qp3 .q3-today-data{padding-top:0;border-top:0}
+  #home.qp3 .q3-clock b{font-size:40px}
+  #appView #home.qp3 .q3-kpis .kpi{padding:0 10px}
+  #appView #home.qp3 .q3-kpis .kpi b{font-size:32px}
+  #home.qp3 .q3-tabs{justify-self:stretch}
+  #home.qp3 .q3-tabs button{flex:1;padding:7px 4px}
+  #home.qp3 .q3-block{padding:0 16px;margin-top:40px}
+  #home.qp3 .q3-products{grid-template-columns:repeat(4,58%);overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+  #home.qp3 .q3-products li{scroll-snap-align:start}
+  #home.qp3 .q3-steps{grid-template-columns:repeat(5,68%)}
+  #home.qp3 .q3-board-grid{grid-template-columns:1fr}
+  #home.qp3 .q3-gallery{grid-template-columns:repeat(3,1fr)}
+}
+@media (min-width:721px) and (max-height:800px){
+  #home.qp3 .q4-copy{bottom:150px}
+  #home.qp3 .q4-copy h1{font-size:clamp(48px,6.6vw,104px)}
+  #home.qp3 .q3-actions{margin-top:20px}
+}
+@media (prefers-reduced-motion:reduce){
+  #home.qp3 .q4-copy,#home.qp3 .q4-slide.is-active img{animation:none}
+  #home.qp3 .q4-slide{transition:none}
+  #home.qp3 .q3-products img,#home.qp3 .q3-steps button{transition:none}
+}
+
+/* 14-10-2026: portada sin titular grande ni nombres de fotos; 5 productos (incluye Marrasquino). */
+#home.qp3 #qp3Title{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#home.qp3 .q4-dot span{display:none!important}
+#home.qp3 .q3-actions{margin-top:14px}
+#home.qp3 .q3-products{grid-template-columns:repeat(5,1fr)}
+@media (max-width:1280px){#home.qp3 .q3-products{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:720px){#home.qp3 .q3-products{grid-template-columns:repeat(5,58%)}}
+
+/* 14-10-2026 (v2): carrusel sin zoom en ninguna foto. La foto de Marrasquinos es la panorámica
+   original completa (sin recorte ni ampliación); el espacio sobrante queda en color oscuro liso.
+   Los indicadores quedan por debajo de los botones, nunca encima. */
+#home.qp3 .q4-slide img,
+#home.qp3 .q4-slide.is-active img,
+#home.qp3 .q4-slide:nth-child(even).is-active img{transform:none!important;animation:none!important}
+#home.qp3 .q4-slide.q4-full{background:#16181c!important}
+#home.qp3 .q4-slide.q4-full::before,#home.qp3 .q4-slide.q4-full::after{content:none!important;display:none!important}
+#home.qp3 .q4-slide.q4-full img{width:100%!important;height:100%!important;object-fit:contain!important;object-position:center 38%!important}
+/* La tarjeta "Hora de Chile" se monta ~110px sobre el borde inferior del carrusel: los indicadores van sobre ella. */
+#home.qp3 .q4-copy{bottom:178px!important}
+#home.qp3 .q4-dots{bottom:128px!important;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+#home.qp3 .q4-dot{padding:6px 0;min-width:0}
+@media(max-width:720px){
+ #home.qp3 .q4-slide.q4-full img{object-position:center 30%!important}
+ #home.qp3 .q4-copy{bottom:150px!important}
+ #home.qp3 .q4-dots{bottom:106px!important;gap:5px}
+ #home.qp3 .q3-actions{gap:8px}
+ #home.qp3 .q3-btn{padding:12px 10px;font-size:13px}
+}

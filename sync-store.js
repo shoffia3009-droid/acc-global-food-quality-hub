@@ -5,3 +5,5 @@ async function transaction(mode,action){const db=await open();return new Promise
 export async function enqueue(owner,collection,id,payload){const entry={key:`${owner}/${collection}/${id}`,owner,collection,id,payload,revision:crypto.randomUUID()};await transaction('readwrite',s=>s.put(entry));return entry}
 export async function pending(owner){return (await transaction('readonly',s=>s.getAll())).filter(e=>e.owner===owner)}
 export async function acknowledge(entry){const db=await open();return new Promise((resolve,reject)=>{const tx=db.transaction('pending','readwrite'),s=tx.objectStore('pending'),r=s.get(entry.key);r.onsuccess=()=>{if(r.result?.revision===entry.revision)s.delete(entry.key)};tx.oncomplete=()=>{db.close();resolve()};tx.onabort=tx.onerror=()=>{db.close();reject(tx.error)}})}
+// 23-10-2026 (h4): descartar BORRADORES que nunca llegaron al servidor. Devuelve cuántos envíos se quitaron de la cola.
+export async function removeJobs(owner,predicate){const jobs=(await pending(owner)).filter(predicate);if(!jobs.length)return 0;await transaction('readwrite',s=>{for(const j of jobs)s.delete(j.key)});return jobs.length}

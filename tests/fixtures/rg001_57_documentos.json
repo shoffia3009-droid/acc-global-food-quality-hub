@@ -1,0 +1,2058 @@
+{
+ "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+ "generado": "24-10-2026 con el lector de la app (xlsx-lite + parseRg001Sheet)",
+ "documentos": [
+  {
+   "id": "rg001_2026-04-07_2271_seco-2271",
+   "hoja": "SECO 2271 ",
+   "data": {
+    "lote": "2271",
+    "fecha": "2026-04-07",
+    "productor": "OSCAR GODOY",
+    "variedad": "SERR",
+    "presentacion": {
+     "mariposas": 80.06932409012131,
+     "cuartos": 17.504332755632582,
+     "cuartillos": 2.4263431542461005
+    },
+    "color": {
+     "extraLight": 46.79376083188908,
+     "light": 38.128249566724435,
+     "lightAmbar": 11.438474870017332,
+     "ambar": 1.733102253032929,
+     "yellowI": 0,
+     "yellowII": 0
+    },
+    "defectos": 1.9064124783362217,
+    "humedadFinal": 2.9000000000000004,
+    "rendimiento": 57.699999999999996,
+    "muestraPepaGr": 577,
+    "observaciones": "",
+    "alertas": [],
+    "source": {
+     "hoja": "SECO 2271 ",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-04-07_2272_seco-2272",
+   "hoja": "SECO 2272",
+   "data": {
+    "lote": "2272",
+    "fecha": "2026-04-07",
+    "productor": "MOISES HEVIA",
+    "variedad": "SERR",
+    "presentacion": {
+     "mariposas": 77.93345008756567,
+     "cuartos": 19.264448336252187,
+     "cuartillos": 2.8021015761821366
+    },
+    "color": {
+     "extraLight": 48.68651488616462,
+     "light": 40.63047285464098,
+     "lightAmbar": 7.355516637478108,
+     "ambar": 0,
+     "yellowI": 0.7005253940455342,
+     "yellowII": 0
+    },
+    "defectos": 1.5761821366024518,
+    "humedadFinal": 3.9,
+    "rendimiento": 57.099999999999994,
+    "muestraPepaGr": 571,
+    "observaciones": "",
+    "alertas": [],
+    "source": {
+     "hoja": "SECO 2272",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-04-18_2281_seco-2281",
+   "hoja": "SECO 2281",
+   "data": {
+    "lote": "2281",
+    "fecha": "2026-04-18",
+    "productor": "INVERSIONES TABOLANGO",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 90.41666666666667,
+     "cuartos": 8.125,
+     "cuartillos": 1.4583333333333333
+    },
+    "color": {
+     "extraLight": 72.08333333333333,
+     "light": 24.583333333333332,
+     "lightAmbar": 2.2916666666666665,
+     "ambar": 0,
+     "yellowI": 0,
+     "yellowII": 0
+    },
+    "defectos": 1.0416666666666665,
+    "humedadFinal": 4.3999999999999995,
+    "rendimiento": 48,
+    "muestraPepaGr": 480,
+    "observaciones": "",
+    "alertas": [],
+    "source": {
+     "hoja": "SECO 2281",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-04-22_2283_lote-2283",
+   "hoja": "LOTE 2283",
+   "data": {
+    "lote": "2283",
+    "fecha": "2026-04-22",
+    "productor": "MOISES HERVIAS GUAJARDO",
+    "variedad": "SERR",
+    "presentacion": {
+     "mariposas": 64.28571428571429,
+     "cuartos": 24.285714285714285,
+     "cuartillos": 11.428571428571429
+    },
+    "color": {
+     "extraLight": 19.642857142857142,
+     "light": 37.67857142857143,
+     "lightAmbar": 31.96428571428571,
+     "ambar": 0.7142857142857143,
+     "yellowI": 0,
+     "yellowII": 0
+    },
+    "defectos": 10,
+    "humedadFinal": 3.8,
+    "rendimiento": 56.00000000000001,
+    "muestraPepaGr": 560,
+    "observaciones": "",
+    "alertas": [],
+    "source": {
+     "hoja": "LOTE 2283",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-04-22_2284_lote-2284",
+   "hoja": "LOTE 2284",
+   "data": {
+    "lote": "2284",
+    "fecha": "2026-04-22",
+    "productor": "OSCAR GODOY",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 95.76612903225806,
+     "cuartos": 3.4274193548387095,
+     "cuartillos": 0.8064516129032258
+    },
+    "color": {
+     "extraLight": 39.11290322580645,
+     "light": 41.33064516129033,
+     "lightAmbar": 7.459677419354839,
+     "ambar": 0,
+     "yellowI": 0.8064516129032258,
+     "yellowII": 0
+    },
+    "defectos": 11.29032258064516,
+    "humedadFinal": 3.9,
+    "rendimiento": 49.6,
+    "muestraPepaGr": 496,
+    "observaciones": "",
+    "alertas": [],
+    "source": {
+     "hoja": "LOTE 2284",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-04-22_2285_lote-2285",
+   "hoja": "LOTE 2285",
+   "data": {
+    "lote": "2285",
+    "fecha": "2026-04-22",
+    "productor": "OSCAR GODOY",
+    "variedad": "SERR",
+    "presentacion": {
+     "mariposas": 61.02564102564103,
+     "cuartos": 30.76923076923077,
+     "cuartillos": 8.205128205128204
+    },
+    "color": {
+     "extraLight": 36.41025641025641,
+     "light": 38.2905982905983,
+     "lightAmbar": 22.393162393162395,
+     "ambar": 0.6837606837606838,
+     "yellowI": 0,
+     "yellowII": 0
+    },
+    "defectos": 2.2222222222222223,
+    "humedadFinal": 3.5999999999999996,
+    "rendimiento": 58.5,
+    "muestraPepaGr": 585,
+    "observaciones": "",
+    "alertas": [],
+    "source": {
+     "hoja": "LOTE 2285",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-04-29_2292_lote-2292",
+   "hoja": "LOTE 2292",
+   "data": {
+    "lote": "2292",
+    "fecha": "2026-04-29",
+    "productor": "INVERSIONES TABOLANGO LTDA",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 95.68788501026694,
+     "cuartos": 3.9014373716632447,
+     "cuartillos": 0.41067761806981523
+    },
+    "color": {
+     "extraLight": 82.54620123203286,
+     "light": 13.347022587268995,
+     "lightAmbar": 0,
+     "ambar": 0,
+     "yellowI": 0.41067761806981523,
+     "yellowII": 1.642710472279261
+    },
+    "defectos": 2.0533880903490758,
+    "humedadFinal": 3.5999999999999996,
+    "rendimiento": 48.699999999999996,
+    "muestraPepaGr": 487,
+    "observaciones": "",
+    "alertas": [],
+    "source": {
+     "hoja": "LOTE 2292",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-05-18_2319_lote-2319",
+   "hoja": "LOTE 2319",
+   "data": {
+    "lote": "2319",
+    "fecha": "2026-05-18",
+    "productor": "COMERCIAL MAS NUEZ",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 51.508120649651964,
+     "cuartos": 38.2830626450116,
+     "cuartillos": 10.208816705336426
+    },
+    "color": {
+     "extraLight": 40.835266821345705,
+     "light": 38.74709976798144,
+     "lightAmbar": 9.048723897911833,
+     "ambar": 4.640371229698376,
+     "yellowI": 0,
+     "yellowII": 0
+    },
+    "defectos": 6.728538283062645,
+    "humedadFinal": 2.7,
+    "rendimiento": 43.1,
+    "muestraPepaGr": 431,
+    "observaciones": "",
+    "alertas": [],
+    "source": {
+     "hoja": "LOTE 2319",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-05-18_2320_lote-2320",
+   "hoja": "LOTE 2320",
+   "data": {
+    "lote": "2320",
+    "fecha": "2026-05-18",
+    "productor": "INVERSIONES TABOLANGO LTDA",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 61.33333333333333,
+     "cuartos": 30.28571428571429,
+     "cuartillos": 8.380952380952381
+    },
+    "color": {
+     "extraLight": 55.42857142857143,
+     "light": 23.809523809523807,
+     "lightAmbar": 12.19047619047619,
+     "ambar": 0.9523809523809524,
+     "yellowI": 0,
+     "yellowII": 0
+    },
+    "defectos": 7.6190476190476195,
+    "humedadFinal": null,
+    "rendimiento": 52.5,
+    "muestraPepaGr": 525,
+    "observaciones": "",
+    "alertas": [],
+    "source": {
+     "hoja": "LOTE 2320",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-06-01_2349_lote-2349",
+   "hoja": "LOTE 2349",
+   "data": {
+    "lote": "2349",
+    "fecha": "2026-06-01",
+    "productor": "INVERSIONES TABOLANGO LTDA",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 78.58585858585857,
+     "cuartos": 19.19191919191919,
+     "cuartillos": 2.2222222222222223
+    },
+    "color": {
+     "extraLight": 69.4949494949495,
+     "light": 21.21212121212121,
+     "lightAmbar": 0.8080808080808081,
+     "ambar": 0,
+     "yellowI": 3.8383838383838382,
+     "yellowII": 0
+    },
+    "defectos": 4.646464646464646,
+    "humedadFinal": 4.5,
+    "rendimiento": 49.5,
+    "muestraPepaGr": 495,
+    "observaciones": "10 BINS",
+    "alertas": [],
+    "source": {
+     "hoja": "LOTE 2349",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-06-03_2350_lote-2350",
+   "hoja": "LOTE 2350",
+   "data": {
+    "lote": "2350",
+    "fecha": "2026-06-03",
+    "productor": "AGRICOLA ZURIA LTDA",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 77.8048780487805,
+     "cuartos": 16.585365853658537,
+     "cuartillos": 5.609756097560976
+    },
+    "color": {
+     "extraLight": 65.1219512195122,
+     "light": 22.195121951219512,
+     "lightAmbar": 0.975609756097561,
+     "ambar": 0,
+     "yellowI": 0,
+     "yellowII": 0
+    },
+    "defectos": 11.707317073170731,
+    "humedadFinal": 4.1000000000000005,
+    "rendimiento": 41,
+    "muestraPepaGr": 410,
+    "observaciones": "",
+    "alertas": [],
+    "source": {
+     "hoja": "LOTE 2350",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-06-03_2351_lote-2351",
+   "hoja": "LOTE 2351",
+   "data": {
+    "lote": "2351",
+    "fecha": "2026-06-03",
+    "productor": "COMERCIAL MAS NUEZ",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 72.8,
+     "cuartos": 11.84,
+     "cuartillos": 15.36
+    },
+    "color": {
+     "extraLight": 28.000000000000004,
+     "light": 41.28,
+     "lightAmbar": 16.8,
+     "ambar": 1.92,
+     "yellowI": 0,
+     "yellowII": 0
+    },
+    "defectos": 12,
+    "humedadFinal": 4.6,
+    "rendimiento": 62.5,
+    "muestraPepaGr": 625,
+    "observaciones": "CAL 34-36",
+    "alertas": [],
+    "source": {
+     "hoja": "LOTE 2351",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-07-22_2509_lote-2509",
+   "hoja": "LOTE 2509",
+   "data": {
+    "lote": "2509",
+    "fecha": "2026-07-22",
+    "productor": "SAN FRANCISCO",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 47.03389830508475,
+     "cuartos": 41.10169491525424,
+     "cuartillos": 11.864406779661017
+    },
+    "color": {
+     "extraLight": 46.61016949152542,
+     "light": 31.991525423728813,
+     "lightAmbar": 4.4491525423728815,
+     "ambar": 3.389830508474576,
+     "yellowI": 0.6355932203389831,
+     "yellowII": 0.423728813559322
+    },
+    "defectos": 12.5,
+    "humedadFinal": 4.1000000000000005,
+    "rendimiento": 47.199999999999996,
+    "muestraPepaGr": 472,
+    "observaciones": "96 GRAMOS CASCARA SUELTA / 6 GRAMOS IMPUREZA.",
+    "alertas": [],
+    "source": {
+     "hoja": "LOTE 2509",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-07-29_2516_lote-2516",
+   "hoja": "LOTE 2516",
+   "data": {
+    "lote": "2516",
+    "fecha": "2026-07-29",
+    "productor": "TAPERA NUEZ",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 85.03937007874016,
+     "cuartos": 12.992125984251967,
+     "cuartillos": 1.968503937007874
+    },
+    "color": {
+     "extraLight": 56.69291338582677,
+     "light": 11.41732283464567,
+     "lightAmbar": 0,
+     "ambar": 0,
+     "yellowI": 9.448818897637794,
+     "yellowII": 21.653543307086615
+    },
+    "defectos": 0.7874015748031495,
+    "humedadFinal": 4,
+    "rendimiento": 50.8,
+    "muestraPepaGr": 508,
+    "observaciones": "GUIA 281",
+    "alertas": [],
+    "source": {
+     "hoja": "LOTE 2516",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-07-29_2515_lote-2515",
+   "hoja": "LOTE 2515",
+   "data": {
+    "lote": "2515",
+    "fecha": "2026-07-29",
+    "productor": "TAPERA NUEZ",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 87.109375,
+     "cuartos": 11.328125,
+     "cuartillos": 1.5625
+    },
+    "color": {
+     "extraLight": 34.765625,
+     "light": 18.359375,
+     "lightAmbar": 0.390625,
+     "ambar": 0,
+     "yellowI": 11.328125,
+     "yellowII": 29.296875
+    },
+    "defectos": 5.859375,
+    "humedadFinal": 3.8,
+    "rendimiento": 51.2,
+    "muestraPepaGr": 512,
+    "observaciones": "GUIA 280",
+    "alertas": [],
+    "source": {
+     "hoja": "LOTE 2515",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-08-03_2519_lote-2519",
+   "hoja": "LOTE 2519",
+   "data": {
+    "lote": "2519",
+    "fecha": "2026-08-03",
+    "productor": "SAN FRANCISCO",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 48.82629107981221,
+     "cuartos": 45.539906103286384,
+     "cuartillos": 5.633802816901409
+    },
+    "color": {
+     "extraLight": 56.8075117370892,
+     "light": 31.92488262910798,
+     "lightAmbar": 1.4084507042253522,
+     "ambar": 0,
+     "yellowI": 0,
+     "yellowII": 1.8779342723004695
+    },
+    "defectos": 7.981220657276995,
+    "humedadFinal": 4.1000000000000005,
+    "rendimiento": 42.6,
+    "muestraPepaGr": 426,
+    "observaciones": "REMUESTREO PRIMER CAMION",
+    "alertas": [],
+    "source": {
+     "hoja": "LOTE 2519",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-08-03_2522_lote-2522",
+   "hoja": "LOTE 2522",
+   "data": {
+    "lote": "2522",
+    "fecha": "2026-08-03",
+    "productor": "SAN FRANCISCO",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 56.70731707317073,
+     "cuartos": 35.36585365853659,
+     "cuartillos": 7.926829268292683
+    },
+    "color": {
+     "extraLight": 62.19512195121951,
+     "light": 23.78048780487805,
+     "lightAmbar": 0,
+     "ambar": 0,
+     "yellowI": 0.6097560975609756,
+     "yellowII": 2.4390243902439024
+    },
+    "defectos": 10.975609756097562,
+    "humedadFinal": 3.5999999999999996,
+    "rendimiento": 32.800000000000004,
+    "muestraPepaGr": 328,
+    "observaciones": "",
+    "alertas": [],
+    "source": {
+     "hoja": "LOTE 2522",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-08-03_2523_lote-2523",
+   "hoja": "LOTE 2523",
+   "data": {
+    "lote": "2523",
+    "fecha": "2026-08-03",
+    "productor": "SAN FRANCISCO",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 58.0046403712297,
+     "cuartos": 34.80278422273782,
+     "cuartillos": 7.192575406032482
+    },
+    "color": {
+     "extraLight": 58.0046403712297,
+     "light": 29.23433874709977,
+     "lightAmbar": 1.3921113689095126,
+     "ambar": 0,
+     "yellowI": 2.088167053364269,
+     "yellowII": 2.784222737819025
+    },
+    "defectos": 6.496519721577726,
+    "humedadFinal": 3.8,
+    "rendimiento": 43.1,
+    "muestraPepaGr": 431,
+    "observaciones": "SEGUNDO CAMIÓN",
+    "alertas": [],
+    "source": {
+     "hoja": "LOTE 2523",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-08-03_2524_lote-2524",
+   "hoja": "LOTE 2524",
+   "data": {
+    "lote": "2524",
+    "fecha": "2026-08-03",
+    "productor": "SAN FRANCISCO",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 42.32209737827715,
+     "cuartos": 50,
+     "cuartillos": 7.677902621722846
+    },
+    "color": {
+     "extraLight": 35.2059925093633,
+     "light": 36.142322097378276,
+     "lightAmbar": 12.734082397003746,
+     "ambar": 0,
+     "yellowI": 3.3707865168539324,
+     "yellowII": 5.805243445692884
+    },
+    "defectos": 6.741573033707865,
+    "humedadFinal": 4,
+    "rendimiento": 53.400000000000006,
+    "muestraPepaGr": 534,
+    "observaciones": "TERCER CAMION",
+    "alertas": [],
+    "source": {
+     "hoja": "LOTE 2524",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-08-03_2525_lote-2525",
+   "hoja": "LOTE 2525",
+   "data": {
+    "lote": "2525",
+    "fecha": "2026-08-03",
+    "productor": "SAN FRANCISCO",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 57.37265415549599,
+     "cuartos": 32.707774798927616,
+     "cuartillos": 9.919571045576408
+    },
+    "color": {
+     "extraLight": 57.37265415549599,
+     "light": 31.099195710455763,
+     "lightAmbar": 0,
+     "ambar": 0,
+     "yellowI": 1.876675603217158,
+     "yellowII": 0
+    },
+    "defectos": 9.651474530831099,
+    "humedadFinal": 4,
+    "rendimiento": 37.3,
+    "muestraPepaGr": 373,
+    "observaciones": "CUARTO CAMIÓN",
+    "alertas": [],
+    "source": {
+     "hoja": "LOTE 2525",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-08-03_2526_lote-2526",
+   "hoja": "LOTE 2526",
+   "data": {
+    "lote": "2526",
+    "fecha": "2026-08-03",
+    "productor": "SAN FRANCISCO",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 51.52838427947598,
+     "cuartos": 34.93449781659388,
+     "cuartillos": 13.537117903930133
+    },
+    "color": {
+     "extraLight": 34.49781659388647,
+     "light": 30.786026200873362,
+     "lightAmbar": 13.100436681222707,
+     "ambar": 7.641921397379912,
+     "yellowI": 1.7467248908296942,
+     "yellowII": 0
+    },
+    "defectos": 12.22707423580786,
+    "humedadFinal": 4.3,
+    "rendimiento": 45.800000000000004,
+    "muestraPepaGr": 458,
+    "observaciones": "",
+    "alertas": [],
+    "source": {
+     "hoja": "LOTE 2526",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-08-06_2527_lote-2527",
+   "hoja": "LOTE 2527",
+   "data": {
+    "lote": "2527",
+    "fecha": "2026-08-06",
+    "productor": "SAN FRANCISCO",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 54.746136865342166,
+     "cuartos": 38.41059602649007,
+     "cuartillos": 6.843267108167771
+    },
+    "color": {
+     "extraLight": 67.54966887417218,
+     "light": 18.984547461368653,
+     "lightAmbar": 7.06401766004415,
+     "ambar": 0,
+     "yellowI": 2.4282560706401766,
+     "yellowII": 0.8830022075055187
+    },
+    "defectos": 3.090507726269316,
+    "humedadFinal": 4.3,
+    "rendimiento": 45.300000000000004,
+    "muestraPepaGr": 453,
+    "observaciones": "SEXTO CAMION ; PESTE NEGRA 6 GRAMOS / RESECA GRAVE 1 GRAMO",
+    "alertas": [],
+    "source": {
+     "hoja": "LOTE 2527",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-08-04_2528_lote-2528",
+   "hoja": "LOTE 2528",
+   "data": {
+    "lote": "2528",
+    "fecha": "2026-08-04",
+    "productor": "SAN FRANCISCO",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 74.22907488986785,
+     "cuartos": 22.026431718061673,
+     "cuartillos": 3.7444933920704844
+    },
+    "color": {
+     "extraLight": 23.348017621145374,
+     "light": 39.86784140969163,
+     "lightAmbar": 19.162995594713657,
+     "ambar": 7.048458149779736,
+     "yellowI": 0,
+     "yellowII": 0.22026431718061676
+    },
+    "defectos": 10.352422907488986,
+    "humedadFinal": 4.1000000000000005,
+    "rendimiento": 45.4,
+    "muestraPepaGr": 454,
+    "observaciones": "",
+    "alertas": [],
+    "source": {
+     "hoja": "LOTE 2528",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-08-04_2529_lote-2529",
+   "hoja": "LOTE 2529",
+   "data": {
+    "lote": "2529",
+    "fecha": "2026-08-04",
+    "productor": "SAN FRANCISCO",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 80.6378132118451,
+     "cuartos": 17.084282460136674,
+     "cuartillos": 2.277904328018223
+    },
+    "color": {
+     "extraLight": 46.46924829157175,
+     "light": 33.25740318906606,
+     "lightAmbar": 7.289293849658314,
+     "ambar": 0,
+     "yellowI": 1.366742596810934,
+     "yellowII": 0
+    },
+    "defectos": 11.617312072892938,
+    "humedadFinal": 3.8,
+    "rendimiento": 43.9,
+    "muestraPepaGr": 439,
+    "observaciones": "",
+    "alertas": [],
+    "source": {
+     "hoja": "LOTE 2529",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-08-04_2530_lote-2530",
+   "hoja": "LOTE 2530",
+   "data": {
+    "lote": "2530",
+    "fecha": "2026-08-04",
+    "productor": "SAN FRANCISCO",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 63.51351351351351,
+     "cuartos": 30.630630630630627,
+     "cuartillos": 5.8558558558558556
+    },
+    "color": {
+     "extraLight": 58.55855855855856,
+     "light": 26.126126126126124,
+     "lightAmbar": 5.405405405405405,
+     "ambar": 3.6036036036036037,
+     "yellowI": 0,
+     "yellowII": 0
+    },
+    "defectos": 4.504504504504505,
+    "humedadFinal": 4.5,
+    "rendimiento": 44.4,
+    "muestraPepaGr": 444,
+    "observaciones": "SE RECHAZAN DOS BINS POR HONGO",
+    "alertas": [],
+    "source": {
+     "hoja": "LOTE 2530",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-10-06_2637_l2637",
+   "hoja": "L2637",
+   "data": {
+    "lote": "2637",
+    "fecha": "2026-10-06",
+    "productor": "NUECES DEL SUR",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 80.7017543859649,
+     "cuartos": 14.692982456140353,
+     "cuartillos": 4.605263157894736
+    },
+    "color": {
+     "extraLight": 60.74561403508771,
+     "light": 20.833333333333336,
+     "lightAmbar": 0,
+     "ambar": 0,
+     "yellowI": 8.333333333333332,
+     "yellowII": 2.4122807017543857
+    },
+    "defectos": 7.675438596491227,
+    "humedadFinal": null,
+    "rendimiento": 0,
+    "muestraPepaGr": 456,
+    "observaciones": "FRUTA LLEGO MOJADA SE SEGREGA POR SOLICITUD DE DON RODRIGO DE TEZANO",
+    "alertas": [],
+    "source": {
+     "hoja": "L2637",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-10-13_2633_sn-fco-2633",
+   "hoja": "SN FCO 2633",
+   "data": {
+    "lote": "2633",
+    "fecha": "2026-10-13",
+    "productor": "SAN FRANCISCO",
+    "variedad": "SERR",
+    "presentacion": {
+     "mariposas": 29.841897233201582,
+     "cuartos": 50.39525691699605,
+     "cuartillos": 19.76284584980237
+    },
+    "color": {
+     "extraLight": 36.16600790513834,
+     "light": 33.00395256916996,
+     "lightAmbar": 18.57707509881423,
+     "ambar": 8.49802371541502,
+     "yellowI": 0,
+     "yellowII": 0
+    },
+    "defectos": 3.7549407114624502,
+    "humedadFinal": null,
+    "rendimiento": 50.6,
+    "muestraPepaGr": 506,
+    "observaciones": "CALIBRE +36 (2° CAMIÓN)",
+    "alertas": [],
+    "source": {
+     "hoja": "SN FCO 2633",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-10-08_2629_sn-fco-1-1",
+   "hoja": "SN FCO 1.1",
+   "data": {
+    "lote": "2629",
+    "fecha": "2026-10-08",
+    "productor": "SAN FRANCISCO",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 69.36274509803921,
+     "cuartos": 23.03921568627451,
+     "cuartillos": 7.598039215686274
+    },
+    "color": {
+     "extraLight": 50.73529411764706,
+     "light": 28.921568627450984,
+     "lightAmbar": 5.88235294117647,
+     "ambar": 2.2058823529411766,
+     "yellowI": 2.450980392156863,
+     "yellowII": 0
+    },
+    "defectos": 9.803921568627452,
+    "humedadFinal": null,
+    "rendimiento": 40.8,
+    "muestraPepaGr": 408,
+    "observaciones": "50 GRAMOS DE PEPA Y CASCARA SUELTA (1° CAMIÓN)",
+    "alertas": [],
+    "source": {
+     "hoja": "SN FCO 1.1",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-10-08_2629_sn-fco-1-2",
+   "hoja": "SN FCO 1.2",
+   "data": {
+    "lote": "2629",
+    "fecha": "2026-10-08",
+    "productor": "SAN FRANCISCO",
+    "variedad": "SERR",
+    "presentacion": {
+     "mariposas": 37.32638888888889,
+     "cuartos": 43.05555555555556,
+     "cuartillos": 19.618055555555554
+    },
+    "color": {
+     "extraLight": 20.48611111111111,
+     "light": 44.79166666666667,
+     "lightAmbar": 15.625,
+     "ambar": 0,
+     "yellowI": 0,
+     "yellowII": 0
+    },
+    "defectos": 19.09722222222222,
+    "humedadFinal": null,
+    "rendimiento": 57.599999999999994,
+    "muestraPepaGr": 576,
+    "observaciones": "CALIBRE +36 (1° CAMIÓN)",
+    "alertas": [],
+    "source": {
+     "hoja": "SN FCO 1.2",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-10-08_2629_sn-fco-1-3",
+   "hoja": "SN FCO 1.3",
+   "data": {
+    "lote": "2629",
+    "fecha": "2026-10-08",
+    "productor": "SAN FRANCISCO",
+    "variedad": "SERR",
+    "presentacion": {
+     "mariposas": 24.904214559386972,
+     "cuartos": 49.23371647509578,
+     "cuartillos": 25.862068965517242
+    },
+    "color": {
+     "extraLight": 16.091954022988507,
+     "light": 32.758620689655174,
+     "lightAmbar": 28.35249042145594,
+     "ambar": 6.704980842911877,
+     "yellowI": 0,
+     "yellowII": 0
+    },
+    "defectos": 16.091954022988507,
+    "humedadFinal": null,
+    "rendimiento": 52.2,
+    "muestraPepaGr": 522,
+    "observaciones": "CALIBRE 30/32 (1° CAMIÓN PM)",
+    "alertas": [],
+    "source": {
+     "hoja": "SN FCO 1.3",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-10-08_2629_sn-fco-1-4",
+   "hoja": "SN FCO 1.4",
+   "data": {
+    "lote": "2629",
+    "fecha": "2026-10-08",
+    "productor": "SAN FRANCISCO",
+    "variedad": "SERR",
+    "presentacion": {
+     "mariposas": 26.40449438202247,
+     "cuartos": 48.50187265917603,
+     "cuartillos": 25.0936329588015
+    },
+    "color": {
+     "extraLight": 9.737827715355806,
+     "light": 47.752808988764045,
+     "lightAmbar": 17.415730337078653,
+     "ambar": 4.868913857677903,
+     "yellowI": 0,
+     "yellowII": 0
+    },
+    "defectos": 20.224719101123593,
+    "humedadFinal": null,
+    "rendimiento": 53.400000000000006,
+    "muestraPepaGr": 534,
+    "observaciones": "CALIBRE 32/34 (1° CAMIÓN)",
+    "alertas": [],
+    "source": {
+     "hoja": "SN FCO 1.4",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-10-08_2630_sn-fco-1-5",
+   "hoja": "SN FCO 1.5",
+   "data": {
+    "lote": "2630",
+    "fecha": "2026-10-08",
+    "productor": "SAN FRANCISCO",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 36.897274633123686,
+     "cuartos": 51.57232704402516,
+     "cuartillos": 11.530398322851152
+    },
+    "color": {
+     "extraLight": 33.33333333333333,
+     "light": 48.21802935010482,
+     "lightAmbar": 7.547169811320755,
+     "ambar": 0,
+     "yellowI": 0,
+     "yellowII": 0
+    },
+    "defectos": 10.90146750524109,
+    "humedadFinal": null,
+    "rendimiento": 47.699999999999996,
+    "muestraPepaGr": 477,
+    "observaciones": "CALIBRE 28/30 (2 CAMIÓN)",
+    "alertas": [],
+    "source": {
+     "hoja": "SN FCO 1.5",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-10-08_2631_sn-fco-1-6",
+   "hoja": "SN FCO 1.6",
+   "data": {
+    "lote": "2631",
+    "fecha": "2026-10-08",
+    "productor": "SAN FRANCISCO",
+    "variedad": "SERR",
+    "presentacion": {
+     "mariposas": 79.33884297520662,
+     "cuartos": 15.082644628099173,
+     "cuartillos": 5.578512396694215
+    },
+    "color": {
+     "extraLight": 65.28925619834712,
+     "light": 25.413223140495866,
+     "lightAmbar": 4.545454545454546,
+     "ambar": 0.8264462809917356,
+     "yellowI": 0.4132231404958678,
+     "yellowII": 0
+    },
+    "defectos": 3.512396694214876,
+    "humedadFinal": null,
+    "rendimiento": 48.4,
+    "muestraPepaGr": 484,
+    "observaciones": "35 GRAMOS PEPA Y CASCARA SUELTAS (3° CAMIÓN)",
+    "alertas": [],
+    "source": {
+     "hoja": "SN FCO 1.6",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-10-09_2632_sn-fco-1-7",
+   "hoja": "SN FCO 1.7",
+   "data": {
+    "lote": "2632",
+    "fecha": "2026-10-09",
+    "productor": "SAN FRANCISCO",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 31.115879828326182,
+     "cuartos": 52.57510729613733,
+     "cuartillos": 16.30901287553648
+    },
+    "color": {
+     "extraLight": 14.163090128755366,
+     "light": 60.72961373390557,
+     "lightAmbar": 7.725321888412018,
+     "ambar": 0.8583690987124464,
+     "yellowI": 0.2145922746781116,
+     "yellowII": 0
+    },
+    "defectos": 16.30901287553648,
+    "humedadFinal": null,
+    "rendimiento": 46.6,
+    "muestraPepaGr": 466,
+    "observaciones": "CASCARA SUELTA 35 GRAMOS QUEBRADAS + PEPA SUELTA 51 GRAMOS ; CALIBRE 28/30 (3° CAMIÓN PM)",
+    "alertas": [],
+    "source": {
+     "hoja": "SN FCO 1.7",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-10-13_2636_sn-fco-2636-1",
+   "hoja": "SN FCO 2636.1",
+   "data": {
+    "lote": "2636",
+    "fecha": "2026-10-13",
+    "productor": "SAN FRANCISCO",
+    "variedad": "SERR",
+    "presentacion": {
+     "mariposas": 28.24427480916031,
+     "cuartos": 46.56488549618321,
+     "cuartillos": 25.190839694656486
+    },
+    "color": {
+     "extraLight": 35.49618320610687,
+     "light": 38.54961832061068,
+     "lightAmbar": 18.3206106870229,
+     "ambar": 0,
+     "yellowI": 0,
+     "yellowII": 0
+    },
+    "defectos": 7.633587786259542,
+    "humedadFinal": null,
+    "rendimiento": 52.400000000000006,
+    "muestraPepaGr": 524,
+    "observaciones": "CALIBRE 28/30 (2° CAMIÓN)",
+    "alertas": [],
+    "source": {
+     "hoja": "SN FCO 2636.1",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-10-13_2636_sn-fco-2636-2",
+   "hoja": "SN FCO 2636.2",
+   "data": {
+    "lote": "2636",
+    "fecha": "2026-10-13",
+    "productor": "SAN FRANCISCO",
+    "variedad": "SERR",
+    "presentacion": {
+     "mariposas": 30.3886925795053,
+     "cuartos": 49.82332155477032,
+     "cuartillos": 19.78798586572438
+    },
+    "color": {
+     "extraLight": 34.275618374558306,
+     "light": 32.50883392226148,
+     "lightAmbar": 17.6678445229682,
+     "ambar": 9.187279151943462,
+     "yellowI": 0,
+     "yellowII": 0
+    },
+    "defectos": 6.360424028268552,
+    "humedadFinal": null,
+    "rendimiento": 56.599999999999994,
+    "muestraPepaGr": 566,
+    "observaciones": "CALIBRE +36 (2° CAMIÓN)",
+    "alertas": [],
+    "source": {
+     "hoja": "SN FCO 2636.2",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-10-14_2640_2640",
+   "hoja": "2640",
+   "data": {
+    "lote": "2640",
+    "fecha": "2026-10-14",
+    "productor": "PRIZE",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 77.57009345794393,
+     "cuartos": 16.355140186915886,
+     "cuartillos": 6.074766355140187
+    },
+    "color": {
+     "extraLight": 71.02803738317756,
+     "light": 17.289719626168225,
+     "lightAmbar": 2.803738317757009,
+     "ambar": 0,
+     "yellowI": 3.2710280373831773,
+     "yellowII": 2.336448598130841
+    },
+    "defectos": 3.2710280373831773,
+    "humedadFinal": null,
+    "rendimiento": 42.8,
+    "muestraPepaGr": 428,
+    "observaciones": "",
+    "alertas": [],
+    "source": {
+     "hoja": "2640",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-10-15_2647_2647",
+   "hoja": "2647",
+   "data": {
+    "lote": "2647",
+    "fecha": "2026-10-15",
+    "productor": "NUECES DEL SUR",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 93.18181818181817,
+     "cuartos": 4.338842975206612,
+     "cuartillos": 2.479338842975207
+    },
+    "color": {
+     "extraLight": 71.69421487603306,
+     "light": 17.768595041322314,
+     "lightAmbar": 0,
+     "ambar": 0,
+     "yellowI": 4.132231404958678,
+     "yellowII": 2.479338842975207
+    },
+    "defectos": 3.925619834710744,
+    "humedadFinal": null,
+    "rendimiento": 47.9,
+    "muestraPepaGr": 484,
+    "observaciones": "PRIMER CAMIÓN",
+    "alertas": [],
+    "source": {
+     "hoja": "2647",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-10-15_2646_2646",
+   "hoja": "2646",
+   "data": {
+    "lote": "2646",
+    "fecha": "2026-10-15",
+    "productor": "PRIZE",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 57.56929637526652,
+     "cuartos": 32.6226012793177,
+     "cuartillos": 9.808102345415778
+    },
+    "color": {
+     "extraLight": 53.94456289978679,
+     "light": 29.42430703624733,
+     "lightAmbar": 2.771855010660981,
+     "ambar": 3.8379530916844353,
+     "yellowI": 8.955223880597014,
+     "yellowII": 0
+    },
+    "defectos": 1.0660980810234542,
+    "humedadFinal": null,
+    "rendimiento": 46.9,
+    "muestraPepaGr": 469,
+    "observaciones": "2° CAMIÓN CALIBRE 30/32",
+    "alertas": [],
+    "source": {
+     "hoja": "2646",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-10-15_2645_2645-2",
+   "hoja": "2645.2",
+   "data": {
+    "lote": "2645",
+    "fecha": "2026-10-15",
+    "productor": "PRIZE",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 87.70491803278688,
+     "cuartos": 10.655737704918032,
+     "cuartillos": 1.639344262295082
+    },
+    "color": {
+     "extraLight": 86.0655737704918,
+     "light": 12.704918032786885,
+     "lightAmbar": 0,
+     "ambar": 0,
+     "yellowI": 0.4098360655737705,
+     "yellowII": 0
+    },
+    "defectos": 0.819672131147541,
+    "humedadFinal": null,
+    "rendimiento": 48.8,
+    "muestraPepaGr": 488,
+    "observaciones": "1 CAMIÓN PRIZE",
+    "alertas": [],
+    "source": {
+     "hoja": "2645.2",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-10-15_2644_2644",
+   "hoja": "2644",
+   "data": {
+    "lote": "2644",
+    "fecha": "2026-10-15",
+    "productor": "SAN FRANCISCO",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 60.671462829736214,
+     "cuartos": 33.093525179856115,
+     "cuartillos": 6.235011990407674
+    },
+    "color": {
+     "extraLight": 39.568345323741006,
+     "light": 26.378896882494008,
+     "lightAmbar": 15.587529976019185,
+     "ambar": 1.6786570743405276,
+     "yellowI": 5.275779376498801,
+     "yellowII": 0.4796163069544364
+    },
+    "defectos": 11.031175059952039,
+    "humedadFinal": null,
+    "rendimiento": 41.699999999999996,
+    "muestraPepaGr": 417,
+    "observaciones": "CASCARA Y PEPA: 638 GRAMOS (1° CAMIÓN)",
+    "alertas": [],
+    "source": {
+     "hoja": "2644",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-10-15_2643_2643",
+   "hoja": "2643",
+   "data": {
+    "lote": "2643",
+    "fecha": "2026-10-15",
+    "productor": "SAN FRANCISCO",
+    "variedad": "SERR",
+    "presentacion": {
+     "mariposas": 24.897959183673468,
+     "cuartos": 44.89795918367347,
+     "cuartillos": 30.20408163265306
+    },
+    "color": {
+     "extraLight": 63.26530612244898,
+     "light": 21.63265306122449,
+     "lightAmbar": 9.795918367346939,
+     "ambar": 5.3061224489795915,
+     "yellowI": 0,
+     "yellowII": 0
+    },
+    "defectos": 0.8163265306122449,
+    "humedadFinal": null,
+    "rendimiento": 49.4,
+    "muestraPepaGr": 490,
+    "observaciones": "1° CAMIÓN",
+    "alertas": [],
+    "source": {
+     "hoja": "2643",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-10-15_2643_2643-2",
+   "hoja": "2643.2",
+   "data": {
+    "lote": "2643",
+    "fecha": "2026-10-15",
+    "productor": "SAN FRANCISCO",
+    "variedad": "SERR",
+    "presentacion": {
+     "mariposas": 42.65734265734265,
+     "cuartos": 42.65734265734265,
+     "cuartillos": 14.685314685314685
+    },
+    "color": {
+     "extraLight": 15.384615384615385,
+     "light": 31.293706293706293,
+     "lightAmbar": 16.95804195804196,
+     "ambar": 17.132867132867133,
+     "yellowI": 0,
+     "yellowII": 0
+    },
+    "defectos": 19.230769230769234,
+    "humedadFinal": null,
+    "rendimiento": 57.199999999999996,
+    "muestraPepaGr": 572,
+    "observaciones": "CASCARA + PEPA 96 GRAMOS (1°CAMIÓN)",
+    "alertas": [],
+    "source": {
+     "hoja": "2643.2",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-10-15_2648_2648",
+   "hoja": "2648",
+   "data": {
+    "lote": "2648",
+    "fecha": "2026-10-15",
+    "productor": "SAN FRANCISCO",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 79.52941176470588,
+     "cuartos": 17.176470588235293,
+     "cuartillos": 3.294117647058824
+    },
+    "color": {
+     "extraLight": 36,
+     "light": 44.70588235294118,
+     "lightAmbar": 7.0588235294117645,
+     "ambar": 0,
+     "yellowI": 3.294117647058824,
+     "yellowII": 1.8823529411764703
+    },
+    "defectos": 7.0588235294117645,
+    "humedadFinal": null,
+    "rendimiento": 42.5,
+    "muestraPepaGr": 425,
+    "observaciones": "CASCARA + PEPA 508 GRS (2° CAMIÓN)",
+    "alertas": [],
+    "source": {
+     "hoja": "2648",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-06-16_2651_2651",
+   "hoja": "2651",
+   "data": {
+    "lote": "2651",
+    "fecha": "2026-06-16",
+    "productor": "SAN FRANCISCO",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 91.06753812636165,
+     "cuartos": 7.8431372549019605,
+     "cuartillos": 1.0893246187363834
+    },
+    "color": {
+     "extraLight": 34.42265795206972,
+     "light": 30.501089324618736,
+     "lightAmbar": 10.021786492374728,
+     "ambar": 4.793028322440087,
+     "yellowI": 1.5250544662309369,
+     "yellowII": 0
+    },
+    "defectos": 18.736383442265797,
+    "humedadFinal": null,
+    "rendimiento": 45.9,
+    "muestraPepaGr": 459,
+    "observaciones": "PELÓN",
+    "alertas": [],
+    "source": {
+     "hoja": "2651",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-10-16_2655_2655",
+   "hoja": "2655",
+   "data": {
+    "lote": "2655",
+    "fecha": "2026-10-16",
+    "productor": "NUECES DEL SUR",
+    "variedad": "SERR",
+    "presentacion": {
+     "mariposas": 58.445945945945944,
+     "cuartos": 27.7027027027027,
+     "cuartillos": 13.85135135135135
+    },
+    "color": {
+     "extraLight": 7.77027027027027,
+     "light": 32.432432432432435,
+     "lightAmbar": 31.756756756756754,
+     "ambar": 24.66216216216216,
+     "yellowI": 0,
+     "yellowII": 0
+    },
+    "defectos": 3.3783783783783785,
+    "humedadFinal": null,
+    "rendimiento": 59.199999999999996,
+    "muestraPepaGr": 592,
+    "observaciones": "3 ETAPA CA I",
+    "alertas": [],
+    "source": {
+     "hoja": "2655",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-10-16_2656_2656",
+   "hoja": "2656",
+   "data": {
+    "lote": "2656",
+    "fecha": "2026-10-16",
+    "productor": "NUECES DEL SUR",
+    "variedad": "HOWARD",
+    "presentacion": {
+     "mariposas": 51.445086705202314,
+     "cuartos": 41.811175337186896,
+     "cuartillos": 6.74373795761079
+    },
+    "color": {
+     "extraLight": 19.07514450867052,
+     "light": 36.99421965317919,
+     "lightAmbar": 22.928709055876688,
+     "ambar": 2.8901734104046244,
+     "yellowI": 0,
+     "yellowII": 0
+    },
+    "defectos": 18.11175337186898,
+    "humedadFinal": null,
+    "rendimiento": 51.9,
+    "muestraPepaGr": 519,
+    "observaciones": "2 ETAPA",
+    "alertas": [],
+    "source": {
+     "hoja": "2656",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-10-16_2657_2657",
+   "hoja": "2657",
+   "data": {
+    "lote": "2657",
+    "fecha": "2026-10-16",
+    "productor": "NUECES DEL SUR",
+    "variedad": "SERR",
+    "presentacion": {
+     "mariposas": 48.986486486486484,
+     "cuartos": 38.513513513513516,
+     "cuartillos": 12.5
+    },
+    "color": {
+     "extraLight": 0,
+     "light": 26.68918918918919,
+     "lightAmbar": 37.5,
+     "ambar": 25,
+     "yellowI": 0,
+     "yellowII": 0
+    },
+    "defectos": 10.81081081081081,
+    "humedadFinal": null,
+    "rendimiento": 59.199999999999996,
+    "muestraPepaGr": 592,
+    "observaciones": "1° CAMIÓN (1 PARTE) CATEGORIA 2",
+    "alertas": [],
+    "source": {
+     "hoja": "2657",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-10-20_2662_2662",
+   "hoja": "2662",
+   "data": {
+    "lote": "2662",
+    "fecha": "2026-10-20",
+    "productor": "PRIZE",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 79.07949790794979,
+     "cuartos": 14.225941422594143,
+     "cuartillos": 6.694560669456067
+    },
+    "color": {
+     "extraLight": 71.54811715481172,
+     "light": 25.10460251046025,
+     "lightAmbar": 0.8368200836820083,
+     "ambar": 0,
+     "yellowI": 1.2552301255230125,
+     "yellowII": 0.8368200836820083
+    },
+    "defectos": 0.41841004184100417,
+    "humedadFinal": null,
+    "rendimiento": 47.8,
+    "muestraPepaGr": 478,
+    "observaciones": "",
+    "alertas": [],
+    "source": {
+     "hoja": "2662",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-10-20_2663_2663",
+   "hoja": "2663",
+   "data": {
+    "lote": "2663",
+    "fecha": "2026-10-20",
+    "productor": "PRIZE",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 87.75510204081633,
+     "cuartos": 8.979591836734693,
+     "cuartillos": 3.2653061224489797
+    },
+    "color": {
+     "extraLight": 67.75510204081633,
+     "light": 24.897959183673468,
+     "lightAmbar": 0,
+     "ambar": 0,
+     "yellowI": 0,
+     "yellowII": 0
+    },
+    "defectos": 7.346938775510203,
+    "humedadFinal": null,
+    "rendimiento": 0,
+    "muestraPepaGr": 490,
+    "observaciones": "FRUTA LLEGA MOJADA SE SOLICITA SEGREGAR Y SEPARA LA FRUTA VISIBLEMENTE MOJADA.",
+    "alertas": [],
+    "source": {
+     "hoja": "2663",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-10-22_2667_2667-1",
+   "hoja": "2667-1",
+   "data": {
+    "lote": "2667",
+    "fecha": "2026-10-22",
+    "productor": "SAN FRANCISCO",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 54.18569254185692,
+     "cuartos": 36.22526636225266,
+     "cuartillos": 9.58904109589041
+    },
+    "color": {
+     "extraLight": 22.07001522070015,
+     "light": 53.272450532724505,
+     "lightAmbar": 14.45966514459665,
+     "ambar": 4.10958904109589,
+     "yellowI": 0.30441400304414,
+     "yellowII": 0
+    },
+    "defectos": 5.78386605783866,
+    "humedadFinal": null,
+    "rendimiento": 65.7,
+    "muestraPepaGr": 657,
+    "observaciones": "CASCARA Y PEPA 920 GRAMOS (1°CAMIÓN) \"ZARANDA 12 BINS",
+    "alertas": [],
+    "source": {
+     "hoja": "2667-1",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-10-22_2667_2667-2",
+   "hoja": "2667-2",
+   "data": {
+    "lote": "2667",
+    "fecha": "2026-10-22",
+    "productor": "SAN FRANCISCO",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 69.54887218045113,
+     "cuartos": 30.075187969924812,
+     "cuartillos": 0.37593984962406013
+    },
+    "color": {
+     "extraLight": 45.48872180451128,
+     "light": 45.86466165413533,
+     "lightAmbar": 0,
+     "ambar": 0,
+     "yellowI": 2.631578947368421,
+     "yellowII": 1.5037593984962405
+    },
+    "defectos": 4.511278195488721,
+    "humedadFinal": null,
+    "rendimiento": 53.2,
+    "muestraPepaGr": 532,
+    "observaciones": "1° CAMIÓN",
+    "alertas": [],
+    "source": {
+     "hoja": "2667-2",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-10-22_2667_2667-3",
+   "hoja": "2667-3",
+   "data": {
+    "lote": "2667",
+    "fecha": "2026-10-22",
+    "productor": "SAN FRANCISCO",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 88.20960698689956,
+     "cuartos": 10.043668122270741,
+     "cuartillos": 1.7467248908296942
+    },
+    "color": {
+     "extraLight": 61.572052401746724,
+     "light": 28.38427947598253,
+     "lightAmbar": 0,
+     "ambar": 0,
+     "yellowI": 3.4934497816593884,
+     "yellowII": 0
+    },
+    "defectos": 6.550218340611353,
+    "humedadFinal": null,
+    "rendimiento": 45.800000000000004,
+    "muestraPepaGr": 458,
+    "observaciones": "1° CAMIÓN - DESCARTE",
+    "alertas": [],
+    "source": {
+     "hoja": "2667-3",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-10-23_2670_2670",
+   "hoja": "2670",
+   "data": {
+    "lote": "2670",
+    "fecha": "2026-10-23",
+    "productor": "AGROCOMERCIAL SAN FRANCISCO SPA",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 72.8395061728395,
+     "cuartos": 20.5761316872428,
+     "cuartillos": 6.584362139917696
+    },
+    "color": {
+     "extraLight": 62.96296296296296,
+     "light": 23.045267489711936,
+     "lightAmbar": 0,
+     "ambar": 0,
+     "yellowI": 0,
+     "yellowII": 0
+    },
+    "defectos": 13.991769547325102,
+    "humedadFinal": 3.2,
+    "rendimiento": 48.6,
+    "muestraPepaGr": 486,
+    "observaciones": "1° CAMIÓN (GUÍA 1233). CÁSCARA Y PEPA SUELTA: 104 GR.",
+    "alertas": [],
+    "source": {
+     "hoja": "2670",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-10-23_2671_2671",
+   "hoja": "2671",
+   "data": {
+    "lote": "2671",
+    "fecha": "2026-10-23",
+    "productor": "EXPORTADORA PRIZE S.A.",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 89.47368421052632,
+     "cuartos": 8.097165991902834,
+     "cuartillos": 2.42914979757085
+    },
+    "color": {
+     "extraLight": 67.20647773279353,
+     "light": 21.052631578947366,
+     "lightAmbar": 2.834008097165992,
+     "ambar": 0,
+     "yellowI": 4.048582995951417,
+     "yellowII": 0
+    },
+    "defectos": 4.8582995951417,
+    "humedadFinal": 4.2,
+    "rendimiento": 49.4,
+    "muestraPepaGr": 494,
+    "observaciones": "1° CAMIÓN (GUÍA 47037).",
+    "alertas": [],
+    "source": {
+     "hoja": "2671",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-10-23_2672_2672",
+   "hoja": "2672",
+   "data": {
+    "lote": "2672",
+    "fecha": "2026-10-23",
+    "productor": "EXPORTADORA PRIZE S.A.",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 78.10526315789474,
+     "cuartos": 18.10526315789474,
+     "cuartillos": 3.7894736842105265
+    },
+    "color": {
+     "extraLight": 57.05263157894736,
+     "light": 33.89473684210526,
+     "lightAmbar": 0.8421052631578947,
+     "ambar": 0,
+     "yellowI": 4.631578947368421,
+     "yellowII": 0
+    },
+    "defectos": 3.578947368421052,
+    "humedadFinal": 4.2,
+    "rendimiento": 47.5,
+    "muestraPepaGr": 475,
+    "observaciones": "2° CAMIÓN (GUÍA 47038).",
+    "alertas": [],
+    "source": {
+     "hoja": "2672",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  },
+  {
+   "id": "rg001_2026-10-23_2673_2673",
+   "hoja": "2673",
+   "data": {
+    "lote": "2673",
+    "fecha": "2026-10-23",
+    "productor": "AGROCOMERCIAL SAN FRANCISCO SPA",
+    "variedad": "CHANDLER",
+    "presentacion": {
+     "mariposas": 64.65863453815261,
+     "cuartos": 25.702811244979916,
+     "cuartillos": 9.63855421686747
+    },
+    "color": {
+     "extraLight": 46.98795180722892,
+     "light": 10.040160642570282,
+     "lightAmbar": 0,
+     "ambar": 0,
+     "yellowI": 0.8032128514056224,
+     "yellowII": 0
+    },
+    "defectos": 42.168674698795186,
+    "humedadFinal": 4,
+    "rendimiento": 38.800000000000004,
+    "muestraPepaGr": 498,
+    "observaciones": "2° CAMIÓN (GUÍA 1236). PEPA SUELTA: 202 GR - CÁSCARA SUELTA: 110 GR.",
+    "alertas": [],
+    "source": {
+     "hoja": "2673",
+     "archivo": "RG-CL-001 RECEPCION NCC SECA (1).xlsx",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "format": "RG-CL-001"
+    },
+    "schemaVersion": 1
+   }
+  }
+ ]
+}

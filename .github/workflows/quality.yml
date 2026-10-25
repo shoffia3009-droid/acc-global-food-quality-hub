@@ -3,24 +3,67 @@ on:
   push:
     branches: [main]
   pull_request:
+permissions:
+  contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
-      - run: npm test
-
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Instalar dependencias
+        run: npm install --no-audit --no-fund
+      - name: Probar autenticación (emulador)
+        id: auth
+        continue-on-error: true
+        run: npm run test:auth
+      - name: Comprobar plantillas originales
+        id: templates
+        continue-on-error: true
+        run: |
+          test -s assets/reception-templates/TEMPLATE_RG-CL-001.xlsx
+          test -s assets/reception-templates/TEMPLATE_RG-CL-063.xlsx
+          node tests/reception-forms-test.mjs
+      - name: Probar módulos sin depender de plantillas Excel
+        id: modules
+        continue-on-error: true
+        run: |
+          failed=0
+          for testfile in modules access mailbox retail remediation security-hardening aql-reference aql-rules-table aql-switching ai-llm piscinas-whatsapp mail-bridge backup-restore reception-analytics xlsx-lite verificar-importacion review-identity recuperar-administradoras diagnosticar-permisos; do
+            echo "::group::Prueba $testfile"
+            if node "tests/${testfile}-test.mjs"; then
+              echo "OK $testfile" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "FALLÓ $testfile" >> "$GITHUB_STEP_SUMMARY"
+              failed=1
+            fi
+            echo "::endgroup::"
+          done
+          exit "$failed"
+      - name: Resultado final (no ocultar fallos)
+        if: always()
+        env:
+          AUTH: ${{ steps.auth.outcome }}
+          TEMPLATES: ${{ steps.templates.outcome }}
+          MODULES: ${{ steps.modules.outcome }}
+        run: |
+          echo "Auth: $AUTH | Plantillas: $TEMPLATES | Módulos: $MODULES"
+          if [ "$AUTH" != success ] || [ "$TEMPLATES" != success ] || [ "$MODULES" != success ]; then exit 1; fi
       - name: Empaquetar versión aprobada
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && success()
         uses: actions/upload-artifact@v4
         with:
           name: ACSA_QUALITY_HUB_RELEASE
           path: |
             .
             !.git
+            !node_modules
           include-hidden-files: true
           retention-days: 7

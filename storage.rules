@@ -4,33 +4,33 @@ service firebase.storage {
     function signedIn() {
       return request.auth != null && request.auth.token.email != null;
     }
-
     function authorized() {
       return signedIn()
         && firestore.exists(/databases/(default)/documents/usuariosAutorizados/$(request.auth.token.email))
-        && firestore.get(/databases/(default)/documents/usuariosAutorizados/$(request.auth.token.email)).data.activo == true;
+        && firestore.get(/databases/(default)/documents/usuariosAutorizados/$(request.auth.token.email)).data.activo == true
+        && (request.auth.token.email_verified == true
+          || firestore.get(/databases/(default)/documents/usuariosAutorizados/$(request.auth.token.email)).data.get('uid', '') == request.auth.uid);
     }
-
     function role() {
-      return authorized()
-        ? firestore.get(/databases/(default)/documents/usuariosAutorizados/$(request.auth.token.email)).data.rol
-        : '';
+      return authorized() ? firestore.get(/databases/(default)/documents/usuariosAutorizados/$(request.auth.token.email)).data.rol : '';
     }
-
     function canWriteQuality() {
-      return authorized() && role() in ['administrador', 'jefatura', 'calidad'];
+      return authorized() && role() in ['administrador','calidad'];
     }
-
-    // Evidencias privadas del sistema de Calidad.
-    // Se pueden leer con sesión autorizada y crear una sola vez.
-    // No se reemplazan ni se eliminan: una corrección genera una evidencia nueva.
-    match /{allPaths=**} {
+    // 23-10-2026: respaldo principal de evidencias (plan Blaze). Archivos privados, inmutables
+    // (sin sobrescritura ni borrado) y acotados bajo evidencias/{uid}/...: fotos, PDF, Excel y Word.
+    match /evidencias/{uid}/{allPaths=**} {
       allow read: if authorized();
       allow create: if canWriteQuality()
+        && request.auth.uid == uid
         && resource == null
         && request.resource.size > 0
-        && request.resource.size <= 25 * 1024 * 1024;
+        && request.resource.size <= 20 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)|application/pdf|application/vnd[.]openxmlformats-officedocument[.](spreadsheetml[.]sheet|wordprocessingml[.]document)|application/vnd[.]ms-excel|application/msword');
       allow update, delete: if false;
+    }
+    match /{allPaths=**} {
+      allow read, write: if false;
     }
   }
 }
