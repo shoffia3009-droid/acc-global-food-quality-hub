@@ -14,6 +14,21 @@ if (rc.projects?.default !== project || fb.hosting?.site !== project) {
 for (const file of ['index.html','config.js','reception-records.js','firestore.rules']) {
   if (!fs.existsSync(path.join(root,file))) {console.error(`BLOQUEADO: falta ${file}`);process.exit(1)}
 }
+// Barrera anti-regresión: nunca publicar un Hosting sin ambos formularios y sus plantillas.
+const requiredMarkers = [
+  ['index.html', ['data-reception-record-kind="rg-cl-001"', 'data-reception-record-kind="rg-cl-063"', 'id="rg001Panel"', 'id="rg063Panel"']],
+  ['reception-records.js', ['renderRg001Form', 'renderRg063Form', 'buildRg001OriginalWorkbook', 'buildRg063Workbook']],
+  ['app.js', ['renderRg001Form()', 'renderRg063Form()', 'setReceptionRecordKind']]
+];
+for (const [file, markers] of requiredMarkers) {
+  const source = fs.readFileSync(path.join(root, file), 'utf8');
+  for (const marker of markers) {
+    if (!source.includes(marker)) {
+      console.error('BLOQUEADO: falta '+marker+' en '+file+'. No se puede publicar una version sin RG-CL-001 y RG-CL-063.');
+      process.exit(1);
+    }
+  }
+}
 const tests = ['reception-forms-test.mjs','modules-test.mjs','reception-analytics-test.mjs','security-hardening-test.mjs'];
 for (const test of tests) {
   const p=spawnSync(process.execPath,[path.join(root,'tests',test)],{cwd:root,stdio:'inherit'});
