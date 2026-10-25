@@ -58,8 +58,14 @@ if (process.argv.includes('--revertir')) {
 
 const local = fs.readFileSync(path.join(root, 'firestore.rules'), 'utf8');
 console.log('1/6 Pruebas de reglas con el EMULADOR OFICIAL de Firestore…');
-const t = run(['firebase', 'emulators:exec', '--only', 'firestore', quoteCmd('node tests/firestore-rules-runtime-test.mjs && node tests/importacion-57-reglas-test.mjs')]);
-if (t.status !== 0) { console.error('BLOQUEADO: alguna prueba de reglas falló (o no se pudo iniciar el emulador). No se publicó nada.'); process.exit(1); }
+const checks = [
+  ['demo-acsa-quality-hub', 'node tests/firestore-rules-runtime-test.mjs'],
+  ['demo-acsa-importacion', 'node tests/importacion-57-reglas-test.mjs']
+];
+for (const [demoProject, command] of checks) {
+  const t = run(['firebase', 'emulators:exec', '--project', demoProject, '--only', 'firestore', quoteCmd(command)]);
+  if (t.status !== 0) { console.error('BLOQUEADO: falló ' + command + ' en ' + demoProject + '. No se publicó nada.'); process.exit(1); }
+}
 if (process.argv.includes('--check')) { console.log('OK: reglas aprobadas en el emulador oficial (no se publicó nada).'); process.exit(0); }
 
 console.log('2/6 Leyendo las reglas vigentes (solo lectura)…');
