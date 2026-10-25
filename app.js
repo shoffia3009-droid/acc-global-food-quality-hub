@@ -687,7 +687,7 @@ async function connectGoogleDrive(){
     'gis/popup_failed_to_open':'el navegador no abrió la ventana de Google; permita ventanas emergentes para este sitio.',
     'gis/access_denied':'no se aceptó el permiso de archivos de Drive.'};
    let msg=map[error.code]||error.message||String(error||'')||'error desconocido (revise la consola del navegador).';
-   if(/Drive respondió 404/.test(msg))msg='Google no encontró la carpeta o no está autorizada para esta app. Vuelva a intentar y selecciónela en la ventana de Google.';
+   if(/Drive respondió 404/.test(msg))msg=`La carpeta institucional de evidencias no se encuentra o esta cuenta no puede acceder a ella.\n\nCarpeta configurada: ${DRIVE_ROOT_FOLDER_NAME}\nID: ${DRIVE_ROOT_FOLDER_ID}\n\nAbra https://drive.google.com/drive/folders/${DRIVE_ROOT_FOLDER_ID} con la misma cuenta de Google usada aquí. Si Drive indica «No se encontró» o «Solicitar acceso», pida al administrador confirmar que la carpeta existe y compartirla con permisos de edición. Si abre correctamente, pulse «Conectar Drive» y selecciónela mediante Google Picker para autorizarla.\n\nNo se ha sustituido la carpeta ni creado otra; el respaldo de Drive continúa desconectado.`;
    if(/Drive respondió 403/.test(msg))msg='Google rechazó el acceso (403). Revise que su cuenta tenga permiso de edición en la carpeta y que «Google Picker API» y «Google Drive API» estén habilitadas en el proyecto.';
    try{local.set('acsa_drive_status',{conectado:false,error:msg,at:new Date().toISOString(),por:currentUser?.email||''})}catch{}
    if(usedGis&&error?.code&&String(error.code).startsWith('gis/'))console.warn('[DRIVE GIS]',error.code,error.message);
