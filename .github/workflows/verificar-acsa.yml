@@ -1,0 +1,37 @@
+name: Verificar ACSA Quality Hub
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Descargar codigo
+        uses: actions/checkout@v4
+      - name: Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - name: Java 21 para Firebase Emulator
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Instalar dependencias reproducibles
+        run: npm ci
+      - name: Ejecutar pruebas funcionales y autenticacion
+        run: npm test
+      - name: Probar reglas Firestore en emulador oficial
+        run: npm run test:rules
+      - name: Probar importacion de los 57 registros
+        run: npm run test:importacion
