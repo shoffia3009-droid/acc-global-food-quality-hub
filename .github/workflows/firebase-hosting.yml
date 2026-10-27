@@ -31,6 +31,14 @@ jobs:
       - name: Pruebas importación 57 registros
         run: npm run test:importacion
 
+      # Bloqueo preventivo: la suite de presupuesto debe existir y aprobar.
+      # Esta rama de auditoría no se publica automáticamente.
+      - name: Verificar presencia de prueba de presupuesto Firestore
+        run: node -e "const p=require('./package.json'); if (!p.scripts?.['test:presupuesto']) { console.error('FALLO: falta test:presupuesto; CI no puede certificar liberaciones Retail/Despachos'); process.exit(1) }"
+
+      - name: Medir presupuesto de reglas Firestore
+        run: npm run test:presupuesto
+
       - uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
