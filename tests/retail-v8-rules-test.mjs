@@ -7,6 +7,10 @@ import {initializeTestEnvironment, assertSucceeds, assertFails} from '@firebase/
 import {doc, setDoc, updateDoc, writeBatch, serverTimestamp} from 'firebase/firestore';
 
 const rules = fs.readFileSync(new URL('../firestore.rules',import.meta.url), 'utf8');
+// Nunca informar un resultado de Retail v8 con reglas del esquema antiguo.
+if (!rules.includes('match /retailV8/{id}')) {
+  throw new Error('PRUEBA INVALIDA: este firestore.rules no contiene Retail v8. Usa el paquete aislado de pruebas v8, no la rama main.');
+}
 const env = await initializeTestEnvironment({projectId:'demo-acsa-retail-v8',firestore:{rules}});
 const owner={uid:'owner',email:'owner@example.com'};
 const reviewer={uid:'reviewer',email:'reviewer@example.com'};
