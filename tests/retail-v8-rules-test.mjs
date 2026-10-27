@@ -11,7 +11,17 @@ const env = await initializeTestEnvironment({projectId:'demo-acsa-retail-v8',fir
 const owner={uid:'owner',email:'owner@example.com'};
 const reviewer={uid:'reviewer',email:'reviewer@example.com'};
 const rogue={uid:'rogue',email:'rogue@example.com'};
-const db = a=>env.authenticatedContext(a.uid,{email:a.email,email_verified:true}).firestore();
+// Reutilizar una sola instancia por usuario: writeBatch y doc() deben compartirla.
+const databases = new Map();
+const db = a => {
+  if (!databases.has(a.uid)) {
+    databases.set(a.uid, env.authenticatedContext(a.uid, {
+      email: a.email,
+      email_verified: true
+    }).firestore());
+  }
+  return databases.get(a.uid);
+};
 const ref=(a,path)=>doc(db(a),path);
 const base='retailV8/caso-25';
 const ctl=(num,who=owner)=>({numero:String(num).padStart(2,'0'),bloque:`b${Math.ceil(num/5)}`,version:1,creadorUid:who.uid,resultado:'No conforme',hora:'09:00',accionCorrectiva:'Corregido y revisado',evidenceId:`evi-${num}`});
