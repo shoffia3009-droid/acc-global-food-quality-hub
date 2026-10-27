@@ -27,3 +27,6 @@ jobs:
         run: npm run test:rules
       - name: Importacion real de 57 registros en emulador
         run: npm run test:importacion
+
+      - name: Verificar Hosting sin publicar
+        run: npm run verificar:hosting
