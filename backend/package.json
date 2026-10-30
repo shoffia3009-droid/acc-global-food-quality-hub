@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node server.mjs",
-    "check": "node --check server.mjs"
+    "start": "node local.mjs",
+    "check": "node --check server.mjs && node --check api/index.mjs && node --check local.mjs"
   },
   "engines": {
     "node": ">=20"
