@@ -10,6 +10,8 @@ if (!getApps().length) initializeApp({ credential: firebaseCredential, projectId
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: true }, max: 5 });
 const allowed = new Set(['recepciones','despachos','retail','piscinas','registros','aql','vida_util']);
 const roles = new Set(['administrador','calidad','consulta']);
+const isAdmin = user => user.role === 'administrador';
+const canEdit = (user, row) => isAdmin(user) || (user.role === 'calidad' && row.created_by_uid === user.uid);
 const send = (res, status, data) => { res.writeHead(status, {'content-type':'application/json; charset=utf-8','cache-control':'no-store'}); res.end(JSON.stringify(data)); };
 async function identity(req) {
   const match = /^Bearer (.+)$/.exec(req.headers.authorization || '');
@@ -32,7 +34,7 @@ export const handler=async(req,res)=>{
     if(url.pathname==='/api/records' && req.method==='GET'){
       const module=url.searchParams.get('module');
       if(!allowed.has(module)) return send(res,400,{error:'Invalid module'});
-      const result=await pool.query('SELECT id,module,form_code,lot,record_date,payload,status,version,created_at,updated_at FROM acsa_records WHERE module=$1 AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 200',[module]);
+      const result=await pool.query('SELECT id,module,form_code,lot,record_date,payload,status,version,created_at,updated_at FROM acsa_records WHERE module=$1 AND deleted_at IS NULL AND ($2 = 'administrador' OR created_by_uid = $3) ORDER BY created_at DESC LIMIT 200',[module,user.role,user.uid]);
       return send(res,200,{records:result.rows});
     }
     if(url.pathname==='/api/records' && req.method==='POST'){
@@ -58,6 +60,7 @@ export const handler=async(req,res)=>{
         await client.query('BEGIN');
         const before=await client.query('SELECT * FROM acsa_records WHERE id=$1 AND deleted_at IS NULL FOR UPDATE',[recordMatch[1]]);
         if(!before.rowCount){await client.query('ROLLBACK');return send(res,404,{error:'Record not found'});}
+        if(!canEdit(user,before.rows[0])){await client.query('ROLLBACK');return send(res,403,{error:'Not authorized for this record'});}
         if(before.rows[0].version!==data.version){await client.query('ROLLBACK');return send(res,409,{error:'Version conflict'});}
         if(before.rows[0].status!=='borrador'){await client.query('ROLLBACK');return send(res,409,{error:'Only drafts may be edited'});}
         const result=await client.query('UPDATE acsa_records SET payload=$2,updated_by_uid=$3,updated_at=now(),version=version+1 WHERE id=$1 RETURNING id,version,status',[recordMatch[1],JSON.stringify(data.payload),user.uid]);
