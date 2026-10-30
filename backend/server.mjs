@@ -47,6 +47,24 @@ const server=http.createServer(async(req,res)=>{
         return send(res,201,{record:result.rows[0]});
       } catch(e){await client.query('ROLLBACK');throw e;} finally{client.release();}
     }
+    const recordMatch=/^\/api\/records\/([0-9a-f]{8}-[0-9a-f-]{27,})$/i.exec(url.pathname);
+    if(recordMatch && req.method==='PATCH'){
+      if(user.role==='consulta') return send(res,403,{error:'Read-only role'});
+      const data=await body(req);
+      if(!Number.isSafeInteger(data.version)||data.version<1||!data.payload||typeof data.payload!=='object'||Array.isArray(data.payload)) return send(res,400,{error:'Invalid version or payload'});
+      const client=await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const before=await client.query('SELECT * FROM acsa_records WHERE id=$1 AND deleted_at IS NULL FOR UPDATE',[recordMatch[1]]);
+        if(!before.rowCount){await client.query('ROLLBACK');return send(res,404,{error:'Record not found'});}
+        if(before.rows[0].version!==data.version){await client.query('ROLLBACK');return send(res,409,{error:'Version conflict'});}
+        if(before.rows[0].status!=='borrador'){await client.query('ROLLBACK');return send(res,409,{error:'Only drafts may be edited'});}
+        const result=await client.query('UPDATE acsa_records SET payload=$2,updated_by_uid=$3,updated_at=now(),version=version+1 WHERE id=$1 RETURNING id,version,status',[recordMatch[1],JSON.stringify(data.payload),user.uid]);
+        await client.query('INSERT INTO acsa_audit_events(record_id,actor_uid,action,before_data,after_data) VALUES ($1,$2,$3,$4,$5)',[recordMatch[1],user.uid,'update',JSON.stringify(before.rows[0]),JSON.stringify(result.rows[0])]);
+        await client.query('COMMIT');
+        return send(res,200,{record:result.rows[0]});
+      } catch(e){await client.query('ROLLBACK');throw e;} finally{client.release();}
+    }
     return send(res,404,{error:'Not found'});
   } catch(e){ const status=e.status || (e.code?.startsWith('auth/')?401:500); if(status===500) console.error('API failure',e); send(res,status,{error:status===500?'Internal server error':e.message}); }
 });
