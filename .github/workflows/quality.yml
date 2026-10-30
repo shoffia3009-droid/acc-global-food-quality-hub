@@ -57,10 +57,10 @@ jobs:
           echo "Auth: $AUTH | Plantillas: $TEMPLATES | Módulos: $MODULES"
           if [ "$AUTH" != success ] || [ "$TEMPLATES" != success ] || [ "$MODULES" != success ]; then exit 1; fi
       - name: Empaquetar versión aprobada
-        if: github.event_name == 'push' && success()
+        if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: ACSA_QUALITY_HUB_RELEASE
+          name: ACSA_QUALITY_HUB_RELEASE_CANDIDATA_PR16
           path: |
             .
             !.git
