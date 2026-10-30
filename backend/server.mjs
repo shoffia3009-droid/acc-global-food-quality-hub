@@ -8,13 +8,13 @@ if (!process.env.FIREBASE_PROJECT_ID) throw new Error('FIREBASE_PROJECT_ID is re
 if (!getApps().length) initializeApp({ credential: applicationDefault(), projectId: process.env.FIREBASE_PROJECT_ID });
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: true }, max: 5 });
 const allowed = new Set(['recepciones','despachos','retail','piscinas','registros','aql','vida_util']);
-const roles = new Set(['Administrador','Calidad','Consulta']);
+const roles = new Set(['administrador','calidad','consulta']);
 const send = (res, status, data) => { res.writeHead(status, {'content-type':'application/json; charset=utf-8','cache-control':'no-store'}); res.end(JSON.stringify(data)); };
 async function identity(req) {
   const match = /^Bearer (.+)$/.exec(req.headers.authorization || '');
   if (!match) throw Object.assign(new Error('Missing bearer token'),{status:401});
   const token = await getAuth().verifyIdToken(match[1], true);
-  const role = token.role;
+  const role = String(token.role || '').toLowerCase();
   if (!roles.has(role)) throw Object.assign(new Error('Role not authorized'),{status:403});
   return {uid:token.uid,role};
 }
@@ -35,7 +35,7 @@ const server=http.createServer(async(req,res)=>{
       return send(res,200,{records:result.rows});
     }
     if(url.pathname==='/api/records' && req.method==='POST'){
-      if(user.role==='Consulta') return send(res,403,{error:'Read-only role'});
+      if(user.role==='consulta') return send(res,403,{error:'Read-only role'});
       const data=await body(req);
       if(!allowed.has(data.module) || typeof data.payload!=='object' || !data.payload || Array.isArray(data.payload)) return send(res,400,{error:'Invalid record'});
       const client=await pool.connect();
