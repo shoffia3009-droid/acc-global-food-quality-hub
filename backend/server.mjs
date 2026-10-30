@@ -1,0 +1,53 @@
+import http from 'node:http';
+import { Pool } from 'pg';
+import { initializeApp, applicationDefault, getApps } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
+
+if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
+if (!process.env.FIREBASE_PROJECT_ID) throw new Error('FIREBASE_PROJECT_ID is required');
+if (!getApps().length) initializeApp({ credential: applicationDefault(), projectId: process.env.FIREBASE_PROJECT_ID });
+const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: true }, max: 5 });
+const allowed = new Set(['recepciones','despachos','retail','piscinas','registros','aql','vida_util']);
+const roles = new Set(['Administrador','Calidad','Consulta']);
+const send = (res, status, data) => { res.writeHead(status, {'content-type':'application/json; charset=utf-8','cache-control':'no-store'}); res.end(JSON.stringify(data)); };
+async function identity(req) {
+  const match = /^Bearer (.+)$/.exec(req.headers.authorization || '');
+  if (!match) throw Object.assign(new Error('Missing bearer token'),{status:401});
+  const token = await getAuth().verifyIdToken(match[1], true);
+  const role = token.role;
+  if (!roles.has(role)) throw Object.assign(new Error('Role not authorized'),{status:403});
+  return {uid:token.uid,role};
+}
+async function body(req) {
+  let raw='';
+  for await (const chunk of req) { raw+=chunk; if(raw.length>1048576) throw Object.assign(new Error('Payload too large'),{status:413}); }
+  try { return JSON.parse(raw || '{}'); } catch { throw Object.assign(new Error('Invalid JSON'),{status:400}); }
+}
+const server=http.createServer(async(req,res)=>{
+  try {
+    if(req.url==='/health' && req.method==='GET') return send(res,200,{ok:true});
+    const user=await identity(req);
+    const url=new URL(req.url,'http://localhost');
+    if(url.pathname==='/api/records' && req.method==='GET'){
+      const module=url.searchParams.get('module');
+      if(!allowed.has(module)) return send(res,400,{error:'Invalid module'});
+      const result=await pool.query('SELECT id,module,form_code,lot,record_date,payload,status,version,created_at,updated_at FROM acsa_records WHERE module=$1 AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 200',[module]);
+      return send(res,200,{records:result.rows});
+    }
+    if(url.pathname==='/api/records' && req.method==='POST'){
+      if(user.role==='Consulta') return send(res,403,{error:'Read-only role'});
+      const data=await body(req);
+      if(!allowed.has(data.module) || typeof data.payload!=='object' || !data.payload || Array.isArray(data.payload)) return send(res,400,{error:'Invalid record'});
+      const client=await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const result=await client.query('INSERT INTO acsa_records(module,form_code,lot,record_date,payload,status,created_by_uid,updated_by_uid) VALUES ($1,$2,$3,$4,$5,$6,$7,$7) RETURNING id,version',[data.module,data.form_code||null,data.lot||null,data.record_date||null,JSON.stringify(data.payload),'borrador',user.uid]);
+        await client.query('INSERT INTO acsa_audit_events(record_id,actor_uid,action,after_data) VALUES ($1,$2,$3,$4)',[result.rows[0].id,user.uid,'create',JSON.stringify(data)]);
+        await client.query('COMMIT');
+        return send(res,201,{record:result.rows[0]});
+      } catch(e){await client.query('ROLLBACK');throw e;} finally{client.release();}
+    }
+    return send(res,404,{error:'Not found'});
+  } catch(e){ const status=e.status || (e.code?.startsWith('auth/')?401:500); if(status===500) console.error('API failure',e); send(res,status,{error:status===500?'Internal server error':e.message}); }
+});
+server.listen(Number(process.env.PORT||8080),'0.0.0.0');
