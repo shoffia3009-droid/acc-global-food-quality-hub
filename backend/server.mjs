@@ -11,7 +11,14 @@ const allowed = new Set(['recepciones','despachos','retail','piscinas','registro
 const roles = new Set(['administrador','calidad','consulta']);
 const isAdmin = user => user.role === 'administrador';
 const canEdit = (user, row) => isAdmin(user) || (user.role === 'calidad' && row.created_by_uid === user.uid);
-const send = (res, status, data) => { res.writeHead(status, {'content-type':'application/json; charset=utf-8','cache-control':'no-store'}); res.end(JSON.stringify(data)); };
+// Exact origins only. CORS does not replace Firebase token verification or record authorization.
+const origins = new Set(['https://recepciones-despachos.web.app','https://recepciones-despachos.firebaseapp.com']);
+for (const configured of (process.env.ACSA_ALLOWED_ORIGINS || '').split(',').map(value => value.trim()).filter(Boolean)) {
+  const parsed = new URL(configured);
+  if (parsed.protocol !== 'https:' || parsed.origin !== configured || parsed.username || parsed.password) throw new Error('ACSA_ALLOWED_ORIGINS requires exact HTTPS origins');
+  origins.add(configured);
+}
+const sendJson = (res, status, data, headers = {}) => { res.writeHead(status, {'content-type':'application/json; charset=utf-8','cache-control':'no-store',...headers}); res.end(status === 204 ? undefined : JSON.stringify(data)); };
 async function identity(req) {
   const match = /^Bearer (.+)$/.exec(req.headers.authorization || '');
   if (!match) throw Object.assign(new Error('Missing bearer token'),{status:401});
@@ -43,7 +50,20 @@ async function body(req) {
   return data;
 }
 export const handler=async(req,res)=>{
+  const origin = req.headers.origin;
+  const cors = {vary:'Origin',...(origins.has(origin) ? {'access-control-allow-origin':origin} : {})};
+  const send = (res,status,data) => sendJson(res,status,data,cors);
   try {
+    if (origin && !origins.has(origin)) return send(res,403,{error:'Origin not allowed'});
+    if (req.method === 'OPTIONS') {
+      if (!origin) return send(res,403,{error:'Origin required'});
+      const path = new URL(req.url,'http://localhost').pathname;
+      const methods = path === '/api/records' ? ['GET','POST'] : /^\/api\/records\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(path) ? ['PATCH'] : ['/health','/api/health/db'].includes(path) ? ['GET'] : [];
+      if (!methods.length) return send(res,404,{error:'Not found'});
+      const requestedHeaders = String(req.headers['access-control-request-headers'] || '').split(',').map(value => value.trim().toLowerCase()).filter(Boolean);
+      if (!methods.includes(req.headers['access-control-request-method']) || requestedHeaders.some(value => !['authorization','content-type'].includes(value))) return send(res,403,{error:'Preflight not allowed'});
+      return sendJson(res,204,null,{...cors,'access-control-allow-methods':methods.join(', '),'access-control-allow-headers':'Authorization, Content-Type'});
+    }
     if(req.url==='/health' && req.method==='GET') return send(res,200,{ok:true});
     const user=await identity(req);
     const url=new URL(req.url,'http://localhost');

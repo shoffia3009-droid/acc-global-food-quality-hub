@@ -62,13 +62,13 @@ process.env.DATABASE_URL = 'postgresql://synthetic:synthetic@localhost/synthetic
 process.env.FIREBASE_PROJECT_ID = 'demo-acsa-audit';
 delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
 const { handler } = await import('../server.mjs');
-async function request(method, url, token, value, chunks) {
+async function request(method, url, token, value, chunks, extraHeaders = {}) {
   const req = Readable.from(chunks || (value === undefined ? [] : [Buffer.from(typeof value === 'string' ? value : JSON.stringify(value))]));
-  Object.assign(req, { method, url, headers: token ? { authorization: `Bearer ${token}` } : {} });
+  Object.assign(req, { method, url, headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...extraHeaders } });
   let status, headers, data;
-  await handler(req, { writeHead(s,h) { status=s; headers=h; }, end(s) { data=JSON.parse(s); } });
+  await handler(req, { writeHead(s,h) { status=s; headers=h; }, end(s) { data=s ? JSON.parse(s) : null; } });
   assert.equal(headers['cache-control'], 'no-store');
-  return { status, data };
+  return { status, data, headers };
 }
 const record = (overrides={}) => ({id, module:'recepciones',payload:{sample:'synthetic'},status:'borrador',version:1,created_by_uid:'synthetic-a',...overrides});
 const create = {module:'recepciones',payload:{sample:'synthetic'}};
@@ -104,3 +104,13 @@ test('unsupported delete cannot mutate records',async()=>{state.rows=[record()];
 test('container starts the listening entrypoint and copies it',()=>{const docker=readFileSync(new URL('../Dockerfile',import.meta.url),'utf8');assert.match(docker,/COPY server\.mjs local\.mjs \.\//);assert.match(docker,/CMD \["node", "local\.mjs"\]/);});
 
 test('Firebase packaging excludes backend and migration sources',()=>{const config=JSON.parse(readFileSync(new URL('../../firebase.json',import.meta.url)));assert.ok(config.hosting.ignore.includes('backend/**'));assert.ok(config.hosting.ignore.includes('migrations/**'));});
+
+const origin = 'https://recepciones-despachos.web.app';
+test('Hosting preflight succeeds before authentication without DB calls',async()=>{const r=await request('OPTIONS','/api/records',undefined,undefined,undefined,{origin,'access-control-request-method':'POST','access-control-request-headers':'authorization,content-type'});assert.equal(r.status,204);assert.equal(r.headers['access-control-allow-origin'],origin);assert.match(r.headers['access-control-allow-headers'],/Authorization/i);assert.equal(r.headers['access-control-allow-methods'],'GET, POST');assert.equal(state.calls.length,0);assert.equal(state.verified.length,0);});
+test('Hosting authentication errors include CORS headers',async()=>{const r=await request('GET','/api/records?module=recepciones',undefined,undefined,undefined,{origin});assert.equal(r.status,401);assert.equal(r.headers['access-control-allow-origin'],origin);assert.equal(r.headers.vary,'Origin');});
+test('Untrusted origins are denied before authentication and SQL',async()=>{for(const origin of ['https://evil.example','null','https://recepciones-despachos.web.app.evil.example']){const r=await request('GET','/api/records?module=recepciones','admin',undefined,undefined,{origin});assert.equal(r.status,403);assert.equal(r.headers['access-control-allow-origin'],undefined);}assert.equal(state.calls.length,0);assert.equal(state.verified.length,0);});
+test('Unsupported preflight method and headers are rejected',async()=>{for(const headers of [{'access-control-request-method':'DELETE'},{'access-control-request-method':'POST','access-control-request-headers':'x-impersonate-user'}]){assert.equal((await request('OPTIONS','/api/records',undefined,undefined,undefined,{origin,...headers})).status,403);}assert.equal(state.calls.length,0);});
+test('Preflight requires an origin and a supported API route',async()=>{assert.equal((await request('OPTIONS','/api/records')).status,403);assert.equal((await request('OPTIONS','/unknown',undefined,undefined,undefined,{origin,'access-control-request-method':'GET'})).status,404);});
+test('Despachos creation preserves module and audited payload',async()=>{const r=await request('POST','/api/records','quality',{module:'despachos',payload:{lot:'synthetic-dispatch'}});assert.equal(r.status,201);assert.equal(state.rows[0].module,'despachos');assert.equal(state.audit[0].after.payload.lot,'synthetic-dispatch');});
+
+test('Record edit preflight allows PATCH only',async()=>{const r=await request('OPTIONS',`/api/records/${id}`,undefined,undefined,undefined,{origin,'access-control-request-method':'PATCH'});assert.equal(r.status,204);assert.equal(r.headers['access-control-allow-methods'],'PATCH');assert.equal(state.verified.length,0);});
