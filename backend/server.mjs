@@ -31,6 +31,11 @@ export const handler=async(req,res)=>{
     if(req.url==='/health' && req.method==='GET') return send(res,200,{ok:true});
     const user=await identity(req);
     const url=new URL(req.url,'http://localhost');
+    if(url.pathname==='/api/health/db' && req.method==='GET'){
+      if(!isAdmin(user)) return send(res,403,{error:'Administrator required'});
+      const result=await pool.query('SELECT 1 AS connected');
+      return send(res,200,{ok:result.rows[0]?.connected===1});
+    }
     if(url.pathname==='/api/records' && req.method==='GET'){
       const module=url.searchParams.get('module');
       if(!allowed.has(module)) return send(res,400,{error:'Invalid module'});
@@ -63,7 +68,7 @@ export const handler=async(req,res)=>{
         if(!canEdit(user,before.rows[0])){await client.query('ROLLBACK');return send(res,403,{error:'Not authorized for this record'});}
         if(before.rows[0].version!==data.version){await client.query('ROLLBACK');return send(res,409,{error:'Version conflict'});}
         if(before.rows[0].status!=='borrador'){await client.query('ROLLBACK');return send(res,409,{error:'Only drafts may be edited'});}
-        const result=await client.query('UPDATE acsa_records SET payload=$2,updated_by_uid=$3,updated_at=now(),version=version+1 WHERE id=$1 RETURNING id,version,status',[recordMatch[1],JSON.stringify(data.payload),user.uid]);
+        const result=await client.query('UPDATE acsa_records SET payload=$2,updated_by_uid=$3,updated_at=now(),version=version+1 WHERE id=$1 RETURNING *',[recordMatch[1],JSON.stringify(data.payload),user.uid]);
         await client.query('INSERT INTO acsa_audit_events(record_id,actor_uid,action,before_data,after_data) VALUES ($1,$2,$3,$4,$5)',[recordMatch[1],user.uid,'update',JSON.stringify(before.rows[0]),JSON.stringify(result.rows[0])]);
         await client.query('COMMIT');
         return send(res,200,{record:result.rows[0]});
