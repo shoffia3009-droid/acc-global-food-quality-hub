@@ -1,0 +1,398 @@
+{
+  "codeCommit": "da34ea4e2894cbaef444a27dfee8066b96998856",
+  "preview": {
+    "deployment": "dpl_688SH1WXX8h4n7r7Xci9G6FiHjaZ",
+    "target": null,
+    "url": "https://acsa-quality-hub-backend-i7x6mcorb-shoffia3009-4600.vercel.app",
+    "checks": [
+      {
+        "path": "/health",
+        "method": "GET",
+        "status": 200,
+        "headers": {
+          "origin": null,
+          "methods": null
+        },
+        "body": "{\"ok\":true}"
+      },
+      {
+        "path": "/api/records?module=recepciones",
+        "method": "GET",
+        "status": 401,
+        "headers": {
+          "origin": null,
+          "methods": null
+        },
+        "body": "{\"error\":\"Missing bearer token\"}"
+      },
+      {
+        "path": "/api/records",
+        "method": "OPTIONS",
+        "status": 204,
+        "headers": {
+          "origin": "https://recepciones-despachos.web.app",
+          "methods": "GET, POST"
+        },
+        "body": ""
+      }
+    ]
+  },
+  "archive": {
+    "status": "verified-isolated-archive",
+    "snapshotSha256": "5185e707a67975931fad22c0f8a8dbf164eaf0d1cd7f5887d009ffe3bed4bd8e",
+    "sourceProject": "recepciones-despachos",
+    "sourceDatabase": "(default)",
+    "sourceReadTime": "2026-11-01T23:19:48.788Z",
+    "neonProject": "little-butterfly-93755451",
+    "neonBranch": "br-green-glitter-b5qv2nyq",
+    "documents": 1606,
+    "sourceBytes": 193482855,
+    "newRows": 1606,
+    "verifiedDocuments": 1606,
+    "contentMismatches": 0,
+    "missingDocuments": 0,
+    "completedAt": "2026-11-01T23:32:39.770Z",
+    "scope": "Lossless typed source archive only; application cutover and operational migration pending"
+  },
+  "idempotency": {
+    "status": "verified-isolated-archive",
+    "snapshotSha256": "5185e707a67975931fad22c0f8a8dbf164eaf0d1cd7f5887d009ffe3bed4bd8e",
+    "sourceProject": "recepciones-despachos",
+    "sourceDatabase": "(default)",
+    "sourceReadTime": "2026-11-01T23:19:48.788Z",
+    "neonProject": "little-butterfly-93755451",
+    "neonBranch": "br-green-glitter-b5qv2nyq",
+    "documents": 1606,
+    "sourceBytes": 193482855,
+    "newRows": 0,
+    "verifiedDocuments": 1606,
+    "contentMismatches": 0,
+    "missingDocuments": 0,
+    "completedAt": "2026-11-01T23:38:22.299Z",
+    "scope": "Lossless typed source archive only; application cutover and operational migration pending"
+  },
+  "sourceCounts": {
+    "sourceProject": "recepciones-despachos",
+    "readTime": "2026-11-01T23:19:48.788Z",
+    "snapshotSha256": "5185e707a67975931fad22c0f8a8dbf164eaf0d1cd7f5887d009ffe3bed4bd8e",
+    "independentlyCounted": 1606,
+    "mismatches": 0,
+    "collections": [
+      {
+        "collection": "borradoresUsuarios",
+        "expected": 4,
+        "allDescendants": false,
+        "actual": 4
+      },
+      {
+        "collection": "cparraguez@acc-globalfood.com",
+        "expected": 1,
+        "allDescendants": false,
+        "actual": 1
+      },
+      {
+        "collection": "documentosGenerados",
+        "expected": 11,
+        "allDescendants": false,
+        "actual": 11
+      },
+      {
+        "collection": "piscinasEventos",
+        "expected": 1,
+        "allDescendants": false,
+        "actual": 1
+      },
+      {
+        "collection": "qualityAudit",
+        "expected": 18,
+        "allDescendants": false,
+        "actual": 18
+      },
+      {
+        "collection": "qualityDocuments",
+        "expected": 1,
+        "allDescendants": false,
+        "actual": 1
+      },
+      {
+        "collection": "qualityEvidence",
+        "expected": 8,
+        "allDescendants": false,
+        "actual": 8
+      },
+      {
+        "collection": "qualityFiles",
+        "expected": 572,
+        "allDescendants": false,
+        "actual": 572
+      },
+      {
+        "collection": "qualityRecords",
+        "expected": 34,
+        "allDescendants": false,
+        "actual": 34
+      },
+      {
+        "collection": "qualityRequirements",
+        "expected": 38,
+        "allDescendants": false,
+        "actual": 38
+      },
+      {
+        "collection": "records",
+        "expected": 5,
+        "allDescendants": false,
+        "actual": 5
+      },
+      {
+        "collection": "solicitudesAcceso",
+        "expected": 1,
+        "allDescendants": false,
+        "actual": 1
+      },
+      {
+        "collection": "systemCatalog",
+        "expected": 315,
+        "allDescendants": false,
+        "actual": 315
+      },
+      {
+        "collection": "usuariosAutorizados",
+        "expected": 8,
+        "allDescendants": false,
+        "actual": 8
+      },
+      {
+        "collection": "vidaUtilLevantamientos",
+        "expected": 1,
+        "allDescendants": false,
+        "actual": 1
+      },
+      {
+        "collection": "chunks",
+        "expected": 562,
+        "allDescendants": true,
+        "actual": 562
+      },
+      {
+        "collection": "assets",
+        "expected": 26,
+        "allDescendants": true,
+        "actual": 26
+      }
+    ]
+  },
+  "files": {
+    "complete": 556,
+    "byteMismatches": 0,
+    "incomplete": [
+      {
+        "fileId": "1788463475094_civbpa",
+        "name": "1000017248.jpg",
+        "declaredBytes": 385748,
+        "expectedChunks": 1,
+        "actualChunks": 0,
+        "candidateCount": 18,
+        "candidateHashes": [
+          "49875a5a8b597c383ab31a393bdf510bcf63fef7977d993478c93374aa0601d0"
+        ]
+      },
+      {
+        "fileId": "1788463475547_3ga7s8",
+        "name": "1000017248.jpg",
+        "declaredBytes": 385748,
+        "expectedChunks": 1,
+        "actualChunks": 0,
+        "candidateCount": 18,
+        "candidateHashes": [
+          "49875a5a8b597c383ab31a393bdf510bcf63fef7977d993478c93374aa0601d0"
+        ]
+      },
+      {
+        "fileId": "1788463475581_rhttfd",
+        "name": "1000017248.jpg",
+        "declaredBytes": 385748,
+        "expectedChunks": 1,
+        "actualChunks": 0,
+        "candidateCount": 18,
+        "candidateHashes": [
+          "49875a5a8b597c383ab31a393bdf510bcf63fef7977d993478c93374aa0601d0"
+        ]
+      },
+      {
+        "fileId": "1788463475617_zrmuka",
+        "name": "1000017248.jpg",
+        "declaredBytes": 385748,
+        "expectedChunks": 1,
+        "actualChunks": 0,
+        "candidateCount": 18,
+        "candidateHashes": [
+          "49875a5a8b597c383ab31a393bdf510bcf63fef7977d993478c93374aa0601d0"
+        ]
+      },
+      {
+        "fileId": "1788463478466_g6yvvk",
+        "name": "1000017248.jpg",
+        "declaredBytes": 385748,
+        "expectedChunks": 1,
+        "actualChunks": 0,
+        "candidateCount": 18,
+        "candidateHashes": [
+          "49875a5a8b597c383ab31a393bdf510bcf63fef7977d993478c93374aa0601d0"
+        ]
+      },
+      {
+        "fileId": "1788463481042_9b00ij",
+        "name": "1000017246.jpg",
+        "declaredBytes": 384368,
+        "expectedChunks": 1,
+        "actualChunks": 0,
+        "candidateCount": 14,
+        "candidateHashes": [
+          "8c81a0dffd5c185b5fb67c93fc999f8a3776f3d5135ffd3a22f1d4e65171f9ff"
+        ]
+      },
+      {
+        "fileId": "1788463492403_zliqdz",
+        "name": "1000017248.jpg",
+        "declaredBytes": 385748,
+        "expectedChunks": 1,
+        "actualChunks": 0,
+        "candidateCount": 18,
+        "candidateHashes": [
+          "49875a5a8b597c383ab31a393bdf510bcf63fef7977d993478c93374aa0601d0"
+        ]
+      },
+      {
+        "fileId": "1789141419098_9c1hqi",
+        "name": "1000019057.jpg",
+        "declaredBytes": 215059,
+        "expectedChunks": 1,
+        "actualChunks": 0,
+        "candidateCount": 22,
+        "candidateHashes": [
+          "51e816e247895c65fef8aa7a7418ffff4e8f456d6b84f6af251e94cc516d8c60"
+        ]
+      },
+      {
+        "fileId": "1789141422009_ozlau3",
+        "name": "1000019084.jpg",
+        "declaredBytes": 116175,
+        "expectedChunks": 1,
+        "actualChunks": 0,
+        "candidateCount": 3,
+        "candidateHashes": [
+          "9e00714980836155bca01fac0a8546082277455946f9c59bc005774e830a002e"
+        ]
+      },
+      {
+        "fileId": "1789141422015_rzn1sk",
+        "name": "1000019084.jpg",
+        "declaredBytes": 116175,
+        "expectedChunks": 1,
+        "actualChunks": 0,
+        "candidateCount": 3,
+        "candidateHashes": [
+          "9e00714980836155bca01fac0a8546082277455946f9c59bc005774e830a002e"
+        ]
+      },
+      {
+        "fileId": "1789141422021_7d6bux",
+        "name": "1000019084.jpg",
+        "declaredBytes": 116175,
+        "expectedChunks": 1,
+        "actualChunks": 0,
+        "candidateCount": 3,
+        "candidateHashes": [
+          "9e00714980836155bca01fac0a8546082277455946f9c59bc005774e830a002e"
+        ]
+      },
+      {
+        "fileId": "1789141422290_m22d6u",
+        "name": "1000019081.jpg",
+        "declaredBytes": 145679,
+        "expectedChunks": 1,
+        "actualChunks": 0,
+        "candidateCount": 2,
+        "candidateHashes": [
+          "7eb5dd14998b115ce6eb46e217d8b60e461247d6c713ab8f805e3185e05146a6"
+        ]
+      },
+      {
+        "fileId": "1789141425451_8exz2h",
+        "name": "1000019083.jpg",
+        "declaredBytes": 104311,
+        "expectedChunks": 1,
+        "actualChunks": 0,
+        "candidateCount": 6,
+        "candidateHashes": [
+          "3fe8f55de186f1d8e73c53ba356dd1b9eba3990d9c6b39bce3e16fc6497834bc"
+        ]
+      },
+      {
+        "fileId": "1789141426329_uo85ic",
+        "name": "1000019057.jpg",
+        "declaredBytes": 215059,
+        "expectedChunks": 1,
+        "actualChunks": 0,
+        "candidateCount": 22,
+        "candidateHashes": [
+          "51e816e247895c65fef8aa7a7418ffff4e8f456d6b84f6af251e94cc516d8c60"
+        ]
+      },
+      {
+        "fileId": "1789141426714_ub7sp8",
+        "name": "1000019072.jpg",
+        "declaredBytes": 225824,
+        "expectedChunks": 1,
+        "actualChunks": 0,
+        "candidateCount": 8,
+        "candidateHashes": [
+          "1508e33b75b94092834203d0b282e87755083f230f66fb284448fab3991b9ad0"
+        ]
+      },
+      {
+        "fileId": "1789141426963_wqzghv",
+        "name": "17891403272281634840359240465097.jpg",
+        "declaredBytes": 242900,
+        "expectedChunks": 1,
+        "actualChunks": 0,
+        "candidateCount": 0,
+        "candidateHashes": []
+      }
+    ]
+  },
+  "releaseReady": false,
+  "ci": [
+    {
+      "name": "Verificar ACSA Quality Hub",
+      "status": "in_progress",
+      "conclusion": null,
+      "url": "https://github.com/shoffia3009-droid/acc-global-food-quality-hub/actions/runs/41363143089"
+    },
+    {
+      "name": "ACSA backend checks",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/shoffia3009-droid/acc-global-food-quality-hub/actions/runs/41363143096"
+    },
+    {
+      "name": "Quality Hub checks",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/shoffia3009-droid/acc-global-food-quality-hub/actions/runs/41363143104"
+    },
+    {
+      "name": "ACSA - Verificacion automatica",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/shoffia3009-droid/acc-global-food-quality-hub/actions/runs/41363143252"
+    },
+    {
+      "name": "ACSA backend checks",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/shoffia3009-droid/acc-global-food-quality-hub/actions/runs/41363139180"
+    }
+  ]
+}
