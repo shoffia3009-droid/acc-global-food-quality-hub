@@ -1,0 +1,40 @@
+name: ACSA dependency remediation (test branch only)
+on:
+  push:
+    branches: [feature/neon-migration-20261030]
+    paths: ['.github/workflows/acsa-dependency-remediation.yml']
+permissions:
+  contents: write
+jobs:
+  remediate:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/feature/neon-migration-20261030'
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-fund
+      - name: Attempt safe non-breaking dependency remediation
+        run: npm audit fix --omit=dev --ignore-scripts --no-fund
+      - name: Validate syntax and tests
+        run: |
+          npm run check
+          npm test
+      - name: Enforce zero moderate-or-higher vulnerabilities
+        run: npm audit --omit=dev --audit-level=moderate
+      - name: Commit only validated lockfile changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add backend/package-lock.json backend/package.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update validated backend dependency lockfile"
+            git push origin HEAD:feature/neon-migration-20261030
+          fi
