@@ -5,12 +5,12 @@
   "scripts": {
     "start": "node local.mjs",
     "check": "node --check server.mjs && node --check api/index.mjs && node --check local.mjs",
-    "test": "node tests/backend.test.mjs",
+    "test": "node tests/backend.test.mjs && node tests/startup.test.mjs",
     "test:integration": "node tests/integration.test.mjs",
     "test:emulator": "firebase emulators:exec --project demo-acsa-backend-audit --only auth --config tests/firebase.json \"node tests/auth-emulator.test.mjs\""
   },
   "engines": {
-    "node": ">=22.15.0"
+    "node": "24.x"
   },
   "dependencies": {
     "firebase-admin": "^14.5.0",
