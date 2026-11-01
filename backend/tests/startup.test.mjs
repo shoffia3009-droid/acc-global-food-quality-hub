@@ -6,18 +6,18 @@ import { createServer } from 'node:http';
 process.env.DATABASE_URL = 'postgresql://synthetic:synthetic@127.0.0.1:1/synthetic';
 process.env.FIREBASE_PROJECT_ID = 'demo-acsa-startup';
 delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
-const { handler } = await import('../server.mjs');
+const { default: handler } = await import('../api/index.mjs');
 test('real SDKs start HTTP handler without contacting Firebase or database', async () => {
   const server = createServer(handler);
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const base = 'http://127.0.0.1:' + server.address().port;
   try {
-    const health = await fetch(base + '/health');
+    const health = await fetch(base + '/api/index?__acsa_path=%2Fhealth');
     assert.equal(health.status, 200);
     assert.deepEqual(await health.json(), {ok:true});
-    const records = await fetch(base + '/api/records?module=recepciones');
+    const records = await fetch(base + '/api/index?__acsa_path=%2Fapi%2Frecords&module=recepciones');
     assert.equal(records.status, 401);
-    const preflight = await fetch(base + '/api/records', {method:'OPTIONS',headers:{
+    const preflight = await fetch(base + '/api/index?__acsa_path=%2Fapi%2Frecords', {method:'OPTIONS',headers:{
       origin:'https://recepciones-despachos.web.app',
       'access-control-request-method':'POST',
       'access-control-request-headers':'authorization,content-type'
