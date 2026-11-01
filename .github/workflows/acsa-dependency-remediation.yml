@@ -22,9 +22,10 @@ jobs:
       - name: Install locked dependencies
         run: npm ci --ignore-scripts --no-fund
       - name: Attempt safe non-breaking dependency remediation
-        run: npm audit fix --omit=dev --ignore-scripts --no-fund
+        run: |
+          npm audit fix --omit=dev --ignore-scripts --no-fund || true
           npm update --include=optional --ignore-scripts --no-fund
-          npm audit fix --omit=dev --ignore-scripts --no-fund
+          npm audit fix --omit=dev --ignore-scripts --no-fund || true
       - name: Validate syntax and tests
         run: |
           npm run check
