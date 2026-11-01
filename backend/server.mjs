@@ -1,4 +1,3 @@
-import http from 'node:http';
 import { Pool } from 'pg';
 import { initializeApp, applicationDefault, cert, getApps } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
@@ -21,10 +20,27 @@ async function identity(req) {
   if (!roles.has(role)) throw Object.assign(new Error('Role not authorized'),{status:403});
   return {uid:token.uid,role};
 }
+const badRequest = message => Object.assign(new Error(message), { status: 400 });
+const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const optionalText = value => value === undefined || value === null || typeof value === 'string';
+const validDate = value => value === undefined || value === null || (
+  typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value
+);
 async function body(req) {
-  let raw='';
-  for await (const chunk of req) { raw+=chunk; if(raw.length>1048576) throw Object.assign(new Error('Payload too large'),{status:413}); }
-  try { return JSON.parse(raw || '{}'); } catch { throw Object.assign(new Error('Invalid JSON'),{status:400}); }
+  const chunks = [];
+  let bytes = 0;
+  for await (const chunk of req) {
+    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    bytes += buffer.length;
+    if (bytes > 1048576) throw Object.assign(new Error('Payload too large'), { status: 413 });
+    chunks.push(buffer);
+  }
+  let data;
+  try { data = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); }
+  catch { throw badRequest('Invalid JSON'); }
+  if (!isObject(data)) throw badRequest('JSON object required');
+  return data;
 }
 export const handler=async(req,res)=>{
   try {
@@ -45,17 +61,17 @@ export const handler=async(req,res)=>{
     if(url.pathname==='/api/records' && req.method==='POST'){
       if(user.role==='consulta') return send(res,403,{error:'Read-only role'});
       const data=await body(req);
-      if(!allowed.has(data.module) || typeof data.payload!=='object' || !data.payload || Array.isArray(data.payload)) return send(res,400,{error:'Invalid record'});
+      if(!allowed.has(data.module) || !isObject(data.payload) || !optionalText(data.form_code) || !optionalText(data.lot) || !validDate(data.record_date)) return send(res,400,{error:'Invalid record'});
       const client=await pool.connect();
       try {
         await client.query('BEGIN');
-        const result=await client.query('INSERT INTO acsa_records(module,form_code,lot,record_date,payload,status,created_by_uid,updated_by_uid) VALUES ($1,$2,$3,$4,$5,$6,$7,$7) RETURNING id,version',[data.module,data.form_code||null,data.lot||null,data.record_date||null,JSON.stringify(data.payload),'borrador',user.uid]);
-        await client.query('INSERT INTO acsa_audit_events(record_id,actor_uid,action,after_data) VALUES ($1,$2,$3,$4)',[result.rows[0].id,user.uid,'create',JSON.stringify(data)]);
+        const result=await client.query('INSERT INTO acsa_records(module,form_code,lot,record_date,payload,status,created_by_uid,updated_by_uid) VALUES ($1,$2,$3,$4,$5,$6,$7,$7) RETURNING *',[data.module,data.form_code||null,data.lot||null,data.record_date||null,JSON.stringify(data.payload),'borrador',user.uid]);
+        await client.query('INSERT INTO acsa_audit_events(record_id,actor_uid,action,after_data) VALUES ($1,$2,$3,$4)',[result.rows[0].id,user.uid,'create',JSON.stringify(result.rows[0])]);
         await client.query('COMMIT');
-        return send(res,201,{record:result.rows[0]});
+        return send(res,201,{record:{id:result.rows[0].id,version:result.rows[0].version}});
       } catch(e){await client.query('ROLLBACK');throw e;} finally{client.release();}
     }
-    const recordMatch=/^\/api\/records\/([0-9a-f]{8}-[0-9a-f-]{27,})$/i.exec(url.pathname);
+    const recordMatch=/^\/api\/records\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(url.pathname);
     if(recordMatch && req.method==='PATCH'){
       if(user.role==='consulta') return send(res,403,{error:'Read-only role'});
       const data=await body(req);

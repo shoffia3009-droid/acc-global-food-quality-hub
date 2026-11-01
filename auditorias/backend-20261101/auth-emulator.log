@@ -1,0 +1,26 @@
+i  emulators: Starting emulators: auth
+i  emulators: Detected demo project ID "demo-acsa-backend-audit", emulated services will use a demo configuration and attempts to access non-emulated services for this project will fail.
+i  Running script: node tests/auth-emulator.test.mjs
+PASS public HTTP health: 200
+PASS missing token: 401
+PASS malformed token: 401
+PASS Administrator DB health: 200
+PASS Calidad DB health denied: 403
+PASS Consulta DB health denied: 403
+PASS Administrator records GET: 200
+PASS Calidad records GET: 200
+PASS Consulta records GET: 200
+PASS missing role: 403
+PASS Consulta POST denied: 403
+PASS null JSON body returns 400: 400
+PASS HTTP byte limit returns 413: 413
+PASS disabled user token denied: 401
+PASS expired emulator token denied: 401
+PASS wrong project token denied: 401
+PASS revoked emulator session denied: 401
+Auth emulator HTTP checks: 17 passed; PostgreSQL mocked
+✔  Script exited successfully (code 0)
+i  emulators: Shutting down emulators.
+i  auth: Stopping Authentication Emulator
+i  hub: Stopping emulator hub
+i  logging: Stopping Logging Emulator

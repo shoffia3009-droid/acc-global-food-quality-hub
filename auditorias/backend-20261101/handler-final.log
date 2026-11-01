@@ -1,0 +1,73 @@
+
+> test
+> node tests/backend.test.mjs
+
+✔ public health does not authenticate or query database (2.181687ms)
+✔ protected routes reject missing bearer before database access (0.66369ms)
+✔ invalid Firebase token rejected with revocation check (3.807299ms)
+✔ unknown and missing roles rejected (0.460278ms)
+✔ database health requires Administrator (2.121327ms)
+✔ Calidad and Consulta list only owned undeleted records; Administrator sees all (1.087638ms)
+✔ invalid module rejected without querying database (0.284173ms)
+✔ Consulta cannot create or modify (0.361075ms)
+✔ quality creates draft with server-owned actor and audit (3.693154ms)
+✔ admin creates draft with server-owned actor and audit (0.508952ms)
+API failure Error: Synthetic audit failure
+    at state.query (file:///workspace/acc-global-food-quality-hub/backend/tests/backend.test.mjs:41:32)
+    at Object.query (acsa-test:pg:1:153)
+    at handler (file:///workspace/acc-global-food-quality-hub/backend/server.mjs:69:22)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async request (file:///workspace/acc-global-food-quality-hub/backend/tests/backend.test.mjs:69:3)
+    at async TestContext.<anonymous> (file:///workspace/acc-global-food-quality-hub/backend/tests/backend.test.mjs:85:92)
+    at async Test.run (node:internal/test_runner/test:1389:7)
+    at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+✔ create audit failure rolls back record (1.026889ms)
+✔ invalid request body null returns 400 (0.632446ms)
+✔ invalid request body [] returns 400 (0.405569ms)
+✔ invalid request body 1 returns 400 (0.635897ms)
+✔ invalid request body "null" returns 400 (0.267763ms)
+✔ invalid request body "{broken" returns 400 (0.413794ms)
+✔ invalid date and field types return 400 (1.199371ms)
+✔ invalid payloads rejected (1.021171ms)
+✔ Calidad updates own draft, increments version, audits snapshots (0.639206ms)
+✔ Calidad cannot update another user record (0.358963ms)
+✔ Administrator updates another user draft (0.45668ms)
+✔ stale version produces 409 without update or audit (0.491851ms)
+✔ second edit using same version conflicts (0.494482ms)
+✔ non-draft and absent/deleted records blocked (0.99227ms)
+✔ invalid UUID route is not accepted (0.246106ms)
+✔ invalid PATCH version or null body returns 400 (0.545306ms)
+API failure Error: Synthetic audit failure
+    at state.query (file:///workspace/acc-global-food-quality-hub/backend/tests/backend.test.mjs:41:32)
+    at Object.query (acsa-test:pg:1:153)
+    at handler (file:///workspace/acc-global-food-quality-hub/backend/server.mjs:88:22)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async request (file:///workspace/acc-global-food-quality-hub/backend/tests/backend.test.mjs:69:3)
+    at async TestContext.<anonymous> (file:///workspace/acc-global-food-quality-hub/backend/tests/backend.test.mjs:97:115)
+    at async Test.run (node:internal/test_runner/test:1389:7)
+    at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+✔ update audit failure rolls back changes (0.61649ms)
+✔ oversized ASCII body rejected (4.903882ms)
+✔ body limit counts UTF-8 bytes (2.19767ms)
+✔ UTF-8 split across transport chunks preserved (0.664052ms)
+API failure Error: Synthetic database outage
+    at state.query (file:///workspace/acc-global-food-quality-hub/backend/tests/backend.test.mjs:14:27)
+    at Pool.query (acsa-test:pg:1:67)
+    at handler (file:///workspace/acc-global-food-quality-hub/backend/server.mjs:52:31)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async request (file:///workspace/acc-global-food-quality-hub/backend/tests/backend.test.mjs:69:3)
+    at async TestContext.<anonymous> (file:///workspace/acc-global-food-quality-hub/backend/tests/backend.test.mjs:101:84)
+    at async Test.run (node:internal/test_runner/test:1389:7)
+    at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+✔ database errors do not expose internals (0.305904ms)
+✔ unsupported delete cannot mutate records (0.18727ms)
+✔ container starts the listening entrypoint and copies it (0.32632ms)
+✔ Firebase packaging excludes backend and migration sources (0.221231ms)
+ℹ tests 34
+ℹ suites 0
+ℹ pass 34
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 45.83324

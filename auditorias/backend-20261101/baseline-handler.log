@@ -1,0 +1,256 @@
+✔ public health does not authenticate or query database (2.041334ms)
+✔ protected routes reject missing bearer before database access (0.623066ms)
+✔ invalid Firebase token rejected with revocation check (0.45604ms)
+✔ unknown and missing roles rejected (0.39223ms)
+✔ database health requires Administrator (0.822029ms)
+✔ Calidad and Consulta list only owned undeleted records; Administrator sees all (0.979542ms)
+✔ invalid module rejected without querying database (0.256148ms)
+✔ Consulta cannot create or modify (1.337154ms)
+✖ quality creates draft with server-owned actor and audit (4.49012ms)
+✖ admin creates draft with server-owned actor and audit (0.696012ms)
+API failure Error: Synthetic audit failure
+    at state.query (file:///workspace/work/pr17/backend/tests/backend.test.mjs:40:32)
+    at Object.query (acsa-test:pg:1:153)
+    at handler (file:///workspace/work/pr17/backend/server.mjs:53:22)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async request (file:///workspace/work/pr17/backend/tests/backend.test.mjs:68:3)
+    at async TestContext.<anonymous> (file:///workspace/work/pr17/backend/tests/backend.test.mjs:84:92)
+    at async Test.run (node:internal/test_runner/test:1389:7)
+    at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+✔ create audit failure rolls back record (1.164805ms)
+API failure TypeError: Cannot read properties of null (reading 'module')
+    at handler (file:///workspace/work/pr17/backend/server.mjs:48:28)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async request (file:///workspace/work/pr17/backend/tests/backend.test.mjs:68:3)
+    at async TestContext.<anonymous> (file:///workspace/work/pr17/backend/tests/backend.test.mjs:85:143)
+    at async Test.run (node:internal/test_runner/test:1389:7)
+    at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+✖ invalid request body null returns 400 (1.50133ms)
+✔ invalid request body [] returns 400 (0.335317ms)
+✔ invalid request body 1 returns 400 (0.386507ms)
+API failure TypeError: Cannot read properties of null (reading 'module')
+    at handler (file:///workspace/work/pr17/backend/server.mjs:48:28)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async request (file:///workspace/work/pr17/backend/tests/backend.test.mjs:68:3)
+    at async TestContext.<anonymous> (file:///workspace/work/pr17/backend/tests/backend.test.mjs:85:143)
+    at async Test.run (node:internal/test_runner/test:1389:7)
+    at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+✖ invalid request body "null" returns 400 (0.687567ms)
+✔ invalid request body "{broken" returns 400 (0.378133ms)
+✖ invalid date and field types return 400 (0.612941ms)
+✔ invalid payloads rejected (0.7846ms)
+✔ Calidad updates own draft, increments version, audits snapshots (0.686192ms)
+✔ Calidad cannot update another user record (0.393494ms)
+✔ Administrator updates another user draft (0.42475ms)
+✔ stale version produces 409 without update or audit (0.414966ms)
+✔ second edit using same version conflicts (0.773065ms)
+✔ non-draft and absent/deleted records blocked (2.266851ms)
+✖ invalid UUID route is not accepted (0.717469ms)
+API failure TypeError: Cannot read properties of null (reading 'version')
+    at handler (file:///workspace/work/pr17/backend/server.mjs:62:37)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async request (file:///workspace/work/pr17/backend/tests/backend.test.mjs:68:3)
+    at async TestContext.<anonymous> (file:///workspace/work/pr17/backend/tests/backend.test.mjs:95:177)
+    at async Test.run (node:internal/test_runner/test:1389:7)
+    at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+✖ invalid PATCH version or null body returns 400 (1.102798ms)
+API failure Error: Synthetic audit failure
+    at state.query (file:///workspace/work/pr17/backend/tests/backend.test.mjs:40:32)
+    at Object.query (acsa-test:pg:1:153)
+    at handler (file:///workspace/work/pr17/backend/server.mjs:72:22)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async request (file:///workspace/work/pr17/backend/tests/backend.test.mjs:68:3)
+    at async TestContext.<anonymous> (file:///workspace/work/pr17/backend/tests/backend.test.mjs:96:115)
+    at async Test.run (node:internal/test_runner/test:1389:7)
+    at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+✔ update audit failure rolls back changes (0.606104ms)
+✔ oversized ASCII body rejected (5.498068ms)
+✖ body limit counts UTF-8 bytes (8.819239ms)
+✖ UTF-8 split across transport chunks preserved (0.810384ms)
+API failure Error: Synthetic database outage
+    at state.query (file:///workspace/work/pr17/backend/tests/backend.test.mjs:13:27)
+    at Pool.query (acsa-test:pg:1:67)
+    at handler (file:///workspace/work/pr17/backend/server.mjs:36:31)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async request (file:///workspace/work/pr17/backend/tests/backend.test.mjs:68:3)
+    at async TestContext.<anonymous> (file:///workspace/work/pr17/backend/tests/backend.test.mjs:100:84)
+    at async Test.run (node:internal/test_runner/test:1389:7)
+    at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+✔ database errors do not expose internals (0.359537ms)
+✔ unsupported delete cannot mutate records (0.165905ms)
+ℹ tests 32
+ℹ suites 0
+ℹ pass 23
+ℹ fail 9
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 50.566327
+
+✖ failing tests:
+
+test at tests/backend.test.mjs:83:41
+✖ quality creates draft with server-owned actor and audit (4.49012ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'approved'
+  - 'borrador'
+  
+      at TestContext.<anonymous> (file:///workspace/work/pr17/backend/tests/backend.test.mjs:83:494)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'approved',
+    expected: 'borrador',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/backend.test.mjs:83:41
+✖ admin creates draft with server-owned actor and audit (0.696012ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'approved'
+  - 'borrador'
+  
+      at TestContext.<anonymous> (file:///workspace/work/pr17/backend/tests/backend.test.mjs:83:494)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'approved',
+    expected: 'borrador',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/backend.test.mjs:85:54
+✖ invalid request body null returns 400 (1.50133ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  500 !== 400
+  
+      at TestContext.<anonymous> (file:///workspace/work/pr17/backend/tests/backend.test.mjs:85:136)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 500,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/backend.test.mjs:85:54
+✖ invalid request body "null" returns 400 (0.687567ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  500 !== 400
+  
+      at TestContext.<anonymous> (file:///workspace/work/pr17/backend/tests/backend.test.mjs:85:136)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 500,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/backend.test.mjs:86:1
+✖ invalid date and field types return 400 (0.612941ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  201 !== 400
+  
+      at TestContext.<anonymous> (file:///workspace/work/pr17/backend/tests/backend.test.mjs:86:162)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 201,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/backend.test.mjs:94:1
+✖ invalid UUID route is not accepted (0.717469ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  3 !== 0
+  
+      at TestContext.<anonymous> (file:///workspace/work/pr17/backend/tests/backend.test.mjs:94:168)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 3,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/backend.test.mjs:95:1
+✖ invalid PATCH version or null body returns 400 (1.102798ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  500 !== 400
+  
+      at TestContext.<anonymous> (file:///workspace/work/pr17/backend/tests/backend.test.mjs:95:170)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 500,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/backend.test.mjs:98:1
+✖ body limit counts UTF-8 bytes (8.819239ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  201 !== 413
+  
+      at TestContext.<anonymous> (file:///workspace/work/pr17/backend/tests/backend.test.mjs:98:55)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 201,
+    expected: 413,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/backend.test.mjs:99:1
+✖ UTF-8 split across transport chunks preserved (0.810384ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  '��' !== 'á'
+  
+      at TestContext.<anonymous> (file:///workspace/work/pr17/backend/tests/backend.test.mjs:99:309)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '��',
+    expected: 'á',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
