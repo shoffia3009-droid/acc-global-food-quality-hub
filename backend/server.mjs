@@ -34,7 +34,7 @@ export const handler=async(req,res)=>{
     if(url.pathname==='/api/records' && req.method==='GET'){
       const module=url.searchParams.get('module');
       if(!allowed.has(module)) return send(res,400,{error:'Invalid module'});
-      const result=await pool.query('SELECT id,module,form_code,lot,record_date,payload,status,version,created_at,updated_at FROM acsa_records WHERE module=$1 AND deleted_at IS NULL AND ($2 = 'administrador' OR created_by_uid = $3) ORDER BY created_at DESC LIMIT 200',[module,user.role,user.uid]);
+      const result=await pool.query(`SELECT id,module,form_code,lot,record_date,payload,status,version,created_at,updated_at FROM acsa_records WHERE module=$1 AND deleted_at IS NULL AND ($2 = 'administrador' OR created_by_uid = $3) ORDER BY created_at DESC LIMIT 200`,[module,user.role,user.uid]);
       return send(res,200,{records:result.rows});
     }
     if(url.pathname==='/api/records' && req.method==='POST'){
