@@ -77,7 +77,7 @@ export async function importRg001(items,{save,verify,timeoutMs=30000,onProgress=
 }
 export function importReportCsv(meta,rows){
  const q=v=>{const s=String(v??'');return /[";\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s};
- const head=[['Archivo',meta.archivo],['SHA-256',meta.sha256],['Importado por',meta.por],['Fecha',meta.fecha],['Original en Drive',meta.drive||'NO'],[]];
+ const head=[['Archivo',meta.archivo],['SHA-256',meta.sha256],['Importado por',meta.por],['Fecha',meta.fecha],['Original respaldado en la nube',meta.drive||'NO'],[]];
  const body=[['Hoja','Lote','Fecha','Resultado','Detalle','Alertas'],...rows.map(r=>[r.hoja,r.lote||'',r.fecha||'',r.estado,r.motivo||'',r.detalleAlertas||''])];
  return '﻿'+[...head,...body].map(r=>r.map(q).join(';')).join('\r\n');
 }

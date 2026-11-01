@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {buildPendingRescue} from '../pending-rescue.js';
+const jobs=[{owner:'u1',id:'r1',payload:{producto:'Nuez',evidencias:[{localPhotoId:'photo-1'},{localPhotoId:'missing'},{localPhotoId:'photo-1'}]}}];
+const original=JSON.stringify(jobs),calls=[];
+const rescue=await buildPendingRescue({owner:'u1',readPending:async uid=>{assert.equal(uid,'u1');return jobs;},readPhoto:async id=>{calls.push(id);return id==='photo-1'?{name:'evidencia.pdf',blob:new Blob([new Uint8Array([0,1,255,128])],{type:'application/pdf'})}:null;}});
+assert.equal(JSON.stringify(jobs),original,'no modifica la cola');
+assert.deepEqual(calls,['photo-1','missing']);
+assert.deepEqual([...Buffer.from(rescue.attachments[0].base64,'base64')],[0,1,255,128]);
+assert.equal(rescue.attachments[0].type,'application/pdf');
+assert.deepEqual(rescue.missingAttachments,['missing']);
+assert.equal(rescue.pending.length,1);
+assert.deepEqual(JSON.parse(JSON.stringify(rescue)).pending,jobs);
+await assert.rejects(()=>buildPendingRescue({owner:'',readPending:()=>{throw Error('must not read');}}),/Inicie sesión/);
+await assert.rejects(()=>buildPendingRescue({owner:'u2',readPending:async()=>jobs}),/otra sesión/);
+const empty=await buildPendingRescue({owner:'u1',readPending:async()=>[],readPhoto:()=>{throw Error('must not read');}});
+assert.equal(empty.pending.length,0);assert.equal(empty.attachments.length,0);
+console.log('Rescate local: copia sin alterar la cola, adjuntos binarios íntegros, duplicados evitados, faltantes informados y aislamiento por usuario.');

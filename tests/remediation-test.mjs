@@ -28,7 +28,8 @@ assert.match(app,/applySavedAqlToDispatch/);
 // Marrasquinos/Sulfitado no deben existir como módulo independiente (la foto del carrusel sí está permitida).
 assert.doesNotMatch(html,/data-(?:view|go)="(?:sulfitado|marrasquinos?)"/i);
 assert.doesNotMatch(app,/auth\/drive';/);
-assert.match(app,/auth\/drive\.file/);
+// 01-11-2026: integración con Drive retirada: la app no solicita ningún permiso de Google Drive.
+assert.doesNotMatch(app,/googleapis\.com\/auth\/drive/);
 assert.doesNotMatch(app,/sessionStorage\.setItem\('acsa_(?:drive|integration)/);
 assert.match(app,/adjunte fotografía de evidencia de la N\/C/);
 assert.match(rules,/state in \['Pendiente','Revisión','Aprobado','Observado','Despachado','Bloqueado','Anulado'\]/);

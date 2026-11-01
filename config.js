@@ -7,14 +7,6 @@ window.ACSA_FIREBASE_CONFIG = {
   appId: "1:359985396536:web:cd813e77e2d441358a1fcd"
 };
 
-// Carpeta institucional compartida de ACSA para evidencias. Debe configurarse antes de pruebas reales.
-// No usar una carpeta personal de un operador.
-window.ACSA_DRIVE_ROOT_FOLDER_ID = window.ACSA_DRIVE_ROOT_FOLDER_ID || '1ahUnfs2Okxu4bkBT8BSJclnFVeQbBgVy';
-window.ACSA_DRIVE_ROOT_FOLDER_NAME = window.ACSA_DRIVE_ROOT_FOLDER_NAME || 'ACSA Quality Hub - Evidencias';
-// Google Picker (24-10-2026). Con el permiso mínimo drive.file, Google solo deja usar las carpetas que la persona
-// selecciona en el Picker. apiKey: clave de navegador del proyecto con «Google Picker API» habilitada.
-// appId: número del proyecto de Google Cloud (debe ser el mismo proyecto del cliente OAuth de Firebase).
-window.ACSA_DRIVE_PICKER = window.ACSA_DRIVE_PICKER || { apiKey: (window.ACSA_FIREBASE_CONFIG || {}).apiKey || '', appId: '359985396536' };
 
 // Remitentes exactos indicados por Calidad.
 // 23-10-2026: los cuatro envían OV y facturas; debe coincidir con AUTHORIZED_SENDERS del Apps Script.
@@ -36,13 +28,14 @@ window.ACSA_CORPORATE_MAIL = {
 
 // Asistente con IA (Firebase AI Logic · Gemini Developer API, plan gratuito Spark).
 // Requiere activar AI Logic en la consola de Firebase. Se prueban en orden; si Google retira uno, se usa el siguiente.
-window.ACSA_AI = window.ACSA_AI || { enabled: true, models: ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3-flash-preview', 'gemini-2.5-flash', 'gemini-flash-lite-latest'] };
+// timeoutMs: límite por llamada a Gemini; totalBudgetMs: espera máxima total antes de mostrar la respuesta local.
+window.ACSA_AI = window.ACSA_AI || { enabled: true, timeoutMs: 25000, totalBudgetMs: 60000, models: ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3-flash-preview', 'gemini-2.5-flash', 'gemini-flash-lite-latest'] };
 
 // Clave PUBLICA de sitio reCAPTCHA Enterprise (no es una clave secreta).
 window.ACSA_APP_CHECK_SITE_KEY = "6LduUe8tAAAAAMq1euaPYj9utJakFjWiJ2aIuZA7";
 
 // Evidencias (23-10-2026): Firebase Storage como respaldo principal; requiere plan Blaze y Storage activado
-// en la consola. Si se desactiva (enabled:false), las evidencias usan Drive institucional y fotos en Firestore.
+// en la consola. Desactivado: las evidencias usan Supabase (ver ACSA_SUPABASE_STORAGE) y, como último recurso, Firestore.
 // Sin plan Blaze (decisión 23-10-2026): desactivado. Cambiar a true solo tras activar Blaze y Storage.
 window.ACSA_STORAGE = window.ACSA_STORAGE || { enabled: false };
 
@@ -58,10 +51,12 @@ window.ACSA_FUNCIONES = window.ACSA_FUNCIONES || {
   solicitudPerfil: false     // elegir «Control de Calidad» al crear cuenta / solicitarlo en Mi cuenta
 };
 
-// Supabase Storage: habilitar SOLO despues de desplegar y probar la Edge Function segura.
-// El proyecto y el bucket ya existen. NO colocar claves secretas aquí.
+// Google Drive: integración retirada el 01-11-2026. Las evidencias antiguas de Drive se abren con su enlace directo.
+
+// Supabase Storage (01-11-2026): Edge Function «acsa-evidence» desplegada y probada (supabase/functions/acsa-evidence).
+// Respaldo principal de evidencias sin plan Blaze: archivos de hasta 50 MB, bucket privado. NO colocar claves secretas aquí.
 window.ACSA_SUPABASE_STORAGE = window.ACSA_SUPABASE_STORAGE || {
-  enabled: false,
+  enabled: true, // 01-11-2026: elegido por la usuaria como almacenamiento de archivos (1 GB gratis).
   url: 'https://vgvqgjxihnbasbttapdx.supabase.co',
   functionName: 'acsa-evidence'
 };
