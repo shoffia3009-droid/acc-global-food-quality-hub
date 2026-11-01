@@ -1,15 +1,5 @@
 {
   "version": 2,
-  "functions": {
-    "api/index.mjs": {
-      "maxDuration": 10
-    }
-  },
-  "rewrites": [
-    {
-      "source": "/:path*",
-      "destination": "/api/index?__acsa_path=/:path*"
-    }
-  ],
+  "framework": "node",
   "buildCommand": "npm run build"
 }
