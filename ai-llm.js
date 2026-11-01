@@ -22,8 +22,12 @@ function compact(snapshot){
   return s.length > 12000 ? s.slice(0, 12000) + '…(recortado)' : s;
 }
 
-async function getModel(app, modelName){
-  const key = modelName;
+// Tiempo máximo por llamada a Gemini. El SDK lo aplica con AbortController y, además,
+// askQualityAi corta la espera por su cuenta (por si el SDK no respeta el límite).
+export const DEFAULT_TIMEOUT_MS = 25000;
+
+async function getModel(app, modelName, { timeoutMs = DEFAULT_TIMEOUT_MS } = {}){
+  const key = `${modelName}|${timeoutMs}`;
   if (modelPromise && modelKey === key) return modelPromise;
   modelKey = key;
   modelPromise = (async () => {
@@ -33,23 +37,52 @@ async function getModel(app, modelName){
       model: modelName,
       systemInstruction: SYSTEM_PROMPT,
       generationConfig: { temperature: 0.2, maxOutputTokens: 1200 }
-    });
+    }, { timeout: timeoutMs });
   })();
   modelPromise.catch(() => { modelPromise = null; });
   return modelPromise;
 }
 
-// Modelos a intentar en orden: si Google retira uno (404 / not found), se usa el siguiente.
-// Primero los alias que Google mantiene apuntando al modelo vigente (no quedan "retirados" para
-// proyectos nuevos); luego modelos con versión fija como respaldo.
 export const DEFAULT_MODELS = ['gemini-flash-latest', 'gemini-3-flash-preview', 'gemini-2.5-flash', 'gemini-flash-lite-latest'];
 export function isModelUnavailable(error){
   const t = `${error?.code || ''} ${error?.status || ''} ${error?.message || ''}`.toLowerCase();
   return /not.?found|404|is not supported|unsupported model|no longer available|deprecated|retired/.test(t);
 }
+const errorText = (error) => `${error?.code || ''} ${error?.status || ''} ${error?.customErrorData?.status || ''} ${error?.name || ''} ${error?.message || ''} ${JSON.stringify(error?.customErrorData || {})}`.toLowerCase();
+// Errores transitorios del servidor o de la red: se reintentan con espera y luego se pasa al siguiente modelo.
 export function isTemporaryAiError(error){
-  const t = `${error?.code || ''} ${error?.status || ''} ${error?.message || ''} ${JSON.stringify(error?.customErrorData || {})}`.toLowerCase();
-  return /(?:\b500\b|\b502\b|\b503\b|\b504\b|internal|unavailable|high demand|overloaded|temporar)/.test(t);
+  if (error?.code === 'timeout') return true;
+  const t = errorText(error);
+  return /(?:\b500\b|\b502\b|\b503\b|\b504\b|\b529\b|internal|unavailable|high demand|overloaded|temporar|timed? ?out|deadline|aborted|econnreset|etimedout|socket hang up|network ?error|failed to fetch|load failed)/.test(t);
+}
+// Límite de uso (429 / RESOURCE_EXHAUSTED). En Gemini la cuota es por modelo, así que otro modelo puede responder.
+export function isRateLimitError(error){
+  return /\b429\b|resource_exhausted|rate.?limit|too many requests|quota/.test(errorText(error));
+}
+// Errores de configuración o de la consulta (400/401/403, clave, App Check, filtros): reintentar no sirve.
+export function isConfigAiError(error){
+  return /\b400\b|\b401\b|\b403\b|invalid_argument|permission|unauthenticated|api_key|api key|app.?check|appcheck|referer|api-not-enabled|service_disabled|has not been enabled|not been used|safety|user location|not available in your country/.test(errorText(error));
+}
+// Espera sugerida por Google (RetryInfo.retryDelay "23s", cabecera retry-after o "retry in 23.5s"), en ms.
+export function retryAfterMs(error){
+  const details = error?.customErrorData?.errorDetails || error?.errorDetails || [];
+  for (const d of Array.isArray(details) ? details : []){
+    const m = String(d?.retryDelay || '').match(/^([\d.]+)s$/);
+    if (m) return Math.round(parseFloat(m[1]) * 1000);
+  }
+  const h = error?.headers?.get?.('retry-after') ?? error?.headers?.['retry-after'] ?? error?.customErrorData?.headers?.['retry-after'];
+  if (h != null && h !== ''){
+    const n = Number(h);
+    if (Number.isFinite(n)) return Math.round(n * 1000);
+    const date = Date.parse(h); if (Number.isFinite(date)) return Math.max(0, date - Date.now());
+  }
+  const m = String(error?.message || '').match(/retry in ([\d.]+)\s*s/i);
+  return m ? Math.round(parseFloat(m[1]) * 1000) : null;
+}
+// Backoff exponencial con jitter "igual": entre la mitad y el total del tramo, con tope.
+export function backoffMs(attempt, baseMs, maxMs = 8000, random = Math.random){
+  const span = Math.min(maxMs, baseMs * 2 ** Math.max(0, attempt - 1));
+  return Math.round(span / 2 + random() * span / 2);
 }
 export function aiErrorDetail(error){
   if (Array.isArray(error?.attempts) && error.attempts.length) return error.attempts.join(' | ').slice(0, 900);
@@ -65,16 +98,18 @@ export function aiErrorMessage(error){
     return 'App Check está exigido para AI Logic pero la aplicación aún no envía tokens de App Check. Desactive temporalmente la aplicación forzosa de App Check para AI Logic o registre la app en App Check.';
   if (/api-not-enabled|not been used|service_disabled|has not been enabled|is disabled/.test(t))
     return 'La IA no está activada en el proyecto Firebase. Un administrador debe activar "AI Logic" (Gemini Developer API) en la consola de Firebase.';
+  if (error?.code === 'timeout' || /tiempo de espera agotado|tiempo total agotado/.test(t + ' ' + (error?.attempts || []).join(' ').toLowerCase()))
+    return 'Gemini no respondió a tiempo (se esperó hasta el límite configurado y se probaron los modelos de respaldo). Vuelve a consultar en unos minutos; mientras tanto se muestra la respuesta local.';
+  if (/network|failed to fetch|load failed|offline|econnreset|etimedout|socket hang up|dynamically imported|importing a module/.test(t) && !/\b50[0234]\b|\b529\b/.test(t))
+    return 'No se pudo conectar con el servicio de IA (red, bloqueo del navegador o del firewall de la empresa).';
   if (isTemporaryAiError(error))
     return 'Gemini respondió con un error temporal del servidor (500/503) en todos los modelos probados, incluso tras reintentar. Vuelve a consultar en unos minutos; si persiste más de una hora, envía el detalle técnico.';
   if (/quota|429|resource_exhausted|rate.?limit/.test(t))
-    return 'Se alcanzó el límite gratuito de consultas a la IA. Espera unos minutos e inténtalo de nuevo.';
+    return 'Se alcanzó el límite gratuito de consultas a la IA en los modelos disponibles (429). Espera unos minutos e inténtalo de nuevo.';
   if (/location|region|not available in your country|user location/.test(t))
     return 'Gemini no está disponible para la ubicación desde la que se consulta.';
   if (isModelUnavailable(error))
     return 'Ningún modelo de IA configurado está disponible. Revise window.ACSA_AI.models en config.js.';
-  if (/network|failed to fetch|offline|import|dynamically imported/.test(t))
-    return 'No se pudo conectar con el servicio de IA (red, bloqueo del navegador o del firewall de la empresa).';
   if (/safety|blocked/.test(t))
     return 'La IA no respondió a esta consulta por sus filtros de seguridad. Reformúlala.';
   if (/permission|403/.test(t))
@@ -84,33 +119,100 @@ export function aiErrorMessage(error){
 
 // history: [{role:'user'|'model', text}] de la conversación actual (en memoria).
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-export async function askQualityAi({ app, question, snapshot, history = [], modelName, models, retryDelayMs = 1500, modelFactory = getModel }){
+function withTimeout(promise, ms){
+  let timer;
+  const timeout = new Promise((_, reject) => { timer = setTimeout(() => reject(Object.assign(new Error(`Tiempo de espera agotado (${Math.round(ms / 1000)} s)`), { code: 'timeout' })), ms); });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+// Registro técnico: modelo, motivo y espera. Nunca la pregunta, los datos de la app ni claves.
+const defaultLog = (event) => { try { (event.type === 'success' ? console.info : console.warn)('[Asistente IA]', event); } catch {} };
+
+/**
+ * Consulta a Gemini con reintentos y respaldo entre modelos.
+ * - Tiempo límite por llamada (timeoutMs) y presupuesto total (totalBudgetMs) para que la persona
+ *   reciba la respuesta local pronto si Google no responde.
+ * - 500/502/503/504/529, red y tiempo agotado: reintento con backoff exponencial + jitter; luego siguiente modelo.
+ * - 429: respeta la espera sugerida por Google si cabe en maxRetryAfterMs; si no, pasa al siguiente modelo.
+ * - 404 / modelo retirado: siguiente modelo sin reintentar.
+ * - 400/401/403, clave, App Check, filtros de seguridad: se detiene (otro modelo no lo arregla).
+ */
+export async function askQualityAi({
+  app, question, snapshot, history = [], modelName, models,
+  retryDelayMs = 1500, maxAttemptsPerModel = 2, timeoutMs = DEFAULT_TIMEOUT_MS,
+  totalBudgetMs = 60000, maxRetryAfterMs = 10000,
+  modelFactory = getModel, log = defaultLog, sleep = wait, now = Date.now, random = Math.random
+}){
   const list = [...new Set([...(models || []), modelName, ...DEFAULT_MODELS].filter(Boolean))];
   const contents = history.slice(-6).map(h => ({ role: h.role, parts: [{ text: h.text }] }));
   const today = new Date().toLocaleDateString('es-CL', { timeZone: 'America/Santiago' });
   contents.push({ role: 'user', parts: [{ text: `Fecha actual: ${today}\nDATOS_APP (JSON sincronizado del Quality Hub, solo lectura):\n${compact(snapshot)}\n\nPREGUNTA:\n${question}` }] });
+  const started = now();
+  const remaining = () => totalBudgetMs - (now() - started);
   const attempts = [];
-  let lastError = null, lastTemporary = null;
+  let lastError = null, lastTemporary = null, lastRate = null, budgetExhausted = false;
+  outer:
   for (const name of list){
-    for (let attempt = 1; attempt <= 2; attempt++){
+    for (let attempt = 1; attempt <= maxAttemptsPerModel; attempt++){
+      if (remaining() <= 500){ budgetExhausted = true; break outer; }
+      let model;
       try {
-        const model = await modelFactory(app, name);
-        const result = await model.generateContent({ contents });
+        model = await modelFactory(app, name, { timeoutMs });
+      } catch (error) {
+        // No se pudo cargar el SDK de Firebase AI (red/bloqueo): ningún otro modelo funcionará.
+        attempts.push(`${name}: ${aiErrorDetail(error) || 'no se pudo cargar el SDK'}`);
+        log({ type: 'sdk-error', model: name, reason: aiErrorDetail(error) });
+        error.attempts = attempts; throw error;
+      }
+      try {
+        const result = await withTimeout(model.generateContent({ contents }), Math.min(timeoutMs, Math.max(1000, remaining())));
         const text = result?.response?.text?.() || '';
         if (!text.trim()) throw Object.assign(new Error('respuesta vacía'), { code: 'empty' });
-        return { text: text.trim(), model: name, attempts };
+        const fallbackFrom = list.slice(0, list.indexOf(name));
+        log({ type: 'success', model: name, attempt, fallbackFrom, ms: now() - started });
+        return { text: text.trim(), model: name, attempts, fallbackFrom };
       } catch (error) {
         lastError = error;
-        attempts.push(`${name}: ${aiErrorDetail(error) || 'error'}`);
-        if (isTemporaryAiError(error)){ lastTemporary = error; if (attempt === 1){ await wait(retryDelayMs); continue; } break; }
-        if (isModelUnavailable(error)) break;
+        const detail = aiErrorDetail(error) || 'error';
+        attempts.push(`${name}: ${detail}`);
+        // 404 se evalúa primero: "models/x is not found" no debe tratarse como error de configuración.
+        if (isModelUnavailable(error)){ log({ type: 'fallback', model: name, reason: 'modelo no disponible' }); break; }
+        if (isConfigAiError(error) && !isRateLimitError(error)){
+          log({ type: 'stop', model: name, reason: detail.slice(0, 120) });
+          error.attempts = attempts; throw error;
+        }
+        if (isRateLimitError(error)){
+          lastRate = error;
+          const hinted = retryAfterMs(error);
+          const delay = hinted ?? backoffMs(attempt, retryDelayMs, 8000, random);
+          if (attempt < maxAttemptsPerModel && delay <= maxRetryAfterMs && delay < remaining() - 1000){
+            log({ type: 'retry', model: name, attempt, reason: 'límite de uso (429)', waitMs: delay });
+            await sleep(delay); continue;
+          }
+          log({ type: 'fallback', model: name, reason: 'límite de uso (429)', retryAfterMs: hinted });
+          break;
+        }
+        if (isTemporaryAiError(error)){
+          lastTemporary = error;
+          const delay = backoffMs(attempt, retryDelayMs, 8000, random);
+          if (attempt < maxAttemptsPerModel && delay < remaining() - 1000){
+            log({ type: 'retry', model: name, attempt, reason: detail.slice(0, 120), waitMs: delay });
+            await sleep(delay); continue;
+          }
+          log({ type: 'fallback', model: name, reason: 'error temporal' });
+          break;
+        }
+        if (error?.code === 'empty'){ log({ type: 'fallback', model: name, reason: 'respuesta vacía' }); break; }
+        // Configuración o consulta inválida (o error desconocido): no tiene sentido seguir probando.
+        log({ type: 'stop', model: name, reason: detail.slice(0, 120) });
         error.attempts = attempts; throw error;
       }
     }
   }
-  // Si algún modelo existe pero estaba saturado, ese es el error relevante (no el 404 del último alias).
-  const finalError = lastTemporary || lastError || new Error('Sin modelos configurados');
+  // Prioridad del mensaje: servidor saturado > límite de uso > último error (p. ej. 404 del último alias).
+  const finalError = lastTemporary || lastRate || lastError || new Error('Sin modelos configurados');
+  if (budgetExhausted){ attempts.push(`tiempo total agotado (${Math.round(totalBudgetMs / 1000)} s)`); if (!lastError) Object.assign(finalError, { code: 'timeout' }); }
   finalError.attempts = attempts;
+  log({ type: 'failed', attempts: attempts.length, budgetExhausted });
   throw finalError;
 }
 

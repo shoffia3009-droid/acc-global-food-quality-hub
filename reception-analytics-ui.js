@@ -63,7 +63,7 @@ function render(){const list=filtered();
  renderKpis(list);renderColor(list);renderPres(list);renderTrend(list);renderTable(list)}
 function renderReport(){const box=$('rgAnalyticsReport');if(!box||!lastImport)return;const {meta,results}=lastImport;
  const count=k=>results.filter(r=>r.estado===k).length;const pend=results.filter(r=>r.estado==='fallido'||r.estado==='sin confirmar');
- box.innerHTML=`<h3>Informe de la importación</h3><p><b>${esc(meta.archivo)}</b> · SHA-256 <code>${esc(meta.sha256.slice(0,16))}…</code> · original en Drive: ${meta.drive?'sí':'<b>NO</b>'}</p>
+ box.innerHTML=`<h3>Informe de la importación</h3><p><b>${esc(meta.archivo)}</b> · SHA-256 <code>${esc(meta.sha256.slice(0,16))}…</code> · original respaldado en la nube: ${meta.drive?'sí':'<b>NO</b>'}</p>
  <p>Verificados en el servidor: <b>${count('verificado')}</b> · No guardados: <b>${count('fallido')}</b> · Sin confirmar: <b>${count('sin confirmar')}</b> · Repetidas: ${count('repetida')} · Hojas sin análisis: ${count('omitida')} · <b>Con datos sin importar (corregir Excel): ${count('requiere corrección')}</b>${meta.logError?` · <b>El registro de la importación no se guardó:</b> ${esc(meta.logError)}`:''}</p>
  ${pend.length?`<p class="warn"><b>Importación incompleta.</b> Reintentar es seguro: cada lote tiene un identificador fijo (fecha + recepción) y no se duplica.</p>`:''}
  <div class="filters"><button type="button" class="secondary" id="rgAnalyticsCsv">Descargar informe (CSV)</button>${pend.length?`<button type="button" id="rgAnalyticsRetry">Reintentar ${pend.length} pendiente(s)</button>`:''}</div>
@@ -113,9 +113,9 @@ export function initReceptionAnalytics(adapter){api=adapter;const input=$('rgAna
  status.textContent=text;lastImport={meta:{archivo:file.name.slice(0,200),sha256,tamano:file.size,por:api.who(),fecha:new Date().toISOString(),hojas:book.SheetNames.length,unicas:unique.size,omitidas:results.filter(r=>r.estado==='omitida').length,requierenCorreccion:nFix,repetidas:results.filter(r=>r.estado==='repetida').length,drive:''},results};renderReport();
  if(!unique.size)return;
  if(!confirm(`${text}\n\n¿Importar ${unique.size} recepciones a Firebase? Si el lote con igual fecha y N° de recepción ya existe, se actualizan sus indicadores (se conserva quién lo importó primero).`))return;
- // Respaldo del Excel original (Drive). Sin Drive conectado se pide confirmación explícita.
+ // Respaldo del Excel original en la nube (Supabase). Si no se pudo, se pide confirmación explícita.
  try{const up=await api.backupOriginal(file,sha256);if(up?.id)lastImport.meta.drive=up.id}catch(e){console.error('Respaldo del original',e);lastImport.meta.driveError=e.message||String(e)}
- if(!lastImport.meta.drive&&!confirm(`El Excel original NO quedó respaldado en Drive${lastImport.meta.driveError?` (${lastImport.meta.driveError})`:' (Drive no está conectado)'}.\nQuedará registrada su huella SHA-256 para poder comprobarlo después, pero el archivo debe conservarse en una carpeta institucional.\n\n¿Continuar la importación sin respaldo en Drive?`)){status.textContent='Importación cancelada: conecte Drive y vuelva a seleccionar el archivo.';return}
+ if(!lastImport.meta.drive&&!confirm(`El Excel original NO quedó respaldado en la nube${lastImport.meta.driveError?` (${lastImport.meta.driveError})`:' (sin conexión con el almacenamiento)'}.\nQuedará registrada su huella SHA-256 para poder comprobarlo después, pero el archivo debe conservarse en una carpeta institucional.\n\n¿Continuar la importación sin respaldo en la nube?`)){status.textContent='Importación cancelada: compruebe la conexión y vuelva a seleccionar el archivo.';return}
  await runImport([...unique.values()].map(p=>({hoja:p.hoja,data:p.data})));
  }catch(err){status.textContent=`No se importó: ${err.message}. Revise el informe antes de repetir.`;console.error(err)}finally{input.value=''}};
  void refresh();
