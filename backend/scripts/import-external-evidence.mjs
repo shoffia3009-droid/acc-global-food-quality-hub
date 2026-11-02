@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
-import {resolve} from 'node:path';
+import {resolve,relative,isAbsolute} from 'node:path';
 import {createHash} from 'node:crypto';
 import {Pool} from 'pg';
 const [manifestPath,sourceRoot,connectionFile,reportPath]=process.argv.slice(2);
@@ -11,7 +11,7 @@ const pool=new Pool({connectionString:url.toString(),ssl:{rejectUnauthorized:tru
 const hash=b=>createHash('sha256').update(b).digest('hex');
 try { await c.query('BEGIN');
 for(const entry of manifest){
- const local=resolve(sourceRoot,entry.localPath);assert.ok(local.startsWith(resolve(sourceRoot)+'\\'));
+ const local=resolve(sourceRoot,entry.localPath);const localRelative=relative(resolve(sourceRoot),local);assert.ok(localRelative&&!localRelative.startsWith('..')&&!isAbsolute(localRelative));
  const bytes=await readFile(local);assert.equal(bytes.length,entry.bytes);assert.equal(hash(bytes),entry.sha256);assert.equal(bytes.subarray(0,2).toString(),'PK');
  const {rows:[doc]}=await c.query("SELECT * FROM acsa_documents WHERE collection_path='qualityEvidence' AND document_id=$1 FOR UPDATE",[entry.evidenceId]);assert.ok(doc);
  const parentCollection=doc.data.entityCollection,parentId=doc.data.entityId;assert.ok(parentCollection&&parentId);

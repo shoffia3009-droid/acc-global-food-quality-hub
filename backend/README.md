@@ -1,69 +1,29 @@
-# ACSA Neon backend — auditoría en curso
+# Backend ACSA: estado verificado en Preview
 
-Servidor Node separado de Firebase Hosting. No está autorizado para producción.
-No se ha cambiado ningún recurso ni despliegue de producción.
+Node 24, Firebase Authentication y Neon PostgreSQL. La aplicación usa /api/data y /api/files; Firebase conserva la identidad y los perfiles de acceso. Cada solicitud verifica el token con revocación y lee el perfil vigente de usuariosAutorizados. No se confía en un rol enviado por el navegador.
 
-## Configuración
+Los registros se guardan en transacciones con versión esperada, respuesta idempotente y auditoría del servidor. Calidad puede editar registros compartidos abiertos según las reglas de negocio; Consulta sólo lee y conserva su borrador privado. Los registros cerrados, inspecciones AQL finales y eventos de auditoría no admiten reemplazos por la aplicación.
 
-- Node >=22.15; CI usa Node 24. Firebase Admin 14 requiere Node >=22 y APIs modulares.
-- `npm ci` instala las versiones de `package-lock.json`.
-- Variables privadas: `DATABASE_URL`, `FIREBASE_PROJECT_ID` y credenciales Admin mediante
-  `FIREBASE_SERVICE_ACCOUNT_JSON`, ADC o identidad de carga de trabajo. Nunca ponerlas en el navegador.
-- Para pruebas usar exclusivamente Neon `little-butterfly-93755451`, rama
-  `br-green-glitter-b5qv2nyq`, base `neondb`.
-- Preview necesita credencial Firebase Admin y usuarios sintéticos con custom claim `role`:
-  `Administrador`, `Calidad` o `Consulta`. Confirmar compatibilidad con la fuente de roles de la aplicación actual.
-- No establecer `FIREBASE_AUTH_EMULATOR_HOST` en Preview ni producción.
+Los archivos se transfieren en partes de 256 KiB; el servidor comprueba tamaño y SHA-256 antes de confirmar. Se conservan localmente los adjuntos pendientes. La aplicación no usa Drive, Firebase Storage ni Supabase para sus nuevos archivos. Las referencias históricas externas permanecen únicamente como procedencia archivada.
 
-## Rutas y permisos actuales
+## Comprobaciones
 
-`GET /health` es público. `GET /api/health/db` requiere Administrador.
-`GET /api/records?module=recepciones` devuelve hasta 200 registros no eliminados:
-Administrador puede ver todos; Calidad y Consulta solo los creados por su UID.
-`POST /api/records` permite Administrador y Calidad; actor, versión y estado borrador
-se fijan en servidor. `PATCH /api/records/:uuid` permite Administrador o Calidad propietaria,
-solo sobre borradores y con versión vigente; los conflictos devuelven 409.
-Creación y modificación guardan auditoría en la misma transacción que el registro.
-No se implementan eliminación, aprobación, archivos, importación ni paginación completa.
+`npm ci`, `npm test` y `npm run check`. La suite local contiene 64 pruebas; las pruebas remotas documentadas usan cuentas sintéticas ya deshabilitadas. El análisis de dependencias del backend obtuvo cero avisos conocidos en la consulta realizada.
 
-## Verificaciones reproducibles
+## Entornos y credenciales
 
-```sh
-cd backend
-npm ci
-npm run check
-npm test
-npm audit --omit=dev --audit-level=moderate
-npx --yes --package firebase-tools@15.34.2 firebase emulators:exec --project demo-acsa-backend-audit --only auth --config tests/firebase.json 'node tests/auth-emulator.test.mjs'
-```
+No se incluyen secretos. DATABASE_URL debe pertenecer a un rol limitado, nunca al dueño de esquemas o archivos originales. Las migraciones 003 y 004 describen el esquema operativo y los permisos de la rama de prueba. Los eventos son de sólo inserción para el rol de la aplicación y las políticas impiden reescribir auditoría, catálogos y manifiestos inmutables.
 
-`npm test`: handler real con SDKs Firebase y PostgreSQL sustituidos únicamente en el proceso de prueba.
-Emulator: HTTP real y Firebase Admin real contra Auth Emulator; PostgreSQL simulado.
-Los tokens de Emulator no verifican firmas de Google y no acreditan credenciales de Preview.
-`tests/neon-smoke.sql`: verificación SQL real, solo en la rama indicada, con datos sintéticos
-revertidos en una subtransacción. Las secuencias de auditoría pueden avanzar.
+Preview usa federación de identidad Vercel → Google, con un sujeto restringido al proyecto acsa-quality-hub-backend y al entorno preview. La cuenta de servicio sólo tiene lectura de perfiles y verificación de usuarios. No hay una clave privada de servicio almacenada en Vercel. La identidad de producción debe configurarse y validarse por separado antes de cualquier publicación.
 
-## Integración real preparada, aún pendiente
+El proyecto mantiene su protección adicional de Vercel. La conexión directa desde Firebase Hosting Preview queda pendiente: se propuso aceptar tokens Firebase de identidades concretas sólo para Preview y permitir las comprobaciones OPTIONS; la usuaria eligió conservar la protección actual. Ese cambio no se aplicó. No se debe etiquetar Hosting como probado de extremo a extremo.
 
-`npm run test:integration` requiere variables inyectadas de forma privada:
-`DATABASE_URL`, `ACSA_TEST_BASE_URL`, `ACSA_TEST_NEON_BRANCH=br-green-glitter-b5qv2nyq`,
-`ACSA_TEST_PREVIEW_VERIFIED=true` y `ACSA_TEST_{ADMIN,QUALITY_A,QUALITY_B,READER}_TOKEN`.
-Estos cuatro tokens deben ser de usuarios sintéticos distintos (`uid` con prefijo `synthetic-`),
-con los roles indicados. Confirmar el SHA del Preview y que `target` no sea producción antes de ejecutar.
-La URL debe corresponder a un Preview cuyo `DATABASE_URL` esté verificado contra la rama de pruebas.
-Si requiere acceso de Vercel, inyectar `ACSA_TEST_VERCEL_OIDC_TOKEN` temporal y autorizado.
-No desactivar SSO ni los controles Firebase.
+## Migración
 
-El runner prueba creación, aislamiento, denegaciones, dos PATCH concurrentes (200/409),
-modificación administrativa y snapshots de auditoría consultando solo el registro sintético creado.
-Conserva esos registros sintéticos para revisión; no borra datos. Falta ejecutar este flujo completo.
-La comprobación del prefijo del token es solo una protección del runner; el backend valida su autenticidad.
+Aplicar los esquemas 001/002 del directorio raíz migrations y 003 del backend en una rama aislada. Los importadores verifican manifiestos y hashes, y rechazan sustituir ediciones existentes. El archivo original de Firestore se conserva tipado y separado de los documentos operativos.
 
-## Bloqueos de publicación
+Se conciliaron 1606 documentos originales; cuatro perfiles sintéticos se excluyeron de la copia operativa. Ocho Excel externos se recuperaron y verificaron contra sus copias en Neon. De los archivos históricos, 556 estaban completos; 15 tienen una recuperación documentada mediante duplicados cuyos candidatos completos comparten hash. Una fotografía ya carecía de contenido en el origen; no se inventó ni sustituyó.
 
-Consultar `auditorias/BACKEND_2026-11-01.md`. La auditoría npm aún detecta seis alertas
-moderadas transitivas opcionales de Firestore; no se han ocultado ni silenciado.
-El CI falla ante estas alertas. No conectar la UI real, migrar datos ni fusionar/publicar
-hasta resolverlas y completar las pruebas de integración, credenciales, firmas y concurrencia real.
+## Publicación
 
-Referencia de compatibilidad: https://firebase.google.com/support/release-notes/admin/node
+El PR permanece como candidato. No fusionar ni publicar producción hasta cerrar la conexión de Hosting, conciliar los cambios posteriores al corte del origen y validar la configuración definitiva de producción. Los registros sintéticos permanecen identificados en la rama de prueba para conservar la evidencia de auditoría.
