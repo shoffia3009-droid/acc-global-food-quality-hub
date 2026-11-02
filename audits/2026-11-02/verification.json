@@ -6,7 +6,7 @@
   "repository": "shoffia3009-droid/acc-global-food-quality-hub",
   "pullRequest": 17,
   "tests": {
-    "backendAndClient": 64,
+    "backendAndClient": 66,
     "rootRegressionSuites": 20,
     "remoteChecks": 39,
     "remoteExternalFilesVerified": 8
@@ -31,7 +31,9 @@
     "syntheticUsersDisabled": 4,
     "realUsersModified": 0,
     "vercelProtectionPreserved": true,
-    "trustedSourceExpansionApplied": false
+    "trustedSourceExpansionApplied": false,
+    "authenticatedApiResponsesCached": false,
+    "offlineShellVersion": "acsa-shell-20261102-neon-2"
   },
   "deployment": {
     "productionPublished": false,

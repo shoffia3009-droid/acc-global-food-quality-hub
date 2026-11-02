@@ -6,7 +6,7 @@ El backend, la integración del cliente y los archivos funcionan en la vista pre
 
 ## Evidencia
 
-- 64 pruebas locales de backend y cliente aprobadas.
+- 66 pruebas locales de backend y cliente aprobadas.
 - 20 suites de regresión del repositorio aprobadas; esta cifra no incluye los emuladores de reglas.
 - 39 comprobaciones contra el backend real: sesión, perfiles, recepciones, despachos, versiones, concurrencia, archivos y auditoría.
 - Recepción y despacho guardados desde la interfaz; ambos confirmados en Neon con eventos de auditoría.

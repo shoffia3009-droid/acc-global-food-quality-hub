@@ -8,7 +8,7 @@ Los archivos se transfieren en partes de 256 KiB; el servidor comprueba tamaño 
 
 ## Comprobaciones
 
-`npm ci`, `npm test` y `npm run check`. La suite local contiene 64 pruebas; las pruebas remotas documentadas usan cuentas sintéticas ya deshabilitadas. El análisis de dependencias del backend obtuvo cero avisos conocidos en la consulta realizada.
+`npm ci`, `npm test` y `npm run check`. La suite local contiene 66 pruebas; las pruebas remotas documentadas usan cuentas sintéticas ya deshabilitadas. El análisis de dependencias del backend obtuvo cero avisos conocidos en la consulta realizada.
 
 ## Entornos y credenciales
 
