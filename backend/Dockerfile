@@ -5,6 +5,7 @@ COPY package*.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
 COPY scripts ./scripts
 RUN npm run build
+COPY data-api.mjs data-policy.mjs data-codec.mjs files-api.mjs ./
 COPY server.mjs local.mjs runtime-identity.mjs ./
 USER node
 EXPOSE 8080

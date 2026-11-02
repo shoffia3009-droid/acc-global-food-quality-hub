@@ -4,11 +4,11 @@
   "type": "module",
   "scripts": {
     "start": "node local.mjs",
-    "check": "npm run build && node --check server.mjs && node --check api/index.mjs && node --check local.mjs && node --check runtime-identity.mjs",
-    "test": "node tests/backend.test.mjs && node --no-experimental-require-module tests/startup.test.mjs",
+    "check": "npm run build && node --check server.mjs && node --check api/index.mjs && node --check local.mjs && node --check runtime-identity.mjs && node --check data-api.mjs && node --check data-policy.mjs && node --check files-api.mjs",
+    "test": "node tests/backend.test.mjs && node --no-experimental-require-module tests/startup.test.mjs && node tests/data-policy.test.mjs",
     "test:integration": "node tests/integration.test.mjs",
     "test:emulator": "firebase emulators:exec --project demo-acsa-backend-audit --only auth --config tests/firebase.json \"node tests/auth-emulator.test.mjs\"",
-    "build": "node scripts/patch-jwks-esm.mjs",
+    "build": "node scripts/patch-jwks-esm.mjs && node scripts/build-preview-ui.mjs",
     "prestart": "npm run build",
     "pretest": "npm run build"
   },
