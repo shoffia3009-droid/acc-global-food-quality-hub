@@ -23,7 +23,7 @@ export class NeonClient{
   for(const op of operations)if(!this.versions.has(this.key(op.collection,op.id)))await this.get(op.collection,op.id);
   if(this.identity().uid!==owner)throw Object.assign(new Error('La sesión cambió durante el guardado.'),{code:'unauthenticated'});
   const wire=operations.map(op=>({...op,data:encodeData(op.data),version:this.versions.get(this.key(op.collection,op.id))}));
-  const result=await this.request('/api/data/commit',{method:'POST',body:JSON.stringify({operations:wire,checks})});
+  let result;try{result=await this.request('/api/data/commit',{method:'POST',body:JSON.stringify({operations:wire,checks})});}catch(error){if(error.status===409)await Promise.allSettled(operations.map(op=>this.get(op.collection,op.id)));throw error;}
   for(const doc of result.documents)this.remember(doc.collection,doc);return result;
  }
  async upload(path,blob,{parentCollection,parentId,name}={}){

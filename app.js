@@ -434,7 +434,7 @@ function pendingStatus(detail=''){
   +aqlInspections.filter(r=>r.ownerUid===currentUser?.uid).reduce((n,r)=>n+(r.evidence||[]).filter(e=>e?.localPhotoId&&!isRemoteMeta(e)).length,0);
  const count=dataCount+mediaCount;
  if(rejectedJobs.size){setFirebaseState(`● ${rejectedJobs.size} envío(s) rechazado(s) por Firebase`,'warn',`Rechazados (siguen guardados en este equipo): ${rejectedSummary()}. Recargue la página; si persiste, contacte al administrador con este detalle.`);return}
- const autoDetail=dataCount&&mediaCount?`${dataCount} registro(s) y ${mediaCount} evidencia(s) pendientes de nube.`:dataCount?`${dataCount} registro(s) pendiente(s) de confirmación en Firebase.`:mediaCount?`${mediaCount} evidencia(s) guardada(s) localmente pendiente(s) de respaldo remoto.`:'Registros y evidencias confirmados.';
+ const autoDetail=dataCount&&mediaCount?`${dataCount} registro(s) y ${mediaCount} evidencia(s) pendientes de nube.`:dataCount?`${dataCount} registro(s) pendiente(s) de confirmación del servidor.`:mediaCount?`${mediaCount} evidencia(s) guardada(s) localmente pendiente(s) de respaldo remoto.`:'Registros y evidencias confirmados.';
  setFirebaseState(count?`● ${count} pendiente(s)`:'● Datos sincronizados',count?'warn':'ok',detail||autoDetail);
 }
 async function flushPending(){
@@ -1384,7 +1384,7 @@ $('#reqForm').onsubmit=async e=>{e.preventDefault();const form=e.target;if(form.
   await enqueueAudit('qualityRequirements',id,'creación',{cliente:rec.cliente||'',producto:rec.producto||''});
   requirements.unshift(rec);try{local.set('acsa_requirements',requirements)}catch(error){console.warn(error)}
   form.reset();renderRequirementFileSelection();renderRequirements();void Promise.resolve(flushPending()).then(()=>syncRequirementMedia(rec)).catch(e=>console.warn(e));
-  alert('FT / requisito guardado en este equipo. Pendiente de confirmación en Firebase.'+(archivo?' El archivo quedó guardado localmente y su respaldo remoto se intentará sin bloquear este guardado.':''))}
+  alert('FT / requisito guardado en este equipo. Pendiente de confirmación del servidor.'+(archivo?' El archivo quedó guardado localmente y su respaldo remoto se intentará sin bloquear este guardado.':''))}
  catch(err){alert('No se pudo guardar la FT: '+err.message)}
  finally{delete form.dataset.saving}};
 async function openRequirementFile(id){const r=requirements.find(x=>x.id===id);const saved=r?.archivo?.localPhotoId?await rgPhotoGet(r.archivo.localPhotoId):null;let blob=saved?.blob||null;if(!blob)blob=await remoteBlobFromMeta(r?.archivo);if(blob){const url=URL.createObjectURL(blob);window.open(url,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(url),60000);return}const legacy=r?.archivo?.url||r?.archivo?.downloadURL||r?.archivo?.downloadUrl||r?.archivo?.storageUrl;if(legacy){window.open(legacy,'_blank','noopener');return}alert('El archivo de esta FT está en otro equipo y no tiene respaldo remoto disponible.')}
@@ -1538,7 +1538,7 @@ function recordTitle(r){if(r.type==='despacho')return r.items?.[0]?.producto||r.
 function recordParty(r){return r.type==='despacho'?(r.cliente||''):r.type==='retail'?(r.cliente||r.productor||''):(r.proveedor||r.productor||'')}
 function recordLot(r){return String(r.lote||r.rg001_recepcion||r.loteInterno||'')}
 function recordRefs(r){return [r.ovNumero?`OV ${r.ovNumero}`:'',r.documentoFinal||r.factura?`Factura ${r.documentoFinal||r.factura}`:''].filter(Boolean).join(' · ')}
-function recordSyncState(r){const rej=currentUser&&rejectedJobs.get(`${currentUser.uid}/qualityRecords/${r.id}`);if(rej)return {k:'rechazado',icon:'⚠',text:`Rechazado por Firebase (${rej.code}) · sigue solo en este equipo`};if(r._pending)return {k:'pendiente',icon:'⏳',text:'Pendiente de sincronización · aún no está en Firebase'};return {k:'ok',icon:'✓',text:'Guardado en Firebase'}}
+function recordSyncState(r){const rej=currentUser&&rejectedJobs.get(`${currentUser.uid}/qualityRecords/${r.id}`);if(rej)return {k:'rechazado',icon:'⚠',text:`Rechazado por Firebase (${rej.code}) · sigue solo en este equipo`};if(r._pending)return {k:'pendiente',icon:'⏳',text:'Pendiente de sincronización · aún no está en Firebase'};return {k:'ok',icon:'✓',text:'Confirmado en el servidor'}}
 function recordSearchText(r){const iso=recordDateIso(r);return [recordTitle(r),recordParty(r),recordLot(r),recordRefs(r),r.producto,r.productoVariedad,r.proveedor,r.productor,r.cliente,r.variedad,r.ovNumero,r.documentoFinal,r.factura,r.estado,recordKindLabel(r),iso,dmyDate(iso),...(r.items||[]).flatMap(i=>[i.producto,i.lote])].filter(Boolean).join(' ').toLowerCase()}
 let draftRecordIds=new Set();
 async function refreshDraftIds(){if(!currentUser)return new Set();try{const jobs=await pending(currentUser.uid);return new Set(jobs.filter(j=>j.collection==='qualityRecords'&&j.payload?._atomicAudit?.action==='creación').map(j=>String(j.id)).filter(id=>{const r=records.find(x=>String(x.id)===id);return r&&!r.createdAtServer}))}catch{return new Set()}}
@@ -1895,7 +1895,7 @@ lifeLevantamientos.unshift({...payload,_pending:true});
 try{local.set('acsa_life_levantamientos',lifeLevantamientos)}catch(error){console.warn('Levantamiento recuperable desde la cola local.',error)}
 renderLife();renderAttention();renderLevantamientoHistory();pendingStatus();{const saved=lifeLevantamientos[0];void Promise.resolve(flushPending()).then(()=>syncLifeMedia(saved)).catch(e=>console.warn(e))}
 const photos=payload.fotos.length?' Las fotografías quedaron guardadas localmente y su respaldo remoto se intentará sin bloquear este guardado.':' Sin fotografías.';
-alert('Levantamiento guardado en este equipo. Pendiente de confirmación en Firebase.'+photos);
+alert('Levantamiento guardado en este equipo. Pendiente de confirmación del servidor.'+photos);
 f.reset();$('#lifePhotoDialog').close();}
 catch(err){alert('No fue posible guardar el levantamiento: '+err.message)}
 finally{delete f.dataset.saving;buttons.forEach(b=>b.disabled=false)}}
@@ -2063,7 +2063,7 @@ async function saveLevantamientoEdit(e){
   try{local.set('acsa_life_levantamientos',lifeLevantamientos)}catch(error){console.warn('Edición recuperable desde la cola local.',error)}
   renderLife();renderAttention();renderLevantamientoHistory();pendingStatus();void flushPending();
   $('#lifeEditDialog')?.close();
-  alert('Levantamiento actualizado en este equipo. Pendiente de confirmación en Firebase.');
+  alert('Levantamiento actualizado en este equipo. Pendiente de confirmación del servidor.');
 }
 $('#lifeEditForm')?.addEventListener('submit',saveLevantamientoEdit);
 $('#closeLifeEditDialog')?.addEventListener('click',()=>$('#lifeEditDialog')?.close());

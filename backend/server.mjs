@@ -3,7 +3,7 @@ import {handleDataApi} from './data-api.mjs';
 import {handleFilesApi} from './files-api.mjs';
 import { Pool } from 'pg';
 import { initializeApp, getApps } from 'firebase-admin/app';
-import {runtimeCredential,withRuntimeIdentity,readAuthorizedProfile,readMigrationSource} from './runtime-identity.mjs';
+import {runtimeCredential,withRuntimeIdentity,readAuthorizedProfile} from './runtime-identity.mjs';
 import { getAuth } from 'firebase-admin/auth';
 
 if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
@@ -79,7 +79,6 @@ const handleRequest=async(req,res)=>{
     if(req.url==='/health' && req.method==='GET') return send(res,200,{ok:true});
     const user=await identity(req);
     const url=new URL(req.url,'http://localhost');
-    if(url.pathname==='/api/migration/source' && req.method==='GET'){if(!isAdmin(user))return send(res,403,{error:'Administrator required'});return send(res,200,await readMigrationSource(firebaseCredential,url.searchParams));}
     if(url.pathname==='/api/session' && req.method==='GET')return send(res,200,{user});
     if(await handleDataApi({req,res,url,pool,user,body,send,readProfile:email=>readAuthorizedProfile(firebaseCredential,email)}))return;
     if(await handleFilesApi({req,res,url,pool,user,body,send,cors}))return;
