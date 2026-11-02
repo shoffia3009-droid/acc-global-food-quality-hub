@@ -1,3 +1,4 @@
+import previewFiles from './preview-ui.generated.mjs';
 import {handleDataApi} from './data-api.mjs';
 import {handleFilesApi} from './files-api.mjs';
 import { Pool } from 'pg';
@@ -70,6 +71,10 @@ const handleRequest=async(req,res)=>{
       const requestedHeaders = String(req.headers['access-control-request-headers'] || '').split(',').map(value => value.trim().toLowerCase()).filter(Boolean);
       if (!methods.includes(req.headers['access-control-request-method']) || requestedHeaders.some(value => !['authorization','content-type'].includes(value))) return send(res,403,{error:'Preflight not allowed'});
       return sendJson(res,204,null,{...cors,'access-control-allow-methods':methods.join(', '),'access-control-allow-headers':'Authorization, Content-Type'});
+    }
+    if(process.env.VERCEL_ENV==='preview'&&req.method==='GET'){
+      const pathname=new URL(req.url,'http://localhost').pathname;let name;try{name=decodeURIComponent(pathname==='/'?'index.html':pathname.slice(1));}catch{return send(res,400,{error:'Invalid path'});}
+      if(Object.hasOwn(previewFiles,name)){const extension=name.split('.').at(-1),types={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',svg:'image/svg+xml',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',woff2:'font/woff2',json:'application/json',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};res.writeHead(200,{'content-type':types[extension]||'application/octet-stream','cache-control':'no-store','x-content-type-options':'nosniff'});res.end(Buffer.from(previewFiles[name],'base64'));return;}
     }
     if(req.url==='/health' && req.method==='GET') return send(res,200,{ok:true});
     const user=await identity(req);
