@@ -1,3 +1,4 @@
+import {uiEnabled,uiOrigins} from './ui-mode.mjs';
 import previewFiles from './preview-ui.generated.mjs';
 import {handleDataApi} from './data-api.mjs';
 import {handleFilesApi} from './files-api.mjs';
@@ -22,7 +23,7 @@ for (const configured of (process.env.ACSA_ALLOWED_ORIGINS || '').split(',').map
   if (parsed.protocol !== 'https:' || parsed.origin !== configured || parsed.username || parsed.password) throw new Error('ACSA_ALLOWED_ORIGINS requires exact HTTPS origins');
   origins.add(configured);
 }
-if(process.env.VERCEL_ENV==='preview'&&process.env.VERCEL_URL)origins.add('https://'+process.env.VERCEL_URL);
+for(const origin of uiOrigins())origins.add(origin);
 const sendJson = (res, status, data, headers = {}) => { res.writeHead(status, {'content-type':'application/json; charset=utf-8','cache-control':'no-store',...headers}); res.end(status === 204 ? undefined : JSON.stringify(data)); };
 async function identity(req) {
   const match = /^Bearer (.+)$/.exec(req.headers.authorization || '');
@@ -72,7 +73,7 @@ const handleRequest=async(req,res)=>{
       if (!methods.includes(req.headers['access-control-request-method']) || requestedHeaders.some(value => !['authorization','content-type','x-vercel-trusted-oidc-idp-token'].includes(value))) return send(res,403,{error:'Preflight not allowed'});
       return sendJson(res,204,null,{...cors,'access-control-allow-methods':methods.join(', '),'access-control-allow-headers':'Authorization, Content-Type, X-Vercel-Trusted-OIDC-IDP-Token'});
     }
-    if(process.env.VERCEL_ENV==='preview'&&req.method==='GET'){
+    if(uiEnabled()&&req.method==='GET'){
       const pathname=new URL(req.url,'http://localhost').pathname;let name;try{name=decodeURIComponent(pathname==='/'?'index.html':pathname.slice(1));}catch{return send(res,400,{error:'Invalid path'});}
       if(Object.hasOwn(previewFiles,name)){const extension=name.split('.').at(-1),types={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',svg:'image/svg+xml',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',woff2:'font/woff2',json:'application/json',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};res.writeHead(200,{'content-type':types[extension]||'application/octet-stream','cache-control':'no-store','x-content-type-options':'nosniff'});res.end(Buffer.from(previewFiles[name],'base64'));return;}
     }

@@ -1,0 +1,2 @@
+export function uiEnabled(env=process.env){return ['preview','production'].includes(env.VERCEL_ENV)||env.ACSA_SERVE_UI==='true';}
+export function uiOrigins(env=process.env){if(!uiEnabled(env))return [];return [...new Set(['VERCEL_URL','VERCEL_BRANCH_URL','VERCEL_PROJECT_PRODUCTION_URL'].map(key=>env[key]).filter(Boolean).map(host=>{if(!/^[a-z0-9][a-z0-9.-]*\.vercel\.app$/i.test(host))throw Error('Invalid managed Vercel UI hostname');return 'https://'+host;}))];}
