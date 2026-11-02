@@ -1,3 +1,4 @@
+import {migrationTarget} from './migration-target.mjs';
 import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
@@ -13,7 +14,7 @@ const raw=await readFile(directory+'/documents.ndjson','utf8');assert.equal(hash
 const lines=raw.trimEnd().split('\n');assert.equal(lines.length,manifest.documents);
 const docs=lines.map(line=>({source:JSON.parse(line),sourceHash:hash(line)}));
 const url=new URL((await readFile(connectionFile,'utf8')).trim());
-assert.ok(['ep-wispy-hall-b5wjak1x.c-7.us-east-2.aws.neon.tech','ep-wispy-hall-b5wjak1x-pooler.c-7.us-east-2.aws.neon.tech'].includes(url.hostname));assert.equal(url.pathname,'/neondb');url.searchParams.delete('sslmode');
+const target=migrationTarget(url);url.searchParams.delete('sslmode');
 const pool=new Pool({connectionString:url.toString(),ssl:{rejectUnauthorized:true},max:1,connectionTimeoutMillis:15000});const client=await pool.connect();
 const originalPrefix='projects/recepciones-despachos/databases/(default)/documents/';
 const prepared=[],binary=new Map(),skippedFixtures=[];
@@ -44,5 +45,5 @@ try{
  for(const file of files){const rows=parts.filter(p=>p.collection==='qualityFiles/'+file.id+'/chunks').sort((a,b)=>a.data.i-b.data.i);if(rows.length!==Number(file.data.chunkCount)){gaps.push(file);continue;}const bytes=Buffer.from(rows.map(p=>binary.get(p.data.data.__acsaBlobRef).toString('base64')).join(''),'base64');assert.equal(bytes.length,Number(file.data.size));complete.push({id:file.id,name:file.data.originalName||file.data.name,size:bytes.length,sha256:hash(bytes)});}
  const recoveries=[],unavailable=[];
  for(const file of gaps){const candidates=complete.filter(c=>c.name===(file.data.originalName||file.data.name)&&c.size===Number(file.data.size));const digests=new Set(candidates.map(x=>x.sha256));if(candidates.length&&digests.size===1){const candidate=candidates.sort((a,b)=>a.id.localeCompare(b.id))[0];await client.query('INSERT INTO acsa_file_recoveries(source_file_id,candidate_file_id,sha256,method,source_snapshot) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING',[file.id,candidate.id,candidate.sha256,'same filename and byte length; all complete candidates share one SHA-256',manifest.sha256]);recoveries.push({sourceFileId:file.id,candidateFileId:candidate.id,sha256:candidate.sha256,candidates:candidates.length,method:'documented recovery overlay; original incomplete source retained'});}else unavailable.push({fileId:file.id,name:file.data.originalName||file.data.name,declaredBytes:file.data.size});}
- await client.query('COMMIT');const report={status:'verified-operational-import',snapshot:manifest.sha256,readTime:manifest.readTime,sourceDocuments:manifest.documents,skippedSyntheticProfiles:skippedFixtures.length,operationalDocuments:prepared.length,newRows:created,verifiedDocuments:verified,contentMismatches:0,uniqueBinaryParts:binary.size,completeHistoricalFiles:complete.length,recoveries,unavailable,sourceUnmodified:true,branch:'br-green-glitter-b5qv2nyq',completedAt:new Date().toISOString()};await writeFile(reportFile,JSON.stringify(report,null,2));console.log(JSON.stringify({...report,recoveries:recoveries.length}));
+ await client.query('COMMIT');const report={status:'verified-operational-import',snapshot:manifest.sha256,readTime:manifest.readTime,sourceDocuments:manifest.documents,skippedSyntheticProfiles:skippedFixtures.length,operationalDocuments:prepared.length,newRows:created,verifiedDocuments:verified,contentMismatches:0,uniqueBinaryParts:binary.size,completeHistoricalFiles:complete.length,recoveries,unavailable,sourceUnmodified:true,branch:target.branch,completedAt:new Date().toISOString()};await writeFile(reportFile,JSON.stringify(report,null,2));console.log(JSON.stringify({...report,recoveries:recoveries.length}));
 }catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();await pool.end();}

@@ -1,3 +1,4 @@
+import {migrationTarget} from './migration-target.mjs';
 import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
 import {resolve,relative,isAbsolute} from 'node:path';
@@ -6,7 +7,7 @@ import {Pool} from 'pg';
 const [manifestPath,sourceRoot,connectionFile,reportPath]=process.argv.slice(2);
 const manifest=JSON.parse(await readFile(manifestPath,'utf8'));
 const url=new URL((await readFile(connectionFile,'utf8')).trim());
-assert.ok(url.hostname.startsWith('ep-wispy-hall-b5wjak1x'));assert.equal(url.pathname,'/neondb');url.searchParams.delete('sslmode');
+const target=migrationTarget(url);url.searchParams.delete('sslmode');
 const pool=new Pool({connectionString:url.toString(),ssl:{rejectUnauthorized:true},max:1});const c=await pool.connect();const report=[];
 const hash=b=>createHash('sha256').update(b).digest('hex');
 try { await c.query('BEGIN');

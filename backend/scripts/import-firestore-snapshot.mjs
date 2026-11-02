@@ -1,3 +1,4 @@
+import {migrationTarget} from './migration-target.mjs';
 // Import a previously exported, consistent typed Firestore snapshot into the isolated Neon branch.
 // Never modifies Firestore. One transaction; existing snapshot rows are compared, not overwritten.
 import assert from 'node:assert/strict';
@@ -18,8 +19,7 @@ assert.equal(lines.length,manifest.documents);
 const paths=new Set();
 for(const line of lines){const doc=JSON.parse(line);assert.ok(doc.name.startsWith('projects/recepciones-despachos/databases/(default)/documents/'));assert.ok(doc.updateTime);assert.ok(!paths.has(doc.name),'Duplicate source path');paths.add(doc.name);}
 const url=new URL((await readFile(connectionFile,'utf8')).trim());
-assert.ok(['ep-wispy-hall-b5wjak1x.c-7.us-east-2.aws.neon.tech','ep-wispy-hall-b5wjak1x-pooler.c-7.us-east-2.aws.neon.tech'].includes(url.hostname),'Refusing other Neon endpoint');
-assert.equal(url.pathname,'/neondb');
+const target=migrationTarget(url);
 url.searchParams.delete('sslmode');
 const pool=new Pool({connectionString:url.toString(),ssl:{rejectUnauthorized:true},max:1,connectionTimeoutMillis:15000});
 const client=await pool.connect();
@@ -41,6 +41,6 @@ try{
  }
  const {rows:[count]}=await client.query('SELECT count(*)::integer AS count FROM acsa_source_documents WHERE snapshot_sha256=$1',[manifest.sha256]);assert.equal(count.count,manifest.documents);
  await client.query('COMMIT');
- const report={status:'verified-isolated-archive',snapshotSha256:manifest.sha256,sourceProject:manifest.project,sourceDatabase:manifest.database,sourceReadTime:manifest.readTime,neonProject:'little-butterfly-93755451',neonBranch:'br-green-glitter-b5qv2nyq',documents:manifest.documents,sourceBytes:manifest.bytes,newRows:imported,verifiedDocuments:verified,contentMismatches:0,missingDocuments:0,completedAt:new Date().toISOString(),scope:'Lossless typed source archive only; application cutover and operational migration pending'};
+ const report={status:'verified-isolated-archive',snapshotSha256:manifest.sha256,sourceProject:manifest.project,sourceDatabase:manifest.database,sourceReadTime:manifest.readTime,neonProject:'little-butterfly-93755451',neonBranch:target.branch,documents:manifest.documents,sourceBytes:manifest.bytes,newRows:imported,verifiedDocuments:verified,contentMismatches:0,missingDocuments:0,completedAt:new Date().toISOString(),scope:'Lossless typed source archive only; application cutover and operational migration pending'};
  await writeFile(reportFile,JSON.stringify(report,null,2));console.log(JSON.stringify(report));
 }catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();await pool.end();}
