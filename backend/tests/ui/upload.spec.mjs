@@ -26,7 +26,7 @@ test('Reception PDF persists and reopens with matching bytes in a fresh session'
  await expect.poll(async()=>Number((await pool.query("SELECT count(*) AS n FROM acsa_documents WHERE collection_path='qualityEvidence'")).rows[0].n),{timeout:60000}).toBeGreaterThan(0);
  const context=await browser.newContext();const fresh=await context.newPage();fresh.on('dialog',d=>d.accept());await login(fresh);
  await fresh.locator('button[data-view="registros"]').first().click();await fresh.locator('#searchInput').fill('PRUEBA PDF CI');
- const row=fresh.locator('#recordsList .record').filter({hasText:'PRUEBA PDF CI'}).first();await expect(row).toBeVisible({timeout:30000});
+ const row=fresh.locator('#recordsList .rec-card').filter({hasText:'PRUEBA PDF CI'}).first();await expect(row).toBeVisible({timeout:30000});
  await row.getByRole('button',{name:/Evidencias/}).click();const dialog=fresh.locator('.evidence-manager-dialog');await expect(dialog).toBeVisible();
  const downloaded=fresh.waitForResponse(r=>/\/api\/files\/[a-f0-9-]+$/.test(new URL(r.url()).pathname)&&r.request().method()==='GET'&&r.status()===200);
  await dialog.getByRole('button',{name:'Ver',exact:true}).click();const response=await downloaded;const actual=await response.body(),expected=await readFile(new URL('synthetic.pdf',import.meta.url));expect(actual.equals(expected)).toBe(true);
