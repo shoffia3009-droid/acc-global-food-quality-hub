@@ -41,3 +41,27 @@ export async function readAuthorizedProfile(credential,email){
   const {fields={}}=await response.json();
   return {email:fields.email?.stringValue,uid:fields.uid?.stringValue,activo:fields.activo?.booleanValue,rol:fields.rol?.stringValue};
 }
+
+export async function readMigrationSource(credential,query){
+ if(process.env.ACSA_MIGRATION_READ_ENABLED!=='true'||process.env.VERCEL_ENV!=='preview')throw Object.assign(new Error('Not found'),{status:404});
+ const kind=query.get('kind'),relative=query.get('path')||'';
+ const pieces=relative?relative.split('/'):[];
+ if(pieces.some(p=>!p||p==='.'||p==='..'||p.length>500||/[\u0000-\u001f]/.test(p))||!['collections','documents'].includes(kind)||(kind==='collections'&&pieces.length%2!==0)||(kind==='documents'&&pieces.length%2!==1))throw Object.assign(new Error('Invalid source path'),{status:400});
+ const readTime=query.get('readTime');
+ if(!readTime||!Number.isFinite(Date.parse(readTime))||Date.parse(readTime)>Date.now()+5000||Date.parse(readTime)<Date.now()-3600000)throw Object.assign(new Error('Invalid snapshot time'),{status:400});
+ const base='https://firestore.googleapis.com/v1/projects/'+encodeURIComponent(process.env.FIREBASE_PROJECT_ID)+'/databases/(default)/documents';
+ const path=pieces.map(encodeURIComponent).join('/');
+ const {access_token}=await credential.getAccessToken();
+ const pageToken=query.get('pageToken')||undefined;
+ let url=base+(path?'/'+path:'');
+ let options={headers:{authorization:'Bearer '+access_token},redirect:'error',signal:AbortSignal.timeout(20000)};
+ if(kind==='collections'){
+  url+=':listCollectionIds';options={...options,method:'POST',headers:{...options.headers,'content-type':'application/json'},body:JSON.stringify({readTime,pageSize:1000,...(pageToken?{pageToken}:{})})};
+ }else{
+  const pageSize=['qualityFiles','systemCatalog','usuariosAutorizados'].includes(relative)?100:2;
+  url+='?'+new URLSearchParams({readTime,pageSize:String(pageSize),showMissing:'true',...(pageToken?{pageToken}:{})});
+ }
+ const response=await fetch(url,options);
+ if(!response.ok)throw Object.assign(new Error('Source read failed ('+response.status+')'),{status:503});
+ return response.json();
+}

@@ -12,7 +12,7 @@ delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
 let queries=0;globalThis.__authTestProfiles={};
 registerHooks({
   resolve(s,c,next) { if(s==='./runtime-identity.mjs')return {url:'acsa-auth-test:runtime',shortCircuit:true};return s==='pg'?{url:'acsa-auth-test:pg',shortCircuit:true}:next(s,c); },
-  load(u,c,next) { if(u==='acsa-auth-test:runtime')return {format:'module',shortCircuit:true,source:"import {applicationDefault} from 'firebase-admin/app';export const runtimeCredential=()=>applicationDefault(),withRuntimeIdentity=(req,work)=>work();export const readAuthorizedProfile=async(credential,email)=>globalThis.__authTestProfiles[email]||null;"};return u==='acsa-auth-test:pg'?{format:'module',source:`export class Pool {async query(sql,args){globalThis.__authTestQuery(sql,args);return {rows:sql.startsWith('SELECT 1')?[{connected:1}]:[]};}}`,shortCircuit:true}:next(u,c); }
+  load(u,c,next) { if(u==='acsa-auth-test:runtime')return {format:'module',shortCircuit:true,source:"import {applicationDefault} from 'firebase-admin/app';export const readMigrationSource=async()=>{throw Object.assign(new Error('Not found'),{status:404})};export const runtimeCredential=()=>applicationDefault(),withRuntimeIdentity=(req,work)=>work();export const readAuthorizedProfile=async(credential,email)=>globalThis.__authTestProfiles[email]||null;"};return u==='acsa-auth-test:pg'?{format:'module',source:`export class Pool {async query(sql,args){globalThis.__authTestQuery(sql,args);return {rows:sql.startsWith('SELECT 1')?[{connected:1}]:[]};}}`,shortCircuit:true}:next(u,c); }
 });
 globalThis.__authTestQuery = () => queries++;
 const { handler } = await import('../server.mjs');
