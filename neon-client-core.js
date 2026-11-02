@@ -6,13 +6,13 @@ export function encodeData(value){
  return value;
 }
 export class NeonClient{
- constructor({baseUrl,user,fetcher=fetch}){this.baseUrl=baseUrl;this.user=user;this.fetcher=fetcher.bind(globalThis);this.versions=new Map();}
+ constructor({baseUrl,user,fetcher=fetch,trustedOidc=false}){this.baseUrl=baseUrl;this.trustedOidc=trustedOidc;this.user=user;this.fetcher=fetcher.bind(globalThis);this.versions=new Map();}
  identity(){const user=this.user();if(!user?.uid)throw Object.assign(new Error('Inicie sesión para consultar los datos.'),{code:'unauthenticated'});return user;}
  key(collection,id){return this.identity().uid+'/'+collection+'/'+id;}
  remember(collection,document){this.versions.set(this.key(collection,document.id),document.version);}
  async request(path,options={},binary=false){
   const user=this.identity(),token=await user.getIdToken();
-  const response=await this.fetcher(new URL(path,this.baseUrl),{...options,headers:{authorization:'Bearer '+token,...(options.body?{'content-type':'application/json'}:{}),...options.headers},cache:'no-store',redirect:'error'});
+  const response=await this.fetcher(new URL(path,this.baseUrl),{...options,headers:{authorization:'Bearer '+token,...(this.trustedOidc?{'x-vercel-trusted-oidc-idp-token':token}:{}),...(options.body?{'content-type':'application/json'}:{}),...options.headers},cache:'no-store',redirect:'error'});
   if(!response.ok){let data={};try{data=await response.json();}catch{}const code=response.status===409?'failed-precondition':response.status===403?'permission-denied':response.status===401?'unauthenticated':response.status===400?'invalid-argument':'unavailable';throw Object.assign(new Error(data.error||'No fue posible completar la operación ('+response.status+').'),{code,status:response.status});}
   return binary?response:response.json();
  }

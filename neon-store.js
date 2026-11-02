@@ -3,7 +3,7 @@ import {getAuth} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.
 import {NeonClient} from './neon-client-core.js';
 const control=new Set(['usuariosAutorizados','solicitudesAcceso']);
 const clients=new WeakMap();
-function client(db){if(!clients.has(db)){const configured=window.ACSA_API_BASE_URL;if(!configured)throw new Error('Falta configurar el servicio de datos.');const base=new URL(configured,location.href);if(base.protocol!=='https:'&&base.origin!==location.origin)throw new Error('El servicio de datos requiere HTTPS.');clients.set(db,new NeonClient({baseUrl:base.href,user:()=>getAuth(db.app).currentUser}));}return clients.get(db);}
+function client(db){if(!clients.has(db)){const configured=window.ACSA_API_BASE_URL;if(!configured)throw new Error('Falta configurar el servicio de datos.');const base=new URL(configured,location.href);if(base.protocol!=='https:'&&base.origin!==location.origin)throw new Error('El servicio de datos requiere HTTPS.');clients.set(db,new NeonClient({baseUrl:base.href,trustedOidc:window.ACSA_API_TRUSTED_OIDC===true,user:()=>getAuth(db.app).currentUser}));}return clients.get(db);}
 function identity(ref){const parts=ref.path.split('/');return {collection:parts.slice(0,-1).join('/'),id:parts.at(-1)};}
 const isControl=ref=>control.has(ref.path.split('/')[0]);
 function revive(value){if(Array.isArray(value))return value.map(revive);if(value&&typeof value==='object'){if(typeof value.__acsaTimestamp==='string'){const ms=Date.parse(value.__acsaTimestamp),seconds=Math.floor(ms/1000),fraction=(value.__acsaTimestamp.match(/\.(\d+)Z$/)||[])[1]||'';return new sdk.Timestamp(seconds,Number(fraction.padEnd(9,'0').slice(0,9)));}return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,revive(v)]));}return value;}

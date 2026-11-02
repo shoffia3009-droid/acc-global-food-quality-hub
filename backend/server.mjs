@@ -69,8 +69,8 @@ const handleRequest=async(req,res)=>{
       const methods = path==='/api/data/commit'?['POST']:path.startsWith('/api/data/')?['GET']:path==='/api/files'?['POST']:/^\/api\/files\/[^/]+\/parts\/\d+$/.test(path)?['PUT']:/^\/api\/files\/[^/]+\/complete$/.test(path)?['POST']:path.startsWith('/api/files/')?['GET']:path === '/api/records' ? ['GET','POST'] : /^\/api\/records\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(path) ? ['PATCH'] : ['/health','/api/health/db','/api/session'].includes(path) ? ['GET'] : [];
       if (!methods.length) return send(res,404,{error:'Not found'});
       const requestedHeaders = String(req.headers['access-control-request-headers'] || '').split(',').map(value => value.trim().toLowerCase()).filter(Boolean);
-      if (!methods.includes(req.headers['access-control-request-method']) || requestedHeaders.some(value => !['authorization','content-type'].includes(value))) return send(res,403,{error:'Preflight not allowed'});
-      return sendJson(res,204,null,{...cors,'access-control-allow-methods':methods.join(', '),'access-control-allow-headers':'Authorization, Content-Type'});
+      if (!methods.includes(req.headers['access-control-request-method']) || requestedHeaders.some(value => !['authorization','content-type','x-vercel-trusted-oidc-idp-token'].includes(value))) return send(res,403,{error:'Preflight not allowed'});
+      return sendJson(res,204,null,{...cors,'access-control-allow-methods':methods.join(', '),'access-control-allow-headers':'Authorization, Content-Type, X-Vercel-Trusted-OIDC-IDP-Token'});
     }
     if(process.env.VERCEL_ENV==='preview'&&req.method==='GET'){
       const pathname=new URL(req.url,'http://localhost').pathname;let name;try{name=decodeURIComponent(pathname==='/'?'index.html':pathname.slice(1));}catch{return send(res,400,{error:'Invalid path'});}
