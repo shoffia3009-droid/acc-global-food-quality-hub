@@ -46,7 +46,7 @@ state.query = async (sql, args = []) => {
 };
 registerHooks({
   resolve(specifier, context, next) {
-    if (['pg', 'firebase-admin/app', 'firebase-admin/auth'].includes(specifier)) return { url: `acsa-test:${specifier}`, shortCircuit: true };
+    if (['pg', 'firebase-admin/app', 'firebase-admin/auth', './runtime-identity.mjs'].includes(specifier)) return { url: `acsa-test:${specifier}`, shortCircuit: true };
     return next(specifier, context);
   },
   load(url, context, next) {
@@ -54,7 +54,8 @@ registerHooks({
     let source;
     if (url === 'acsa-test:pg') source = `export class Pool { query(...args) { return globalThis.__acsaTest.query(...args); } async connect() { return {query: (...args) => globalThis.__acsaTest.query(...args), release() {globalThis.__acsaTest.released++;}}; } }`;
     if (url === 'acsa-test:firebase-admin/app') source = `export const getApps=()=>[{}], initializeApp=()=>{}, applicationDefault=()=>({}), cert=()=>({});`;
-    if (url === 'acsa-test:firebase-admin/auth') source = `export const getAuth=()=>({async verifyIdToken(token, revoked) { globalThis.__acsaTest.verified.push({token,revoked}); const fixtures={admin:{uid:'synthetic-admin',role:'Administrador'},quality:{uid:'synthetic-a',role:'Calidad'},other:{uid:'synthetic-b',role:'Calidad'},reader:{uid:'synthetic-a',role:'Consulta'},unknown:{uid:'synthetic-a',role:'Owner'},missing:{uid:'synthetic-a'}}; if(fixtures[token]) return fixtures[token]; throw Object.assign(new Error('Synthetic invalid token'),{code:'auth/id-token-expired'}); }});`;
+    if (url === 'acsa-test:firebase-admin/auth') source = `export const getAuth=()=>({async verifyIdToken(token, revoked) { globalThis.__acsaTest.verified.push({token,revoked}); const fixtures={admin:{uid:'synthetic-admin',role:'Administrador'},quality:{uid:'synthetic-a',role:'Calidad'},other:{uid:'synthetic-b',role:'Calidad'},reader:{uid:'synthetic-a',role:'Consulta'},unknown:{uid:'synthetic-a',role:'Owner'},missing:{uid:'synthetic-a'},forged:{uid:'synthetic-a',role:'Administrador',email:'quality@synthetic.invalid'},inactive:{uid:'synthetic-inactive',role:'Calidad'},unverified:{uid:'synthetic-unverified',email_verified:false}}; if(fixtures[token]) return {email:token+'@synthetic.invalid',email_verified:true,...fixtures[token]}; throw Object.assign(new Error('Synthetic invalid token'),{code:'auth/id-token-expired'}); }});`;
+    if(url==='acsa-test:./runtime-identity.mjs')source=`export const runtimeCredential=()=>({}),withRuntimeIdentity=(req,work)=>work();export async function readAuthorizedProfile(credential,email){const state=globalThis.__acsaTest;if(Object.hasOwn(state.profileOverrides||{},email))return state.profileOverrides[email];const name=email.split('@')[0];const roles={admin:'Administrador',quality:'Calidad',other:'Calidad',reader:'Consulta',unknown:'Owner',inactive:'Calidad',unverified:'Calidad'};const ids={admin:'synthetic-admin',quality:'synthetic-a',other:'synthetic-b',reader:'synthetic-a',unknown:'synthetic-a',missing:'synthetic-a',inactive:'synthetic-inactive'};return {email,uid:ids[name]||'',rol:roles[name],activo:name!=='inactive'};}`;
     return { format: 'module', source, shortCircuit: true };
   }
 });
@@ -72,7 +73,7 @@ async function request(method, url, token, value, chunks, extraHeaders = {}) {
 }
 const record = (overrides={}) => ({id, module:'recepciones',payload:{sample:'synthetic'},status:'borrador',version:1,created_by_uid:'synthetic-a',...overrides});
 const create = {module:'recepciones',payload:{sample:'synthetic'}};
-beforeEach(() => Object.assign(state, {rows:[],audit:[],calls:[],verified:[],snapshot:null,failAudit:false,dbDown:false,released:0}));
+beforeEach(() => Object.assign(state, {rows:[],audit:[],calls:[],verified:[],snapshot:null,failAudit:false,dbDown:false,released:0,profileOverrides:{}}));
 test('public health does not authenticate or query database', async()=>{assert.equal((await request('GET','/health')).status,200);assert.equal(state.calls.length,0);assert.equal(state.verified.length,0);});
 test('protected routes reject missing bearer before database access',async()=>{for(const url of ['/api/health/db','/api/records?module=recepciones']) assert.equal((await request('GET',url)).status,401);assert.equal(state.calls.length,0);});
 test('invalid Firebase token rejected with revocation check',async()=>{assert.equal((await request('GET','/api/records?module=recepciones','expired')).status,401);assert.equal(state.verified[0].revoked,true);assert.equal(state.calls.length,0);});
@@ -101,7 +102,7 @@ test('UTF-8 split across transport chunks preserved',async()=>{const bytes=Buffe
 test('database errors do not expose internals',async()=>{state.dbDown=true;const r=await request('GET','/api/health/db','admin');assert.equal(r.status,500);assert.equal(r.data.error,'Internal server error');});
 test('unsupported delete cannot mutate records',async()=>{state.rows=[record()];assert.equal((await request('DELETE',`/api/records/${id}`,'admin')).status,404);assert.equal(state.calls.length,0);});
 
-test('container starts the listening entrypoint and copies it',()=>{const docker=readFileSync(new URL('../Dockerfile',import.meta.url),'utf8');assert.match(docker,/COPY server\.mjs local\.mjs \.\//);assert.match(docker,/CMD \["node", "local\.mjs"\]/);});
+test('container starts the listening entrypoint and copies it',()=>{const docker=readFileSync(new URL('../Dockerfile',import.meta.url),'utf8');assert.match(docker,/COPY server\.mjs local\.mjs runtime-identity\.mjs \.\//);assert.match(docker,/CMD \["node", "local\.mjs"\]/);});
 
 test('Firebase packaging excludes backend and migration sources',()=>{const config=JSON.parse(readFileSync(new URL('../../firebase.json',import.meta.url)));assert.ok(config.hosting.ignore.includes('backend/**'));assert.ok(config.hosting.ignore.includes('migrations/**'));});
 
@@ -114,3 +115,8 @@ test('Preflight requires an origin and a supported API route',async()=>{assert.e
 test('Despachos creation preserves module and audited payload',async()=>{const r=await request('POST','/api/records','quality',{module:'despachos',payload:{lot:'synthetic-dispatch'}});assert.equal(r.status,201);assert.equal(state.rows[0].module,'despachos');assert.equal(state.audit[0].after.payload.lot,'synthetic-dispatch');});
 
 test('Record edit preflight allows PATCH only',async()=>{const r=await request('OPTIONS',`/api/records/${id}`,undefined,undefined,undefined,{origin,'access-control-request-method':'PATCH'});assert.equal(r.status,204);assert.equal(r.headers['access-control-allow-methods'],'PATCH');assert.equal(state.verified.length,0);});
+
+test('Custom role claims cannot elevate an authorized profile',async()=>{const r=await request('GET','/api/health/db','forged');assert.equal(r.status,403);assert.equal(state.calls.length,0);});
+test('Inactive and unverified unbound profiles are denied',async()=>{for(const token of ['inactive','unverified'])assert.equal((await request('GET','/api/session',token)).status,403);assert.equal(state.calls.length,0);});
+test('Missing or differently bound authorized profiles are denied',async()=>{state.profileOverrides={'quality@synthetic.invalid':null};assert.equal((await request('GET','/api/session','quality')).status,403);state.profileOverrides={'quality@synthetic.invalid':{email:'quality@synthetic.invalid',uid:'different',rol:'Calidad',activo:true}};assert.equal((await request('GET','/api/session','quality')).status,403);});
+test('Session role comes from the server authorization profile',async()=>{const r=await request('GET','/api/session','quality');assert.equal(r.status,200);assert.deepEqual(r.data.user,{uid:'synthetic-a',email:'quality@synthetic.invalid',role:'calidad'});});

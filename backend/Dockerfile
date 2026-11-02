@@ -5,7 +5,7 @@ COPY package*.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
 COPY scripts ./scripts
 RUN npm run build
-COPY server.mjs local.mjs ./
+COPY server.mjs local.mjs runtime-identity.mjs ./
 USER node
 EXPOSE 8080
 CMD ["node", "local.mjs"]

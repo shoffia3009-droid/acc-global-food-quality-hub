@@ -9,10 +9,10 @@ assert.equal(process.env.GCLOUD_PROJECT, 'demo-acsa-backend-audit');
 process.env.DATABASE_URL = 'postgresql://synthetic:synthetic@localhost/synthetic';
 process.env.FIREBASE_PROJECT_ID = 'demo-acsa-backend-audit';
 delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
-let queries=0;
+let queries=0;globalThis.__authTestProfiles={};
 registerHooks({
-  resolve(s,c,next) { return s==='pg'?{url:'acsa-auth-test:pg',shortCircuit:true}:next(s,c); },
-  load(u,c,next) { return u==='acsa-auth-test:pg'?{format:'module',source:`export class Pool {async query(sql,args){globalThis.__authTestQuery(sql,args);return {rows:sql.startsWith('SELECT 1')?[{connected:1}]:[]};}}`,shortCircuit:true}:next(u,c); }
+  resolve(s,c,next) { if(s==='./runtime-identity.mjs')return {url:'acsa-auth-test:runtime',shortCircuit:true};return s==='pg'?{url:'acsa-auth-test:pg',shortCircuit:true}:next(s,c); },
+  load(u,c,next) { if(u==='acsa-auth-test:runtime')return {format:'module',shortCircuit:true,source:"import {applicationDefault} from 'firebase-admin/app';export const runtimeCredential=()=>applicationDefault(),withRuntimeIdentity=(req,work)=>work();export const readAuthorizedProfile=async(credential,email)=>globalThis.__authTestProfiles[email]||null;"};return u==='acsa-auth-test:pg'?{format:'module',source:`export class Pool {async query(sql,args){globalThis.__authTestQuery(sql,args);return {rows:sql.startsWith('SELECT 1')?[{connected:1}]:[]};}}`,shortCircuit:true}:next(u,c); }
 });
 globalThis.__authTestQuery = () => queries++;
 const { handler } = await import('../server.mjs');
@@ -31,7 +31,7 @@ async function check(label,method,path,token,expected,body) {
 }
 async function tokenFor(uid,role) {
   await auth.createUser({uid,email:`${uid}@example.invalid`,password:'Synthetic-emulator-only-2026!'});
-  if(role) await auth.setCustomUserClaims(uid,{role});
+  if(role)globalThis.__authTestProfiles[uid+'@example.invalid']={email:uid+'@example.invalid',uid,activo:true,rol:role};
   const r=await fetch(`http://${host}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=synthetic-emulator-only`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:`${uid}@example.invalid`,password:'Synthetic-emulator-only-2026!',returnSecureToken:true})});
   assert.equal(r.status,200);
   return (await r.json()).idToken;

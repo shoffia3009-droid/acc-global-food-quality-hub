@@ -1,10 +1,11 @@
 import { Pool } from 'pg';
-import { initializeApp, applicationDefault, cert, getApps } from 'firebase-admin/app';
+import { initializeApp, getApps } from 'firebase-admin/app';
+import {runtimeCredential,withRuntimeIdentity,readAuthorizedProfile} from './runtime-identity.mjs';
 import { getAuth } from 'firebase-admin/auth';
 
 if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
 if (!process.env.FIREBASE_PROJECT_ID) throw new Error('FIREBASE_PROJECT_ID is required');
-const firebaseCredential = process.env.FIREBASE_SERVICE_ACCOUNT_JSON ? cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON)) : applicationDefault();
+const firebaseCredential = runtimeCredential();
 if (!getApps().length) initializeApp({ credential: firebaseCredential, projectId: process.env.FIREBASE_PROJECT_ID });
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: true }, max: 5 });
 const allowed = new Set(['recepciones','despachos','retail','piscinas','registros','aql','vida_util']);
@@ -23,9 +24,12 @@ async function identity(req) {
   const match = /^Bearer (.+)$/.exec(req.headers.authorization || '');
   if (!match) throw Object.assign(new Error('Missing bearer token'),{status:401});
   const token = await getAuth().verifyIdToken(match[1], true);
-  const role = String(token.role || '').toLowerCase();
-  if (!roles.has(role)) throw Object.assign(new Error('Role not authorized'),{status:403});
-  return {uid:token.uid,role};
+  const email=String(token.email||'').trim().toLowerCase();
+  if(!email)throw Object.assign(new Error('Authorized email required'),{status:403});
+  const profile=await readAuthorizedProfile(firebaseCredential,email);
+  const role=String(profile?.rol||'').trim().toLowerCase();
+  if(!profile||profile.activo!==true||String(profile.email||'').trim().toLowerCase()!==email||!roles.has(role)||(!token.email_verified&&profile.uid!==token.uid)||(profile.uid&&profile.uid!==token.uid))throw Object.assign(new Error('Profile not authorized'),{status:403});
+  return {uid:token.uid,email,role};
 }
 const badRequest = message => Object.assign(new Error(message), { status: 400 });
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -49,7 +53,7 @@ async function body(req) {
   if (!isObject(data)) throw badRequest('JSON object required');
   return data;
 }
-export const handler=async(req,res)=>{
+const handleRequest=async(req,res)=>{
   const origin = req.headers.origin;
   const cors = {vary:'Origin',...(origins.has(origin) ? {'access-control-allow-origin':origin} : {})};
   const send = (res,status,data) => sendJson(res,status,data,cors);
@@ -58,7 +62,7 @@ export const handler=async(req,res)=>{
     if (req.method === 'OPTIONS') {
       if (!origin) return send(res,403,{error:'Origin required'});
       const path = new URL(req.url,'http://localhost').pathname;
-      const methods = path === '/api/records' ? ['GET','POST'] : /^\/api\/records\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(path) ? ['PATCH'] : ['/health','/api/health/db'].includes(path) ? ['GET'] : [];
+      const methods = path === '/api/records' ? ['GET','POST'] : /^\/api\/records\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(path) ? ['PATCH'] : ['/health','/api/health/db','/api/session'].includes(path) ? ['GET'] : [];
       if (!methods.length) return send(res,404,{error:'Not found'});
       const requestedHeaders = String(req.headers['access-control-request-headers'] || '').split(',').map(value => value.trim().toLowerCase()).filter(Boolean);
       if (!methods.includes(req.headers['access-control-request-method']) || requestedHeaders.some(value => !['authorization','content-type'].includes(value))) return send(res,403,{error:'Preflight not allowed'});
@@ -67,6 +71,7 @@ export const handler=async(req,res)=>{
     if(req.url==='/health' && req.method==='GET') return send(res,200,{ok:true});
     const user=await identity(req);
     const url=new URL(req.url,'http://localhost');
+    if(url.pathname==='/api/session' && req.method==='GET')return send(res,200,{user});
     if(url.pathname==='/api/health/db' && req.method==='GET'){
       if(!isAdmin(user)) return send(res,403,{error:'Administrator required'});
       const result=await pool.query('SELECT 1 AS connected');
@@ -111,6 +116,7 @@ export const handler=async(req,res)=>{
       } catch(e){await client.query('ROLLBACK');throw e;} finally{client.release();}
     }
     return send(res,404,{error:'Not found'});
-  } catch(e){ const status=e.status || (e.code?.startsWith('auth/')?401:500); if(status===500) console.error('API failure',e); send(res,status,{error:status===500?'Internal server error':e.message}); }
+  } catch(e){ const status=e.status || (e.code?.startsWith('auth/')?401:500); if(status===500) console.error('API failure',{name:e.name,code:e.code,status:e.status}); send(res,status,{error:status===500?'Internal server error':e.message}); }
 };
+export const handler=(req,res)=>withRuntimeIdentity(req,()=>handleRequest(req,res));
 export default handler;
