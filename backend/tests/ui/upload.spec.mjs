@@ -6,9 +6,9 @@ import {Pool} from 'pg';
 test('Reception PDF persists and reopens with matching bytes in a fresh session',async({browser,page})=>{
  const pool=new Pool({connectionString:process.env.DATABASE_URL,ssl:false});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
- async function login(p){await p.goto('/');await p.locator('#email').fill('synthetic-ui@example.invalid');await p.locator('#password').fill('Synthetic-UI-Only-2026!');await p.locator('#loginBtn').click();await expect(p.locator('[data-go="recepcion"]')).toBeVisible({timeout:45000});}
+ async function login(p){await p.goto('/');await p.locator('#email').fill('synthetic-ui@example.invalid');await p.locator('#password').fill('Synthetic-UI-Only-2026!');await p.locator('#loginBtn').click();await expect(p.locator('[data-go="recepcion"]').first()).toBeVisible({timeout:45000});}
  try{
- await login(page);await page.locator('[data-go="recepcion"]').click();await page.locator('[data-reception-section="materia"]').click();
+ await login(page);await page.locator('[data-go="recepcion"]').first().click();await page.locator('[data-reception-section="materia"]').click();
  await page.locator('[data-reception-record-kind="rg-cl-001"]').click();
  const form=page.locator('#rg001Form');await expect(form).toBeVisible();
  // The actual form defines its RG-001 fields; fill required inputs rather than bypassing submission.
