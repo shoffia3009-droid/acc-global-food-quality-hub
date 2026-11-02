@@ -6,7 +6,7 @@ export function encodeData(value){
  return value;
 }
 export class NeonClient{
- constructor({baseUrl,user,fetcher=fetch}){this.baseUrl=baseUrl;this.user=user;this.fetcher=fetcher;this.versions=new Map();}
+ constructor({baseUrl,user,fetcher=fetch}){this.baseUrl=baseUrl;this.user=user;this.fetcher=fetcher.bind(globalThis);this.versions=new Map();}
  identity(){const user=this.user();if(!user?.uid)throw Object.assign(new Error('Inicie sesión para consultar los datos.'),{code:'unauthenticated'});return user;}
  key(collection,id){return this.identity().uid+'/'+collection+'/'+id;}
  remember(collection,document){this.versions.set(this.key(collection,document.id),document.version);}

@@ -670,7 +670,7 @@ initWizard('recepcion');initWizard('despacho');
 // Campos obligatorios en pasos ocultos: sin esto, Guardar no hacía nada y no mostraba mensaje.
 for(const [name,form] of [['recepcion',$('#recepcionForm')],['despacho',$('#despachoForm')]]){if(!form)continue;let reported=false;form.addEventListener('invalid',e=>{if(reported)return;reported=true;setTimeout(()=>{reported=false},0);const field=e.target,step=field.closest('.wizard-step');if(step&&!step.classList.contains('active'))$(`[data-wizard="${name}"] button[data-step="${step.dataset.step}"]`)?.click();const labels=$$(':invalid',form).filter(x=>x.name).map(x=>(x.closest('label')?.childNodes[0]?.textContent||x.name).trim());alert('Complete los campos obligatorios: '+[...new Set(labels)].join(', ')+'.');setTimeout(()=>field.focus(),0)},true)}
 
-async function saveCloudDraft(key,data){if(!cloudReady||!currentUser||!db)return;try{await setDoc(doc(db,'borradoresUsuarios',currentUser.uid),{[key]:data,usuario:currentUser.email||'',actualizadoEn:serverTimestamp()},{merge:true});setFirebaseState('● Borrador sincronizado','ok',`Borrador ${key==='draft_recepcion'?'de recepción':'de despacho'} guardado en Firestore`)}catch(e){console.error('Cloud draft',e);setFirebaseState('● Guardado local','warn',`El borrador está en este equipo. Nube: ${e.code||e.message}`)}}
+async function saveCloudDraft(key,data){if(!cloudReady||!currentUser||!db)return;try{await setDoc(doc(db,'borradoresUsuarios',currentUser.uid),{[key]:data,usuario:currentUser.email||'',actualizadoEn:serverTimestamp()},{merge:true});setFirebaseState('● Borrador sincronizado','ok',`Borrador ${key==='draft_recepcion'?'de recepción':'de despacho'} guardado en el servidor`)}catch(e){console.error('Cloud draft',e);setFirebaseState('● Guardado local','warn',`El borrador está en este equipo. Nube: ${e.code||e.message}`)}}
 const draftTimers=new Map();
 function autoSave(form,key,extra=()=>({})){let t;const save=()=>{const d=stripExportOvFields({...formPlain(form),...extra(),savedAt:new Date().toISOString()});local.set(key,d);clearTimeout(t);t=setTimeout(()=>saveCloudDraft(key,d),900);draftTimers.set(key,t)};form.addEventListener('input',save);form.addEventListener('change',save)}
 autoSave($('#recepcionForm'),'draft_recepcion');autoSave($('#despachoForm'),'draft_despacho',()=>({items:itemData(),controlPesos:weightData()}));
@@ -783,7 +783,7 @@ async function syncEvidenceMeta(entityCollection,entityId,meta,extra={}){
  const next=await uploadLocalMedia(meta,{parentCollection:entityCollection,parentId:entityId});
  if(next.storageRef||next.driveFileId||next.dataUrl){
   const confirmed=await saveEvidenceLink(entityCollection,entityId,next,extra);
-  if(!confirmed)return {...next,localOnly:true,uploadPending:true,uploadError:'Pendiente de confirmación en Firestore'};
+  if(!confirmed)return {...next,localOnly:true,uploadPending:true,uploadError:'Pendiente de confirmación en el servidor'};
   return slim(next,confirmed.id);
  }
  return next;
@@ -1266,7 +1266,7 @@ async function listGmailMessageIds(query){const ids=[];let token='';do{const dat
 async function readGmailPdfAttachments(messageId,payload){const out=[];for(const p of allParts(payload)){const name=String(p.filename||'');if(!name)continue;if(!/\.pdf$/i.test(name)&&!/application\/pdf/i.test(String(p.mimeType||'')))continue;let data=p.body?.data||'';if(!data&&p.body?.attachmentId){const att=await gmailIntegrationFetch(`messages/${encodeURIComponent(messageId)}/attachments/${encodeURIComponent(p.body.attachmentId)}`);data=att.data||''}if(data)out.push({name,bytes:b64bytes(data)})}return out}
 async function collectMailboxDocuments(query,type){const ids=await listGmailMessageIds(query),rows=[];for(const id of ids){const msg=await gmailIntegrationFetch(`messages/${encodeURIComponent(id)}?format=full`),h=headersObj(msg.payload),attachments=await readGmailPdfAttachments(id,msg.payload);for(const a of attachments){let pdfText='';try{pdfText=await extractPdfText(a.bytes)}catch(e){console.warn('PDF correo',a.name,e)}const from=String(h.from||'').toLowerCase();const subject=h.subject||'';const common={id:`${id}_${a.name}`,messageId:id,filename:a.name,from,subject,receivedAt:normalizeMailDate(h.date),correoLink:`https://mail.google.com/mail/u/0/#all/${id}`};if(type==='ov')rows.push({...common,...parseOvText(pdfText,a.name)});else rows.push({...common,number:parseInvoiceNumber(pdfText,a.name,subject)})}}return rows}
 // Puente automático (Apps Script): un buzón Google recibe por redirección los correos de Outlook,
-// el script guarda los PDF en Firestore /mailInbox cada 5 minutos y la app los lee aquí.
+// el script guarda los PDF en el servidor /mailInbox cada 5 minutos y la app los lee aquí.
 const mailInboxParsed=new Map();
 function stdB64ToBytes(b64){const bin=atob(String(b64||''));const out=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);return out}
 async function loadMailInboxFromFirestore(){
