@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {Pool} from 'pg';
+assert.equal(process.env.GCLOUD_PROJECT,'demo-acsa-ui');
+assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:9099');
+assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:8080');
+const db=new URL(process.env.DATABASE_URL);
+assert.equal(db.hostname,'127.0.0.1');assert.equal(db.pathname,'/ci_acsa');
+const pool=new Pool({connectionString:db.href,ssl:false});
+for(const relative of ['../../../migrations/001_neon_acsa.sql','../../migrations/003_operational_data.sql'])await pool.query(await readFile(new URL(relative,import.meta.url),'utf8'));
+await pool.end();
+const signup=await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=synthetic',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:'synthetic-ui@example.invalid',password:'Synthetic-UI-Only-2026!',returnSecureToken:true})});
+assert.equal(signup.status,200);const {localId}=await signup.json();
+const fields={email:{stringValue:'synthetic-ui@example.invalid'},uid:{stringValue:localId},activo:{booleanValue:true},rol:{stringValue:'Calidad'},nombre:{stringValue:'Prueba aislada'}};
+const profile=await fetch('http://127.0.0.1:8080/v1/projects/demo-acsa-ui/databases/(default)/documents/usuariosAutorizados/synthetic-ui%40example.invalid',{method:'PATCH',headers:{authorization:'Bearer owner','content-type':'application/json'},body:JSON.stringify({fields})});
+assert.equal(profile.status,200);console.log('Isolated Auth, profile and PostgreSQL ready; no cloud accounts or data used.');

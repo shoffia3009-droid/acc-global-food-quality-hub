@@ -1,0 +1,8 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  // Isolated demo emulator only. Business data must go through the actual API.
+  match /usuariosAutorizados/{email} {allow read: if request.auth != null && request.auth.token.email == email;}
+  match /{document=**} {allow read, write: if false;}
+ }
+}
