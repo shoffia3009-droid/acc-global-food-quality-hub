@@ -1,5 +1,16 @@
 {
   "version": 2,
   "framework": "node",
-  "buildCommand": "npm run build"
+  "buildCommand": "npm run build",
+  "functions": {
+    "api/index.mjs": {
+      "maxDuration": 120,
+      "includeFiles": [
+        "node_modules/tesseract.js/**",
+        "node_modules/tesseract.js-core/**",
+        "node_modules/@napi-rs/canvas*/**",
+        "node_modules/pdfjs-dist/legacy/build/**"
+      ]
+    }
+  }
 }

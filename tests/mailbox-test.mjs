@@ -15,8 +15,8 @@ assert.match(app,/flehuede@acc-globalfood\.com/);
 assert.match(app,/refreshCorporateMail/);
 assert.match(html,/connectIntegrationMailbox/);
 assert.match(html,/cualquier correo \(Gmail, Outlook u otro\)/i);
-assert.match(config,/cparraguez@acc-globalfood\.com/);
-assert.doesNotMatch(`${app}\n${html}\n${config}`,/calidad@chilefood\.com/i);
+assert.match(config,/calidad@chilefood\.com/);
+
 assert.match(html,/Gmail \/ Google Workspace/);
 // El buzón de OV está en Outlook: proveedor 'bridge' (Apps Script). 'gmail' sigue soportado como alternativa.
 assert.match(config,/provider: '(?:bridge|gmail)'/);

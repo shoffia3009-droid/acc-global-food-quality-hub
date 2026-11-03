@@ -122,3 +122,15 @@ test('Missing or differently bound authorized profiles are denied',async()=>{sta
 test('Session role comes from the server authorization profile',async()=>{const r=await request('GET','/api/session','quality');assert.equal(r.status,200);assert.deepEqual(r.data.user,{uid:'synthetic-a',email:'quality@synthetic.invalid',role:'calidad'});});
 
 test('Temporary migration reader is removed for every role',async()=>{for(const role of ['admin','quality','reader'])assert.equal((await request('GET','/api/migration/source?kind=collections',role)).status,404);assert.equal(state.calls.length,0);});
+
+test('mail endpoints fail closed before database access when the reader is unconfigured',async()=>{
+ const previous=process.env.ACSA_MAIL_BRIDGE_SECRET;delete process.env.ACSA_MAIL_BRIDGE_SECRET;
+ try{for(const path of ['/api/mail/ingest','/api/mail/status'])assert.equal((await request('POST',path,'admin',{})).status,503);assert.equal(state.calls.length,0);}
+ finally{if(previous!==undefined)process.env.ACSA_MAIL_BRIDGE_SECRET=previous;}
+});
+test('a Firebase administrator token cannot impersonate the signed background reader',async()=>{
+ const previous=process.env.ACSA_MAIL_BRIDGE_SECRET;process.env.ACSA_MAIL_BRIDGE_SECRET='synthetic-mail-secret-'.repeat(3);
+ try{for(const path of ['/api/mail/ingest','/api/mail/status'])assert.equal((await request('POST',path,'admin',{})).status,401);assert.equal(state.calls.length,0);assert.equal(state.verified.length,0);}
+ finally{if(previous===undefined)delete process.env.ACSA_MAIL_BRIDGE_SECRET;else process.env.ACSA_MAIL_BRIDGE_SECRET=previous;}
+});
+

@@ -16,9 +16,9 @@ window.ACSA_MAIL_SOURCES = {
 // Cuenta corporativa de integración. Es independiente del usuario que inicia sesión.
 // provider: 'bridge' = OV y facturas llegan por el puente automático (Outlook → "Redirigir a" una cuenta
 // Google institucional → Apps Script → Firestore). Ver CONFIGURAR_CORREO_AUTOMATICO_SIN_BLAZE.md.
-// El buzón de las OV está en Outlook / Microsoft 365: la conexión Gmail desde el navegador no aplica.
+// Las OV se reenvían desde Outlook al buzón de Calidad. El lector no utiliza Drive.
 window.ACSA_CORPORATE_MAIL = {
-  account: 'cparraguez@acc-globalfood.com',
+  account: 'calidad@chilefood.com',
   provider: 'bridge',
   gmail: {
     clientId: '359985396536-j3d2mobum6r3sjlu8s76pbbrbagtkrcu.apps.googleusercontent.com'
@@ -47,3 +47,4 @@ window.ACSA_FUNCIONES = window.ACSA_FUNCIONES || {
 
 // Same-origin Preview builds override this URL during validation.
 window.ACSA_API_BASE_URL = window.ACSA_API_BASE_URL || "https://acsa-quality-hub-backend.vercel.app";
+
