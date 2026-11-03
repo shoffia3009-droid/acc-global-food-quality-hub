@@ -37,9 +37,8 @@ jobs:
           --preview
       - name: Check Preview deployment credentials
         if: >-
-          github.ref == 'refs/heads/feature/neon-migration-20261030' ||
-          github.event.pull_request.head.ref == 'feature/neon-migration-20261030' &&
-          github.event.pull_request.head.repo.full_name == github.repository
+          github.event_name == 'workflow_dispatch' &&
+          github.ref == 'refs/heads/feature/neon-migration-20261030'
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
@@ -49,9 +48,8 @@ jobs:
           fi
       - uses: FirebaseExtended/action-hosting-deploy@v0
         if: >-
-          github.ref == 'refs/heads/feature/neon-migration-20261030' ||
-          github.event.pull_request.head.ref == 'feature/neon-migration-20261030' &&
-          github.event.pull_request.head.repo.full_name == github.repository
+          github.event_name == 'workflow_dispatch' &&
+          github.ref == 'refs/heads/feature/neon-migration-20261030'
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

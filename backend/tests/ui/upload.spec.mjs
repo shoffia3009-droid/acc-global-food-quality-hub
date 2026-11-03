@@ -34,9 +34,15 @@ test('Reception PDF persists and reopens with matching bytes in a fresh session'
  await expect.poll(()=>fresh.evaluate(()=>globalThis.__openedEvidenceBlobs.filter(b=>b.type==='application/pdf').length),{timeout:30000}).toBe(1);
  const browserBytes=await fresh.evaluate(async()=>Array.from(new Uint8Array(await globalThis.__openedEvidenceBlobs.find(b=>b.type==='application/pdf').arrayBuffer())));
  expect(Buffer.from(browserBytes).equals(expected)).toBe(true);
+ const pdfDownload=fresh.waitForEvent('download');
+ await dialog.getByRole('button',{name:'Descargar',exact:true}).click();
+ const savedPdf=await pdfDownload;
+ expect(savedPdf.suggestedFilename()).toBe('synthetic.pdf');
+ expect((await readFile(await savedPdf.path())).equals(expected)).toBe(true);
  expect(response.headers()['x-acsa-sha256']).toBe(createHash('sha256').update(expected).digest('hex'));
  const sha=createHash('sha256').update(expected).digest('hex');const {rows:[file]}=await pool.query("SELECT id,sha256,byte_length FROM acsa_files WHERE filename='synthetic.pdf' AND status='complete'");expect(file.sha256).toBe(sha);expect(file.byte_length).toBe(expected.length);
  const {rows:[audit]}=await pool.query('SELECT count(*) AS n FROM acsa_file_events WHERE file_id=$1 AND action=$2',[file.id,'complete']);expect(Number(audit.n)).toBe(1);
  await fresh.screenshot({path:'test-results/pdf-evidence.png',fullPage:true});await writeFile('test-results/pdf-verification.json',JSON.stringify({scope:'Isolated CI browser + real API + real local PostgreSQL + Firebase emulators',productionAccess:false,uiPdfRoundTrip:true,freshBrowserContext:true,bytes:expected.length,sha256:sha,pageErrors:errors},null,2));expect(errors).toEqual([]);await context.close();
  }finally{await pool.end();}
 });
+
