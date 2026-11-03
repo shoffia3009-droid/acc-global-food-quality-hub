@@ -2,6 +2,7 @@ import {uiEnabled,uiOrigins} from './ui-mode.mjs';
 import previewFiles from './preview-ui.generated.mjs';
 import {handleDataApi} from './data-api.mjs';
 import {handleFilesApi} from './files-api.mjs';
+import {importMail,verifyMailSignature,recordMailStatus} from './mail-bridge.mjs';
 import { Pool } from 'pg';
 import { initializeApp, getApps } from 'firebase-admin/app';
 import {runtimeCredential,withRuntimeIdentity,readAuthorizedProfile} from './runtime-identity.mjs';
@@ -64,6 +65,16 @@ const handleRequest=async(req,res)=>{
   const send = (res,status,data) => sendJson(res,status,data,cors);
   try {
     if (origin && !origins.has(origin)) return send(res,403,{error:'Origin not allowed'});
+    if(['/api/mail/ingest','/api/mail/status'].includes(new URL(req.url,'http://localhost').pathname)){
+      if(req.method!=='POST')return send(res,405,{error:'Method not allowed'});
+      const chunks=[];let size=0;
+      for await(const chunk of req){const bytes=Buffer.from(chunk);size+=bytes.length;if(size>4400000)return send(res,413,{error:'Mail PDF exceeds import limit'});chunks.push(bytes);}
+      const raw=Buffer.concat(chunks).toString('utf8');
+      verifyMailSignature(req.headers,raw,process.env.ACSA_MAIL_BRIDGE_SECRET);
+      let input;try{input=JSON.parse(raw);}catch{return send(res,400,{error:'Invalid mail JSON'});}
+      const result=new URL(req.url,'http://localhost').pathname==='/api/mail/status'?await recordMailStatus(pool,input):await importMail(pool,input);
+      return send(res,200,result);
+    }
     if (req.method === 'OPTIONS') {
       if (!origin) return send(res,403,{error:'Origin required'});
       const path = new URL(req.url,'http://localhost').pathname;
@@ -131,3 +142,4 @@ const handleRequest=async(req,res)=>{
 };
 export const handler=(req,res)=>withRuntimeIdentity(req,()=>handleRequest(req,res));
 export default handler;
+
