@@ -1450,7 +1450,7 @@ $('#qhPeriods')?.addEventListener('click',event=>{
  $('#qhPeriods').querySelectorAll('[data-period]').forEach(tab=>tab.setAttribute('aria-selected',String(tab===button)));
  renderKpis();
 });
-function qhDate(value){const text=String(value||'').slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(text))return null;const date=new Date(`${text}T12:00:00`);return Number.isFinite(date.getTime())?date:null}
+function qhDate(value){const text=String(value||'').slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(text))return null;const date=new Date(`${text}T12:00:00`);return Number.isFinite(date.getTime())&&qhDateKey(date)===text?date:null}
 function qhDateKey(date){return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`}
 function qhPeriodRange(){
  const current=qhDate(today())||new Date(),start=new Date(current),end=new Date(current);let label='esta semana';
@@ -1479,9 +1479,9 @@ function renderKpis(){
  const range=qhPeriodRange(),periodRecords=records.filter(record=>record.estado!=='Anulado'&&qhInPeriod(record,range));
  const dispatches=periodRecords.filter(record=>record.type==='despacho'&&record.estado==='Despachado'),receipts=periodRecords.filter(record=>record.type==='recepcion');
  const clients=new Set(dispatches.map(record=>String(record.cliente||'').trim().toLocaleLowerCase('es-CL')).filter(Boolean));
- const blocked=records.filter(record=>['Bloqueado','Rechazado'].includes(record.estado)).length,pending=records.filter(record=>record.estado==='Pendiente').length;
+ const blocked=periodRecords.filter(record=>['Bloqueado','Rechazado'].includes(record.estado)).length,pending=periodRecords.filter(record=>record.estado==='Pendiente').length;
  const lifeRows=[...allLifeRows('materia'),...allLifeRows('terminado')],lifeAlerts=lifeRows.filter(row=>row.alert).sort((a,b)=>(a.days??Infinity)-(b.days??Infinity));
- const hasDispatchData=records.some(record=>record.type==='despacho'&&record.estado==='Despachado'),hasReceiptData=records.some(record=>record.type==='recepcion'&&record.estado!=='Anulado'),hasRecordData=records.length>0;
+ const hasRecordData=records.length>0,hasDispatchData=hasRecordData,hasReceiptData=hasRecordData;
  const hasInboxData=ovCache.length>0,hasOperationalData=hasRecordData||requirements.length>0||lifeReports.length>0||lifeLevantamientos.length>0||generatedDocs.length>0||aqlInspections.length>0||hasInboxData||qualityEvidence.length>0;
  $('#qhPeriodLabel').textContent=range.label;
  $('#kpis').innerHTML=[[hasDispatchData?dispatches.length:'Sin datos','Despachos confirmados'],[hasDispatchData?clients.size:'Sin datos','Clientes atendidos'],[hasReceiptData?receipts.length:'Sin datos','Recepciones']].map(([count,label])=>`<div class="kpi"><b>${count}</b><span>${label}</span></div>`).join('');
