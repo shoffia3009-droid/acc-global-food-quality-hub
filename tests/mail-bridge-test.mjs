@@ -6,7 +6,13 @@ import vm from 'node:vm';
 import crypto from 'node:crypto';
 import {readFileSync} from 'node:fs';
 
-const source = readFileSync(new URL('../CORREO_AUTOMATICO_APPS_SCRIPT.gs', import.meta.url), 'utf8');
+// Preserve parser/recovery regressions as archive tests; the installable bridge is retired.
+const retired = readFileSync(new URL('../CORREO_AUTOMATICO_APPS_SCRIPT.gs', import.meta.url), 'utf8');
+assert.doesNotMatch(retired, /DriveApp|Drive\.Files|GmailApp|UrlFetchApp|ScriptApp/);
+for(const entry of ['syncMail','installTrigger','probarSinGuardar','repararIncompletos']){
+  assert.throws(()=>vm.runInNewContext(retired+';'+entry+'()'),/retirado/);
+}
+const source = readFileSync(new URL('../legacy/mail-drive-bridge.gs.txt', import.meta.url), 'utf8');
 
 function makeEnv({failFirestoreTimes = 0, failExtraction = 0, driveWritable = true, failRemove = 0} = {}) {
   let extractionFailures = failExtraction, removeFailures = failRemove; const tmpTexts = {}, tmpNames = {};
@@ -315,4 +321,4 @@ check('M-24', 'repararIncompletos reencola el correo cuyo registro quedó incomp
 for (const r of results) console.log(r.join(' · '));
 const failed = results.filter(r => !r[2].startsWith('Aprobado'));
 if (failed.length) { console.error(`${failed.length} prueba(s) rechazada(s)`); process.exit(1); }
-console.log(`Puente de correo (servicios simulados): ${results.length}/${results.length} pruebas aprobadas.`);
+console.log(`Archivo histórico del puente retirado (servicios simulados): ${results.length}/${results.length} pruebas aprobadas. Entradas instalables bloqueadas.`);

@@ -1294,16 +1294,15 @@ async function loadMailInboxFromFirestore(){
  return {ovs:ovs.sort(byDate),invoices:invoices.sort(byDate),lastRun:status?.lastRun||'',status:status?.status||'',counters:status||{}};
 }
 // Diagnóstico del puente automático (Outlook → buzón Google → Apps Script → Firestore).
-const MAIL_BRIDGE_DOC='CONFIGURAR_CORREO_AUTOMATICO_SIN_BLAZE.md';
 function mailBridgeDiagnosis(bridge,now=Date.now()){
  if(bridge?.status==='sin_permiso')return {level:'warn',text:'Las facturas del correo solo son visibles para perfiles Control de Calidad y Administrador.'};
- if(bridge?.status==='pendiente')return {level:'warn',text:`Última revisión ${fmtMailBridgeTime(bridge.lastRun)}: hubo ${bridge.counters?.errores||0} error(es) temporal(es); el script los reintentará en la próxima ejecución.`};
- if(!bridge)return {level:'bad',text:`El correo automático aún no está instalado: no hay registro de que el script haya revisado el buzón. Falta completar la configuración (${MAIL_BRIDGE_DOC}): cuenta Google institucional, regla "Redirigir" en Outlook, permiso en Firebase e instalación del Apps Script.`};
+ if(bridge?.status==='pendiente')return {level:'warn',text:`Última revisión ${fmtMailBridgeTime(bridge.lastRun)}: hay ${bridge.counters?.errores||0} error(es) pendiente(s). Puede ingresar la OV y la factura manualmente.`};
+ if(!bridge)return {level:'bad',text:'La sincronización automática de correo no está conectada. Ingrese la OV y la factura manualmente para continuar.'};
  const last=Date.parse(bridge.lastRun||''),mins=last?Math.round((now-last)/60000):null;
- if(bridge.status==='error')return {level:'bad',text:`El script revisó el buzón ${fmtMailBridgeTime(bridge.lastRun)} pero terminó con errores al guardar en Firebase. Revise en Apps Script → Ejecuciones el detalle, y el permiso "Usuario de Cloud Datastore" de la cuenta.`};
+ if(bridge.status==='error')return {level:'bad',text:`No se pudo completar la sincronización del correo en la revisión ${fmtMailBridgeTime(bridge.lastRun)}. Puede ingresar la OV y la factura manualmente.`};
  if(mins===null)return {level:'warn',text:'Hay documentos del correo automático, pero sin registro de la última revisión del buzón.'};
- if(mins>30)return {level:'bad',text:`El script no revisa el buzón desde ${fmtMailBridgeTime(bridge.lastRun)} (hace ${mins>=1440?Math.round(mins/1440)+' día(s)':mins>=60?Math.round(mins/60)+' hora(s)':mins+' min'}). Revise que el activador cada 5 minutos siga instalado (installTrigger) y que la cuenta Google siga activa.`};
- if(!bridge.ovs.length&&!bridge.invoices.length)return {level:'warn',text:`El script funciona (última revisión ${fmtMailBridgeTime(bridge.lastRun)}), pero no han llegado OV ni facturas de los remitentes configurados en 30 días. Revise que la regla de Outlook use "Redirigir a" la cuenta Google y que Microsoft 365 permita la redirección externa.`};
+ if(mins>30)return {level:'bad',text:`La última sincronización del correo fue ${fmtMailBridgeTime(bridge.lastRun)}. Confirme los antecedentes antes de usarlos o ingrese la OV y la factura manualmente.`};
+ if(!bridge.ovs.length&&!bridge.invoices.length)return {level:'warn',text:`No hay OV ni facturas disponibles de los últimos 30 días. Última revisión: ${fmtMailBridgeTime(bridge.lastRun)}.`};
  return {level:'ok',text:''};
 }
 function setMailStatus(text,level='info'){for(const el of [$('#outlookStatus'),$('#invoiceStatus')]){if(!el)continue;el.textContent=text;el.dataset.level=level}}
