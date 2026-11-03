@@ -23,7 +23,7 @@ export async function localFirebase(target,download=fetch){
  // Existing installations must not reuse a module graph loaded from the CDN.
  for(const file of ['index.html','sw.js']){
   const path=join(target,file);
-  const code=(await readFile(path,'utf8')).replaceAll('20261102-neon-1','20261103-login-local-1').replace('acsa-shell-20261102-neon-2','acsa-shell-20261103-login-local-1');
+  const code=(await readFile(path,'utf8')).replaceAll('20261102-neon-1','20261103-login-local-1').replaceAll('20261023-1','20261103-login-diagnostic-1').replace('acsa-shell-20261102-neon-2','acsa-shell-20261103-login-local-1');
   await writeFile(path,code);
  }
 }
