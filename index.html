@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>ACC Global Food · Quality Hub</title>
-  <link rel="stylesheet" href="styles.css?v=20261024-etapa1-importacion-1">
+  <link rel="stylesheet" href="styles.css?v=20261102-neon-1">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  
   <script src="assets/nch44-data.js"></script>
 <link rel="stylesheet" href="piscinas.css?v=20261004-home-piscinas-5">
 <link rel="stylesheet" href="portada.css?v=20261014-sin-zoom-3">
@@ -217,7 +217,7 @@
       <section id="usuarios" class="view">
         <div class="pagehead"><div><p class="eyebrow">ADMINISTRACIÓN</p><h1>Usuarios y accesos</h1><p>Asigna los perfiles Administrador, Control de Calidad o Consulta.</p></div><button id="refreshUsersBtn" class="secondary" type="button">Actualizar</button></div>
         <div class="panel"><div id="pendingUsersList" class="user-requests"></div></div>
-        <div class="panel" style="margin-top:12px"><h2 style="margin:0 0 6px;font-size:18px">Respaldo de la base de datos</h2><p class="muted">Plan gratuito: descargue un respaldo completo al menos una vez por semana y guárdelo en la carpeta institucional de Drive. Incluye registros, auditoría, evidencias guardadas en la base, FT, vida útil, AQL, piscinas, usuarios y correo. Cada respaldo lee todos los documentos (cuenta para la cuota diaria gratuita).</p><div class="row"><button id="backupExportBtn" class="primary" type="button">Descargar respaldo completo (JSON)</button><span id="backupExportStatus" class="muted"></span></div></div>
+        <div class="panel" style="margin-top:12px"><h2 style="margin:0 0 6px;font-size:18px">Respaldo de la base de datos</h2><p class="muted">Descargue una copia de los registros y metadatos y consérvela en el repositorio institucional autorizado. Los archivos adjuntos y las copias de recuperación del servidor se verifican por separado.</p><div class="row"><button id="backupExportBtn" class="primary" type="button">Descargar respaldo completo (JSON)</button><span id="backupExportStatus" class="muted"></span></div></div>
       </section>
 
       <section id="recepcion" class="view">
@@ -450,7 +450,7 @@
 
       <section id="bloqueados" class="view"><div class="pagehead"><div><p class="eyebrow red">CUARENTENA</p><h1>Lotes bloqueados</h1></div></div><div id="blockedList" class="records"></div></section>
       <section id="trazabilidad" class="view"><div class="pagehead"><div><p class="eyebrow red">TRAZABILIDAD</p><h1>Buscar por lote</h1></div></div><div class="panel"><div class="filters"><input id="traceInput" placeholder="Ingrese lote"><button id="traceBtn" class="primary">Buscar</button></div><div id="traceResult"></div></div></section>
-      <section id="registros" class="view"><div class="pagehead"><div><p class="eyebrow red">HISTORIAL</p><h1>Registros de Calidad</h1></div></div><div class="panel"><div class="filters rec-filters"><input id="searchInput" type="search" placeholder="Buscar por lote, producto, fecha o proveedor" aria-label="Buscar registros"><select id="filterType" aria-label="Tipo de registro"><option value="all">Todos los tipos</option><option value="recepcion">Recepciones</option><option value="despacho">Despachos</option><option value="retail">Procesos</option></select><select id="filterSync" aria-label="Estado de sincronización"><option value="all">Todos</option><option value="pendientes">Pendientes de sincronización</option><option value="rechazados">Rechazados por Firebase</option><option value="revision">Requieren revisión</option><option value="anulados">Anulados</option><option value="borrados">Borrados</option><option value="activos">Sin anulados</option></select></div><p id="recordsSummary" class="muted rec-summary" role="status"></p><div id="recordsList" class="records rec-list"></div></div></section>
+      <section id="registros" class="view"><div class="pagehead"><div><p class="eyebrow red">HISTORIAL</p><h1>Registros de Calidad</h1></div></div><div class="panel"><div class="filters rec-filters"><input id="searchInput" type="search" placeholder="Buscar por lote, producto, fecha o proveedor" aria-label="Buscar registros"><select id="filterType" aria-label="Tipo de registro"><option value="all">Todos los tipos</option><option value="recepcion">Recepciones</option><option value="despacho">Despachos</option><option value="retail">Procesos</option></select><select id="filterSync" aria-label="Estado de sincronización"><option value="all">Todos</option><option value="pendientes">Pendientes de sincronización</option><option value="rechazados">No confirmados</option><option value="revision">Requieren revisión</option><option value="anulados">Anulados</option><option value="borrados">Borrados</option><option value="activos">Sin anulados</option></select></div><p id="recordsSummary" class="muted rec-summary" role="status"></p><div id="recordsList" class="records rec-list"></div></div></section>
           <section id="auditoria" class="view"><div class="pagehead"><div><p class="eyebrow red">CONFIGURACIÓN Y TRAZABILIDAD</p><h1>Configuración</h1><p>Integraciones y trazabilidad de cambios del sistema.</p></div></div><div class="panel"><h3>CORREO CORPORATIVO</h3><p class="muted">El acceso a ACSA Quality Hub esta separado de la bandeja de correo. Las OV y facturas se sincronizan desde la cuenta Gmail / Google Workspace de integracion.</p><div class="record"><div><b>Cuenta</b><small id="corporateMailAccount">cparraguez@acc-globalfood.com</small></div></div><div class="record"><div><b>Proveedor de correo</b><small>Gmail / Google Workspace</small></div></div><div id="gmailProviderSettings"><div class="row"><button id="connectIntegrationMailbox" type="button" class="primary">Conectar Gmail</button><button id="disconnectIntegrationMailbox" type="button" class="ghost">Desconectar correo</button></div></div><div id="mailBridgeConfigStatus" class="status-line">Comprobando integración…</div></div><div class="panel"><h3>Auditoría</h3><div class="filters"><input id="auditSearch" placeholder="Lote, usuario, entidad, motivo..."><select id="auditAction"><option value="all">Todas las acciones</option><option>creación</option><option>actualización</option><option>autorización</option><option>retiro de evidencia</option><option>retiro de fotografía por corrección</option><option>retiro de registro por corrección</option><option>creación de inspección AQL</option><option>anulación</option><option>eliminación definitiva</option></select><button id="auditRefresh" type="button" class="secondary">Actualizar</button></div><div id="auditList" class="records"></div></div></section>
     </main>
   </div>
@@ -504,10 +504,10 @@
   </div>
 </dialog>
 <script src="boot-guard.js?v=20261023-1"></script>
-<script src="config.js?v=20261024-etapa1-importacion-1"></script>
+<script src="config.js?v=20261102-neon-1"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="assets/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
   <script src="portada.js?v=20261014-marrasquinos-hero-1"></script>
-  <script type="module" src="app.js?v=20261024-etapa1-importacion-1"></script>
+  <script type="module" src="app.js?v=20261102-neon-1"></script>
 </body></html>

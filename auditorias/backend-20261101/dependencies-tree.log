@@ -1,0 +1,4 @@
+acsa-neon-backend@ /workspace/acc-global-food-quality-hub/backend
+├── firebase-admin@14.5.0
+└── pg@8.23.1
+

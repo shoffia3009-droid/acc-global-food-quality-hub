@@ -63,7 +63,7 @@ function render(){const list=filtered();
  renderKpis(list);renderColor(list);renderPres(list);renderTrend(list);renderTable(list)}
 function renderReport(){const box=$('rgAnalyticsReport');if(!box||!lastImport)return;const {meta,results}=lastImport;
  const count=k=>results.filter(r=>r.estado===k).length;const pend=results.filter(r=>r.estado==='fallido'||r.estado==='sin confirmar');
- box.innerHTML=`<h3>Informe de la importación</h3><p><b>${esc(meta.archivo)}</b> · SHA-256 <code>${esc(meta.sha256.slice(0,16))}…</code> · original en Drive: ${meta.drive?'sí':'<b>NO</b>'}</p>
+ box.innerHTML=`<h3>Informe de la importación</h3><p><b>${esc(meta.archivo)}</b> · SHA-256 <code>${esc(meta.sha256.slice(0,16))}…</code> · original respaldado: ${meta.storageRef?'sí':'<b>NO</b>'}</p>
  <p>Verificados en el servidor: <b>${count('verificado')}</b> · No guardados: <b>${count('fallido')}</b> · Sin confirmar: <b>${count('sin confirmar')}</b> · Repetidas: ${count('repetida')} · Hojas sin análisis: ${count('omitida')} · <b>Con datos sin importar (corregir Excel): ${count('requiere corrección')}</b>${meta.logError?` · <b>El registro de la importación no se guardó:</b> ${esc(meta.logError)}`:''}</p>
  ${pend.length?`<p class="warn"><b>Importación incompleta.</b> Reintentar es seguro: cada lote tiene un identificador fijo (fecha + recepción) y no se duplica.</p>`:''}
  <div class="filters"><button type="button" class="secondary" id="rgAnalyticsCsv">Descargar informe (CSV)</button>${pend.length?`<button type="button" id="rgAnalyticsRetry">Reintentar ${pend.length} pendiente(s)</button>`:''}</div>
@@ -75,15 +75,15 @@ async function sha256Hex(buf){const h=await crypto.subtle.digest('SHA-256',buf);
 async function runImport(items,{retry=false}={}){const status=$('rgAnalyticsStatus');const {meta}=lastImport;
  if(!navigator.onLine){status.textContent='Sin conexión: la importación necesita confirmación del servidor. Conéctese y use «Reintentar».';return}
  // Comprobación previa (solo lectura): si falla, no se envía ningún documento y se informa la causa.
- if(api.preflight){try{status.textContent='Comprobando permisos en Firebase…';await api.preflight()}catch(e){status.textContent=e.message||String(e);console.warn('[IMPORTACIÓN] comprobación previa',e);return}}
- const res=await importRg001(items,{save:(d,s,id)=>api.save(id,d,{...s,archivo:meta.archivo,sha256:meta.sha256,...(meta.drive?{driveFileId:meta.drive}:{})}),verify:(id)=>api.verify(id,meta.sha256),onProgress:(i,n)=>{status.textContent=`Guardando ${i}/${n}… no cierre la página.`}});
+ if(api.preflight){try{status.textContent='Comprobando permisos en el servidor…';await api.preflight()}catch(e){status.textContent=e.message||String(e);console.warn('[IMPORTACIÓN] comprobación previa',e);return}}
+ const res=await importRg001(items,{save:(d,s,id)=>api.save(id,d,{...s,archivo:meta.archivo,sha256:meta.sha256,...(meta.storageRef?{sourceFileRef:meta.storageRef}:{})}),verify:(id)=>api.verify(id,meta.sha256),onProgress:(i,n)=>{status.textContent=`Guardando ${i}/${n}… no cierre la página.`}});
  const byId=new Map(res.map((r,i)=>[r.id,{...r,item:items[i]}]));
  lastImport.results=lastImport.results.map(r=>{const n=byId.get(r.id);return n?{...r,...n,detalleAlertas:r.detalleAlertas}:r});
  const c=k=>lastImport.results.filter(r=>r.estado===k).length;
  meta.verificados=c('verificado');meta.fallidos=c('fallido');meta.sinConfirmar=c('sin confirmar');
  try{await api.logImport({...meta,reintento:retry,detalle:lastImport.results.map(({item,...r})=>r)});meta.logError=''}catch(e){meta.logError=e.message||String(e)}
  const denied=lastImport.results.some(r=>/permission-denied|insufficient permissions/i.test(String(r.motivo||'')));
- status.textContent=(meta.fallidos||meta.sinConfirmar?`Importación INCOMPLETA: ${meta.verificados} verificadas, ${meta.fallidos} no guardadas, ${meta.sinConfirmar} sin confirmar. Revise el informe.`:`Importación completa: ${meta.verificados} análisis guardados y verificados en el servidor.`)+(denied?' Firebase rechazó escrituras aunque el perfil es válido: las reglas publicadas pueden ser una versión anterior. Ejecute «npm run diagnosticar:permisos» antes de reintentar.':'')+(meta.requierenCorreccion?` ${meta.requierenCorreccion} hoja(s) con datos quedaron fuera: corrija el Excel y reimporte (ver informe).`:'');
+ status.textContent=(meta.fallidos||meta.sinConfirmar?`Importación INCOMPLETA: ${meta.verificados} verificadas, ${meta.fallidos} no guardadas, ${meta.sinConfirmar} sin confirmar. Revise el informe.`:`Importación completa: ${meta.verificados} análisis guardados y verificados en el servidor.`)+(denied?' El servicio rechazó escrituras aunque el perfil es válido: las reglas publicadas pueden ser una versión anterior. Ejecute «npm run diagnosticar:permisos» antes de reintentar.':'')+(meta.requierenCorreccion?` ${meta.requierenCorreccion} hoja(s) con datos quedaron fuera: corrija el Excel y reimporte (ver informe).`:'');
  renderReport();await refresh(false);
 }
 export function initReceptionAnalytics(adapter){api=adapter;const input=$('rgAnalyticsFile');if(!input)return;
@@ -110,15 +110,16 @@ export function initReceptionAnalytics(adapter){api=adapter;const input=$('rgAna
  const amb=[...unique.values()].filter(p=>p.data.alertas.length).length;
  const nFix=results.filter(r=>r.estado==='requiere corrección').length;
  const text=`${book.SheetNames.length} hojas revisadas; ${unique.size} análisis para importar; ${results.filter(r=>r.estado==='repetida').length} copias repetidas; ${results.filter(r=>r.estado==='omitida').length} hojas sin análisis (fotos, plantillas, vacías); ${nFix} hoja(s) CON análisis que NO se importarán hasta corregir el N° de recepción o la fecha; ${amb} lote(s) con valores no usados (formato ambiguo o error de fórmula).`;
- status.textContent=text;lastImport={meta:{archivo:file.name.slice(0,200),sha256,tamano:file.size,por:api.who(),fecha:new Date().toISOString(),hojas:book.SheetNames.length,unicas:unique.size,omitidas:results.filter(r=>r.estado==='omitida').length,requierenCorreccion:nFix,repetidas:results.filter(r=>r.estado==='repetida').length,drive:''},results};renderReport();
+ status.textContent=text;lastImport={meta:{archivo:file.name.slice(0,200),sha256,tamano:file.size,por:api.who(),fecha:new Date().toISOString(),hojas:book.SheetNames.length,unicas:unique.size,omitidas:results.filter(r=>r.estado==='omitida').length,requierenCorreccion:nFix,repetidas:results.filter(r=>r.estado==='repetida').length,storageRef:''},results};renderReport();
  if(!unique.size)return;
- if(!confirm(`${text}\n\n¿Importar ${unique.size} recepciones a Firebase? Si el lote con igual fecha y N° de recepción ya existe, se actualizan sus indicadores (se conserva quién lo importó primero).`))return;
- // Respaldo del Excel original (Drive). Sin Drive conectado se pide confirmación explícita.
- try{const up=await api.backupOriginal(file,sha256);if(up?.id)lastImport.meta.drive=up.id}catch(e){console.error('Respaldo del original',e);lastImport.meta.driveError=e.message||String(e)}
- if(!lastImport.meta.drive&&!confirm(`El Excel original NO quedó respaldado en Drive${lastImport.meta.driveError?` (${lastImport.meta.driveError})`:' (Drive no está conectado)'}.\nQuedará registrada su huella SHA-256 para poder comprobarlo después, pero el archivo debe conservarse en una carpeta institucional.\n\n¿Continuar la importación sin respaldo en Drive?`)){status.textContent='Importación cancelada: conecte Drive y vuelva a seleccionar el archivo.';return}
+ if(!confirm(`${text}\n\n¿Importar ${unique.size} recepciones al servidor? Si el lote con igual fecha y N° de recepción ya existe, se actualizan sus indicadores (se conserva quién lo importó primero).`))return;
+ // Preserve and verify the original before any business rows are imported.
+ const original=await api.backupOriginal(file,sha256);
+ if(!original?.storageRef?.startsWith('neon:'))throw new Error('No se confirmó el respaldo del Excel original.');
+ lastImport.meta.storageRef=original.storageRef;
  await runImport([...unique.values()].map(p=>({hoja:p.hoja,data:p.data})));
  }catch(err){status.textContent=`No se importó: ${err.message}. Revise el informe antes de repetir.`;console.error(err)}finally{input.value=''}};
  void refresh();
 }
 export function refreshReceptionAnalytics(){return api?refresh():Promise.resolve()}
-async function refresh(updateStatus=true){if(!api)return;try{rows=await api.list();fillVariedades();render();if(updateStatus)$('rgAnalyticsStatus').textContent=`${rows.length} recepciones disponibles en Firebase.`}catch(err){$('rgAnalyticsStatus').textContent=`No se pudieron cargar las recepciones: ${err.message}`}}
+async function refresh(updateStatus=true){if(!api)return;try{rows=await api.list();fillVariedades();render();if(updateStatus)$('rgAnalyticsStatus').textContent=`${rows.length} recepciones disponibles en el servidor.`}catch(err){$('rgAnalyticsStatus').textContent=`No se pudieron cargar las recepciones: ${err.message}`}}

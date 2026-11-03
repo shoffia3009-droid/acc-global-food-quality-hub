@@ -26,7 +26,9 @@
       "**/package.json",
       "**/package-lock.json",
       "cors.json",
-      "scripts/**"
+      "scripts/**",
+      "backend/**",
+      "migrations/**"
     ],
     "headers": [
       {
@@ -59,7 +61,7 @@
           },
           {
             "key": "Content-Security-Policy",
-            "value": "default-src 'self'; script-src 'self' https://www.gstatic.com https://www.google.com https://www.recaptcha.net https://apis.google.com https://accounts.google.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; script-src-elem 'self' https://www.gstatic.com https://www.google.com https://www.recaptcha.net https://apis.google.com https://accounts.google.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src 'self' https://api.open-meteo.com https://acsa-jev-gateway.vercel.app https://www.google.com https://www.recaptcha.net https://recaptchaenterprise.googleapis.com https://www.gstatic.com https://apis.google.com https://*.googleapis.com https://*.firebaseio.com https://firestore.googleapis.com https://securetoken.googleapis.com https://identitytoolkit.googleapis.com https://accounts.google.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; media-src 'self' blob:; worker-src 'self' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://accounts.google.com; frame-src https://docs.google.com https://drive.google.com https://www.google.com https://www.recaptcha.net https://accounts.google.com https://apis.google.com https://recepciones-despachos.firebaseapp.com https://recepciones-despachos.web.app; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+            "value": "default-src 'self'; script-src 'self' https://www.gstatic.com https://www.google.com https://www.recaptcha.net https://apis.google.com https://accounts.google.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; script-src-elem 'self' https://www.gstatic.com https://www.google.com https://www.recaptcha.net https://apis.google.com https://accounts.google.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src 'self' https://acsa-quality-hub-backend.vercel.app https://api.open-meteo.com https://acsa-jev-gateway.vercel.app https://www.google.com https://www.recaptcha.net https://recaptchaenterprise.googleapis.com https://www.gstatic.com https://apis.google.com https://*.googleapis.com https://*.firebaseio.com https://firestore.googleapis.com https://securetoken.googleapis.com https://identitytoolkit.googleapis.com https://accounts.google.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; media-src 'self' blob:; worker-src 'self' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://accounts.google.com; frame-src https://docs.google.com https://www.google.com https://www.recaptcha.net https://accounts.google.com https://apis.google.com https://recepciones-despachos.firebaseapp.com https://recepciones-despachos.web.app; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
           }
         ]
       }

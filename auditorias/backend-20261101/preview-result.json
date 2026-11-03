@@ -1,0 +1,15 @@
+{
+  "preview_url": "https://acsa-quality-hub-backend-mfkcxpq9t-shoffia3009-4600.vercel.app",
+  "deployment_id": "dpl_48rnfFPPNAw6q3JZYrGHASKYj35q",
+  "target": null,
+  "state": "READY",
+  "deployment_commit": "8c53a4f9e1642b0fb435a1777230415821232e4b",
+  "audited_base_commit": "8a0f23ac3f2dcbee3a6f7c0aa1df39aa4df3ef3b",
+  "health_probe_status": 302,
+  "health_redirect_origin": "https://vercel.com/sso-api",
+  "authenticated_fetch_tool_result": {
+    "success": false,
+    "info": "The deployment could not be found, or your Vercel connection may not have access to it."
+  },
+  "note": "HTTP request stopped at Deployment Protection. This is not an application health response. No protection settings were changed. Cookie and nonce omitted."
+}

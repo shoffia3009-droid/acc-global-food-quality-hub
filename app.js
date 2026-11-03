@@ -11,9 +11,8 @@ import {evaluateAuthAccess,isAuthCacheFresh} from './auth-access.js';
 import {buildRg063Workbook,buildRg001OriginalWorkbook,calculateRg063Total,calculateRg001,renderRg001Form,renderRg063Form,updateRg001Results,RG063_DEFECTS} from './reception-records.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
 import { getAuth, initializeAuth, inMemoryPersistence, browserPopupRedirectResolver, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, sendEmailVerification, sendPasswordResetEmail, signOut, GoogleAuthProvider, signInWithPopup, reauthenticateWithPopup, OAuthProvider, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
-import { getFirestore, collection, doc, setDoc, getDoc, getDocs, getDocFromServer, runTransaction, serverTimestamp, onSnapshot, writeBatch, Timestamp } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
+import { getFirestore, collection, doc, setDoc, getDoc, getDocs, getDocFromServer, runTransaction, serverTimestamp, onSnapshot, writeBatch, Timestamp, uploadNeonFile, downloadNeonFile } from './neon-store.js';
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app-check.js';
-import { getStorage, ref as storageRefFn, uploadBytes, getBlob, getMetadata, getDownloadURL } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-storage.js';
 
 const cfg = window.ACSA_FIREBASE_CONFIG || {};
 const NCH = window.NCH44_DATA || null;
@@ -21,7 +20,7 @@ const AQL_CATALOG_VERSION='NCH44-ISO2859-1-v2-20261008';
 const AQL_LETTERS=['A','B','C','D','E','F','G','H','J','K','L','M','N','P','Q','R','S'];
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 // Datos locales separados por usuario: el siguiente usuario del mismo equipo no ve los datos del anterior.
-const USER_KEYS=new Set(['acsa_records','acsa_requirements','acsa_ov_cache','acsa_life_reports','acsa_life_levantamientos','acsa_generated_docs','acsa_aql_inspections','draft_recepcion','draft_recepcion_rg001','draft_recepcion_rg063','draft_despacho','acsa_drive_folders']);
+const USER_KEYS=new Set(['acsa_records','acsa_requirements','acsa_ov_cache','acsa_life_reports','acsa_life_levantamientos','acsa_generated_docs','acsa_aql_inspections','draft_recepcion','draft_recepcion_rg001','draft_recepcion_rg063','draft_despacho']);
 let storageOwner=null;
 let registrationProfileReady=null;
 const storageKey=k=>USER_KEYS.has(k)?(storageOwner?`${k}::${storageOwner}`:null):k;
@@ -38,8 +37,7 @@ let invoiceCandidates=[];
 let dispatchKind=null;
 let mailBridgeReady=Promise.resolve();
 let corporateMailTimer=null;
-let storage=null,auth,db,currentUser=null,currentRole='',cloudReady=false,driveToken='';
-const DRIVE_ROOT_FOLDER_ID=String(window.ACSA_DRIVE_ROOT_FOLDER_ID||'').trim();
+let auth,db,currentUser=null,currentRole='',cloudReady=false;
 let qualityEvidence=[], qualityAudit=[];
 let records=local.get('acsa_records',[]), requirements=local.get('acsa_requirements',[]), ovCache=[], lifeReports=local.get('acsa_life_reports',[]), lifeLevantamientos=local.get('acsa_life_levantamientos',[]), generatedDocs=local.get('acsa_generated_docs',[]), aqlInspections=local.get('acsa_aql_inspections',[]);
 let lastAql=null, pendingLifeAlert=null, lifeException=null;
@@ -54,77 +52,16 @@ try{
   catch(error){console.error('App Check init',error)}
  }else{console.warn('App Check sin clave de sitio: configurar ACSA_APP_CHECK_SITE_KEY en config.js')}
  auth=getAuth(firebaseApp);db=getFirestore(firebaseApp);cloudReady=true;
- // Evidencias 23-10-2026: Firebase Storage es el respaldo principal (plan Blaze); Drive queda como segundo respaldo.
- if(window.ACSA_STORAGE?.enabled!==false&&cfg.storageBucket){try{storage=getStorage(firebaseApp)}catch(error){console.error('Firebase Storage init',error)}}
 }catch(e){console.error('Firebase init',e)}
 
-// Evidencias: primero se conservan en IndexedDB (sin conexión). Al haber red se respaldan en
-// Firebase Storage (evidencias/{uid}/...) y, si Drive está conectado, también en Drive institucional.
-// Firestore guarda solo los metadatos. La falta de red nunca impide guardar el registro operativo.
+// Archivos locales pendientes en IndexedDB; respaldo autenticado y verificado en el servicio de datos.
 const MIME_BY_EXT={xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',xls:'application/vnd.ms-excel',pdf:'application/pdf',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',doc:'application/msword',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp'};
 function blobWithType(blob,name=''){const ext=String(name||blob?.name||'').split('.').pop().toLowerCase();const type=blob?.type||MIME_BY_EXT[ext]||'';return type&&type!==blob.type?new Blob([blob],{type}):blob}
-function storageObjectPath(path){return `evidencias/${currentUser.uid}/${String(path||'archivo').replace(/^\/+/,'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9/._-]/g,'_')}`}
-async function uploadBlobToStorage(blob,path,name=''){
- if(!storage||!currentUser||!navigator.onLine)return '';
- const objectPath=storageObjectPath(path),target=storageRefFn(storage,objectPath),typed=blobWithType(blob,name||path);
- try{await uploadBytes(target,typed,{contentType:typed.type||'application/octet-stream'})}
- catch(error){try{await getMetadata(target)}catch{throw error}} // ya subido en un intento anterior: las reglas no permiten sobrescribir
- return objectPath;
-}
-async function storageBlob(objectPath){
- if(!storage)throw new Error('Firebase Storage no está disponible.');
- const target=storageRefFn(storage,objectPath);
- try{return await getBlob(target)}catch(error){const url=await getDownloadURL(target);const r=await fetch(url);if(!r.ok)throw error;return r.blob()}
-}
-// Supabase es opcional y funciona SOLO a través de una Edge Function con autenticación Firebase.
-// Nunca publicar una service_role key o credenciales secretas en la aplicación web.
-function supabaseStorageConfigured(){const c=window.ACSA_SUPABASE_STORAGE||{};return c.enabled===true&&/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(String(c.url||''))&&/^[a-z0-9_-]+$/i.test(String(c.functionName||''))}
-async function supabaseEvidenceRequest(action,path,blob=null){
- if(!supabaseStorageConfigured())throw new Error('Respaldo Supabase aún no configurado.');
- if(!auth?.currentUser)throw new Error('Sesión Firebase requerida.');
- const c=window.ACSA_SUPABASE_STORAGE,token=await auth.currentUser.getIdToken();
- const endpoint=`${c.url}/functions/v1/${c.functionName}`;
- const headers={'Authorization':`Bearer ${token}`,'X-ACSA-Action':action,'X-ACSA-Path':path};
- if(blob)headers['Content-Type']=blob.type||'application/octet-stream';
- const response=await fetch(endpoint,{method:action==='upload'?'POST':'GET',headers,body:blob||undefined,cache:'no-store'});
- if(!response.ok){let message='Error de almacenamiento';try{const data=await response.json();message=data.error||message}catch{}throw new Error(`Supabase (${response.status}): ${message}`)}
- return action==='upload'?await response.json():await response.blob();
-}
-async function uploadBlobToSupabase(blob,path,name=''){
- if(!supabaseStorageConfigured()||!navigator.onLine)return '';
- const safePath=storageObjectPath(path),typed=blobWithType(blob,name||path);
- if(typed.size>50*1024*1024)throw new Error('Archivo supera el límite de 50 MB del plan gratuito.');
- const result=await supabaseEvidenceRequest('upload',safePath,typed);
- if(!result?.path||result.path!==safePath)throw new Error('Supabase no confirmó la ruta de evidencia.');
- return `supabase:${result.path}`;
-}
-const isRemoteMeta=m=>Boolean(m?.storageRef||m?.driveFileId||m?.driveUrl||m?.storageUploaded||m?.remoteEvidenceId);
+const isRemoteMeta=m=>Boolean(m?.storageRef?.startsWith('neon:')||m?.dataUrl||m?.remoteEvidenceId);
 const cloud={
- async upload(path,blob){
-  if(!currentUser)throw new Error('Debe iniciar sesión antes de respaldar archivos.');
-  requireWriteAccess();
-  let lastError=null;
-  try{const objectPath=await uploadBlobToStorage(blob,path);if(objectPath)return `storage:${objectPath}`}catch(error){lastError=error;console.warn('Storage pendiente',error)}
-  try{const sup=await uploadBlobToSupabase(blob,path);if(sup)return sup}catch(error){lastError=error;console.warn('Supabase pendiente',error)}
-  if(!driveToken)throw lastError||new Error('Sin respaldo remoto disponible; la evidencia permanece segura en este equipo.');
-  const filename=String(path||'archivo').split('/').pop()||'archivo';
-  const drive=await uploadBlobToDrive(blob,filename,path);
-  if(!drive?.id)throw new Error('Drive no confirmó el respaldo del archivo.');
-  return `drive:${drive.id}`;
- },
- async blob(path){
-  if(String(path||'').startsWith('storage:'))return storageBlob(String(path).slice(8));
-  if(String(path||'').startsWith('supabase:'))return supabaseEvidenceRequest('download',String(path).slice(9));
-  if(!driveToken)throw new Error('Google Drive no está conectado.');
-  const id=String(path||'').startsWith('drive:')?String(path).slice(6):'';
-  if(!id)throw new Error('La evidencia no tiene identificador Drive.');
-  return driveBlob(id);
- },
- async exists(path){
-  const id=String(path||'').startsWith('drive:')?String(path).slice(6):'';
-  if(!id||!driveToken)return false;
-  try{await driveRequest(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?fields=id`);return true}catch{return false}
- }
+ async upload(path,blob){requireWriteAccess();const match=/^piscinas\/([^/]+)\//.exec(path);if(!match)throw new Error('Falta vincular el archivo a su registro.');return uploadNeonFile(path,blob,{parentCollection:'piscinasEventos',parentId:match[1]});},
+ blob:path=>downloadNeonFile(path),
+ async exists(path){try{await downloadNeonFile(path);return true;}catch{return false;}}
 };
 
 const pools=mountPools($('#piscinas'),{
@@ -135,7 +72,7 @@ const pools=mountPools($('#piscinas'),{
  changed:()=>{if(currentUser)pendingStatus()},
  upload:(path,blob)=>cloud.upload(path,blob),
  download:(path)=>cloud.blob(path),
- evidence:async(eventId,file)=>{const meta={name:file.name,type:file.type,size:file.blob?.size||0,storagePath:`piscinas/${eventId}/${file.id}_${clean(file.name)}`,localPhotoId:file.id};const next=await uploadLocalMedia({...meta,_blob:file.blob});if(next.storageRef||next.driveFileId)await saveEvidenceLink('piscinasEventos',eventId,next,{label:'Evidencia Piscinas'});return next},
+ evidence:async(eventId,file)=>{const meta={name:file.name,type:file.type,size:file.blob?.size||0,storagePath:`piscinas/${eventId}/${file.id}_${clean(file.name)}`,localPhotoId:file.id};const next=await uploadLocalMedia({...meta,_blob:file.blob},{parentCollection:'piscinasEventos',parentId:eventId});if(next.storageRef||next.driveFileId)await saveEvidenceLink('piscinasEventos',eventId,next,{label:'Evidencia Piscinas'});return next},
  evidencePull:async(eventId)=>evidenceFor('piscinasEventos',eventId),
  retireEvidence:async(eventId,file,reason)=>{
   requireWriteAccess();
@@ -194,7 +131,7 @@ async function showApp(u){
  try{loadUserData(u.uid)}catch(error){console.error('Carga de datos locales al ingresar',error)}
  $('#userEmail').textContent=u?.email||'';
  try{updateHeaderInfo()}catch(error){console.error('Cabecera',error)}
- try{ensureDriveButton();updateDriveButton();setFirebaseState('● Aplicación abierta','ok')}catch(error){console.error('Preparación visual de la aplicación',error)}
+ try{setFirebaseState('● Aplicación abierta','ok')}catch(error){console.error('Preparación visual de la aplicación',error)}
  loginDiagnostic('APP ENTRY STARTED',{email:u?.email||'unknown',role:currentRole||'none'});
  try{await pools.refresh()}catch(error){console.error('Carga local de piscinas al ingresar',error);setFirebaseState('● Aplicación abierta · Piscinas pendientes','warn',error.message||String(error))}
  try{void pools.sync().catch(error=>console.error('Sincronización de piscinas al ingresar',error))}catch(error){console.error('Inicio de sincronización de piscinas',error)}
@@ -445,271 +382,12 @@ if(!featureOn('solicitudPerfil')){document.querySelector('#registerBox .register
 if(!featureOn('borrarFormularios'))document.querySelector('#filterSync option[value="borrados"]')?.remove();
 $('#accountBtn')?.addEventListener('click',()=>void openAccountDialog());
 $('#sideAccountBtn')?.addEventListener('click',()=>{document.body.classList.remove('menu-open');void openAccountDialog()});
-$('#logoutBtn')?.addEventListener('click',()=>{qualityAiHistory.length=0;driveToken='';return signOutWithReason('user selected Log out')});
-$('#sideLogoutBtn')?.addEventListener('click',()=>{qualityAiHistory.length=0;driveToken='';return signOutWithReason('user selected Log out (sidebar)')});
+$('#logoutBtn')?.addEventListener('click',()=>{qualityAiHistory.length=0;return signOutWithReason('user selected Log out')});
+$('#sideLogoutBtn')?.addEventListener('click',()=>{qualityAiHistory.length=0;return signOutWithReason('user selected Log out (sidebar)')});
 {const _showApp=showApp;}
 window.__ACSA_APP_READY=true;
 
-const DRIVE_SCOPE='https://www.googleapis.com/auth/drive.file';
-function ensureDriveButton(){const host=$('.header-right');if(!host||$('#driveBackupBtn'))return;const button=document.createElement('button');button.id='driveBackupBtn';button.type='button';button.className='status-pill warn';button.addEventListener('click',connectGoogleDrive);host.insertBefore(button,$('#userEmail'))}
-function setDriveButtonBusy(busy){const b=$('#driveBackupBtn');if(!b)return;b.disabled=!!busy;b.setAttribute('aria-busy',busy?'true':'false')}
-function updateDriveButton(message=''){const button=$('#driveBackupBtn');if(!button)return;button.textContent=message||(driveToken?'● Drive conectado':(driveAuthMode==='gis'?'○ Conectar Drive (Google directo)':'○ Conectar Drive'));button.className=`status-pill ${driveToken?'':'warn'}`.trim();button.title=driveToken?'Respaldo en Google Drive activo':'Autorizar respaldo en Google Drive'}
-// 24-10-2026 · Drive con Google Picker (permiso mínimo drive.file).
-// Con drive.file Google solo da acceso a lo que la app creó o a lo que la persona SELECCIONA en el Picker.
-// Por eso: (1) se selecciona la carpeta institucional existente (mismo identificador de config.js),
-// (2) se seleccionan sus subcarpetas existentes, (3) se verifica lectura y creación por la API.
-// Nunca se crea otra carpeta: si una subcarpeta no está autorizada, se informa.
-const DRIVE_FOLDER_MIME='application/vnd.google-apps.folder';
-const DRIVE_ROOT_FOLDER_NAME=String(window.ACSA_DRIVE_ROOT_FOLDER_NAME||'ACSA Quality Hub - Evidencias');
-// Estructura que usa la app (driveSectionFromPath). Solo se usa para guiar la selección y avisar faltantes.
-const DRIVE_EXPECTED={'':['Recepciones','Despachos','Vida Útil','AQL','Piscinas','Documentos'],'Vida Útil':['Materia Prima','Producto Terminado','Recepciones']};
-let pickerLoading=null;
-// Límites de tiempo: Google Picker no siempre avisa cuando falla; la app no debe quedar esperando.
-const _pt=(window.ACSA_DRIVE_PICKER||{}).timeouts||{};
-const PICKER_LOAD_TIMEOUT_MS=Number(_pt.loadMs)||20000;         // cargar la librería y abrir la ventana
-const PICKER_IDLE_TIMEOUT_MS=Number(_pt.idleMs)||10*60*1000;    // máximo con la ventana abierta sin respuesta
-const DRIVE_REQUEST_TIMEOUT_MS=Number(_pt.requestMs)||30000;    // cada llamada a la API de Drive
 function withTimeout(promise,ms,message){let t;return Promise.race([promise,new Promise((_,rej)=>{t=setTimeout(()=>rej(Object.assign(new Error(message),{code:'acsa/timeout'})),ms)})]).finally(()=>clearTimeout(t))}
-function loadGooglePicker(){
- if(window.google?.picker?.PickerBuilder)return Promise.resolve();
- if(pickerLoading)return pickerLoading;
- const load=new Promise((resolve,reject)=>{
-  const done=()=>{try{window.gapi.load('picker',{callback:()=>window.google?.picker?.PickerBuilder?resolve():reject(new Error('Google Picker se cargó incompleto.')),onerror:()=>reject(new Error('Google Picker no se pudo cargar.')),timeout:PICKER_LOAD_TIMEOUT_MS,ontimeout:()=>reject(new Error('Google Picker no respondió al cargarse.'))})}catch(e){reject(new Error('Google Picker no se pudo iniciar: '+(e.message||e)))}};
-  if(window.gapi?.load)return done();
-  const old=document.querySelector('script[data-acsa-picker]');if(old)old.remove();
-  const sc=document.createElement('script');sc.src='https://apis.google.com/js/api.js';sc.async=true;sc.dataset.acsaPicker='1';sc.onload=()=>window.gapi?.load?done():reject(new Error('La librería de Google se cargó sin el cargador del Picker.'));sc.onerror=()=>reject(new Error('No se pudo descargar Google Picker (sin conexión, bloqueado por el navegador o por la política de seguridad).'));document.head.appendChild(sc);
- });
- pickerLoading=withTimeout(load,PICKER_LOAD_TIMEOUT_MS,`Google Picker no respondió al cargarse (${Math.round(PICKER_LOAD_TIMEOUT_MS/1000)} s).`).catch(e=>{pickerLoading=null;throw e});
- return pickerLoading;
-}
-// Cierra cualquier ventana del Picker que haya quedado abierta (también restos en la página).
-let activePicker=null;
-function closeDrivePicker(){
- try{activePicker?.setVisible?.(false)}catch{}
- try{activePicker?.dispose?.()}catch{}
- activePicker=null;
- document.querySelectorAll('.picker-dialog,.picker-dialog-bg,.picker.modal-dialog,.picker.modal-dialog-bg').forEach(n=>{try{n.remove()}catch{}});
-}
-function pickDriveFolders({title,parentId='',fileIds='',query='',multi=false,browse=false}){
- return new Promise((resolve,reject)=>{
-  let settled=false,loadTimer=null,idleTimer=null;
-  const finish=(fn,v)=>{if(settled)return;settled=true;clearTimeout(loadTimer);clearTimeout(idleTimer);closeDrivePicker();fn(v)};
-  try{
-   const P=window.google?.picker,cfg=window.ACSA_DRIVE_PICKER||{};
-   if(!P?.PickerBuilder)throw new Error('Google Picker no está disponible.');
-   if(!cfg.apiKey||!cfg.appId)throw new Error('Falta configurar ACSA_DRIVE_PICKER (apiKey y appId) en config.js.');
-   closeDrivePicker(); // nunca dos ventanas
-   // Vista principal (la carpeta exacta o el interior de una carpeta) y, en el paso 1, pestañas para buscarla
-   // si no aparece: «Compartidos conmigo», «Unidades compartidas», «Mi unidad» y búsqueda por nombre.
-   const folderView=(label)=>{const v=new P.DocsView(P.ViewId.FOLDERS).setIncludeFolders(true).setSelectFolderEnabled(true).setMimeTypes(DRIVE_FOLDER_MIME);if(label&&typeof v.setLabel==='function')v.setLabel(label);return v};
-   const views=[];
-   const main=folderView(fileIds?'Carpeta ACSA':parentId?'Subcarpetas':'');
-   if(fileIds&&typeof main.setFileIds==='function')main.setFileIds(fileIds);else if(parentId)main.setParent(parentId);
-   if(query&&typeof main.setQuery==='function'&&!fileIds)main.setQuery(query);
-   views.push(main);
-   if(browse){
-    const shared=folderView('Compartidos conmigo');if(typeof shared.setOwnedByMe==='function')shared.setOwnedByMe(false);views.push(shared);
-    const drives=folderView('Unidades compartidas');if(typeof drives.setEnableDrives==='function')drives.setEnableDrives(true);views.push(drives);
-    const mine=folderView('Mi unidad');if(typeof mine.setOwnedByMe==='function')mine.setOwnedByMe(true);views.push(mine);
-    if(query){const found=folderView('Buscar por nombre');if(typeof found.setQuery==='function')found.setQuery(query);views.push(found)}
-   }
-   const ERROR=P.Action?.ERROR||'error',LOADED=P.Action?.LOADED||'loaded';
-   let builder=new P.PickerBuilder();for(const v of views)builder=builder.addView(v);builder=builder.setOAuthToken(driveToken).setDeveloperKey(cfg.apiKey).setAppId(String(cfg.appId)).setTitle(title).setLocale('es').enableFeature(P.Feature.SUPPORT_DRIVES)
-    .setCallback(data=>{try{
-      const action=data?.[P.Response.ACTION];
-      try{console.info('[DRIVE PICKER]',title,action,(data?.[P.Response.DOCUMENTS]||[]).map(d=>({id:d[P.Document.ID],name:d[P.Document.NAME]})))}catch{}
-      if(action===LOADED){clearTimeout(loadTimer);return}
-      if(action===P.Action.PICKED)return finish(resolve,(data[P.Response.DOCUMENTS]||[]).map(d=>({id:d[P.Document.ID],name:d[P.Document.NAME]})));
-      if(action===P.Action.CANCEL)return finish(resolve,null);
-      if(action===ERROR)return finish(reject,new Error('Google Picker informó un error. Revise que «Google Picker API» esté habilitada, la clave (apiKey) y el número de proyecto (appId).'));
-     }catch(e){finish(reject,e)}});
-   if(multi)builder=builder.enableFeature(P.Feature.MULTISELECT_ENABLED);
-   activePicker=builder.build();
-   if(!activePicker?.setVisible)throw new Error('Google Picker no se pudo construir.');
-   activePicker.setVisible(true);
-   // Si Google no confirma que la ventana cargó, o nadie responde, se cierra y se informa.
-   loadTimer=setTimeout(()=>{const shown=document.querySelector('.picker-dialog,.picker.modal-dialog');if(!shown)finish(reject,Object.assign(new Error(`La ventana de Google Picker no se abrió (${Math.round(PICKER_LOAD_TIMEOUT_MS/1000)} s). Puede estar bloqueada por el navegador, una extensión o la configuración de la clave.`),{code:'acsa/timeout'}))},PICKER_LOAD_TIMEOUT_MS);
-   idleTimer=setTimeout(()=>finish(reject,Object.assign(new Error(`La ventana de Google Picker estuvo abierta ${Math.max(1,Math.round(PICKER_IDLE_TIMEOUT_MS/60000))} min sin respuesta; se cerró.`),{code:'acsa/timeout'})),PICKER_IDLE_TIMEOUT_MS);
-  }catch(e){finish(reject,e)}
- });
-}
-const driveMeta=id=>driveRequest(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?fields=id,name,mimeType,parents,trashed,capabilities(canAddChildren,canListChildren)&supportsAllDrives=true`);
-// Comprueba por la API que la carpeta raíz es la configurada y que se puede LEER y CREAR archivos en ella.
-async function verifyDriveAccess(){
- const root=await driveMeta(DRIVE_ROOT_FOLDER_ID);
- if(root.id!==DRIVE_ROOT_FOLDER_ID)throw new Error('Google devolvió otra carpeta distinta de la configurada.');
- if(root.mimeType!==DRIVE_FOLDER_MIME||root.trashed)throw new Error('El identificador configurado no es una carpeta activa.');
- if(root.capabilities&&root.capabilities.canAddChildren===false)throw new Error(`Su cuenta no tiene permiso para agregar archivos en «${root.name}». Pida acceso de edición a la carpeta.`);
- // Archivo de verificación: se crea, se lee de vuelta y se elimina (o se envía a la papelera) si Google lo permite.
- const stamp=`ACSA Quality Hub · verificación de Drive · ${currentUser?.email||''} · ${new Date().toISOString()}`;
- const boundary=`acsa_${Date.now()}_${Math.random().toString(36).slice(2)}`;
- const metadata={name:'.acsa-verificacion-drive.txt',parents:[DRIVE_ROOT_FOLDER_ID],mimeType:'text/plain',appProperties:{acsaProbe:'1'}};
- const body=new Blob([`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n${stamp}\r\n--${boundary}--`],{type:`multipart/related; boundary=${boundary}`});
- // Si quedó uno de una verificación anterior (cuenta sin permiso para borrar), se reutiliza: no se acumulan archivos.
- const prevQ=`'${driveQuote(DRIVE_ROOT_FOLDER_ID)}' in parents and trashed=false and appProperties has { key='acsaProbe' and value='1' }`;
- const prev=(await driveRequest(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(prevQ)}&fields=files(id)&supportsAllDrives=true&includeItemsFromAllDrives=true`)).files?.[0];
- const probe=prev
-  ?await driveRequest(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(prev.id)}?uploadType=media&fields=id,capabilities(canDelete,canTrash)&supportsAllDrives=true`,{method:'PATCH',headers:{'Content-Type':'text/plain; charset=UTF-8'},body:stamp})
-  :await driveRequest('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,capabilities(canDelete,canTrash)&supportsAllDrives=true',{method:'POST',headers:{'Content-Type':`multipart/related; boundary=${boundary}`},body});
- if(!probe?.id)throw new Error('Drive no confirmó la creación del archivo de verificación.');
- const back=await (await driveBlob(probe.id)).text();
- if(back.trim()!==stamp)throw new Error('El archivo de verificación no se pudo leer de vuelta.');
- let cleanup='eliminado';
- try{if(probe.capabilities?.canDelete!==false)await driveRequest(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(probe.id)}?supportsAllDrives=true`,{method:'DELETE'});
-  else if(probe.capabilities?.canTrash!==false){await driveRequest(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(probe.id)}?supportsAllDrives=true`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({trashed:true})});cleanup='en papelera'}
-  else cleanup='conservado (sin permiso para borrarlo)'}
- catch(e){cleanup='conservado';console.warn('Archivo de verificación de Drive',e)}
- return {root,cleanup};
-}
-// Registra en la caché las subcarpetas seleccionadas, comprobando que estén DENTRO de la carpeta esperada.
-async function registerPickedSubfolders(picked,parentId,cache,rejected){
- const ok=[];
- for(const f of picked||[]){
-  try{const m=await driveMeta(f.id);
-   if(m.mimeType!==DRIVE_FOLDER_MIME||m.trashed){rejected.push(`${f.name} (no es una carpeta activa)`);continue}
-   if(!(m.parents||[]).includes(parentId)){rejected.push(`${m.name} (no está dentro de la carpeta esperada)`);continue}
-   cache[`${parentId}/${m.name}`]=m.id;ok.push(m);
-  }catch(e){if(e?.code==='acsa/timeout')throw e;rejected.push(`${f.name} (${e.message})`)}
- }
- return ok;
-}
-function missingDriveSubfolders(cache){
- const miss=[];
- for(const name of DRIVE_EXPECTED['']){const id=cache[`${DRIVE_ROOT_FOLDER_ID}/${name}`];if(!id){miss.push(name);continue}
-  for(const sub of DRIVE_EXPECTED[name]||[])if(!cache[`${id}/${sub}`])miss.push(`${name} / ${sub}`)}
- return miss;
-}
-async function cachedDriveFoldersStillValid(cache){
- const keys=Object.keys(cache);if(!keys.length)return false;
- for(const k of keys){try{const m=await driveMeta(cache[k]);const parent=k.slice(0,k.lastIndexOf('/'));if(m.trashed||!(m.parents||[]).includes(parent))return false}catch(e){if(e?.code==='acsa/timeout')throw e;return false}}
- return true;
-}
-let driveConnecting=false;
-// Autorización exclusiva de Drive: Google Identity Services, independiente de Firebase Auth. Mismo permiso drive.file.
-let driveAuthMode='';
-function driveOAuthClientId(){return String((window.ACSA_DRIVE_PICKER||{}).oauthClientId||window.ACSA_CORPORATE_MAIL?.gmail?.clientId||'').trim()}
-function gisAvailable(){return Boolean(window.google?.accounts?.oauth2?.initTokenClient&&driveOAuthClientId())}
-// Debe llamarse dentro del clic (sin esperas antes), o el navegador bloquea la ventana.
-function requestDriveTokenGIS(){
- return new Promise((resolve,reject)=>{
-  try{
-   const client=window.google.accounts.oauth2.initTokenClient({client_id:driveOAuthClientId(),scope:DRIVE_SCOPE,login_hint:currentUser?.email||'',include_granted_scopes:false,
-    callback:resp=>{if(resp?.error)return reject(Object.assign(new Error(resp.error_description||resp.error),{code:'gis/'+resp.error}));
-     if(!resp?.access_token)return reject(new Error('Google no entregó autorización para Drive.'));
-     if(resp.scope&&!String(resp.scope).split(' ').includes(DRIVE_SCOPE))return reject(new Error('Google no concedió el permiso de archivos de Drive (drive.file).'));
-     resolve(resp.access_token)},
-    error_callback:err=>reject(Object.assign(new Error(err?.message||err?.type||'error'),{code:'gis/'+(err?.type||'error')}))});
-   client.requestAccessToken({prompt:''});
-  }catch(e){reject(e)}
- });
-}
-// Diagnóstico de configuración de Google (solo lectura): número de proyecto del permiso, clave de API y APIs habilitadas.
-async function diagnoseDriveSetup(){
- const cfg=window.ACSA_DRIVE_PICKER||{},appId=String(cfg.appId||''),out=[];
- const reason=j=>{const e=j?.error||{};const d=(e.details||[]).find(x=>x.reason)||{};return {reason:d.reason||e.status||'',message:String(e.message||'')}};
- // 1) No consultar tokeninfo con access_token en la URL: podría filtrarse en historiales y registros.
- // La pertenencia del OAuth client al proyecto debe verificarse en Google Cloud (Credenciales).
- out.push(`ℹ Verificar en Google Cloud que el cliente OAuth y el proyecto Google Picker correspondan al número ${appId||'configurado'}.`);
- out.push('ℹ El permiso drive.file se valida mediante las operaciones autenticadas de Drive; nunca se envía el token en la URL.');
- // 2) ¿La clave de API sirve desde esta dirección y tiene Drive API habilitada?
- try{const r=await driveFetch(`https://www.googleapis.com/drive/v3/about?fields=kind&key=${encodeURIComponent(cfg.apiKey||'')}`,{headers:{Authorization:`Bearer ${driveToken}`}});
-  if(r.ok)out.push('✓ La clave de API funciona desde esta dirección con Google Drive API.');
-  else{const {reason:rs,message}=reason(await r.json().catch(()=>({})));
-   const map={API_KEY_SERVICE_BLOCKED:'✗ La clave de API tiene «Restricciones de API» que no incluyen Google Drive API (y probablemente tampoco Google Picker API). Agregarlas en Google Cloud → Credenciales → la clave.',
-    API_KEY_HTTP_REFERRER_BLOCKED:`✗ La clave de API no permite esta dirección (${location.origin}). Agregarla en «Restricciones de sitios web» de la clave.`,
-    API_KEY_INVALID:'✗ La clave de API no es válida.',SERVICE_DISABLED:'✗ Google Drive API no está habilitada en el proyecto. Habilitarla en APIs y servicios → Biblioteca.',
-    ACCESS_TOKEN_SCOPE_INSUFFICIENT:'✗ El permiso no alcanza para Drive.'};
-   out.push(map[rs]||`✗ Google respondió ${r.status} ${rs}: ${message.slice(0,160)}`)}
- }catch(e){out.push(`✗ No se pudo probar la clave: ${e.message}`)}
- out.push('ℹ Google Picker API no se puede comprobar desde la app: confirme que esté habilitada y permitida en la clave.');
- try{console.info('[DRIVE DIAGNÓSTICO]\n'+out.join('\n'))}catch{}
- return out;
-}
-// El permiso debe ser de la MISMA cuenta que inició sesión en la app.
-async function assertDriveAccountMatches(){
- const me=String(currentUser?.email||'').toLowerCase();
- const about=await driveRequest('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)');
- const who=String(about?.user?.emailAddress||'').toLowerCase();
- if(who&&me&&who!==me)throw Object.assign(new Error(`Se autorizó la cuenta ${who}, distinta de la sesión (${me}). Vuelva a intentar eligiendo ${me} en la ventana de Google.`),{code:'acsa/wrong-account'});
-}
-async function connectGoogleDrive(){
-  if(driveConnecting)return; // evita abrir varias ventanas con clics repetidos
-  if(!currentUser)return alert('Primero debe iniciar sesión.');
-  const isGoogle=currentUser.providerData?.some(p=>p.providerId==='google.com');
-  if(!isGoogle)return alert('Para conectar Drive, cierre la sesión e ingrese con “Continuar con Google” usando la cuenta corporativa.');
-  if(!DRIVE_ROOT_FOLDER_ID)return alert('Falta configurar ACSA_DRIVE_ROOT_FOLDER_ID con la carpeta institucional de evidencias.');
-  driveConnecting=true;setDriveButtonBusy(true);
-  try{
-   updateDriveButton('Conectando Drive…');
-   // Permiso mínimo drive.file. NO usar reauthenticateWithPopup de Firebase aquí:
-   // en Hosting preview su popup puede cargar de nuevo ACSA en lugar de Google.
-   // GIS obtiene un token OAuth específico de Drive sin alterar la sesión de Firebase.
-   if(!gisAvailable())throw new Error('No se cargó Google Identity Services o falta el cliente OAuth de Drive. Revise que accounts.google.com/gsi/client esté permitido y configure oauthClientId.');
-   driveAuthMode='gis';
-   driveToken=await withTimeout(requestDriveTokenGIS(),5*60*1000,'La autorización directa de Google no respondió en 5 minutos.');
-   await assertDriveAccountMatches();
-   // Si las carpetas ya fueron autorizadas antes (la autorización de drive.file se conserva en Google), no se repite el Picker.
-   let cache=local.get('acsa_drive_folders',{});const rejected=[];
-   let rootOk=false;try{const m=await driveMeta(DRIVE_ROOT_FOLDER_ID);rootOk=m.id===DRIVE_ROOT_FOLDER_ID}catch(e){if(e?.code==='acsa/timeout')throw e;rootOk=false}
-   const reuse=rootOk&&!missingDriveSubfolders(cache).length&&await cachedDriveFoldersStillValid(cache);
-   if(!reuse){
-    await loadGooglePicker();
-    updateDriveButton('Seleccione la carpeta…');
-    const rootPick=await pickDriveFolders({title:`Paso 1 de 3 · Seleccione la carpeta «${DRIVE_ROOT_FOLDER_NAME}» (si no aparece, búsquela en las otras pestañas)`,query:DRIVE_ROOT_FOLDER_NAME,browse:true});
-    if(!rootPick){let diag=[];try{diag=await diagnoseDriveSetup()}catch{}
-     throw new Error(`Se cerró la ventana sin elegir la carpeta. Drive no quedó conectado.\n\nSi la carpeta no aparecía:\n1) Compruebe que la cuenta ${currentUser.email||''} puede abrirla: https://drive.google.com/drive/folders/${DRIVE_ROOT_FOLDER_ID}\n   Si dice «Necesitas acceso», pida acceso de edición a quien administra la carpeta.\n2) Búsquela en las pestañas «Compartidos conmigo», «Unidades compartidas» o «Buscar por nombre».\n3) Si la ventana mostraba un mensaje de error de Google, envíe una captura: suele ser la clave (apiKey) o la «Google Picker API» sin habilitar.${diag.length?`\n\nDiagnóstico de Google:\n${diag.join('\n')}`:''}`);}
-    if(!rootPick.some(f=>f.id===DRIVE_ROOT_FOLDER_ID))throw new Error(`Se seleccionó «${rootPick[0]?.name||'otra carpeta'}», que no es la carpeta institucional configurada («${DRIVE_ROOT_FOLDER_NAME}»). No se conectó Drive.`);
-    cache={};
-    const subPick=await pickDriveFolders({title:`Paso 2 de 3 · Seleccione TODAS las subcarpetas de «${DRIVE_ROOT_FOLDER_NAME}» (Ctrl o Mayús para varias)`,parentId:DRIVE_ROOT_FOLDER_ID,multi:true});
-    const firstLevel=await registerPickedSubfolders(subPick,DRIVE_ROOT_FOLDER_ID,cache,rejected);
-    for(const folder of firstLevel){
-     if(!DRIVE_EXPECTED[folder.name])continue;
-     const nested=await pickDriveFolders({title:`Paso 3 de 3 · Seleccione TODAS las subcarpetas de «${folder.name}»`,parentId:folder.id,multi:true});
-     await registerPickedSubfolders(nested,folder.id,cache,rejected);
-    }
-   }
-   updateDriveButton('Verificando Drive…');
-   const {root,cleanup}=await verifyDriveAccess();
-   local.set('acsa_drive_folders',cache);
-   const missing=missingDriveSubfolders(cache);
-   try{local.set('acsa_drive_status',{conectado:true,carpeta:root.name,carpetaId:root.id,subcarpetas:Object.keys(cache).length,faltantes:missing,rechazadas:rejected,verificado:new Date().toISOString(),por:currentUser.email||''})}catch{}
-   updateDriveButton();
-   alert(`Google Drive conectado a «${root.name}».\n✓ Lectura y creación de archivos verificadas (archivo de prueba ${cleanup}).\n✓ ${Object.keys(cache).length} subcarpeta(s) autorizada(s).`+(missing.length?`\n\n⚠ Sin autorizar: ${missing.join(', ')}.\nLos archivos de esas secciones NO se subirán hasta autorizarlas (vuelva a «Conectar Drive»). Si la subcarpeta no existe, créela en Drive dentro de «${root.name}»; la app no crea carpetas.`:'')+(rejected.length?`\n\n✗ No se usaron: ${rejected.join('; ')}.`:''));
-  }catch(error){
-   console.error('Conectar Drive',error);driveToken='';updateDriveButton();
-   const usedGis=driveAuthMode==='gis';
-   if(error?.code==='auth/network-request-failed'&&gisAvailable()){driveAuthMode='gis'}
-   const map={'auth/popup-closed-by-user':'se cerró la ventana de Google.','auth/popup-blocked':'el navegador bloqueó la ventana de Google; permita ventanas emergentes.',
-    'auth/network-request-failed':gisAvailable()
-     ?'la autorización a través de Firebase falló por red (auth/network-request-failed).\n\nPresione «Conectar Drive» otra vez: se usará la autorización directa de Google.\n\nSi también falla, suele ser una extensión que bloquea Google (bloqueador de anuncios, privacidad, Brave), el antivirus o el filtro de la red de la empresa.'
-     :'la autorización a través de Firebase falló por red (auth/network-request-failed). Suele ser una extensión que bloquea Google (bloqueador de anuncios, privacidad, Brave), el antivirus o el filtro de la red de la empresa. Pruebe en una ventana de incógnito sin extensiones o en otra red.',
-    'gis/popup_closed':'se cerró la ventana de Google. Si mostraba «Error 400» u «origin_mismatch», hay que agregar esta dirección ('+location.origin+') en «Orígenes de JavaScript autorizados» del cliente OAuth en Google Cloud.',
-    'gis/popup_failed_to_open':'el navegador no abrió la ventana de Google; permita ventanas emergentes para este sitio.',
-    'gis/access_denied':'no se aceptó el permiso de archivos de Drive.'};
-   let msg=map[error.code]||error.message||String(error||'')||'error desconocido (revise la consola del navegador).';
-   if(/Drive respondió 404/.test(msg))msg=`La carpeta institucional de evidencias no se encuentra o esta cuenta no puede acceder a ella.\n\nCarpeta configurada: ${DRIVE_ROOT_FOLDER_NAME}\nID: ${DRIVE_ROOT_FOLDER_ID}\n\nAbra https://drive.google.com/drive/folders/${DRIVE_ROOT_FOLDER_ID} con la misma cuenta de Google usada aquí. Si Drive indica «No se encontró» o «Solicitar acceso», pida al administrador confirmar que la carpeta existe y compartirla con permisos de edición. Si abre correctamente, pulse «Conectar Drive» y selecciónela mediante Google Picker para autorizarla.\n\nNo se ha sustituido la carpeta ni creado otra; el respaldo de Drive continúa desconectado.`;
-   if(/Drive respondió 403/.test(msg))msg='Google rechazó el acceso (403). Revise que su cuenta tenga permiso de edición en la carpeta y que «Google Picker API» y «Google Drive API» estén habilitadas en el proyecto.';
-   try{local.set('acsa_drive_status',{conectado:false,error:msg,at:new Date().toISOString(),por:currentUser?.email||''})}catch{}
-   if(usedGis&&error?.code&&String(error.code).startsWith('gis/'))console.warn('[DRIVE GIS]',error.code,error.message);
-   if(error?.code)console.warn('[DRIVE] código',error.code);
-   alert(`No se pudo conectar Drive: ${msg}`);
-  }finally{
-   closeDrivePicker();driveConnecting=false;setDriveButtonBusy(false);updateDriveButton();
-  }
-}
-async function driveFetch(url,options={}){const ctrl=new AbortController();const t=setTimeout(()=>ctrl.abort(),DRIVE_REQUEST_TIMEOUT_MS);try{return await fetch(url,{...options,signal:ctrl.signal})}catch(e){if(e?.name==='AbortError')throw Object.assign(new Error(`Google Drive no respondió en ${Math.round(DRIVE_REQUEST_TIMEOUT_MS/1000)} s. Revise la conexión e intente de nuevo.`),{code:'acsa/timeout'});throw new Error('No hay conexión con Google Drive: '+(e.message||e))}finally{clearTimeout(t)}}
-async function driveRequest(url,options={}){if(!driveToken)throw new Error('Drive no está conectado.');const response=await driveFetch(url,{...options,headers:{Authorization:`Bearer ${driveToken}`,...(options.headers||{})}});if(response.status===401){driveToken='';updateDriveButton();throw new Error('La autorización de Drive venció. Presione “Conectar Drive”.')}if(!response.ok)throw new Error(`Drive respondió ${response.status}: ${await response.text()}`);return response.status===204?null:response.json()}
-async function driveBlob(fileId){if(!driveToken)throw new Error('Drive no está conectado.');const response=await driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`,{headers:{Authorization:`Bearer ${driveToken}`}});if(response.status===401){driveToken='';updateDriveButton();throw new Error('La autorización de Drive venció. Presione “Conectar Drive”.')}if(!response.ok)throw new Error(`No se pudo descargar evidencia desde Drive (${response.status}).`);return response.blob()}
-function driveQuote(value){return String(value||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'")}
-async function ensureDriveFolder(name,parentId='root'){const cache=local.get('acsa_drive_folders',{}),key=`${parentId}/${name}`;if(cache[key])return cache[key];const query=`name='${driveQuote(name)}' and mimeType='application/vnd.google-apps.folder' and '${driveQuote(parentId)}' in parents and trashed=false`;const found=await driveRequest(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(query)}&fields=files(id,name)&spaces=drive&supportsAllDrives=true&includeItemsFromAllDrives=true`);const id=found.files?.[0]?.id;
- // 24-10-2026: NO se crean carpetas. Con drive.file una carpeta existente que no se seleccionó en el Picker es invisible para la app;
- // crearla produciría un duplicado con el mismo nombre. Se informa para autorizarla con «Conectar Drive».
- if(!id)throw new Error(`La subcarpeta «${name}» no está autorizada en Drive. Use «Conectar Drive» y selecciónela; si no existe, créela dentro de «${DRIVE_ROOT_FOLDER_NAME}».`);
- cache[key]=id;local.set('acsa_drive_folders',cache);return id}
-async function ensureDrivePath(parts=[]){if(!DRIVE_ROOT_FOLDER_ID)throw new Error('Repositorio institucional de evidencias no configurado.');let parent=DRIVE_ROOT_FOLDER_ID;for(const part of parts.filter(Boolean))parent=await ensureDriveFolder(part,parent);return parent}
-function driveSectionFromPath(path=''){const value=String(path).toLowerCase();if(value.includes('vida-util')&&value.includes('materia'))return ['Vida Útil','Materia Prima'];if(value.includes('vida-util')&&value.includes('terminado'))return ['Vida Útil','Producto Terminado'];if(value.includes('vida-util')||value.includes('levantamiento'))return ['Vida Útil','Recepciones'];if(value.includes('despacho')||value.includes('nacionales')||value.includes('exportacion'))return ['Despachos'];if(value.includes('recepcion'))return ['Recepciones'];if(value.includes('aql'))return ['AQL'];if(value.includes('piscina'))return ['Piscinas'];return ['Documentos']}
-function driveEvidenceKey(path=''){let h=2166136261;for(const ch of String(path)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return `acsa_${(h>>>0).toString(16)}`}
-async function uploadBlobToDrive(blob,filename,path=''){if(!driveToken)return null;const parent=await ensureDrivePath(driveSectionFromPath(path)),key=driveEvidenceKey(path||filename);const q=`'${driveQuote(parent)}' in parents and trashed=false and appProperties has { key='acsaEvidenceKey' and value='${driveQuote(key)}' }`;const found=await driveRequest(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,name,webViewLink)&supportsAllDrives=true&includeItemsFromAllDrives=true`);if(found.files?.[0])return found.files[0];const boundary=`acsa_${Date.now()}_${Math.random().toString(36).slice(2)}`,metadata={name:filename,parents:[parent],appProperties:{acsaEvidenceKey:key}},body=new Blob([`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: ${blob.type||'application/octet-stream'}\r\n\r\n`,blob,`\r\n--${boundary}--`],{type:`multipart/related; boundary=${boundary}`});return driveRequest('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink&supportsAllDrives=true',{method:'POST',headers:{'Content-Type':`multipart/related; boundary=${boundary}`},body})}
 
 let flushing=null, syncRetryTimer=null, syncRetryAttempt=0;
 // FINAL: candado de la cola local. saveRecord (leer cola → calcular revisión → encolar) y el envío de cada
@@ -756,7 +434,7 @@ function pendingStatus(detail=''){
   +aqlInspections.filter(r=>r.ownerUid===currentUser?.uid).reduce((n,r)=>n+(r.evidence||[]).filter(e=>e?.localPhotoId&&!isRemoteMeta(e)).length,0);
  const count=dataCount+mediaCount;
  if(rejectedJobs.size){setFirebaseState(`● ${rejectedJobs.size} envío(s) rechazado(s) por Firebase`,'warn',`Rechazados (siguen guardados en este equipo): ${rejectedSummary()}. Recargue la página; si persiste, contacte al administrador con este detalle.`);return}
- const autoDetail=dataCount&&mediaCount?`${dataCount} registro(s) y ${mediaCount} evidencia(s) pendientes de nube.`:dataCount?`${dataCount} registro(s) pendiente(s) de confirmación en Firebase.`:mediaCount?`${mediaCount} evidencia(s) guardada(s) localmente pendiente(s) de respaldo remoto.`:'Registros y evidencias confirmados.';
+ const autoDetail=dataCount&&mediaCount?`${dataCount} registro(s) y ${mediaCount} evidencia(s) pendientes de nube.`:dataCount?`${dataCount} registro(s) pendiente(s) de confirmación del servidor.`:mediaCount?`${mediaCount} evidencia(s) guardada(s) localmente pendiente(s) de respaldo remoto.`:'Registros y evidencias confirmados.';
  setFirebaseState(count?`● ${count} pendiente(s)`:'● Datos sincronizados',count?'warn':'ok',detail||autoDetail);
 }
 async function flushPending(){
@@ -992,7 +670,7 @@ initWizard('recepcion');initWizard('despacho');
 // Campos obligatorios en pasos ocultos: sin esto, Guardar no hacía nada y no mostraba mensaje.
 for(const [name,form] of [['recepcion',$('#recepcionForm')],['despacho',$('#despachoForm')]]){if(!form)continue;let reported=false;form.addEventListener('invalid',e=>{if(reported)return;reported=true;setTimeout(()=>{reported=false},0);const field=e.target,step=field.closest('.wizard-step');if(step&&!step.classList.contains('active'))$(`[data-wizard="${name}"] button[data-step="${step.dataset.step}"]`)?.click();const labels=$$(':invalid',form).filter(x=>x.name).map(x=>(x.closest('label')?.childNodes[0]?.textContent||x.name).trim());alert('Complete los campos obligatorios: '+[...new Set(labels)].join(', ')+'.');setTimeout(()=>field.focus(),0)},true)}
 
-async function saveCloudDraft(key,data){if(!cloudReady||!currentUser||!db)return;try{await setDoc(doc(db,'borradoresUsuarios',currentUser.uid),{[key]:data,usuario:currentUser.email||'',actualizadoEn:serverTimestamp()},{merge:true});setFirebaseState('● Borrador sincronizado','ok',`Borrador ${key==='draft_recepcion'?'de recepción':'de despacho'} guardado en Firestore`)}catch(e){console.error('Cloud draft',e);setFirebaseState('● Guardado local','warn',`El borrador está en este equipo. Nube: ${e.code||e.message}`)}}
+async function saveCloudDraft(key,data){if(!cloudReady||!currentUser||!db)return;try{await setDoc(doc(db,'borradoresUsuarios',currentUser.uid),{[key]:data,usuario:currentUser.email||'',actualizadoEn:serverTimestamp()},{merge:true});setFirebaseState('● Borrador sincronizado','ok',`Borrador ${key==='draft_recepcion'?'de recepción':'de despacho'} guardado en el servidor`)}catch(e){console.error('Cloud draft',e);setFirebaseState('● Guardado local','warn',`El borrador está en este equipo. Nube: ${e.code||e.message}`)}}
 const draftTimers=new Map();
 function autoSave(form,key,extra=()=>({})){let t;const save=()=>{const d=stripExportOvFields({...formPlain(form),...extra(),savedAt:new Date().toISOString()});local.set(key,d);clearTimeout(t);t=setTimeout(()=>saveCloudDraft(key,d),900);draftTimers.set(key,t)};form.addEventListener('input',save);form.addEventListener('change',save)}
 autoSave($('#recepcionForm'),'draft_recepcion');autoSave($('#despachoForm'),'draft_despacho',()=>({items:itemData(),controlPesos:weightData()}));
@@ -1102,17 +780,17 @@ async function syncEvidenceMeta(entityCollection,entityId,meta,extra={}){
  // FINAL: en registros (qualityRecords) el metadato guarda solo la referencia a qualityEvidence, no el base64.
  const slim=(m,docId)=>entityCollection==='qualityRecords'?{...evidenceMetaOnly(m),remoteEvidenceId:docId}:m;
  if(existing)return slim({...meta,storageRef:existing.storageRef||'',driveFileId:existing.driveFileId||'',driveUrl:existing.driveUrl||'',dataUrl:existing.dataUrl||'',localOnly:false,uploadPending:false},existing.id);
- const next=await uploadLocalMedia(meta);
+ const next=await uploadLocalMedia(meta,{parentCollection:entityCollection,parentId:entityId});
  if(next.storageRef||next.driveFileId||next.dataUrl){
   const confirmed=await saveEvidenceLink(entityCollection,entityId,next,extra);
-  if(!confirmed)return {...next,localOnly:true,uploadPending:true,uploadError:'Pendiente de confirmación en Firestore'};
+  if(!confirmed)return {...next,localOnly:true,uploadPending:true,uploadError:'Pendiente de confirmación en el servidor'};
   return slim(next,confirmed.id);
  }
  return next;
 }
 // 23-10-2026: en otro equipo los metadatos del registro traen localPhotoId pero no el respaldo remoto;
 // se completan con storageRef/driveFileId/dataUrl desde qualityEvidence para poder abrirlos.
-function enrichWithRemote(items,remote){const local=items||[];const extra=remote.filter(e=>!local.some(x=>(x.localPhotoId&&e.localPhotoId&&x.localPhotoId===e.localPhotoId)||(x.driveFileId&&e.driveFileId&&x.driveFileId===e.driveFileId)));return [...local.map(x=>{const r=remote.find(e=>(x.localPhotoId&&e.localPhotoId===x.localPhotoId)||(x.driveFileId&&e.driveFileId===x.driveFileId));return r?{...x,storageRef:x.storageRef||r.storageRef||'',driveFileId:x.driveFileId||r.driveFileId||'',driveUrl:x.driveUrl||r.driveUrl||'',dataUrl:x.dataUrl||r.dataUrl||'',localOnly:false,uploadPending:false}:x}),...extra]}
+function enrichWithRemote(items,remote){const local=items||[];const extra=remote.filter(e=>!local.some(x=>(x.localPhotoId&&e.localPhotoId&&x.localPhotoId===e.localPhotoId)||(x.driveFileId&&e.driveFileId&&x.driveFileId===e.driveFileId)));return [...local.map(x=>{const r=remote.find(e=>(x.localPhotoId&&e.localPhotoId===x.localPhotoId)||(x.driveFileId&&e.driveFileId===x.driveFileId));return r?{...x,storageRef:r.storageRef?.startsWith('neon:')?r.storageRef:(x.storageRef||r.storageRef||''),driveFileId:x.driveFileId||r.driveFileId||'',driveUrl:x.driveUrl||r.driveUrl||'',dataUrl:x.dataUrl||r.dataUrl||'',localOnly:false,uploadPending:false}:x}),...extra]}
 function slimRecordEvidence(recordId,e){const d=qualityEvidence.find(x=>x.entityCollection==='qualityRecords'&&String(x.entityId)===String(recordId)&&((e.remoteEvidenceId&&x.id===e.remoteEvidenceId)||x.id===e.id||(e.localPhotoId&&x.localPhotoId===e.localPhotoId)||(e.driveFileId&&x.driveFileId===e.driveFileId)));if(!d)return e;const o=evidenceMetaOnly(e);delete o.entityCollection;delete o.entityId;delete o.createdAtServer;delete o.status;delete o.ownerUid;if(o.id===d.id)delete o.id;return {...o,remoteEvidenceId:d.id,localOnly:false,uploadPending:false}}
 function mergeEvidenceIntoLocal(){
  for(const r of records){const remote=evidenceFor('qualityRecords',r.id);if(remote.length)r.evidencias=enrichWithRemote(r.evidencias,remote).map(e=>slimRecordEvidence(r.id,e))}
@@ -1124,36 +802,21 @@ function mergeEvidenceIntoLocal(){
  for(const r of aqlInspections){const remote=evidenceFor('aqlInspections',r.id);if(remote.length){const localItems=r.evidence||[];r.evidence=[...localItems,...remote.filter(e=>!localItems.some(x=>(x.driveFileId&&e.driveFileId&&x.driveFileId===e.driveFileId)||(x.localPhotoId&&e.localPhotoId&&x.localPhotoId===e.localPhotoId)))]}}
 }
 const mediaSyncing=new Set();
-async function uploadLocalMedia(meta){
+async function uploadLocalMedia(meta,parent={}){
  if(!meta?.localPhotoId||!meta?.storagePath)return meta;
  if(isRemoteMeta(meta))return {...meta,url:'',localOnly:false,uploadPending:false};
  if(!navigator.onLine)return {...meta,url:'',localOnly:true,uploadPending:true};
- const saved=meta._blob?{blob:meta._blob}:await rgPhotoGet(meta.localPhotoId);if(!saved?.blob)return {...meta,url:'',localOnly:true,uploadPending:true,uploadError:'Copia local no disponible'};
- let driveUrl=meta.driveUrl||'',driveFileId=meta.driveFileId||'',storageRef=meta.storageRef||'',lastError='';
- // Respaldo principal: Firebase Storage. Respaldo adicional: Drive institucional, si está conectado.
- if(!storageRef){try{storageRef=await uploadBlobToStorage(saved.blob,meta.storagePath,meta.name||saved.name)}catch(error){lastError=`Storage: ${error.code||error.message||error}`;console.warn('Storage pendiente',error)}}
- if(!storageRef&&supabaseStorageConfigured())try{storageRef=await uploadBlobToSupabase(saved.blob,meta.storagePath,meta.name||saved.name)}catch(error){lastError=`Supabase: ${error.message||error}`;console.warn('Supabase pendiente',error)}
- if(driveToken)try{const drive=await uploadBlobToDrive(saved.blob,meta.name||saved.name||'archivo',meta.storagePath);if(drive){driveFileId=drive.id||'';driveUrl=drive.webViewLink||''}}catch(error){lastError=error.message||String(error);console.warn('Drive pendiente',error)}
- let dataUrl=meta.dataUrl||'';if(!(storageRef||driveUrl||driveFileId)){try{
-  // Sin Storage (plan gratuito): fotos, PDF y Excel de hasta ~620 KB se respaldan en Firestore (reglas qualityEvidence).
-  const typed=blobWithType(saved.blob,meta.name||saved.name);
-  if(!/^(image\/(jpeg|png|webp)|application\/pdf|application\/vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet|application\/vnd\.ms-excel)$/i.test(typed.type||''))throw new Error('Tipo de archivo sin respaldo en Firestore; conecte Drive para respaldarlo.');
-  const candidate=await fileToDataUrl(typed);if(candidate.length<=850000)dataUrl=candidate;else lastError=(lastError?lastError+' · ':'')+'Archivo mayor a ~620 KB: conecte Drive para respaldarlo.'
- }catch(error){lastError=(lastError?lastError+' · ':'')+(error.message||String(error))}}
- const remote=Boolean(storageRef||driveUrl||driveFileId||dataUrl);
- return {...meta,url:'',storageUploaded:false,storageRef,driveUrl,driveFileId,dataUrl,localOnly:!remote,uploadPending:!remote,uploadError:remote?'':lastError};
+ const saved=meta._blob?{blob:meta._blob}:await rgPhotoGet(meta.localPhotoId);
+ if(!saved?.blob)return {...meta,url:'',localOnly:true,uploadPending:true,uploadError:'Copia local no disponible'};
+ try{const storageRef=await uploadNeonFile(meta.storagePath,blobWithType(saved.blob,meta.name||saved.name),{...parent,name:meta.name||saved.name});return {...meta,_blob:undefined,url:'',storageRef,driveFileId:'',driveUrl:'',dataUrl:'',localOnly:false,uploadPending:false,uploadError:''};}
+ catch(error){return {...meta,_blob:undefined,url:'',localOnly:true,uploadPending:true,uploadError:error.message||String(error)};}
 }
 async function remoteBlobFromMeta(meta){
  if(!meta)return null;
  // FINAL: el registro guarda solo la referencia; el contenido está en qualityEvidence.
  if(!meta.dataUrl&&(meta.remoteEvidenceId||meta.localPhotoId)){const d=qualityEvidence.find(x=>x!==meta&&((meta.remoteEvidenceId&&x.id===meta.remoteEvidenceId)||(meta.localPhotoId&&x.localPhotoId===meta.localPhotoId)));if(d&&(d.dataUrl||d.storageRef||d.driveFileId))return remoteBlobFromMeta({...d,remoteEvidenceId:'',localPhotoId:''})}
  const embedded=meta.dataUrl||meta.dataURL||meta.base64||meta.content||meta.data||(typeof meta.url==='string'&&meta.url.startsWith('data:')?meta.url:'')||'';if(typeof embedded==='string'&&embedded){try{if(embedded.startsWith('data:')){const r=await fetch(embedded);return await r.blob()}const raw=embedded.replace(/^data:[^;]+;base64,/,''),bin=atob(raw),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:meta.type||meta.mimeType||'application/octet-stream'})}catch(error){console.warn('Evidencia embebida histórica',error)}}
- const legacyUrl=meta.url||meta.downloadURL||meta.downloadUrl||meta.storageUrl||'';
- if(legacyUrl&&/^https?:/i.test(legacyUrl)){try{const r=await fetch(legacyUrl);if(r.ok)return r.blob()}catch(error){console.warn('Evidencia histórica',error)}}
- if(meta.storageRef?.startsWith('supabase:')&&navigator.onLine){try{return await supabaseEvidenceRequest('download',meta.storageRef.slice(9))}catch(error){console.warn('Descarga Supabase',error)}}
- if(meta.storageRef&&navigator.onLine&&storage){try{return await storageBlob(meta.storageRef)}catch(error){console.warn('Descarga Storage',error)}}
- if(meta.driveFileId&&navigator.onLine&&driveToken){try{return await driveBlob(meta.driveFileId)}catch(error){console.warn('Descarga Drive',error)}}
- if(meta.storagePath?.startsWith('drive:')&&navigator.onLine&&driveToken){try{return await cloud.blob(meta.storagePath)}catch(error){console.warn('Descarga Drive',error)}}
+ if(meta.storageRef?.startsWith('neon:')&&navigator.onLine)return downloadNeonFile(meta.storageRef);
  return null;
 }
 async function syncRecordMedia(record){
@@ -1588,7 +1251,7 @@ function parseOvText(text,filename=''){
 function parseInvoiceNumber(text='',filename='',subject=''){const src=`${subject} ${filename} ${text}`;return src.match(/(?:Factura|Invoice)\s*(?:N[°ºo.]*)?\s*[:#-]?\s*([A-Z0-9-]{3,})/i)?.[1]||filename.match(/\b(\d{4,})\b/)?.[1]||''}
 function renderMailBridgeStatus(){
  const el=$('#mailBridgeConfigStatus'),connectGmail=$('#connectIntegrationMailbox');
- if(String(CORPORATE_MAIL_CFG.provider||'').toLowerCase()==='bridge'){const text=`Correo automático: Outlook reenvía al buzón Google de Calidad y un Apps Script registra OV y facturas cada 5 minutos (original en Drive). Remitentes autorizados: ${MAIL_SENDERS.join(', ')}.`;if(el)el.textContent=text;if(connectGmail)connectGmail.hidden=true;$('#disconnectIntegrationMailbox')?.setAttribute('hidden','');return text}
+ if(String(CORPORATE_MAIL_CFG.provider||'').toLowerCase()==='bridge'){const text=`Correo automático: Outlook reenvía al buzón Google de Calidad y un Apps Script registra OV y facturas cada 5 minutos. Remitentes autorizados: ${MAIL_SENDERS.join(', ')}.`;if(el)el.textContent=text;if(connectGmail)connectGmail.hidden=true;$('#disconnectIntegrationMailbox')?.setAttribute('hidden','');return text}
  const name='Gmail / Google Workspace';
  let text=!integrationMailboxConfigured()?`${name} no está configurado. Revise el Client ID de Gmail en config.js.`:integrationMailboxConnected()?`✓ ${name} conectado para ${INTEGRATION_MAILBOX}.`:`Correo corporativo configurado: ${INTEGRATION_MAILBOX} · Proveedor: ${name}. Conecte la cuenta Gmail para sincronizar desde este navegador.`;
  if(el)el.textContent=text;
@@ -1603,7 +1266,7 @@ async function listGmailMessageIds(query){const ids=[];let token='';do{const dat
 async function readGmailPdfAttachments(messageId,payload){const out=[];for(const p of allParts(payload)){const name=String(p.filename||'');if(!name)continue;if(!/\.pdf$/i.test(name)&&!/application\/pdf/i.test(String(p.mimeType||'')))continue;let data=p.body?.data||'';if(!data&&p.body?.attachmentId){const att=await gmailIntegrationFetch(`messages/${encodeURIComponent(messageId)}/attachments/${encodeURIComponent(p.body.attachmentId)}`);data=att.data||''}if(data)out.push({name,bytes:b64bytes(data)})}return out}
 async function collectMailboxDocuments(query,type){const ids=await listGmailMessageIds(query),rows=[];for(const id of ids){const msg=await gmailIntegrationFetch(`messages/${encodeURIComponent(id)}?format=full`),h=headersObj(msg.payload),attachments=await readGmailPdfAttachments(id,msg.payload);for(const a of attachments){let pdfText='';try{pdfText=await extractPdfText(a.bytes)}catch(e){console.warn('PDF correo',a.name,e)}const from=String(h.from||'').toLowerCase();const subject=h.subject||'';const common={id:`${id}_${a.name}`,messageId:id,filename:a.name,from,subject,receivedAt:normalizeMailDate(h.date),correoLink:`https://mail.google.com/mail/u/0/#all/${id}`};if(type==='ov')rows.push({...common,...parseOvText(pdfText,a.name)});else rows.push({...common,number:parseInvoiceNumber(pdfText,a.name,subject)})}}return rows}
 // Puente automático (Apps Script): un buzón Google recibe por redirección los correos de Outlook,
-// el script guarda los PDF en Firestore /mailInbox cada 5 minutos y la app los lee aquí.
+// el script guarda los PDF en el servidor /mailInbox cada 5 minutos y la app los lee aquí.
 const mailInboxParsed=new Map();
 function stdB64ToBytes(b64){const bin=atob(String(b64||''));const out=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);return out}
 async function loadMailInboxFromFirestore(){
@@ -1619,7 +1282,7 @@ async function loadMailInboxFromFirestore(){
   if(received&&received<cutoff)continue;
   let parsed=mailInboxParsed.get(d.id);
   if(!parsed){
-   // Puente 2026-10-23-b: el texto llega ya extraído y el original queda en Drive; pdfBase64 solo en registros antiguos.
+   // Puente 2026-10-23-b: el texto llega ya extraído y el original se conserva en el sistema de correo; pdfBase64 solo en registros antiguos.
    let text=String(x.text||'');if(!text&&x.pdfBase64){try{text=await extractPdfText(stdB64ToBytes(x.pdfBase64))}catch(e){console.warn('PDF puente correo',x.filename,e)}}
    const common={id:d.id,messageId:x.messageId||'',filename:x.filename||'',from:String(x.from||'').toLowerCase(),subject:x.subject||'',receivedAt:normalizeMailDate(x.receivedAt),correoLink:x.driveUrl||'',source:'puente',pdfGrande:x.status==='pdf_grande',verificacion:x.senderVerification||'',reenviadoPor:x.forwardedBy||'',numberConfidence:x.numberConfidence||''};
    parsed=x.kind==='ov'?{kind:'ov',row:{...common,...parseOvText(text,common.filename),...(x.number?{ovNumero:x.number}:{})}}:x.kind==='factura'?{kind:'factura',row:{...common,number:x.number||parseInvoiceNumber(text,common.filename,common.subject)}}:{kind:''};
@@ -1631,16 +1294,15 @@ async function loadMailInboxFromFirestore(){
  return {ovs:ovs.sort(byDate),invoices:invoices.sort(byDate),lastRun:status?.lastRun||'',status:status?.status||'',counters:status||{}};
 }
 // Diagnóstico del puente automático (Outlook → buzón Google → Apps Script → Firestore).
-const MAIL_BRIDGE_DOC='CONFIGURAR_CORREO_AUTOMATICO_SIN_BLAZE.md';
 function mailBridgeDiagnosis(bridge,now=Date.now()){
  if(bridge?.status==='sin_permiso')return {level:'warn',text:'Las facturas del correo solo son visibles para perfiles Control de Calidad y Administrador.'};
- if(bridge?.status==='pendiente')return {level:'warn',text:`Última revisión ${fmtMailBridgeTime(bridge.lastRun)}: hubo ${bridge.counters?.errores||0} error(es) temporal(es); el script los reintentará en la próxima ejecución.`};
- if(!bridge)return {level:'bad',text:`El correo automático aún no está instalado: no hay registro de que el script haya revisado el buzón. Falta completar la configuración (${MAIL_BRIDGE_DOC}): cuenta Google institucional, regla "Redirigir" en Outlook, permiso en Firebase e instalación del Apps Script.`};
+ if(bridge?.status==='pendiente')return {level:'warn',text:`Última revisión ${fmtMailBridgeTime(bridge.lastRun)}: hay ${bridge.counters?.errores||0} error(es) pendiente(s). Puede ingresar la OV y la factura manualmente.`};
+ if(!bridge)return {level:'bad',text:'La sincronización automática de correo no está conectada. Ingrese la OV y la factura manualmente para continuar.'};
  const last=Date.parse(bridge.lastRun||''),mins=last?Math.round((now-last)/60000):null;
- if(bridge.status==='error')return {level:'bad',text:`El script revisó el buzón ${fmtMailBridgeTime(bridge.lastRun)} pero terminó con errores al guardar en Firebase. Revise en Apps Script → Ejecuciones el detalle, y el permiso "Usuario de Cloud Datastore" de la cuenta.`};
+ if(bridge.status==='error')return {level:'bad',text:`No se pudo completar la sincronización del correo en la revisión ${fmtMailBridgeTime(bridge.lastRun)}. Puede ingresar la OV y la factura manualmente.`};
  if(mins===null)return {level:'warn',text:'Hay documentos del correo automático, pero sin registro de la última revisión del buzón.'};
- if(mins>30)return {level:'bad',text:`El script no revisa el buzón desde ${fmtMailBridgeTime(bridge.lastRun)} (hace ${mins>=1440?Math.round(mins/1440)+' día(s)':mins>=60?Math.round(mins/60)+' hora(s)':mins+' min'}). Revise que el activador cada 5 minutos siga instalado (installTrigger) y que la cuenta Google siga activa.`};
- if(!bridge.ovs.length&&!bridge.invoices.length)return {level:'warn',text:`El script funciona (última revisión ${fmtMailBridgeTime(bridge.lastRun)}), pero no han llegado OV ni facturas de los remitentes configurados en 30 días. Revise que la regla de Outlook use "Redirigir a" la cuenta Google y que Microsoft 365 permita la redirección externa.`};
+ if(mins>30)return {level:'bad',text:`La última sincronización del correo fue ${fmtMailBridgeTime(bridge.lastRun)}. Confirme los antecedentes antes de usarlos o ingrese la OV y la factura manualmente.`};
+ if(!bridge.ovs.length&&!bridge.invoices.length)return {level:'warn',text:`No hay OV ni facturas disponibles de los últimos 30 días. Última revisión: ${fmtMailBridgeTime(bridge.lastRun)}.`};
  return {level:'ok',text:''};
 }
 function setMailStatus(text,level='info'){for(const el of [$('#outlookStatus'),$('#invoiceStatus')]){if(!el)continue;el.textContent=text;el.dataset.level=level}}
@@ -1721,10 +1383,10 @@ $('#reqForm').onsubmit=async e=>{e.preventDefault();const form=e.target;if(form.
   await enqueueAudit('qualityRequirements',id,'creación',{cliente:rec.cliente||'',producto:rec.producto||''});
   requirements.unshift(rec);try{local.set('acsa_requirements',requirements)}catch(error){console.warn(error)}
   form.reset();renderRequirementFileSelection();renderRequirements();void Promise.resolve(flushPending()).then(()=>syncRequirementMedia(rec)).catch(e=>console.warn(e));
-  alert('FT / requisito guardado en este equipo. Pendiente de confirmación en Firebase.'+(archivo?' El archivo quedó guardado localmente y su respaldo remoto se intentará sin bloquear este guardado.':''))}
+  alert('FT / requisito guardado en este equipo. Pendiente de confirmación del servidor.'+(archivo?' El archivo quedó guardado localmente y su respaldo remoto se intentará sin bloquear este guardado.':''))}
  catch(err){alert('No se pudo guardar la FT: '+err.message)}
  finally{delete form.dataset.saving}};
-async function openRequirementFile(id){const r=requirements.find(x=>x.id===id);const saved=r?.archivo?.localPhotoId?await rgPhotoGet(r.archivo.localPhotoId):null;let blob=saved?.blob||null;if(!blob)blob=await remoteBlobFromMeta(r?.archivo);if(blob){const url=URL.createObjectURL(blob);window.open(url,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(url),60000);return}const legacy=r?.archivo?.url||r?.archivo?.downloadURL||r?.archivo?.downloadUrl||r?.archivo?.storageUrl;if(legacy){window.open(legacy,'_blank','noopener');return}if(r?.archivo?.driveUrl){window.open(r.archivo.driveUrl,'_blank','noopener');return}alert('El archivo de esta FT está en otro equipo y no tiene respaldo remoto disponible.')}
+async function openRequirementFile(id){const r=requirements.find(x=>x.id===id);const saved=r?.archivo?.localPhotoId?await rgPhotoGet(r.archivo.localPhotoId):null;let blob=saved?.blob||null;if(!blob)blob=await remoteBlobFromMeta(r?.archivo);if(blob){const url=URL.createObjectURL(blob);window.open(url,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(url),60000);return}const legacy=r?.archivo?.url||r?.archivo?.downloadURL||r?.archivo?.downloadUrl||r?.archivo?.storageUrl;if(legacy){window.open(legacy,'_blank','noopener');return}alert('El archivo de esta FT está en otro equipo y no tiene respaldo remoto disponible.')}
 
 $$('[data-ai]').forEach(b=>b.onclick=()=>{const f=$('#docFile').files[0];if(!f)return alert('Seleccione un documento.');$('#aiOutput').value=`${b.dataset.ai.toUpperCase()} · ${f.name}\n\nEste módulo gestiona documentos y controles automáticos. El análisis externo por IA no está habilitado en esta versión; AQL, vida útil, coincidencia de campos y alertas funcionan de forma determinística.`});
 
@@ -1788,7 +1450,7 @@ $('#qhPeriods')?.addEventListener('click',event=>{
  $('#qhPeriods').querySelectorAll('[data-period]').forEach(tab=>tab.setAttribute('aria-selected',String(tab===button)));
  renderKpis();
 });
-function qhDate(value){const text=String(value||'').slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(text))return null;const date=new Date(`${text}T12:00:00`);return Number.isFinite(date.getTime())?date:null}
+function qhDate(value){const text=String(value||'').slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(text))return null;const date=new Date(`${text}T12:00:00`);return Number.isFinite(date.getTime())&&qhDateKey(date)===text?date:null}
 function qhDateKey(date){return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`}
 function qhPeriodRange(){
  const current=qhDate(today())||new Date(),start=new Date(current),end=new Date(current);let label='esta semana';
@@ -1817,9 +1479,9 @@ function renderKpis(){
  const range=qhPeriodRange(),periodRecords=records.filter(record=>record.estado!=='Anulado'&&qhInPeriod(record,range));
  const dispatches=periodRecords.filter(record=>record.type==='despacho'&&record.estado==='Despachado'),receipts=periodRecords.filter(record=>record.type==='recepcion');
  const clients=new Set(dispatches.map(record=>String(record.cliente||'').trim().toLocaleLowerCase('es-CL')).filter(Boolean));
- const blocked=records.filter(record=>['Bloqueado','Rechazado'].includes(record.estado)).length,pending=records.filter(record=>record.estado==='Pendiente').length;
+ const blocked=periodRecords.filter(record=>['Bloqueado','Rechazado'].includes(record.estado)).length,pending=periodRecords.filter(record=>record.estado==='Pendiente').length;
  const lifeRows=[...allLifeRows('materia'),...allLifeRows('terminado')],lifeAlerts=lifeRows.filter(row=>row.alert).sort((a,b)=>(a.days??Infinity)-(b.days??Infinity));
- const hasDispatchData=records.some(record=>record.type==='despacho'&&record.estado==='Despachado'),hasReceiptData=records.some(record=>record.type==='recepcion'&&record.estado!=='Anulado'),hasRecordData=records.length>0;
+ const hasRecordData=records.length>0,hasDispatchData=hasRecordData,hasReceiptData=hasRecordData;
  const hasInboxData=ovCache.length>0,hasOperationalData=hasRecordData||requirements.length>0||lifeReports.length>0||lifeLevantamientos.length>0||generatedDocs.length>0||aqlInspections.length>0||hasInboxData||qualityEvidence.length>0;
  $('#qhPeriodLabel').textContent=range.label;
  $('#kpis').innerHTML=[[hasDispatchData?dispatches.length:'Sin datos','Despachos confirmados'],[hasDispatchData?clients.size:'Sin datos','Clientes atendidos'],[hasReceiptData?receipts.length:'Sin datos','Recepciones']].map(([count,label])=>`<div class="kpi"><b>${count}</b><span>${label}</span></div>`).join('');
@@ -1847,8 +1509,13 @@ function allLifeRows(type){
 function renderAttention(){const host=$('#attention');if(!host)return;const life=[...allLifeRows('materia'),...allLifeRows('terminado')],lr=life.filter(x=>x.alert).length,bl=records.filter(r=>r.estado==='Bloqueado').length,pe=records.filter(r=>r.estado==='Pendiente').length;host.innerHTML=`<span class="attention-chip ${lr?'alert':''}">Vida útil: ${life.length?`${lr} alerta(s)`:'Sin datos'}</span><span class="attention-chip ${bl?'alert':''}">Bloqueados: ${records.length?bl:'Sin datos'}</span><span class="attention-chip">Pendientes: ${records.length?pe:'Sin datos'}</span>`}
 function renderQualityReminders(){const host=$('#qualityReminders');if(!host)return;const rows=[];const life=[...allLifeRows('materia'),...allLifeRows('terminado')].filter(x=>x.alert);if(life.length)rows.push({tag:'Vida útil',text:`${life.length} producto(s) requieren revisión`,go:'vida',level:'alert'});const blocked=records.filter(r=>['Bloqueado','Rechazado'].includes(r.estado));if(blocked.length)rows.push({tag:'Lotes',text:`${blocked.length} lote(s) bloqueado(s) o rechazado(s)`,go:'bloqueados',level:'alert'});const pend=records.filter(r=>r.estado==='Pendiente');if(pend.length)rows.push({tag:'Registros',text:`${pend.length} registro(s) pendientes de cierre`,go:'registros'});const localPending=qualityEvidence.filter(e=>!isRemoteMeta(e)&&!e.dataUrl);if(localPending.length)rows.push({tag:'Evidencias',text:`${localPending.length} evidencia(s) pendientes de respaldo`,go:'registros'});if(!rows.length){const hasData=records.length||requirements.length||lifeReports.length||lifeLevantamientos.length||generatedDocs.length||aqlInspections.length||ovCache.length||qualityEvidence.length;rows.push(hasData?{tag:'Hoy',text:'Sin acciones críticas pendientes para hoy',go:'home',level:'ok'}:{tag:'Datos',text:'Sin datos operacionales para mostrar',go:'home',level:'nodata'})}host.innerHTML=rows.map(r=>`<button class="reminder-row ${r.level||''}" data-go="${r.go}"><span class="reminder-dot"></span><b>${esc(r.tag)}</b><span>${esc(r.text)}</span><strong>Ver</strong></button>`).join('');const count=$('#qualityReminderCount');if(count)count.textContent=rows[0].level==='ok'?'Al día':rows[0].level==='nodata'?'Sin datos':`${rows.length} pendiente(s)`;host.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));}
 
-async function openEvidenceItem(evidence){
- let blob=null;if(evidence?.localPhotoId){try{blob=(await rgPhotoGet(evidence.localPhotoId))?.blob||null}catch{}}if(!blob)blob=await remoteBlobFromMeta(evidence);if(!blob){alert(navigator.onLine?'La evidencia aún no tiene respaldo remoto (está solo en el equipo donde se tomó).':'Sin conexión: la evidencia está en la nube; conéctese para abrirla.');return}
+async function openEvidenceItem(evidence,{download=false}={}){
+ let blob=null;
+ // Download the confirmed remote copy when connected; do not hide a server failure with local bytes.
+ if(download&&navigator.onLine&&isRemoteMeta(evidence))blob=await remoteBlobFromMeta(evidence);
+ else{if(evidence?.localPhotoId){try{blob=(await rgPhotoGet(evidence.localPhotoId))?.blob||null}catch{}}if(!blob)blob=await remoteBlobFromMeta(evidence);}
+ if(!blob){alert(navigator.onLine?'La evidencia aún no tiene respaldo remoto (está solo en el equipo donde se tomó).':'Sin conexión: la evidencia está en la nube; conéctese para abrirla.');return}
+ if(download){downloadBlob(blob,evidence?.name||'evidencia');return}
  // Fotos y PDF se abren; Excel/Word se descargan con su nombre original.
  if(!/^(image\/|application\/pdf)/i.test(blob.type||evidence?.type||'')){const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=evidence?.name||'evidencia';a.click();setTimeout(()=>URL.revokeObjectURL(u),10000);return}
  const url=URL.createObjectURL(blob);window.open(url,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(url),60000);
@@ -1869,13 +1536,13 @@ const RECORD_CONFORME_STATES=['Conforme','Conforme con observación'];
 const isEvidenceReviewAuthor=rv=>Boolean(rv&&currentUser&&reviewAuthors(rv).includes(personKey(currentUser.email)));
 const isConformeException=r=>r?.conformado===true||RECORD_CONFORME_STATES.includes(r?.estado); // «conformado» es permanente (reglas: conformeRecord)
 function recordKindLabel(r){return r.type==='despacho'?(r.kind==='exportacion'?'Despacho exportación':'Despacho nacional'):r.type==='retail'?'Proceso retail · RG-CL-058':r.kind==='rg-cl-001'?'Recepción materia prima · RG-CL-001':r.kind==='rg-cl-063'?'Recepción · RG-CL-063':'Recepción de materiales'}
-function recordDateIso(r){return String(r.fecha||r.fechaProceso||r.fechaFinal||r.createdAt||'').slice(0,10)}
+function recordDateIso(r){return String((r.type==='despacho'?(r.fechaFinal||r.fecha):(r.fecha||r.fechaProceso||r.fechaFinal))||r.createdAt||'').slice(0,10)}
 function dmyDate(iso){return /^\d{4}-\d{2}-\d{2}$/.test(iso)?`${iso.slice(8,10)}-${iso.slice(5,7)}-${iso.slice(0,4)}`:iso}
 function recordTitle(r){if(r.type==='despacho')return r.items?.[0]?.producto||r.producto||(r.kind==='exportacion'?'Despacho exportación':'Despacho');if(r.type==='retail')return r.productoVariedad||'Proceso retail';return r.producto||(r.kind==='rg-cl-001'?'Materia prima':r.kind==='rg-cl-063'?'Recepción RG-CL-063':'Recepción')}
 function recordParty(r){return r.type==='despacho'?(r.cliente||''):r.type==='retail'?(r.cliente||r.productor||''):(r.proveedor||r.productor||'')}
 function recordLot(r){return String(r.lote||r.rg001_recepcion||r.loteInterno||'')}
 function recordRefs(r){return [r.ovNumero?`OV ${r.ovNumero}`:'',r.documentoFinal||r.factura?`Factura ${r.documentoFinal||r.factura}`:''].filter(Boolean).join(' · ')}
-function recordSyncState(r){const rej=currentUser&&rejectedJobs.get(`${currentUser.uid}/qualityRecords/${r.id}`);if(rej)return {k:'rechazado',icon:'⚠',text:`Rechazado por Firebase (${rej.code}) · sigue solo en este equipo`};if(r._pending)return {k:'pendiente',icon:'⏳',text:'Pendiente de sincronización · aún no está en Firebase'};return {k:'ok',icon:'✓',text:'Guardado en Firebase'}}
+function recordSyncState(r){const rej=currentUser&&rejectedJobs.get(`${currentUser.uid}/qualityRecords/${r.id}`);if(rej)return {k:'rechazado',icon:'⚠',text:`Rechazado por Firebase (${rej.code}) · sigue solo en este equipo`};if(r._pending)return {k:'pendiente',icon:'⏳',text:'Pendiente de sincronización · aún no está en Firebase'};return {k:'ok',icon:'✓',text:'Confirmado en el servidor'}}
 function recordSearchText(r){const iso=recordDateIso(r);return [recordTitle(r),recordParty(r),recordLot(r),recordRefs(r),r.producto,r.productoVariedad,r.proveedor,r.productor,r.cliente,r.variedad,r.ovNumero,r.documentoFinal,r.factura,r.estado,recordKindLabel(r),iso,dmyDate(iso),...(r.items||[]).flatMap(i=>[i.producto,i.lote])].filter(Boolean).join(' ').toLowerCase()}
 let draftRecordIds=new Set();
 async function refreshDraftIds(){if(!currentUser)return new Set();try{const jobs=await pending(currentUser.uid);return new Set(jobs.filter(j=>j.collection==='qualityRecords'&&j.payload?._atomicAudit?.action==='creación').map(j=>String(j.id)).filter(id=>{const r=records.find(x=>String(x.id)===id);return r&&!r.createdAtServer}))}catch{return new Set()}}
@@ -1963,7 +1630,7 @@ async function manageRecordEvidence(recordId){
  const rows=await Promise.all(evidence.map(async(e,i)=>{const thumb=await evidenceThumb(e);if(thumb.startsWith('blob:'))urls.push(thumb);const block=evidenceRemovalBlock(record,e),kind=evidenceKind(e),doc=recordEvidenceDoc(recordId,e);
   return `<article class="ev-item"><div class="ev-thumb ${thumb?'':'ev-icon'}">${thumb?`<img src="${esc(thumb)}" alt="">`:`<span>${kind}</span>`}</div>
   <div class="ev-info"><b>${esc(e.name||'archivo')}</b><small>${esc([kind,e.label,fmtSize(e.size)].filter(Boolean).join(' · '))}</small><small>${esc(evidenceWhere(recordId,e))}${doc?.createdBy?` · subido por ${esc(doc.createdBy)}`:''}</small></div>
-  <div class="ev-actions"><button type="button" class="secondary" data-open="${i}">${kind==='Foto'||kind==='PDF'?'Ver':'Descargar'}</button>${block?`<button type="button" class="secondary" disabled title="${esc(block)}">Reemplazar</button><button type="button" class="danger-outline" disabled title="${esc(block)}">Quitar archivo</button>`:`<button type="button" class="secondary" data-replace="${i}">Reemplazar</button><button type="button" class="danger-outline" data-remove="${i}">Quitar archivo</button>`}</div>
+  <div class="ev-actions"><button type="button" class="secondary" data-open="${i}">${kind==='Foto'||kind==='PDF'?'Ver':'Descargar'}</button>${kind==='Foto'||kind==='PDF'?`<button type="button" class="secondary" data-download="${i}">Descargar</button>`:''}${block?`<button type="button" class="secondary" disabled title="${esc(block)}">Reemplazar</button><button type="button" class="danger-outline" disabled title="${esc(block)}">Quitar archivo</button>`:`<button type="button" class="secondary" data-replace="${i}">Reemplazar</button><button type="button" class="danger-outline" data-remove="${i}">Quitar archivo</button>`}</div>
   ${block?`<small class="ev-block">${esc(block)}</small>`:''}</article>`}));
  dlg.innerHTML=`<div class="dialog-head"><div><b>Evidencias · ${esc(recordTitle(record))}</b><small>${esc([recordLot(record)&&`Lote ${recordLot(record)}`,dmyDate(recordDateIso(record)),record.estado].filter(Boolean).join(' · '))}</small></div><button type="button" class="secondary" data-close>Cerrar</button></div>
  ${isConformeException(record)&&canCurrentUserAuthorize()?`<p class="ev-exception">Registro <b>${esc(record.estado)}</b>: como Administradora puede retirar o reemplazar archivos con motivo. El registro <b>seguirá ${esc(record.estado)}</b>, el archivo original se conserva y el registro quedará marcado <b>«Requiere revisión»</b>.</p>`:''}${record.revisionEvidencia?.pendiente?`<p class="ev-review">🔎 Requiere revisión: ${esc(record.revisionEvidencia.tipo==='reemplazo'?'archivo reemplazado':'archivo retirado')} por ${esc(record.revisionEvidencia.por||'')} el ${esc(String(record.revisionEvidencia.at||'').slice(0,16).replace('T',' '))}.</p>`:''}
@@ -1973,6 +1640,7 @@ async function manageRecordEvidence(recordId){
  document.body.appendChild(dlg);
  const close=()=>{try{dlg.close()}catch{}};dlg.querySelector('[data-close]').onclick=close;
  dlg.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openEvidenceItem(evidence[Number(b.dataset.open)]));
+ dlg.querySelectorAll('[data-download]').forEach(b=>b.onclick=()=>openEvidenceItem(evidence[Number(b.dataset.download)],{download:true}).catch(error=>alert('No se pudo descargar el archivo: '+error.message)));
  dlg.querySelectorAll('[data-remove]').forEach(b=>b.onclick=async()=>{const i=Number(b.dataset.remove);close();const ok=await removeRecordEvidence(recordId,i);if(ok!==undefined)void manageRecordEvidence(recordId)});
  dlg.querySelectorAll('[data-replace]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.replace);const pick=document.createElement('input');pick.type='file';pick.accept='image/*,.pdf,.xlsx,.xls';pick.onchange=async()=>{const f=pick.files?.[0];if(!f)return;close();const ok=await removeRecordEvidence(recordId,i,{replaceWith:f});if(ok!==undefined)void manageRecordEvidence(recordId)};pick.click()});
  dlg.addEventListener('close',()=>{urls.forEach(u=>URL.revokeObjectURL(u));dlg.remove()},{once:true});dlg.showModal();
@@ -2107,7 +1775,7 @@ function renderLife(){renderLifeSection('materia','rawLifeSearch','rawLifeFilter
 function excelDate(date){if(!date)return '';const [y,m,d]=String(date).split('-');return y&&m&&d?`${d}-${m}-${y}`:String(date)}
 function reportStamp(date){const pad=v=>String(v).padStart(2,'0');return {date:`${pad(date.getDate())}-${pad(date.getMonth()+1)}-${date.getFullYear()}`,time:`${pad(date.getHours())}-${pad(date.getMinutes())}`,year:date.getFullYear()}}
 async function verifyPdfBlob(blob){if(!(blob instanceof Blob)||!blob.size||!blob.type||blob.type!=='application/pdf')return false;const head=await blob.slice(0,5).arrayBuffer();const bytes=new Uint8Array(head);const sig=String.fromCharCode(...bytes);return sig==='%PDF-'}
-function downloadBlob(blob,filename){const mime=blob?.type||'application/octet-stream';const safe=blob instanceof Blob?blob:new Blob([blob],{type:mime});const url=URL.createObjectURL(safe),a=document.createElement('a');a.href=url;a.download=filename;a.type=mime;if(mime==='application/pdf')a.rel='noopener';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);/* La descarga local no inicia subida automatica a Google Drive. */}
+function downloadBlob(blob,filename){const mime=blob?.type||'application/octet-stream';const safe=blob instanceof Blob?blob:new Blob([blob],{type:mime});const url=URL.createObjectURL(safe),a=document.createElement('a');a.href=url;a.download=filename;a.type=mime;if(mime==='application/pdf')a.rel='noopener';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}
 function dateLabelWithPads(d){return `${String(d.getDate()).padStart(2,'0')}-${String(d.getMonth()+1).padStart(2,'0')}-${d.getFullYear()}`}
 function timeLabelWithPads(d){return `${String(d.getHours()).padStart(2,'0')}-${String(d.getMinutes()).padStart(2,'0')}-${String(d.getSeconds()).padStart(2,'0')}`}
 function sanitizeNamePart(value=''){return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'_').replace(/^_+|_+$/g,'')}
@@ -2121,16 +1789,15 @@ async function persistGeneratedDocument(blob,filename,module,documentType,conten
  generatedDocs.unshift(meta);local.set('acsa_generated_docs',generatedDocs);renderGeneratedDocumentsHistory();
  if(currentUser&&canCurrentUserWrite()){await enqueue(currentUser.uid,'documentosGenerados',id,meta);await flushPending()}
  const stillQueued=async()=>Boolean((await pending(currentUser.uid)).find(j=>j.collection==='documentosGenerados'&&j.id===id));
- if(storage&&navigator.onLine&&currentUser&&canCurrentUserWrite()){try{const ref=await uploadBlobToStorage(blob,meta.storagePath,filename);if(ref){meta.storageRef=ref;meta._isNew=await stillQueued();meta.updatedAt=new Date().toISOString();meta.updatedBy=currentUser.email||'';local.set('acsa_generated_docs',generatedDocs);await enqueue(currentUser.uid,'documentosGenerados',id,meta);void flushPending()}}catch(error){console.warn('Documento pendiente de Storage:',error)}}
- if(driveToken&&navigator.onLine){try{const remote=await uploadBlobToDrive(blob,filename,meta.storagePath);if(remote){meta.driveUrl=remote.webViewLink||'';local.set('acsa_generated_docs',generatedDocs);if(currentUser&&canCurrentUserWrite()){meta._isNew=await stillQueued();meta.updatedAt=new Date().toISOString();meta.updatedBy=currentUser.email||'';await enqueue(currentUser.uid,'documentosGenerados',id,meta);void flushPending()}}}catch(error){console.warn('Documento conservado en este equipo:',error)}}
+ if(navigator.onLine&&currentUser&&canCurrentUserWrite()&&!(await stillQueued())){try{meta.storageRef=await uploadNeonFile(meta.storagePath,blobWithType(blob,filename),{parentCollection:'documentosGenerados',parentId:id,name:filename});meta._isNew=false;meta.updatedAt=new Date().toISOString();meta.updatedBy=currentUser.email||'';local.set('acsa_generated_docs',generatedDocs);await enqueue(currentUser.uid,'documentosGenerados',id,meta);await flushPending();}catch(error){console.warn('Documento conservado en este equipo:',error)}}
  return meta;
 }
 async function downloadGenerated(id){
  const entry=generatedDocs.find(d=>d.id===id);if(!entry)return;
  const saved=entry.localPhotoId?await rgPhotoGet(entry.localPhotoId):null;
  if(saved?.blob){downloadBlob(saved.blob,entry.filename);return}
- if(entry.storageRef&&navigator.onLine){try{downloadBlob(await storageBlob(entry.storageRef),entry.filename);return}catch(error){console.warn('Descarga Storage',error)}}
- const url=entry.downloadUrl||entry.driveUrl;
+ if(entry.storageRef&&navigator.onLine){try{downloadBlob(await downloadNeonFile(entry.storageRef),entry.filename);return}catch(error){console.warn('Descarga Storage',error)}}
+ const url=entry.downloadUrl;
  if(url){window.open(url,'_blank','noopener');return}
  alert('El archivo no está disponible en este equipo. Genere el PDF nuevamente desde el registro original.');
 }
@@ -2233,7 +1900,7 @@ lifeLevantamientos.unshift({...payload,_pending:true});
 try{local.set('acsa_life_levantamientos',lifeLevantamientos)}catch(error){console.warn('Levantamiento recuperable desde la cola local.',error)}
 renderLife();renderAttention();renderLevantamientoHistory();pendingStatus();{const saved=lifeLevantamientos[0];void Promise.resolve(flushPending()).then(()=>syncLifeMedia(saved)).catch(e=>console.warn(e))}
 const photos=payload.fotos.length?' Las fotografías quedaron guardadas localmente y su respaldo remoto se intentará sin bloquear este guardado.':' Sin fotografías.';
-alert('Levantamiento guardado en este equipo. Pendiente de confirmación en Firebase.'+photos);
+alert('Levantamiento guardado en este equipo. Pendiente de confirmación del servidor.'+photos);
 f.reset();$('#lifePhotoDialog').close();}
 catch(err){alert('No fue posible guardar el levantamiento: '+err.message)}
 finally{delete f.dataset.saving;buttons.forEach(b=>b.disabled=false)}}
@@ -2401,7 +2068,7 @@ async function saveLevantamientoEdit(e){
   try{local.set('acsa_life_levantamientos',lifeLevantamientos)}catch(error){console.warn('Edición recuperable desde la cola local.',error)}
   renderLife();renderAttention();renderLevantamientoHistory();pendingStatus();void flushPending();
   $('#lifeEditDialog')?.close();
-  alert('Levantamiento actualizado en este equipo. Pendiente de confirmación en Firebase.');
+  alert('Levantamiento actualizado en este equipo. Pendiente de confirmación del servidor.');
 }
 $('#lifeEditForm')?.addEventListener('submit',saveLevantamientoEdit);
 $('#closeLifeEditDialog')?.addEventListener('click',()=>$('#lifeEditDialog')?.close());
@@ -2413,7 +2080,7 @@ async function openLifeGallery(item){
   const files=[];
   for(const f of item.fotos||[]){let url='';if(f.localPhotoId){try{const saved=await rgPhotoGet(f.localPhotoId);if(saved?.blob)url=URL.createObjectURL(saved.blob)}catch(error){console.warn(error)}}if(!url){try{const remote=await remoteBlobFromMeta(f);if(remote)url=URL.createObjectURL(remote)}catch(error){console.warn(error)}}if(url)files.push({name:f.name||'Foto',url,storagePath:f.storagePath||'',originalIndex:(item.fotos||[]).indexOf(f)})}
   const missing=(item.fotos||[]).length-files.length;
-  if(!files.length){grid.innerHTML=`<div class="no-img muted">${missing?'Las fotografías están guardadas en otro equipo o en Drive; no están disponibles aquí.':'Sin fotos'}</div>`;caption.textContent='';img.removeAttribute('src');dialog.showModal();return;}
+  if(!files.length){grid.innerHTML=`<div class="no-img muted">${missing?'Las fotografías están guardadas en el equipo de origen; no están disponibles aquí.':'Sin fotos'}</div>`;caption.textContent='';img.removeAttribute('src');dialog.showModal();return;}
   let idx=0;
   grid.innerHTML='';
   files.forEach((file,i)=>{const thumb=document.createElement('img');thumb.className='gallery-thumb';thumb.src=file.url;thumb.alt=file.name;thumb.title=file.name;thumb.onclick=()=>{idx=i;renderGalleryFile(file,i,files,img,caption,grid)};grid.appendChild(thumb)});
@@ -3013,10 +2680,10 @@ initReceptionAnalytics({
  },
  // Lee desde el servidor (no la caché local) para confirmar que el lote quedó guardado con este archivo.
  verify:async(id,sha256)=>{const snap=await getDocFromServer(doc(db,'receptionAnalyses',id));if(!snap.exists())return 'no existe en el servidor';const d=snap.data();return d.source?.sha256===sha256?true:'el servidor tiene datos de otro archivo'},
- backupOriginal:async(file,sha256)=>{if(!driveToken)return null;return uploadBlobToDrive(file,`${sha256.slice(0,12)}_${file.name}`.slice(0,200),`recepcion/rg-cl-001/importaciones/${sha256}`)},
+ backupOriginal:async(file,sha256)=>{requireWriteAccess();const id=currentUser.uid+'_'+sha256,ref=doc(db,'receptionOriginals',id);if(!(await getDoc(ref)).exists())await setDoc(ref,{sha256,name:file.name,size:file.size});const storageRef=await uploadNeonFile('importaciones/'+id,file,{parentCollection:'receptionOriginals',parentId:id,name:file.name});return {storageRef};},
  logImport:async(meta)=>{requireWriteAccess();const id=`imp_${Date.now()}_${meta.sha256.slice(0,12)}`;
   const detalle=(meta.detalle||[]).slice(0,300).map(r=>({hoja:String(r.hoja||'').slice(0,60),lote:String(r.lote||''),fecha:String(r.fecha||''),estado:String(r.estado||''),motivo:String(r.motivo||'').slice(0,200)}));
-  await setDoc(doc(db,'receptionImports',id),{formato:'RG-CL-001',archivo:meta.archivo,sha256:meta.sha256,tamano:Number(meta.tamano)||0,hojas:meta.hojas,unicas:meta.unicas,verificados:meta.verificados,fallidos:meta.fallidos,sinConfirmar:meta.sinConfirmar,omitidas:meta.omitidas,requierenCorreccion:Number(meta.requierenCorreccion)||0,repetidas:meta.repetidas,reintento:Boolean(meta.reintento),driveFileId:meta.drive||'',detalle,importedBy:currentUser.email,at:serverTimestamp()});
+  await setDoc(doc(db,'receptionImports',id),{formato:'RG-CL-001',archivo:meta.archivo,sha256:meta.sha256,tamano:Number(meta.tamano)||0,hojas:meta.hojas,unicas:meta.unicas,verificados:meta.verificados,fallidos:meta.fallidos,sinConfirmar:meta.sinConfirmar,omitidas:meta.omitidas,requierenCorreccion:Number(meta.requierenCorreccion)||0,repetidas:meta.repetidas,reintento:Boolean(meta.reintento),sourceFileRef:meta.storageRef||'',detalle,importedBy:currentUser.email,at:serverTimestamp()});
  }
 });
 

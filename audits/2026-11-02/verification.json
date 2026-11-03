@@ -1,0 +1,50 @@
+{
+  "date": "2026-11-02",
+  "status": "verified-preview-candidate-not-production-cleared",
+  "verifiedApplicationCommit": "18d29e5c4fb7bb26c73f1090a8e64a911b03cf58",
+  "verifiedDeployment": "dpl_Gus9G9ne9Yr1oZVkhavFA9E5Symi",
+  "repository": "shoffia3009-droid/acc-global-food-quality-hub",
+  "pullRequest": 17,
+  "tests": {
+    "backendAndClient": 66,
+    "rootRegressionSuites": 20,
+    "remoteChecks": 39,
+    "remoteExternalFilesVerified": 8
+  },
+  "migration": {
+    "sourceReadTime": "2026-11-02T11:34:56.623Z",
+    "originalDocumentsPreserved": 1606,
+    "syntheticProfilesExcluded": 4,
+    "operationalContentMismatchesAtImport": 0,
+    "completeHistoricalFiles": 556,
+    "documentedDuplicateRecoveryOverlays": 15,
+    "preexistingUnavailableFiles": 1
+  },
+  "security": {
+    "runtimeDatabaseRole": "acsa_preview_runtime",
+    "databaseCreateRole": false,
+    "databaseBypassRls": false,
+    "auditUpdatePermission": false,
+    "immutableArchiveReadPermission": false,
+    "firebaseServiceAccountPrivateKeyRetained": false,
+    "temporarySourceReaderRemoved": true,
+    "syntheticUsersDisabled": 4,
+    "realUsersModified": 0,
+    "vercelProtectionPreserved": true,
+    "trustedSourceExpansionApplied": false,
+    "authenticatedApiResponsesCached": false,
+    "offlineShellVersion": "acsa-shell-20261102-neon-2"
+  },
+  "deployment": {
+    "productionPublished": false,
+    "vercelPreview": "https://acsa-quality-hub-backend-git-feature-ne-75db42-shoffia3009-4600.vercel.app",
+    "firebasePreview": "https://recepciones-despachos--acsa-neon-20261102-8cqpas6m.web.app",
+    "firebaseEndToEnd": "not verified: additional Vercel protection preserved by user decision"
+  },
+  "limitations": [
+    "Direct Firebase Hosting to protected Vercel API remains blocked; the proposed trusted-source rule was not applied.",
+    "One historical source photo had no recoverable source content. Duplicate-based recovery overlays preserve original incomplete metadata and disclose the candidate source.",
+    "Final cutover must reconcile writes after the snapshot and validate production credentials and the final API access configuration.",
+    "Visual file-picker upload was not confirmed; authenticated file API upload/download and SHA-256 reconciliation passed."
+  ]
+}

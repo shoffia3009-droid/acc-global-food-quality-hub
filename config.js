@@ -7,15 +7,6 @@ window.ACSA_FIREBASE_CONFIG = {
   appId: "1:359985396536:web:cd813e77e2d441358a1fcd"
 };
 
-// Carpeta institucional compartida de ACSA para evidencias. Debe configurarse antes de pruebas reales.
-// No usar una carpeta personal de un operador.
-window.ACSA_DRIVE_ROOT_FOLDER_ID = window.ACSA_DRIVE_ROOT_FOLDER_ID || '1ahUnfs2Okxu4bkBT8BSJclnFVeQbBgVy';
-window.ACSA_DRIVE_ROOT_FOLDER_NAME = window.ACSA_DRIVE_ROOT_FOLDER_NAME || 'ACSA Quality Hub - Evidencias';
-// Google Picker (24-10-2026). Con el permiso mínimo drive.file, Google solo deja usar las carpetas que la persona
-// selecciona en el Picker. apiKey: clave de navegador del proyecto con «Google Picker API» habilitada.
-// appId: número del proyecto de Google Cloud (debe ser el mismo proyecto del cliente OAuth de Firebase).
-window.ACSA_DRIVE_PICKER = window.ACSA_DRIVE_PICKER || { apiKey: (window.ACSA_FIREBASE_CONFIG || {}).apiKey || '', appId: '359985396536' };
-
 // Remitentes exactos indicados por Calidad.
 // 23-10-2026: los cuatro envían OV y facturas; debe coincidir con AUTHORIZED_SENDERS del Apps Script.
 window.ACSA_MAIL_SOURCES = {
@@ -41,11 +32,6 @@ window.ACSA_AI = window.ACSA_AI || { enabled: true, models: ['gemini-3.5-flash-l
 // Clave PUBLICA de sitio reCAPTCHA Enterprise (no es una clave secreta).
 window.ACSA_APP_CHECK_SITE_KEY = "6LduUe8tAAAAAMq1euaPYj9utJakFjWiJ2aIuZA7";
 
-// Evidencias (23-10-2026): Firebase Storage como respaldo principal; requiere plan Blaze y Storage activado
-// en la consola. Si se desactiva (enabled:false), las evidencias usan Drive institucional y fotos en Firestore.
-// Sin plan Blaze (decisión 23-10-2026): desactivado. Cambiar a true solo tras activar Blaze y Storage.
-window.ACSA_STORAGE = window.ACSA_STORAGE || { enabled: false };
-
 // Jev: URL pública de pasarela propia; NO colocar la clave en este archivo.
 // Ejemplo tras desplegar la pasarela: window.ACSA_JEV_GATEWAY_URL = 'https://servidor-institucional.example';
 window.ACSA_JEV_GATEWAY_URL = window.ACSA_JEV_GATEWAY_URL || 'https://acsa-jev-gateway.vercel.app';
@@ -58,10 +44,6 @@ window.ACSA_FUNCIONES = window.ACSA_FUNCIONES || {
   solicitudPerfil: false     // elegir «Control de Calidad» al crear cuenta / solicitarlo en Mi cuenta
 };
 
-// Supabase Storage: habilitar SOLO despues de desplegar y probar la Edge Function segura.
-// El proyecto y el bucket ya existen. NO colocar claves secretas aquí.
-window.ACSA_SUPABASE_STORAGE = window.ACSA_SUPABASE_STORAGE || {
-  enabled: false,
-  url: 'https://vgvqgjxihnbasbttapdx.supabase.co',
-  functionName: 'acsa-evidence'
-};
+
+// Same-origin Preview builds override this URL during validation.
+window.ACSA_API_BASE_URL = window.ACSA_API_BASE_URL || "https://acsa-quality-hub-backend.vercel.app";

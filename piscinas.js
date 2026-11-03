@@ -476,7 +476,7 @@ export function mountPools(host, api) {
     if (navigator.onLine && api.download) {
       for (const e of history) for (const f of e.files || []) {
         if (!f.blob && (f.storageRef || f.driveFileId || f.storagePath)) {
-          try { const ref=f.storageRef?`storage:${f.storageRef}`:f.driveFileId?`drive:${f.driveFileId}`:f.storagePath; const b = await api.download(ref); const u = URL.createObjectURL(b); urls.push(u); remoteUrls.set(`${e.id}:${f.id}`, u); } catch {}
+          try { const ref=f.storageRef||f.storagePath; const b = await api.download(ref); const u = URL.createObjectURL(b); urls.push(u); remoteUrls.set(`${e.id}:${f.id}`, u); } catch {}
         }
       }
     }
@@ -632,7 +632,7 @@ export function mountPools(host, api) {
         events = events.map((e) => (e.id === copy.id ? copy : e));
       }
       // Reintento independiente de evidencias: un evento ya sincronizado NO se vuelve a
-      // escribir en Firestore. Si Drive estaba desconectado/sin señal al primer intento,
+      // escribir en Firestore. Si no había conexión al primer intento,
       // sus archivos locales se vuelven a intentar en cada sincronización posterior.
       if (api.evidence) {
         for (const entry of events.filter((e) => e.synced && (e.files || []).some((f) => f.blob && !(f.driveFileId || f.storageRef)))) {
@@ -1107,7 +1107,7 @@ export function mountPools(host, api) {
       for (const f of recentFiles.slice(0, 4)) {
         if (f.blob) blobs.push(f.blob);
         else if (navigator.onLine && api.download && (f.storageRef || f.driveFileId || f.storagePath)) {
-          try { blobs.push(await api.download(f.storageRef ? `storage:${f.storageRef}` : f.driveFileId ? `drive:${f.driveFileId}` : f.storagePath)); } catch {}
+          try { blobs.push(await api.download(f.storageRef||f.storagePath)); } catch {}
         }
       }
       const text = formatPoolShare({ pool: p, day: today, loads: activeLoads(p).map((e) => e.data || {}), control: latestControl(p) || null, review, attention: attentionFor(p), photos: blobs.length });

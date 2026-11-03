@@ -1,0 +1,32 @@
+name: ACSA backend checks
+on:
+  push:
+    branches:
+      - feature/neon-migration-20261030
+  pull_request:
+    paths:
+      - 'backend/**'
+      - '.github/workflows/acsa-backend-check.yml'
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-fund
+      - name: Validate backend entrypoints
+        run: npm run check
+      - name: Handler regression tests
+        run: npm test
+      - name: Auth emulator HTTP checks (synthetic demo project only)
+        env:
+          CI: 'true'
+        run: npx --yes --package firebase-tools@15.34.2 firebase emulators:exec --project demo-acsa-backend-audit --only auth --config tests/firebase.json 'node tests/auth-emulator.test.mjs'
+      - name: Dependency security gate
+        run: npm audit --omit=dev --audit-level=moderate

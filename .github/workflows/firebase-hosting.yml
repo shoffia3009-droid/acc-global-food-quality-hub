@@ -1,39 +1,60 @@
-name: Deploy Firebase Hosting
+name: ACSA protected Hosting Preview
 
 on:
-  push:
-    branches:
-      - main
+  pull_request:
+    paths:
+      - 'backend/scripts/build-hosting-entry.mjs'
+      - 'backend/tests/hosting-entry.test.mjs'
+      - 'assets/globalfood-logo.svg'
+      - '.github/workflows/firebase-hosting.yml'
   workflow_dispatch:
 
+permissions:
+  contents: read
+  checks: write
+  pull-requests: write
+
+concurrency:
+  group: acsa-hosting-preview-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  deploy:
+  preview:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-
-      - name: Instalar dependencias
-        run: npm install --no-audit --no-fund
-
-      - name: Verificar formularios y Hosting
-        run: npm run verificar:hosting
-
-      - name: Pruebas funcionales y autenticación
-        run: npm test
-
-      - name: Pruebas reglas Firestore
-        run: npm run test:rules
-
-      - name: Pruebas importación 57 registros
-        run: npm run test:importacion
-
+          node-version: '24'
+      - name: Verify protected entry and rejected destinations
+        run: node --test backend/tests/hosting-entry.test.mjs
+      - name: Build entry to protected application (no cross-origin API)
+        run: >-
+          node backend/scripts/build-hosting-entry.mjs
+          .acsa-hosting-preview
+          https://acsa-quality-hub-backend-git-feature-ne-75db42-shoffia3009-4600.vercel.app
+          --preview
+      - name: Check Preview deployment credentials
+        if: >-
+          github.event_name == 'workflow_dispatch' &&
+          github.ref == 'refs/heads/feature/neon-migration-20261030'
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo '::error::Missing FIREBASE_SERVICE_ACCOUNT: configure the existing Firebase Hosting deployment credential.'
+            exit 1
+          fi
       - uses: FirebaseExtended/action-hosting-deploy@v0
+        if: >-
+          github.event_name == 'workflow_dispatch' &&
+          github.ref == 'refs/heads/feature/neon-migration-20261030'
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           projectId: recepciones-despachos
-          channelId: live
+          entryPoint: .acsa-hosting-preview
+          channelId: acsa-neon-pr17
+          expires: 7d
+

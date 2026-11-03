@@ -68,7 +68,7 @@ const evidenceBlock = () => `${section('EVIDENCIAS DEL REGISTRO')}
       <label class="upload wide">Fotografías del registro físico / producto<input name="fotos" type="file" accept="image/*" capture="environment" multiple><small class="photo-count" data-photo-for="fotos">Sin fotos</small></label>
       <label class="upload wide">Adjuntar Excel o PDF ya completado<input name="adjuntos" type="file" accept=".xlsx,.xls,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" multiple><small class="photo-count" data-photo-for="adjuntos">Sin archivos</small></label>
     </div>
-    <p class="rg-static-line">Los archivos se guardan en este equipo y se respaldan en Firebase Storage al haber conexión. Se consultan en Registros → Evidencias.</p>`;
+    <p class="rg-static-line">Los archivos se guardan en este equipo y se respaldan de forma segura al haber conexión. Se consultan en Registros → Evidencias.</p>`;
 
 export function calculateRg063Total(record = {}) {
   return rounded(RG063_DEFECTS.reduce((sum, [key]) => sum + num(record[key]), 0));
