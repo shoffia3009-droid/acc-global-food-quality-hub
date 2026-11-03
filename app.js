@@ -1532,7 +1532,7 @@ const RECORD_CONFORME_STATES=['Conforme','Conforme con observación'];
 const isEvidenceReviewAuthor=rv=>Boolean(rv&&currentUser&&reviewAuthors(rv).includes(personKey(currentUser.email)));
 const isConformeException=r=>r?.conformado===true||RECORD_CONFORME_STATES.includes(r?.estado); // «conformado» es permanente (reglas: conformeRecord)
 function recordKindLabel(r){return r.type==='despacho'?(r.kind==='exportacion'?'Despacho exportación':'Despacho nacional'):r.type==='retail'?'Proceso retail · RG-CL-058':r.kind==='rg-cl-001'?'Recepción materia prima · RG-CL-001':r.kind==='rg-cl-063'?'Recepción · RG-CL-063':'Recepción de materiales'}
-function recordDateIso(r){return String(r.fecha||r.fechaProceso||r.fechaFinal||r.createdAt||'').slice(0,10)}
+function recordDateIso(r){return String((r.type==='despacho'?(r.fechaFinal||r.fecha):(r.fecha||r.fechaProceso||r.fechaFinal))||r.createdAt||'').slice(0,10)}
 function dmyDate(iso){return /^\d{4}-\d{2}-\d{2}$/.test(iso)?`${iso.slice(8,10)}-${iso.slice(5,7)}-${iso.slice(0,4)}`:iso}
 function recordTitle(r){if(r.type==='despacho')return r.items?.[0]?.producto||r.producto||(r.kind==='exportacion'?'Despacho exportación':'Despacho');if(r.type==='retail')return r.productoVariedad||'Proceso retail';return r.producto||(r.kind==='rg-cl-001'?'Materia prima':r.kind==='rg-cl-063'?'Recepción RG-CL-063':'Recepción')}
 function recordParty(r){return r.type==='despacho'?(r.cliente||''):r.type==='retail'?(r.cliente||r.productor||''):(r.proveedor||r.productor||'')}
