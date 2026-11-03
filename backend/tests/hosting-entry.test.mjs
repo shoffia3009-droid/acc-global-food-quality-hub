@@ -45,3 +45,13 @@ test('entry builder refuses to publish leftover files without deleting them',asy
   assert.deepEqual(await readdir(join(dir,'public')),['server.mjs']);
  }finally{await rm(dir,{recursive:true,force:true});}
 });
+test('legacy publication commands reject production before login, tests or network calls',()=>{
+ for(const name of ['publicar-hosting.mjs','publicar.mjs']){
+  const script=fileURLToPath(new URL('../../scripts/'+name,import.meta.url));
+  for(const args of [[],['--confirmar-produccion'],['--canal-prueba','--confirmar-produccion'],['--check','--canal-prueba']]){
+   const result=spawnSync(process.execPath,[script,...args],{encoding:'utf8'});
+   assert.equal(result.status,2,result.stderr);
+   assert.ok(result.stderr.includes('BLOQUEADO'));
+  }
+ }
+});
