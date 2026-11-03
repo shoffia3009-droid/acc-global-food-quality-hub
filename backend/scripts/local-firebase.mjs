@@ -18,7 +18,7 @@ export async function localFirebase(target,download=fetch){
   await writeFile(join(dir,filename),verifySdk(name,await response.text()));
  }
  for(const file of ['app.js','neon-store.js']){
-  const path=join(target,file);await writeFile(path,(await readFile(path,'utf8')).replaceAll(BASE,LOCAL));
+  const path=join(target,file);await writeFile(path,(await readFile(path,'utf8')).replaceAll(BASE,LOCAL).replaceAll("'./neon-store.js'","'./neon-store.js?v=20261103-login-local-1'"));
  }
  // Existing installations must not reuse a module graph loaded from the CDN.
  for(const file of ['index.html','sw.js']){
