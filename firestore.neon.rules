@@ -22,8 +22,13 @@ service cloud.firestore {
       return !(key in data) || (data[key] is string && data[key].size() <= max);
     }
     function validProfile(data, email) {
+      let fields = ['uid', 'email', 'nombre', 'rol', 'activo', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy', 'solicitudRol', 'solicitudAt'];
       return data.keys().hasAll(['email', 'rol', 'activo'])
-        && data.keys().hasOnly(['uid', 'email', 'nombre', 'rol', 'activo', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy', 'solicitudRol', 'solicitudAt', 'testRun', 'testFixture'])
+        // Historical fixture tags may survive unchanged; neither registration
+        // nor profile editing can introduce or modify arbitrary extra fields.
+        && (data.keys().hasOnly(fields)
+          || (exists(/databases/$(database)/documents/usuariosAutorizados/$(email))
+            && data.diff(resource.data).affectedKeys().hasOnly(fields)))
         && data.email is string && data.email == email && email.size() <= 320
         && email == email.lower() && email.matches('^[^@]+@[^@]+[.][^@]+$')
         && data.rol is string && data.rol.size() <= 20
@@ -32,10 +37,11 @@ service cloud.firestore {
         && optionalText(data, 'uid', 128) && optionalText(data, 'nombre', 250)
         && optionalText(data, 'createdBy', 320) && optionalText(data, 'updatedBy', 320)
         && optionalText(data, 'solicitudRol', 20)
-        && optionalText(data, 'testRun', 100)
-        && (!('testFixture' in data) || data.testFixture is bool)
         && (!('solicitudRol' in data) || data.solicitudRol in ['', 'calidad'])
-        && (!('createdAt' in data) || data.createdAt is timestamp)
+        && (!('createdAt' in data) || data.createdAt is timestamp
+          || (data.createdAt is string && data.createdAt.size() <= 32
+            && exists(/databases/$(database)/documents/usuariosAutorizados/$(email))
+            && data.createdAt == resource.data.createdAt))
         && (!('updatedAt' in data) || data.updatedAt is timestamp)
         && (!('solicitudAt' in data) || data.solicitudAt is timestamp);
     }
