@@ -3,6 +3,20 @@ import {readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {Pool} from 'pg';
+test('new registration remains pending after retry and cannot enter the application',async({page})=>{
+ const email='synthetic-pending-ui@example.invalid',password='Synthetic-Pending-Only-2026!';
+ await page.goto('/');await page.locator('#showRegisterBtn').click();
+ await page.locator('#registerName').fill('PRUEBA REGISTRO PENDIENTE');
+ await page.locator('#registerEmail').fill(email);await page.locator('#registerPassword').fill(password);await page.locator('#registerPassword2').fill(password);
+ await page.locator('#registerBtn').click();await expect(page.locator('#pendingView')).toBeVisible({timeout:45000});
+ await expect(page.locator('#appView')).toBeHidden();
+ const url='http://127.0.0.1:8080/v1/projects/demo-acsa-ui/databases/(default)/documents/usuariosAutorizados/'+encodeURIComponent(email);
+ await expect.poll(async()=>{const r=await fetch(url,{headers:{authorization:'Bearer owner'}});return r.status===200?(await r.json()).fields.activo.booleanValue:null;},{timeout:45000}).toBe(false);
+ await page.locator('#pendingRefreshBtn').click();await expect(page.locator('#pendingMsg')).toContainText('pendiente de autorización');
+ const profile=await(await fetch(url,{headers:{authorization:'Bearer owner'}})).json();expect(profile.fields.activo.booleanValue).toBe(false);expect(profile.fields.rol.stringValue).toBe('consulta');
+ await page.screenshot({path:'test-results/pending-registration.png',fullPage:true});
+ await writeFile('test-results/pending-registration.json',JSON.stringify({scope:'Real browser, Firebase emulators and production control rules',active:false,role:'consulta',retryDidNotActivate:true,operationalAccess:false},null,2));
+});
 test('Reception PDF persists and reopens with matching bytes in a fresh session',async({browser,page})=>{
  const pool=new Pool({connectionString:process.env.DATABASE_URL,ssl:false});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
@@ -45,4 +59,5 @@ test('Reception PDF persists and reopens with matching bytes in a fresh session'
  await fresh.screenshot({path:'test-results/pdf-evidence.png',fullPage:true});await writeFile('test-results/pdf-verification.json',JSON.stringify({scope:'Isolated CI browser + real API + real local PostgreSQL + Firebase emulators',productionAccess:false,uiPdfRoundTrip:true,freshBrowserContext:true,bytes:expected.length,sha256:sha,pageErrors:errors},null,2));expect(errors).toEqual([]);await context.close();
  }finally{await pool.end();}
 });
+
 
