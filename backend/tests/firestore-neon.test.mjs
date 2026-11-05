@@ -34,6 +34,13 @@ test('admin updates validate schema, identity binding and original provenance',a
  for(const data of [{rol:'root'},{activo:'yes'},{email:email('other')},{uid:'admin'},{nombre:'x'.repeat(251)},{nombre:42},{createdBy:'forged'},{createdAt:serverTimestamp()},{isAdmin:true}])await assertFails(updateDoc(ref,data));
  await assertFails(deleteDoc(ref));await assertSucceeds(updateDoc(ref,{nombre:'Approved name',updatedAt:serverTimestamp(),updatedBy:email('admin')}));
 });
+test('existing synthetic fixture markers remain bounded and admin managed',async()=>{
+ const ref=doc(user('admin'),'usuariosAutorizados',email('fixture'));
+ await assertSucceeds(setDoc(ref,{...profile('fixture'),testRun:'synthetic-regression',testFixture:true}));
+ await assertSucceeds(updateDoc(ref,{activo:false}));
+ await assertFails(updateDoc(ref,{testRun:'x'.repeat(101)}));
+ await assertFails(updateDoc(ref,{testFixture:'yes'}));
+});
 test('a verified email cannot use an admin profile bound to a different uid',async()=>{
  const db=env.authenticatedContext('wrong-uid',{email:email('admin'),email_verified:true}).firestore();await assertFails(getDocs(collection(db,'usuariosAutorizados')));await assertFails(setDoc(doc(db,'usuariosAutorizados',email('new-admin')),profile('new-admin','administrador')));
 });

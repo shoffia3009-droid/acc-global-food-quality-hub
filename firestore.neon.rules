@@ -23,7 +23,7 @@ service cloud.firestore {
     }
     function validProfile(data, email) {
       return data.keys().hasAll(['email', 'rol', 'activo'])
-        && data.keys().hasOnly(['uid', 'email', 'nombre', 'rol', 'activo', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy', 'solicitudRol', 'solicitudAt'])
+        && data.keys().hasOnly(['uid', 'email', 'nombre', 'rol', 'activo', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy', 'solicitudRol', 'solicitudAt', 'testRun', 'testFixture'])
         && data.email is string && data.email == email && email.size() <= 320
         && email == email.lower() && email.matches('^[^@]+@[^@]+[.][^@]+$')
         && data.rol is string && data.rol.size() <= 20
@@ -32,6 +32,8 @@ service cloud.firestore {
         && optionalText(data, 'uid', 128) && optionalText(data, 'nombre', 250)
         && optionalText(data, 'createdBy', 320) && optionalText(data, 'updatedBy', 320)
         && optionalText(data, 'solicitudRol', 20)
+        && optionalText(data, 'testRun', 100)
+        && (!('testFixture' in data) || data.testFixture is bool)
         && (!('solicitudRol' in data) || data.solicitudRol in ['', 'calidad'])
         && (!('createdAt' in data) || data.createdAt is timestamp)
         && (!('updatedAt' in data) || data.updatedAt is timestamp)
