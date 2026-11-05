@@ -18,6 +18,7 @@ export function evaluateAuthAccess(user,profile){
  // Sin verificación obligatoria: el perfil debe ser de esta cuenta (uid) o el correo estar verificado.
  if(!user?.emailVerified&&String(profile.uid||'')!==String(user?.uid||''))return {allowed:false,role:'',reason:'email not verified'};
  if(String(profile.email||'').trim().toLowerCase()!==email)return {allowed:false,role:'',reason:'authorized email mismatch'};
+ if(profile.uid&&String(profile.uid)!==String(user?.uid||''))return {allowed:false,role:'',reason:'authorized uid mismatch'};
  if(profile.activo!==true)return {allowed:false,role:'',reason:'account inactive'};
  const role=String(profile.rol||'').trim().toLowerCase();
  if(!AUTHORIZED_ROLES.has(role))return {allowed:false,role:'',reason:'invalid role'};

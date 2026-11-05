@@ -1,0 +1,68 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Firestore holds access-control profiles only after the Neon cutover.
+    // usuariosAutorizados/{normalizedEmail}: email, rol and activo are required.
+    // uid binds an account when present; names and provenance are bounded.
+    // Self-registration creates a pending Consulta profile, never active access.
+    function signedIn() {
+      return request.auth != null && request.auth.token.email is string;
+    }
+    function ownEmail(email) {
+      return signedIn() && request.auth.token.email.lower() == email;
+    }
+    function admin() {
+      let p = get(/databases/$(database)/documents/usuariosAutorizados/$(request.auth.token.email.lower())).data;
+      return signedIn() && p.activo == true && p.rol.lower() == 'administrador'
+        && p.email.lower() == request.auth.token.email.lower()
+        && (p.get('uid', '') == '' || p.uid == request.auth.uid)
+        && (request.auth.token.email_verified == true || p.get('uid', '') == request.auth.uid);
+    }
+    function optionalText(data, key, max) {
+      return !(key in data) || (data[key] is string && data[key].size() <= max);
+    }
+    function validProfile(data, email) {
+      return data.keys().hasAll(['email', 'rol', 'activo'])
+        && data.keys().hasOnly(['uid', 'email', 'nombre', 'rol', 'activo', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy', 'solicitudRol', 'solicitudAt'])
+        && data.email is string && data.email == email && email.size() <= 320
+        && email == email.lower() && email.matches('^[^@]+@[^@]+[.][^@]+$')
+        && data.rol is string && data.rol.size() <= 20
+        && data.rol.lower() in ['administrador', 'calidad', 'consulta']
+        && data.activo is bool
+        && optionalText(data, 'uid', 128) && optionalText(data, 'nombre', 250)
+        && optionalText(data, 'createdBy', 320) && optionalText(data, 'updatedBy', 320)
+        && optionalText(data, 'solicitudRol', 20)
+        && (!('solicitudRol' in data) || data.solicitudRol in ['', 'calidad'])
+        && (!('createdAt' in data) || data.createdAt is timestamp)
+        && (!('updatedAt' in data) || data.updatedAt is timestamp)
+        && (!('solicitudAt' in data) || data.solicitudAt is timestamp);
+    }
+    function pendingRegistration(email) {
+      let d = request.resource.data;
+      return ownEmail(email) && d.keys().hasOnly(['uid', 'email', 'nombre', 'activo', 'rol', 'createdAt', 'createdBy', 'solicitudRol', 'solicitudAt'])
+        && d.uid == request.auth.uid && d.activo == false && d.rol == 'consulta'
+        && d.createdBy == 'autoregistro' && d.createdAt == request.time
+        && (!('solicitudAt' in d) || d.solicitudAt == request.time);
+    }
+    match /usuariosAutorizados/{email} {
+      allow read: if ownEmail(email) || admin();
+      allow create: if signedIn() && validProfile(request.resource.data, email)
+        && (pendingRegistration(email) || admin());
+      allow update: if signedIn() && admin() && validProfile(request.resource.data, email)
+        && request.resource.data.email == resource.data.email
+        && (!('createdAt' in resource.data) || request.resource.data.createdAt == resource.data.createdAt)
+        && (!('uid' in resource.data) || resource.data.uid == '' || request.resource.data.uid == resource.data.uid)
+        && (!('createdBy' in resource.data) || request.resource.data.createdBy == resource.data.createdBy);
+      allow delete: if false;
+    }
+    match /solicitudesAcceso/{uid} {
+      allow read: if signedIn() && admin();
+      allow write: if false;
+    }
+    // Historical operational data is retained unchanged and is not a second
+    // browser-writable store. Authenticated operations go through the Neon API.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

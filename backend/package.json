@@ -10,7 +10,8 @@
     "test:emulator": "firebase emulators:exec --project demo-acsa-backend-audit --only auth --config tests/firebase.json \"node tests/auth-emulator.test.mjs\"",
     "build": "node scripts/patch-jwks-esm.mjs && node scripts/build-preview-ui.mjs",
     "prestart": "npm run build",
-    "pretest": "npm run build"
+    "pretest": "npm run build",
+    "test:control-rules": "firebase emulators:exec --project demo-acsa-control --only firestore --config ../firebase.neon.json \"node --test tests/firestore-neon.test.mjs\""
   },
   "engines": {
     "node": "24.x"
@@ -21,7 +22,11 @@
     "pg": "^8.13.0"
   },
   "devDependencies": {
-    "@playwright/test": "1.64.1"
+    "@firebase/rules-unit-testing": "5.0.1",
+    "@playwright/test": "1.64.1",
+    "firebase": "12.19.0"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "1.14.7"
   }
 }
-

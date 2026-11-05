@@ -14,13 +14,13 @@ assert.equal(isAuthCacheFresh(cache,now,false),false,'Expired online cache must 
 assert.equal(isAuthCacheFresh(cache,now,true),true,'Offline session must be allowed within its 24-hour window');
 assert.equal(isAuthCacheFresh({...cache,offlineExpiresAt:now-1},now,true),false,'Offline session must expire after 24 hours');
 assert.equal(isAuthCacheFresh({...cache,allowed:false},now,true),false,'Denied sessions must never be cached');
-// Acceso sin aprobación ni verificación (14-10-2026): el autoregistro entra activo como Consulta.
+// El registro de identidad no autoriza a leer datos operativos.
 allowed=false;
-await context.resolveUserAccess(user);assert.equal(writes,1);assert.equal(stored.rol,'consulta');assert.equal(stored.activo,true);assert.equal(stored.uid,'u1');assert.equal(view,'app');
+await context.resolveUserAccess(user);assert.equal(writes,1);assert.equal(stored.rol,'consulta');assert.equal(stored.activo,false);assert.equal(stored.uid,'u1');assert.match(view,/pendiente de autorización/);
 await context.resolveUserAccess(user);assert.equal(writes,1,'Reintentar no duplica el perfil');
-// Autoregistro pendiente del flujo anterior: se activa al reintentar.
+// Reintentar no puede activar un perfil pendiente del flujo anterior.
 stored={uid:'u1',email:user.email,activo:false,rol:'consulta',createdBy:'autoregistro'};writes=0;
-await context.resolveUserAccess(user);assert.equal(stored.activo,true);assert.equal(writes,1);assert.equal(view,'app');
+await context.resolveUserAccess(user);assert.equal(stored.activo,false);assert.equal(writes,0);assert.match(view,/pendiente de autorización/);
 // Desactivado por un administrador: NO se reactiva solo.
 stored={uid:'u1',email:user.email,activo:false,rol:'consulta',createdBy:'autoregistro',updatedBy:'admin@example.com'};writes=0;
 await context.resolveUserAccess(user);assert.equal(stored.activo,false);assert.equal(writes,0);assert.match(view,/desactivada/);
@@ -30,8 +30,9 @@ await context.resolveUserAccess(user);assert.equal(writes,0);assert.equal(stored
 assert.equal(evaluateAuthAccess(user,stored).allowed,false);
 assert.equal(evaluateAuthAccess({...user,emailVerified:true},stored).allowed,true,'Con correo verificado (o Google) sí corresponde');
 assert.equal(evaluateAuthAccess(user,{...stored,uid:'u1'}).allowed,true,'Perfil propio (uid) sin verificar: permitido');
+assert.equal(evaluateAuthAccess({...user,emailVerified:true},{...stored,uid:'different'}).allowed,false,'Un perfil vinculado a otro uid no se hereda por verificar el correo');
 // Rol asignado por el administrador se conserva.
 stored={uid:'u1',email:user.email,activo:true,rol:'calidad',createdBy:'autoregistro',updatedBy:'admin@example.com'};writes=0;await context.ensureDefaultAccess(user);assert.equal(stored.rol,'calidad');assert.equal(writes,0);
 // Primer ingreso sin Internet: no se permite.
 stored=null;allowed=false;online=false;await context.resolveUserAccess(user);assert.match(view,/Internet/);assert.equal(writes,0);
-console.log('Acceso sin aprobación: autoregistro activo como Consulta, pendientes antiguos activados, desactivados por admin bloqueados, sin suplantación de perfiles del administrador.');
+console.log('Acceso aprobado: autoregistro pendiente, autoactivación y suplantación bloqueadas, perfiles existentes conservados.');

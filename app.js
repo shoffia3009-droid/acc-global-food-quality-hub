@@ -216,13 +216,11 @@ async function ensureDefaultAccess(u){
   const snap=await transaction.get(ref);
   if(snap.exists()){
    const existing=snap.data()||{};
-   // Autoregistros que quedaron pendientes con el flujo anterior se activan como Consulta.
-   // No se reactivan perfiles desactivados por un administrador (tienen updatedBy).
-   if(existing.activo===false&&existing.createdBy==='autoregistro'&&existing.rol==='consulta'&&existing.uid===u.uid&&!existing.updatedBy){transaction.update(ref,{activo:true});return {...existing,activo:true}}
+   // La activación de acceso requiere aprobación expresa de una Administradora.
    return existing;
   }
-  const data={uid:u.uid,email:u.email.toLowerCase(),nombre:u.displayName||'',activo:true,rol:'consulta',createdAt:serverTimestamp(),createdBy:'autoregistro'};
-  // 24-10-2026: quien eligió «Control de Calidad» al crear la cuenta entra como Consulta con solicitud para la Administradora.
+  const data={uid:u.uid,email:u.email.toLowerCase(),nombre:u.displayName||'',activo:false,rol:'consulta',createdAt:serverTimestamp(),createdBy:'autoregistro'};
+  // 24-10-2026: quien solicita Calidad permanece pendiente hasta que una Administradora autorice su perfil.
   let asked='';try{asked=sessionStorage.getItem('acsa_role_request')||''}catch{}
   if(globalThis.ACSA_FUNCIONES?.solicitudPerfil===true&&asked&&asked===u.email.toLowerCase()){data.solicitudRol='calidad';data.solicitudAt=serverTimestamp()}
   transaction.set(ref,data);
@@ -239,7 +237,7 @@ async function resolveUserAccess(u){
  loginDiagnostic('AUTHORIZED DOC FOUND (after onboarding check)',{email:u.email,found:Boolean(profile)});
  loginDiagnostic('ACTIVE',{email:u.email,active:profile.activo===true});
  loginDiagnostic('ROLE',{email:u.email,role:profile.rol||'none'});
- if(profile.activo!==true){loginDiagnostic('ACCESS DENIED',{email:u.email,reason:'account inactive'});return showPending(u,'Esta cuenta fue desactivada por un administrador. Pídele que la habilite en Usuarios y accesos.');}
+ if(profile.activo!==true){loginDiagnostic('ACCESS DENIED',{email:u.email,reason:'account inactive'});return showPending(u,profile.createdBy==='autoregistro'&&!profile.updatedBy?'Tu solicitud está pendiente de autorización. Una Administradora debe habilitar tu acceso en Usuarios y accesos.':'Esta cuenta fue desactivada por un administrador. Pídele que la habilite en Usuarios y accesos.');}
  if(!u.emailVerified&&String(profile.uid||'')!==String(u.uid||'')){loginDiagnostic('ACCESS DENIED',{email:u.email,reason:'profile created by admin, email not verified'});return showPending(u,'Este correo tiene un perfil asignado por un administrador. Para confirmar que es tuyo, verifica el correo con el enlace que te enviamos (o ingresa con Google si es una cuenta Google) y pulsa Reintentar acceso.');}
  if(await isAuthorizedUser(u))return showApp(u);
  loginDiagnostic('ACCESS DENIED',{email:u.email,reason:'authorization recheck failed'});
