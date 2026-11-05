@@ -12,6 +12,7 @@ import {fileURLToPath} from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const project = 'recepciones-despachos';
+const RULES = 'firestore.neon.rules';
 const RELEASE = `projects/${project}/releases/cloud.firestore`;
 const BK = path.join(root, 'scripts', 'respaldos-reglas'); // scripts/** no se publica en Hosting
 const STATE = path.join(BK, 'ultimo.json');
@@ -56,14 +57,11 @@ if (process.argv.includes('--revertir')) {
   process.exit(0);
 }
 
-const local = fs.readFileSync(path.join(root, 'firestore.rules'), 'utf8');
+const local = fs.readFileSync(path.join(root, RULES), 'utf8');
 console.log('1/6 Pruebas de reglas con el EMULADOR OFICIAL de Firestore…');
-const checks = [
-  ['demo-acsa-quality-hub', 'node tests/firestore-rules-runtime-test.mjs'],
-  ['demo-acsa-importacion', 'node tests/importacion-57-reglas-test.mjs']
-];
+const checks = [['demo-acsa-control', 'node backend/tests/firestore-neon.test.mjs']];
 for (const [demoProject, command] of checks) {
-  const t = run(['firebase', 'emulators:exec', '--project', demoProject, '--only', 'firestore', quoteCmd(command)]);
+  const t = run(['firebase', 'emulators:exec', '--project', demoProject, '--only', 'firestore', '--config', 'firebase.neon.json', quoteCmd(command)]);
   if (t.status !== 0) { console.error('BLOQUEADO: falló ' + command + ' en ' + demoProject + '. No se publicó nada.'); process.exit(1); }
 }
 if (process.argv.includes('--check')) { console.log('OK: reglas aprobadas en el emulador oficial (no se publicó nada).'); process.exit(0); }
@@ -98,11 +96,11 @@ console.log('   Estas reglas requieren que el sitio publicado sea la versión de
 if (await ask('   ¿El sitio publicado es la Etapa 1 o posterior? (escriba SI): ') !== 'SI') { console.log('Cancelado. Publique primero el sitio (npm run publicar:hosting).'); process.exit(2); }
 if (await ask('   Requiere autorización de la Administradora. Escriba PUBLICAR REGLAS para continuar: ') !== 'PUBLICAR REGLAS') { console.log('Cancelado. No se publicó nada.'); process.exit(2); }
 // Se publica exactamente lo que se probó.
-if (sha(fs.readFileSync(path.join(root, 'firestore.rules'), 'utf8')) !== sha(local)) { console.error('BLOQUEADO: firestore.rules cambió después de las pruebas. Vuelva a ejecutar el comando.'); process.exit(1); }
+if (sha(fs.readFileSync(path.join(root, RULES), 'utf8')) !== sha(local)) { console.error('BLOQUEADO: firestore.rules cambió después de las pruebas. Vuelva a ejecutar el comando.'); process.exit(1); }
 
 console.log('5/6 Publicando…');
 fs.writeFileSync(STATE, JSON.stringify({anterior: rel.rulesetName, anteriorFecha: rel.updateTime, copia: path.basename(backup), publicadoEl: new Date().toISOString()}, null, 1));
-const d = run(['firebase', 'deploy', '--only', 'firestore:rules', '--project', project, '--non-interactive']);
+const d = run(['firebase', 'deploy', '--only', 'firestore:rules', '--project', project, '--config', 'firebase.neon.json', '--non-interactive']);
 if (d.status !== 0) { console.error('ERROR: la publicación falló. Las reglas anteriores siguen vigentes.'); process.exit(1); }
 
 console.log('6/6 Verificando lo publicado…');

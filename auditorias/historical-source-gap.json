@@ -1,0 +1,16 @@
+{
+  "sourceProject": "recepciones-despachos",
+  "sourceSnapshot": "5185e707a67975931fad22c0f8a8dbf164eaf0d1cd7f5887d009ffe3bed4bd8e",
+  "fileId": "1789141426963_wqzghv",
+  "originalName": "17891403272281634840359240465097.jpg",
+  "declaredBytes": 242900,
+  "expectedChunks": 1,
+  "sourceChunks": 0,
+  "migratedChunks": 0,
+  "recoveryCandidate": null,
+  "activeOperationalReferences": 0,
+  "verifiedAt": "2026-11-05",
+  "status": "unavailable-in-source",
+  "recovered": false,
+  "policy": "Preserve original metadata. Never synthesize file content or label the file recovered. Return an explicit unavailable response."
+}

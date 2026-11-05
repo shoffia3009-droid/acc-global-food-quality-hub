@@ -47,10 +47,15 @@ export async function handleFilesApi({req,res,url,pool,user,body,send,cors={}}){
   const data=await body(req);
   if(typeof data.filename!=='string'||!data.filename.trim()||data.filename.length>250||/[\u0000-\u001f]/.test(data.filename)||!mime.has(data.contentType)||typeof data.storagePath!=='string'||!data.storagePath||data.storagePath.length>1000||!Number.isInteger(data.size)||data.size<1||data.size>MAX||!Number.isInteger(data.chunkCount)||data.chunkCount!==Math.ceil(data.size/CHUNK)||!/^[a-f0-9]{64}$/.test(data.sha256)||typeof data.parentCollection!=='string'||typeof data.parentId!=='string')fail('Invalid file metadata');
   await parent(pool,data.parentCollection,data.parentId,user,true);
-  const {rows:[file]}=await pool.query('INSERT INTO acsa_files(parent_collection,parent_id,owner_uid,filename,content_type,storage_path,byte_length,sha256,chunk_count) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(owner_uid,storage_path,sha256) DO UPDATE SET storage_path=EXCLUDED.storage_path RETURNING *',[data.parentCollection,data.parentId,user.uid,data.filename,data.contentType,data.storagePath,data.size,data.sha256,data.chunkCount]);
-  if(file.parent_collection!==data.parentCollection||file.parent_id!==data.parentId||file.byte_length!==data.size||file.chunk_count!==data.chunkCount)fail('File upload identity conflict',409);
-  await pool.query("INSERT INTO acsa_file_events(file_id,actor_uid,action,sha256) VALUES($1,$2,'initialize',$3) ON CONFLICT DO NOTHING",[file.id,user.uid,file.sha256]);
-  send(res,200,{file:{id:file.id,status:file.status,chunkSize:CHUNK,sha256:file.sha256}});return true;
+  const client=await pool.connect();
+  try{
+   await client.query('BEGIN');
+   const {rows:[file]}=await client.query('INSERT INTO acsa_files(parent_collection,parent_id,owner_uid,filename,content_type,storage_path,byte_length,sha256,chunk_count) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(owner_uid,storage_path,sha256) DO UPDATE SET storage_path=EXCLUDED.storage_path RETURNING *',[data.parentCollection,data.parentId,user.uid,data.filename,data.contentType,data.storagePath,data.size,data.sha256,data.chunkCount]);
+   if(file.parent_collection!==data.parentCollection||file.parent_id!==data.parentId||file.byte_length!==data.size||file.chunk_count!==data.chunkCount)fail('File upload identity conflict',409);
+   await client.query("INSERT INTO acsa_file_events(file_id,actor_uid,action,sha256) VALUES($1,$2,'initialize',$3) ON CONFLICT DO NOTHING",[file.id,user.uid,file.sha256]);
+   await client.query('COMMIT');
+   send(res,200,{file:{id:file.id,status:file.status,chunkSize:CHUNK,sha256:file.sha256}});return true;
+  }catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
  }
  const historical=/^\/api\/files\/legacy\/([A-Za-z0-9_-]{1,240})$/.exec(url.pathname);
  if(historical&&req.method==='GET'){const file=await legacy(pool,historical[1],user);await download(res,file.bytes,file.filename,file.contentType,{...cors,...(file.recoveredFrom?{'x-acsa-recovered-from':file.recoveredFrom}:{})});return true;}
@@ -94,3 +99,4 @@ export async function handleFilesApi({req,res,url,pool,user,body,send,cors={}}){
   await client.query('ROLLBACK');send(res,405,{error:'Method not allowed'});return true;
  }catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
 }
+

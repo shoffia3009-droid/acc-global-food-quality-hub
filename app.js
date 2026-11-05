@@ -216,13 +216,11 @@ async function ensureDefaultAccess(u){
   const snap=await transaction.get(ref);
   if(snap.exists()){
    const existing=snap.data()||{};
-   // Autoregistros que quedaron pendientes con el flujo anterior se activan como Consulta.
-   // No se reactivan perfiles desactivados por un administrador (tienen updatedBy).
-   if(existing.activo===false&&existing.createdBy==='autoregistro'&&existing.rol==='consulta'&&existing.uid===u.uid&&!existing.updatedBy){transaction.update(ref,{activo:true});return {...existing,activo:true}}
+   // La activación de acceso requiere aprobación expresa de una Administradora.
    return existing;
   }
-  const data={uid:u.uid,email:u.email.toLowerCase(),nombre:u.displayName||'',activo:true,rol:'consulta',createdAt:serverTimestamp(),createdBy:'autoregistro'};
-  // 24-10-2026: quien eligió «Control de Calidad» al crear la cuenta entra como Consulta con solicitud para la Administradora.
+  const data={uid:u.uid,email:u.email.toLowerCase(),nombre:u.displayName||'',activo:false,rol:'consulta',createdAt:serverTimestamp(),createdBy:'autoregistro'};
+  // 24-10-2026: quien solicita Calidad permanece pendiente hasta que una Administradora autorice su perfil.
   let asked='';try{asked=sessionStorage.getItem('acsa_role_request')||''}catch{}
   if(globalThis.ACSA_FUNCIONES?.solicitudPerfil===true&&asked&&asked===u.email.toLowerCase()){data.solicitudRol='calidad';data.solicitudAt=serverTimestamp()}
   transaction.set(ref,data);
@@ -239,7 +237,7 @@ async function resolveUserAccess(u){
  loginDiagnostic('AUTHORIZED DOC FOUND (after onboarding check)',{email:u.email,found:Boolean(profile)});
  loginDiagnostic('ACTIVE',{email:u.email,active:profile.activo===true});
  loginDiagnostic('ROLE',{email:u.email,role:profile.rol||'none'});
- if(profile.activo!==true){loginDiagnostic('ACCESS DENIED',{email:u.email,reason:'account inactive'});return showPending(u,'Esta cuenta fue desactivada por un administrador. Pídele que la habilite en Usuarios y accesos.');}
+ if(profile.activo!==true){loginDiagnostic('ACCESS DENIED',{email:u.email,reason:'account inactive'});return showPending(u,profile.createdBy==='autoregistro'&&!profile.updatedBy?'Tu solicitud está pendiente de autorización. Una Administradora debe habilitar tu acceso en Usuarios y accesos.':'Esta cuenta fue desactivada por un administrador. Pídele que la habilite en Usuarios y accesos.');}
  if(!u.emailVerified&&String(profile.uid||'')!==String(u.uid||'')){loginDiagnostic('ACCESS DENIED',{email:u.email,reason:'profile created by admin, email not verified'});return showPending(u,'Este correo tiene un perfil asignado por un administrador. Para confirmar que es tuyo, verifica el correo con el enlace que te enviamos (o ingresa con Google si es una cuenta Google) y pulsa Reintentar acceso.');}
  if(await isAuthorizedUser(u))return showApp(u);
  loginDiagnostic('ACCESS DENIED',{email:u.email,reason:'authorization recheck failed'});
@@ -1520,7 +1518,7 @@ async function openEvidenceItem(evidence,{download=false}={}){
  if(!/^(image\/|application\/pdf)/i.test(blob.type||evidence?.type||'')){const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=evidence?.name||'evidencia';a.click();setTimeout(()=>URL.revokeObjectURL(u),10000);return}
  const url=URL.createObjectURL(blob);window.open(url,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
-function editOperationalRecord(id){const r=records.find(x=>String(x.id)===String(id));if(!r)return;if(r.estado==='Anulado')return alert('Un registro anulado es inmutable.');if(r.type==='despacho'&&r.estado==='Despachado')return alert('Un despacho Despachado es inmutable. Cree un registro de corrección en lugar de sobrescribirlo.');if(r.type==='retail')return loadRetailRecord(r.id);if(r.type==='recepcion'){const f=r.kind==='rg-cl-001'?$('#rg001Form'):r.kind==='rg-cl-063'?$('#rg063Form'):$('#recepcionForm');fillForm(f,r);f.elements.id.value=r.id;if(r.kind==='rg-cl-001'){f.elements.rg001_jefeSeccion.value='CRISTINA PARRAGUEZ';f.elements.rg001_revisadoPor.value='GERALDINE ZAMORANO';updateRg001Results(f);}if(r.kind==='rg-cl-063')$('#rg063Form [data-rg063-total]').textContent=`${calculateRg063Total(r).toFixed(1).replace('.',',')}%`;setReceptionKind(r.kind||'materiales');go('recepcion');return}if(r.type==='despacho'){const f=$('#despachoForm');fillForm(f,r);f.elements.id.value=r.id;setDispatchKind(r.kind||'nacional');$('#items').innerHTML='';(r.items||[]).forEach(addItem);if(!$('#items').children.length)addItem();$('#weightRows').innerHTML='';(r.controlPesos||[]).forEach(addWeightRow);updateWeightControl();go('despacho')}}
+function editOperationalRecord(id){if(!canCurrentUserWrite())return alert('Tu perfil es de consulta: no puedes editar registros.');const r=records.find(x=>String(x.id)===String(id));if(!r)return;if(r.estado==='Anulado')return alert('Un registro anulado es inmutable.');if(r.type==='despacho'&&r.estado==='Despachado')return alert('Un despacho Despachado es inmutable. Cree un registro de corrección en lugar de sobrescribirlo.');if(r.type==='retail')return loadRetailRecord(r.id);if(r.type==='recepcion'){const f=r.kind==='rg-cl-001'?$('#rg001Form'):r.kind==='rg-cl-063'?$('#rg063Form'):$('#recepcionForm');fillForm(f,r);f.elements.id.value=r.id;if(r.kind==='rg-cl-001'){f.elements.rg001_jefeSeccion.value='CRISTINA PARRAGUEZ';f.elements.rg001_revisadoPor.value='GERALDINE ZAMORANO';updateRg001Results(f);}if(r.kind==='rg-cl-063')$('#rg063Form [data-rg063-total]').textContent=`${calculateRg063Total(r).toFixed(1).replace('.',',')}%`;setReceptionKind(r.kind||'materiales');go('recepcion');return}if(r.type==='despacho'){const f=$('#despachoForm');fillForm(f,r);f.elements.id.value=r.id;setDispatchKind(r.kind||'nacional');$('#items').innerHTML='';(r.items||[]).forEach(addItem);if(!$('#items').children.length)addItem();$('#weightRows').innerHTML='';(r.controlPesos||[]).forEach(addWeightRow);updateWeightControl();go('despacho')}}
 async function annulOperationalRecord(id){const r=records.find(x=>String(x.id)===String(id));if(!r)return;try{requireAuthorizationRole()}catch(e){return alert(e.message)}if(r.estado==='Anulado')return alert('El registro ya está anulado.');
  const reason=await confirmDialog({title:'Anular registro',confirmLabel:'Anular registro',reason:true,reasonLabel:'Motivo de anulación (obligatorio)',html:`<p>Se anulará <b>${esc(recordTitle(r))}</b>${recordLot(r)?` · lote ${esc(recordLot(r))}`:''} (${esc(dmyDate(recordDateIso(r)))} · ${esc(recordKindLabel(r))}).</p><p>El registro y sus archivos <b>se conservan</b> como «Anulado», con su motivo y auditoría. No se puede deshacer.</p>`});
  if(reason===null)return;const next={...r,estado:'Anulado',motivoAnulacion:reason};delete next._pending;try{await saveRecord(r.type,next)}catch(e){return alert('No fue posible anular: '+e.message)}/* AUD-B03: saveRecord ya escribe la auditoría atómica de anulación. */alert('Registro anulado con trazabilidad.')}
@@ -1556,7 +1554,7 @@ function renderRecords(){
  const nPend=records.filter(r=>recordSyncState(r).k!=='ok').length,nAnul=records.filter(r=>r.estado==='Anulado'&&r.eliminado!==true).length,nDel=records.filter(r=>r.eliminado===true).length,nRev=records.filter(r=>r.revisionEvidencia?.pendiente).length;
  const sum=$('#recordsSummary');if(sum)sum.textContent=`${list.length} de ${records.length} registros · ${nPend} pendiente(s) de sincronización · ${nAnul} anulado(s)${nDel?` · ${nDel} borrado(s)`:''}${nRev?` · ${nRev} requiere(n) revisión`:''}`;
  const admin=canCurrentUserAuthorize(),write=canCurrentUserWrite();
- host.innerHTML=list.map(r=>{const sync=recordSyncState(r),ev=(r.evidencias||[]).length,local=(r.evidencias||[]).filter(e=>e.localOnly).length,lot=recordLot(r),party=recordParty(r),refs=recordRefs(r);
+ host.innerHTML=list.map(r=>{const sync=recordSyncState(r),evidence=enrichWithRemote(r.evidencias,evidenceFor('qualityRecords',r.id)),ev=evidence.length,local=evidence.filter(e=>e.localOnly&&!isRemoteMeta(e)).length,lot=recordLot(r),party=recordParty(r),refs=recordRefs(r);
   const estado=String(r.estado||'Sin estado'),cls=estado.toLowerCase().normalize('NFD').replace(/[^a-z]/g,'');
   const closed=r.estado==='Anulado'||(r.type==='despacho'&&r.estado==='Despachado');
   return `<article class="rec-card sync-${sync.k}${r.estado==='Anulado'?' is-annulled':''}" data-record="${esc(r.id)}">
@@ -1567,7 +1565,7 @@ function renderRecords(){
    ${r.eliminado===true?`<p class="rec-meta rec-deleted">🗑 Borrado por ${esc(r.eliminadoPor||r.updatedBy||'')} el ${esc(dmyDate(String(r.eliminadoAt||r.updatedAt||'').slice(0,10)))} · Motivo: ${esc(r.motivoAnulacion||'')}</p>`:r.estado==='Anulado'&&r.motivoAnulacion?`<p class="rec-meta">Motivo de anulación: ${esc(r.motivoAnulacion)}</p>`:''}
    ${r.revisionEvidencia?.pendiente?`<p class="rec-review">🔎 Requiere revisión: ${esc(r.revisionEvidencia.tipo==='reemplazo'?'archivo reemplazado':'archivo retirado')} por ${esc(r.revisionEvidencia.por||'')} el ${esc(dmyDate(String(r.revisionEvidencia.at||'').slice(0,10)))} · ${esc(r.revisionEvidencia.motivo||'')}</p>`:''}
    <div class="rec-actions">
-    <button type="button" class="secondary" data-edit="${esc(r.id)}" ${closed?'disabled title="Registro cerrado: no se edita"':''}>Editar</button>
+    <button type="button" class="secondary" data-edit="${esc(r.id)}" ${closed||!write?'disabled title="'+(closed?'Registro cerrado: no se edita':'Tu perfil es de consulta: no puedes editar registros.')+'"':''}>Editar</button>
     <button type="button" class="secondary" data-evidence="${esc(r.id)}">Evidencias (${ev})</button>
     <button type="button" class="secondary" data-pdf="${esc(r.id)}">${['rg-cl-001','rg-cl-063'].includes(r.kind)?'Excel original':'PDF'}</button>
     <span class="rec-actions-end">
@@ -1575,7 +1573,7 @@ function renderRecords(){
      ${admin&&write&&r.revisionEvidencia?.pendiente&&!closed?(isEvidenceReviewAuthor(r.revisionEvidencia)?`<small class="rec-review-note">La revisión debe hacerla otra Administradora</small>`:`<button type="button" class="secondary" data-reviewed="${esc(r.id)}">Marcar revisado</button>`):''}
      ${featureOn('borrarFormularios')&&write&&!closed&&sync.k==='ok'&&(admin||r.ownerUid===currentUser?.uid)?`<button type="button" class="danger-outline" data-softdel="${esc(r.id)}">Borrar</button>`:''}
      ${featureOn('borrarFormularios')&&admin&&write&&r.eliminado===true&&sync.k==='ok'?`<button type="button" class="secondary" data-restore="${esc(r.id)}">Restaurar</button><button type="button" class="danger" data-harddel="${esc(r.id)}">Borrar definitivamente</button>`:''}
-     ${admin&&write&&r.estado!=='Anulado'&&sync.k==='ok'?`<button type="button" class="danger-outline" data-annul="${esc(r.id)}">Anular</button>`:''}
+     ${admin&&write&&!closed&&sync.k==='ok'?`<button type="button" class="danger-outline" data-annul="${esc(r.id)}">Anular</button>`:''}
     </span>
    </div></article>`}).join('')||'<div class="muted rec-empty">Sin registros para la búsqueda o filtros seleccionados.</div>';
  host.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editOperationalRecord(b.dataset.edit));

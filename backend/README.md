@@ -1,29 +1,19 @@
-# Backend ACSA: estado verificado en Preview
+# ACC Global Food Quality Hub backend
 
-Node 24, Firebase Authentication y Neon PostgreSQL. La aplicación usa /api/data y /api/files; Firebase conserva la identidad y los perfiles de acceso. Cada solicitud verifica el token con revocación y lee el perfil vigente de usuariosAutorizados. No se confía en un rol enviado por el navegador.
+La aplicación y la API se sirven en el mismo origen de Vercel. Firebase Hosting mantiene la entrada al dominio protegido. Firebase Authentication verifica la identidad; cada solicitud vuelve a consultar el perfil activo y el rol de usuariosAutorizados. Los roles enviados por el navegador o por claims adicionales no autorizan operaciones.
 
-Los registros se guardan en transacciones con versión esperada, respuesta idempotente y auditoría del servidor. Calidad puede editar registros compartidos abiertos según las reglas de negocio; Consulta sólo lee y conserva su borrador privado. Los registros cerrados, inspecciones AQL finales y eventos de auditoría no admiten reemplazos por la aplicación.
+Los nuevos perfiles se crean como Consulta inactiva y requieren aprobación administrativa. No existe autoactivación al reintentar. firestore.neon.rules y firebase.neon.json son la configuración del corte: Firestore conserva solamente el control de acceso de la aplicación y bloquea las lecturas y escrituras operativas de clientes antiguos. El contenido histórico permanece conservado; las herramientas administrativas autenticadas no dependen de reglas de cliente.
 
-Los archivos se transfieren en partes de 256 KiB; el servidor comprueba tamaño y SHA-256 antes de confirmar. Se conservan localmente los adjuntos pendientes. La aplicación no usa Drive, Firebase Storage ni Supabase para sus nuevos archivos. Las referencias históricas externas permanecen únicamente como procedencia archivada.
+La API de Neon comprueba permisos por colección, versión esperada, estado del registro y metadatos de autor. Los cambios y su auditoría se guardan en una transacción. La inicialización de adjuntos también guarda archivo y evento de auditoría de forma atómica. Los archivos se verifican por longitud y SHA-256 antes de confirmar y al descargar. Los archivos nuevos no usan Drive ni Firebase Storage. Las referencias históricas se conservan como procedencia, sin reutilizar puentes retirados.
 
-## Comprobaciones
+## Verificación
 
-`npm ci`, `npm test` y `npm run check`. La suite local contiene 66 pruebas; las pruebas remotas documentadas usan cuentas sintéticas ya deshabilitadas. El análisis de dependencias del backend obtuvo cero avisos conocidos en la consulta realizada.
-
-## Entornos y credenciales
-
-No se incluyen secretos. DATABASE_URL debe pertenecer a un rol limitado, nunca al dueño de esquemas o archivos originales. Las migraciones 003 y 004 describen el esquema operativo y los permisos de la rama de prueba. Los eventos son de sólo inserción para el rol de la aplicación y las políticas impiden reescribir auditoría, catálogos y manifiestos inmutables.
-
-Preview usa federación de identidad Vercel → Google, con un sujeto restringido al proyecto acsa-quality-hub-backend y al entorno preview. La cuenta de servicio sólo tiene lectura de perfiles y verificación de usuarios. No hay una clave privada de servicio almacenada en Vercel. La identidad de producción debe configurarse y validarse por separado antes de cualquier publicación.
-
-El proyecto mantiene su protección adicional de Vercel. La conexión directa desde Firebase Hosting Preview queda pendiente: se propuso aceptar tokens Firebase de identidades concretas sólo para Preview y permitir las comprobaciones OPTIONS; la usuaria eligió conservar la protección actual. Ese cambio no se aplicó. No se debe etiquetar Hosting como probado de extremo a extremo.
-
-## Migración
-
-Aplicar los esquemas 001/002 del directorio raíz migrations y 003 del backend en una rama aislada. Los importadores verifican manifiestos y hashes, y rechazan sustituir ediciones existentes. El archivo original de Firestore se conserva tipado y separado de los documentos operativos.
-
-Se conciliaron 1606 documentos originales; cuatro perfiles sintéticos se excluyeron de la copia operativa. Ocho Excel externos se recuperaron y verificaron contra sus copias en Neon. De los archivos históricos, 556 estaban completos; 15 tienen una recuperación documentada mediante duplicados cuyos candidatos completos comparten hash. Una fotografía ya carecía de contenido en el origen; no se inventó ni sustituyó.
+Desde backend: npm ci --ignore-scripts, npm test, npm run check y npm audit. Las pruebas de reglas requieren Java y Firebase CLI: npm run test:control-rules. El workflow acsa-backend-check ejecuta los controles y el emulador aislado demo-acsa-control. Las pruebas de interfaz usan identidades sintéticas y datos de prueba identificados, separados de la base operativa.
 
 ## Publicación
 
-El PR permanece como candidato. No fusionar ni publicar producción hasta cerrar la conexión de Hosting, conciliar los cambios posteriores al corte del origen y validar la configuración definitiva de producción. Los registros sintéticos permanecen identificados en la rama de prueba para conservar la evidencia de auditoría.
+Verificar el commit exacto y el entorno antes de desplegar. Producción y Preview usan federación de identidad de Vercel a Google con sujetos restringidos; no hay una clave privada de servicio en el repositorio. La conexión de producción conserva su rol limitado y los datos operativos vigentes. No restaurar una copia del Preview sobre producción. Publicar reglas con firebase.neon.json; la entrada de Hosting se genera con backend/scripts/build-hosting-entry.mjs y contiene únicamente tres archivos estáticos.
+
+## Integridad histórica conocida
+
+Se conservan los 1606 documentos originales. La conciliación del 5 de noviembre de 2026 no encontró cambios ni eliminaciones del origen; las altas posteriores hasta ese control eran perfiles sintéticos de pruebas. De 572 archivos históricos, 556 reconstruyen su longitud declarada y 15 recuperaciones coinciden con su SHA-256. El metadato qualityFiles/1789141426963_wqzghv ya carecía de contenido en Firestore y no tiene referencias operativas activas: una imagen de 242900 bytes sigue sin recuperarse. Su estado se documenta en auditorias/historical-source-gap.json. No se inventa el archivo ni se declara una recuperación total.

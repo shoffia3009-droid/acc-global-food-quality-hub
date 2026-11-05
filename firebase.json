@@ -69,7 +69,7 @@
     "site": "recepciones-despachos"
   },
   "firestore": {
-    "rules": "firestore.rules"
+    "rules": "firestore.neon.rules"
   },
   "storage": {
     "rules": "storage.rules"
@@ -89,3 +89,4 @@
     }
   }
 }
+

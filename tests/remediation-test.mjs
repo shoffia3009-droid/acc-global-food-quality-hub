@@ -3,8 +3,9 @@ import fs from 'node:fs';
 const app=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
 const rules=fs.readFileSync(new URL('../firestore.rules',import.meta.url),'utf8');
 const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
-// Política 14-10-2026: el autoregistro entra activo, pero solo como Consulta.
-assert.match(app,/activo:true,rol:'consulta',createdAt:serverTimestamp\(\),createdBy:'autoregistro'/);
+// El autoregistro conserva Consulta pendiente hasta una aprobación administrativa.
+assert.match(app,/activo:false,rol:'consulta',createdAt:serverTimestamp\(\),createdBy:'autoregistro'/);
+assert.doesNotMatch(app,/transaction\.update\(ref,\{activo:true\}\)/);
 assert.match(rules,/request\.resource\.data\.activo == true\s*&& request\.resource\.data\.rol == 'consulta'\s*&& request\.resource\.data\.createdBy == 'autoregistro'/);
 assert.match(app,/sendEmailVerification/);
 assert.match(app,/profile created by admin, email not verified/);
@@ -12,7 +13,7 @@ assert.match(app,/onSnapshot\(collection\(db,name\)/);
 assert.match(app,/exportOperationalExcel/);
 assert.match(html,/excel-current/);
 assert.match(rules,/function identityOk\(\)[\s\S]*email_verified == true[\s\S]*get\('uid', ''\) == request\.auth\.uid/);
-// (14-10-2026) el autoregistro ya no se crea inactivo; ver aserción de política más arriba.
+// La identidad creada no activa acceso por sí sola.
 assert.match(rules,/function validAllowedState\(\)/);
 assert.match(rules,/function dispatchReleaseValid\(\)/);
 assert.match(rules,/items\.size\(\) <= 3/);
