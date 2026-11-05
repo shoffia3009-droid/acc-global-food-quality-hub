@@ -1573,7 +1573,7 @@ function renderRecords(){
      ${admin&&write&&r.revisionEvidencia?.pendiente&&!closed?(isEvidenceReviewAuthor(r.revisionEvidencia)?`<small class="rec-review-note">La revisión debe hacerla otra Administradora</small>`:`<button type="button" class="secondary" data-reviewed="${esc(r.id)}">Marcar revisado</button>`):''}
      ${featureOn('borrarFormularios')&&write&&!closed&&sync.k==='ok'&&(admin||r.ownerUid===currentUser?.uid)?`<button type="button" class="danger-outline" data-softdel="${esc(r.id)}">Borrar</button>`:''}
      ${featureOn('borrarFormularios')&&admin&&write&&r.eliminado===true&&sync.k==='ok'?`<button type="button" class="secondary" data-restore="${esc(r.id)}">Restaurar</button><button type="button" class="danger" data-harddel="${esc(r.id)}">Borrar definitivamente</button>`:''}
-     ${admin&&write&&r.estado!=='Anulado'&&sync.k==='ok'?`<button type="button" class="danger-outline" data-annul="${esc(r.id)}">Anular</button>`:''}
+     ${admin&&write&&!closed&&sync.k==='ok'?`<button type="button" class="danger-outline" data-annul="${esc(r.id)}">Anular</button>`:''}
     </span>
    </div></article>`}).join('')||'<div class="muted rec-empty">Sin registros para la búsqueda o filtros seleccionados.</div>';
  host.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editOperationalRecord(b.dataset.edit));
