@@ -2,6 +2,7 @@ name: ACSA backend checks
 on:
   push:
     branches:
+      - main
       - feature/neon-migration-20261030
   pull_request:
     paths:
