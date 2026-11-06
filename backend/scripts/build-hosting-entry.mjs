@@ -4,7 +4,9 @@ if(!output||!target)throw Error('Output directory and protected application orig
 if(flags.some(flag=>flag!=='--preview'))throw Error('Unknown Hosting entry option');
 const preview=flags.includes('--preview'),url=new URL(target);
 if(url.protocol!=='https:'||url.origin!==target||(!/^acsa-quality-hub-backend(?:-[a-z0-9-]+)?-shoffia3009-4600\.vercel\.app$/.test(url.hostname)&&url.hostname!=='acsa-quality-hub-backend.vercel.app'))throw Error('Expected the exact ACSA Vercel origin');
-if(preview&&url.hostname==='acsa-quality-hub-backend.vercel.app')throw Error('Preview must target an ACSA Preview deployment');
+const isPreviewDeployment=url.hostname.includes('-git-');
+if(preview&&!isPreviewDeployment)throw Error('Preview must target an ACSA Preview deployment');
+if(!preview&&isPreviewDeployment)throw Error('Production must not target a temporary ACSA Preview deployment');
 const base=resolve(output),pub=join(base,'public');
 await mkdir(pub,{recursive:true});
 // Never publish leftover application files or credentials from an earlier build.
