@@ -36,6 +36,21 @@ test('Preview rejects production, foreign origins, paths, credentials and unknow
   assert.deepEqual(await readdir(dir),[]);
  }finally{await rm(dir,{recursive:true,force:true});}
 });
+test('Production entry refuses temporary preview deployments and accepts stable production origin',async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'acsa-hosting-production-'));
+ try{
+  assert.notEqual(build(dir,target,[]).status,0);
+  assert.deepEqual(await readdir(dir),[]);
+  const production='https://acsa-quality-hub-backend-shoffia3009-4600.vercel.app';
+  assert.notEqual(build(dir,production,['--preview']).status,0);
+  assert.deepEqual(await readdir(dir),[]);
+  const result=build(dir,production,[]);
+  assert.equal(result.status,0,result.stderr);
+  const html=await readFile(join(dir,'public/index.html'),'utf8');
+  assert.ok(html.includes('href="'+production+'"'));
+  assert.ok(!html.includes('ENTORNO DE PRUEBA'));
+ }finally{await rm(dir,{recursive:true,force:true});}
+});
 test('entry builder refuses to publish leftover files without deleting them',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'acsa-hosting-stale-'));
  try{
