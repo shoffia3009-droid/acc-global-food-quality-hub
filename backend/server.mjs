@@ -11,7 +11,12 @@ if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
 if (!process.env.FIREBASE_PROJECT_ID) throw new Error('FIREBASE_PROJECT_ID is required');
 const firebaseCredential = runtimeCredential();
 if (!getApps().length) initializeApp({ credential: firebaseCredential, projectId: process.env.FIREBASE_PROJECT_ID });
-const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: true }, max: 5 });
+const databaseUrl = new URL(process.env.DATABASE_URL);
+// Keep certificate and hostname verification explicit across pg connection-string upgrades.
+if (['prefer', 'require', 'verify-ca'].includes(databaseUrl.searchParams.get('sslmode'))) {
+  databaseUrl.searchParams.set('sslmode', 'verify-full');
+}
+const pool = new Pool({ connectionString: databaseUrl.toString(), ssl: { rejectUnauthorized: true }, max: 5 });
 const allowed = new Set(['recepciones','despachos','retail','piscinas','registros','aql','vida_util']);
 const roles = new Set(['administrador','calidad','consulta']);
 const isAdmin = user => user.role === 'administrador';
