@@ -35,3 +35,21 @@ test('rechaza límites invertidos sin aprobar resultado',()=>{
  assert.equal(r.results[0].status,'NO_COMPARABLE');
 });
 test('requiere lote válido',()=>assert.throws(()=>evaluateReception({measurements:[],requirements:[]}),/lot/));
+
+test('sin requisitos ni mediciones no emite conformidad falsa',()=>{
+ const r=evaluateReception({...base,measurements:[],requirements:[]});
+ assert.equal(r.summary.cumple,0);
+ assert.equal(r.summary.pendiente,1);
+});
+test('vigencia con fecha inválida nunca se considera aprobada',()=>{
+ const r=evaluateReception({...base,measurements:[{code:'defecto',value:10,unit:'%'}],requirements:[{...requirement,expiresAt:'fecha-incorrecta'}]});
+ assert.equal(r.results[0].status,'SIN_ESPECIFICACION_APROBADA');
+});
+test('límite no numérico nunca se considera válido',()=>{
+ const r=evaluateReception({...base,measurements:[{code:'defecto',value:10,unit:'%'}],requirements:[{...requirement,max:'15'}]});
+ assert.equal(r.results[0].status,'NO_COMPARABLE');
+});
+test('sin unidad en el requisito no se puede comparar',()=>{
+ const r=evaluateReception({...base,measurements:[{code:'defecto',value:10,unit:'%'}],requirements:[{...requirement,unit:''}]});
+ assert.equal(r.results[0].status,'NO_COMPARABLE');
+});
