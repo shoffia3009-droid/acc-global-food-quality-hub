@@ -41,7 +41,8 @@ export function evaluateReceptionFromCatalog({ reception, catalog, evaluatedAt }
     (!entry.effectiveFrom || (isValidDate(entry.effectiveFrom) && Date.parse(entry.effectiveFrom) <= Date.parse(timestamp))) &&
     (!entry.expiresAt || (isValidDate(entry.expiresAt) && Date.parse(entry.expiresAt) >= Date.parse(timestamp))) &&
     (!entry.effectiveFrom || !entry.expiresAt || Date.parse(entry.effectiveFrom) <= Date.parse(entry.expiresAt)) &&
-    Array.isArray(entry.requirements)
+    Array.isArray(entry.requirements) &&
+    entry.requirements.every(r => r && typeof r === 'object' && !Array.isArray(r))
   );
   // More than one active specification for the same SKU is a governance conflict,
   // not an invitation to choose whichever happens to pass.
