@@ -4,7 +4,22 @@ import { evaluateReception } from './quality-evaluator.mjs';
 // Never accept catalog, approval flags, or requirement limits from a reception form payload.
 const clean = v => typeof v === 'string' ? v.trim() : '';
 const key = v => clean(v).toLocaleLowerCase('es-CL');
-const isValidDate = v => typeof v === 'string' && Number.isFinite(Date.parse(v));
+// Only ISO calendar dates or timezone-qualified ISO instants are accepted.
+// Date.parse alone silently normalizes impossible dates (e.g. February 30).
+const isValidDate = v => {
+  if (typeof v !== 'string') return false;
+  if (/^\\d{4}-\\d{2}-\\d{2}$/.test(v)) {
+    const date = new Date(v);
+    return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === v;
+  }
+  if (!/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$/.test(v)) return false;
+  const parsed = new Date(v);
+  if (!Number.isFinite(parsed.getTime())) return false;
+  const local = v.slice(0, 19);
+  const offset = v.endsWith('Z') ? 0 : (v.slice(-6, -5) === '-' ? -1 : 1) * (Number(v.slice(-5, -3)) * 60 + Number(v.slice(-2)));
+  if (Math.abs(offset) > 14 * 60 || (Math.abs(offset) === 14 * 60 && offset % 60 !== 0)) return false;
+  return new Date(parsed.getTime() + offset * 60000).toISOString().slice(0, 19) === local;
+};
 
 export function evaluateReceptionFromCatalog({ reception, catalog, evaluatedAt } = {}) {
   if (!reception || typeof reception !== 'object' || !clean(reception.lot) || !clean(reception.productCode)) {
