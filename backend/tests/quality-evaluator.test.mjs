@@ -53,3 +53,16 @@ test('sin unidad en el requisito no se puede comparar',()=>{
  const r=evaluateReception({...base,measurements:[{code:'defecto',value:10,unit:'%'}],requirements:[{...requirement,unit:''}]});
  assert.equal(r.results[0].status,'NO_COMPARABLE');
 });
+
+test('identificadores con espacios y mayúsculas comparan contra el mismo parámetro',()=>{
+ const r=evaluateReception({...base,measurements:[{code:' DEFECTO ',value:16,unit:'%'}],requirements:[requirement]});
+ assert.equal(r.summary.fueraDeLimite,1);
+ assert.equal(r.summary.pendiente,0);
+});
+test('rechaza códigos duplicados aunque varíen mayúsculas o espacios',()=>{
+ assert.throws(()=>evaluateReception({...base,measurements:[{code:'Defecto',value:1,unit:'%'},{code:' defecto ',value:2,unit:'%'}],requirements:[]}),/Duplicate/);
+});
+test('vigencia contradictoria no se considera aprobada',()=>{
+ const r=evaluateReception({...base,measurements:[{code:'defecto',value:10,unit:'%'}],requirements:[{...requirement,effectiveFrom:'2026-11-01',expiresAt:'2026-10-01'}]});
+ assert.equal(r.results[0].status,'SIN_ESPECIFICACION_APROBADA');
+});
