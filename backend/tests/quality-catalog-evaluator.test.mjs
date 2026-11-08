@@ -60,3 +60,13 @@ test('rechaza fecha de evaluación imposible y acepta instante ISO válido',()=>
  const result=evaluateReceptionFromCatalog({reception,catalog:[entry],evaluatedAt:'2026-11-08T12:00:00-03:00'});
  assert.equal(result.catalogStatus,'FICHA_SELECCIONADA');
 });
+
+test('ficha con requisito nulo o primitivo exige revisión y no interrumpe la evaluación',()=>{
+ for (const malformed of [null, undefined, 'defecto', 42]) {
+  const result=evaluate(reception,[{...entry,requirements:[malformed]}]);
+  assert.equal(result.catalogStatus,'SIN_FICHA_APROBADA_VIGENTE');
+  assert.equal(result.decision,'EVALUACION_HUMANA_REQUERIDA');
+  assert.equal(result.automaticRelease,false);
+  assert.equal(result.results.length,0);
+ }
+});
