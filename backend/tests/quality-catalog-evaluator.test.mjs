@@ -48,3 +48,15 @@ test('aprobación posterior al inicio de vigencia es válida si aún no vence',(
  assert.equal(result.catalogStatus,'FICHA_SELECCIONADA');
  assert.equal(result.results[0].status,'FUERA_DE_LIMITE');
 });
+
+test('rechaza fechas imposibles o ambiguas en aprobaciones y vigencia',()=>{
+ for (const invalid of ['2026-02-30','2026-11-08 12:00:00','2026-13-01','2026-11-08T25:00:00Z']) {
+  assert.equal(evaluate(reception,[{...entry,approvedAt:invalid}]).catalogStatus,'SIN_FICHA_APROBADA_VIGENTE');
+  assert.equal(evaluate(reception,[{...entry,effectiveFrom:invalid}]).catalogStatus,'SIN_FICHA_APROBADA_VIGENTE');
+ }
+});
+test('rechaza fecha de evaluación imposible y acepta instante ISO válido',()=>{
+ assert.throws(()=>evaluateReceptionFromCatalog({reception,catalog:[entry],evaluatedAt:'2026-02-30'}),/Invalid evaluation date/);
+ const result=evaluateReceptionFromCatalog({reception,catalog:[entry],evaluatedAt:'2026-11-08T12:00:00-03:00'});
+ assert.equal(result.catalogStatus,'FICHA_SELECCIONADA');
+});
