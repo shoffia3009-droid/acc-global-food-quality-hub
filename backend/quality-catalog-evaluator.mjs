@@ -22,7 +22,6 @@ export function evaluateReceptionFromCatalog({ reception, catalog, evaluatedAt }
     clean(entry.approvedBy) &&
     isValidDate(entry.approvedAt) &&
     Date.parse(entry.approvedAt) <= Date.parse(timestamp) &&
-    (!entry.effectiveFrom || Date.parse(entry.approvedAt) <= Date.parse(entry.effectiveFrom)) &&
     (!entry.expiresAt || Date.parse(entry.approvedAt) <= Date.parse(entry.expiresAt)) &&
     (!entry.effectiveFrom || (isValidDate(entry.effectiveFrom) && Date.parse(entry.effectiveFrom) <= Date.parse(timestamp))) &&
     (!entry.expiresAt || (isValidDate(entry.expiresAt) && Date.parse(entry.expiresAt) >= Date.parse(timestamp))) &&
