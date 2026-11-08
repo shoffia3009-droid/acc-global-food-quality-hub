@@ -8,11 +8,11 @@ const key = v => clean(v).toLocaleLowerCase('es-CL');
 // Date.parse alone silently normalizes impossible dates (e.g. February 30).
 const isValidDate = v => {
   if (typeof v !== 'string') return false;
-  if (/^\\d{4}-\\d{2}-\\d{2}$/.test(v)) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) {
     const date = new Date(v);
     return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === v;
   }
-  if (!/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$/.test(v)) return false;
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(v)) return false;
   const parsed = new Date(v);
   if (!Number.isFinite(parsed.getTime())) return false;
   const local = v.slice(0, 19);
