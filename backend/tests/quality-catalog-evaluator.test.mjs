@@ -37,3 +37,14 @@ test('ficha futura o vencida no se selecciona',()=>{
 test('rechaza recepción sin identificación de producto',()=>{
  assert.throws(()=>evaluate({...reception,productCode:''}),/productCode/);
 });
+
+test('ficha aprobada después de vencer no puede evaluar retroactivamente',()=>{
+ const result=evaluate(reception,[{...entry,approvedAt:'2026-11-07',expiresAt:'2026-11-01'}]);
+ assert.equal(result.catalogStatus,'SIN_FICHA_APROBADA_VIGENTE');
+ assert.equal(result.automaticRelease,false);
+});
+test('aprobación posterior al inicio de vigencia es válida si aún no vence',()=>{
+ const result=evaluate(reception,[{...entry,effectiveFrom:'2026-10-01',approvedAt:'2026-10-15'}]);
+ assert.equal(result.catalogStatus,'FICHA_SELECCIONADA');
+ assert.equal(result.results[0].status,'FUERA_DE_LIMITE');
+});
