@@ -57,7 +57,26 @@ function renderTable(list){const val=(r,k)=>['lote','fecha','productor','varieda
  document.querySelectorAll('#rgAnalyticsPanel th[data-sort]').forEach(th=>{th.classList.toggle('sorted',th.dataset.sort===sortKey);th.dataset.dir=th.dataset.sort===sortKey?(sortDir>0?'▲':'▼'):''});
  $('rgAnalyticsRows').innerHTML=shown.length?shown.map(r=>`<tr><td><b>${esc(r.lote)}</b>${r.source?.hoja&&r.source.hoja!==r.lote?`<small>${esc(r.source.hoja)}</small>`:''}</td><td>${fmtDate(r.fecha)}</td><td>${esc(r.productor)}</td><td>${esc(r.variedad)}</td><td class="num">${fmt(metric(r,'mariposas'))}</td><td class="num">${fmt(metric(r,'claros'))}</td><td class="num">${fmt(metric(r,'humedadFinal'))}</td><td class="num">${fmt(metric(r,'defectos'))}</td><td class="num"><b>${fmt(metric(r,'rendimiento'))}</b></td><td title="${esc((r.alertas||[]).join('\n'))}">${r.alertas?.length?`<span class="rgd-alert">⚠ ${r.alertas.length}</span>`:'—'}</td></tr>`).join(''):'<tr><td colspan="10" class="muted">Sin lotes para los filtros seleccionados</td></tr>';
  $('rgAnalyticsMore').innerHTML=sorted.length>LIMIT?`<button type="button" class="secondary" id="rgAnalyticsToggleAll">${showAll?'Mostrar menos':`Ver los ${sorted.length} análisis`}</button>`:'';
- const tg=$('rgAnalyticsToggleAll');if(tg)tg.onclick=()=>{showAll=!showAll;renderTable(list)}}
+ const tg=$('rgAnalyticsToggleAll');if(tg)tg.onclick=()=>{showAll=!showAll;renderTable(list)};
+ // Vista ejecutiva de solo lectura: no interpreta límites normativos no validados.
+ const tbody=$('rgAnalyticsRows');
+ tbody.querySelectorAll('tr').forEach((tr,i)=>{
+  const r=shown[i];if(!r)return;
+  tr.style.cursor='pointer';tr.tabIndex=0;tr.setAttribute('role','button');
+  tr.setAttribute('aria-label','Ver detalle de recepción '+r.lote);
+  const open=()=>{
+   const existing=tr.nextElementSibling;
+   if(existing?.classList.contains('rgd-detail')){existing.remove();tr.setAttribute('aria-expanded','false');return}
+   tbody.querySelectorAll('.rgd-detail').forEach(el=>el.remove());
+   tbody.querySelectorAll('tr[role="button"]').forEach(el=>el.setAttribute('aria-expanded','false'));
+   const fields=[['Mariposas',metric(r,'mariposas')],['Cuartos',metric(r,'cuartos')],['Cuartillos',metric(r,'cuartillos')],['Extra Light',metric(r,'extraLight')],['Light',metric(r,'light')],['Extra Light + Light',metric(r,'claros')],['Defectos',metric(r,'defectos')],['Humedad final',metric(r,'humedadFinal')],['Rendimiento',metric(r,'rendimiento')]];
+   const detail=document.createElement('tr');detail.className='rgd-detail';
+   detail.innerHTML='<td colspan="10"><div style="padding:18px;border:1px solid #cbd5e1;border-radius:12px;background:var(--surface,#f8fafc);color:var(--text,#172033)"><h3 style="margin:0 0 8px">Recepción '+esc(r.lote)+'</h3><p><b>Fecha:</b> '+esc(fmtDate(r.fecha))+' · <b>Productor:</b> '+esc(r.productor||'No informado')+' · <b>Variedad:</b> '+esc(r.variedad||'No informada')+'</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px">'+fields.map(([name,v])=>'<div style="border:1px solid #d5dce5;border-radius:9px;padding:10px"><small>'+esc(name)+'</small><div style="font-size:1.3em;font-weight:700">'+fmt(v)+'</div></div>').join('')+'</div><p style="margin-top:14px"><b>Interpretación:</b> estos son resultados medidos, no una aprobación del lote. Para indicar cumple/no cumple se requiere la especificación aprobada, vigente y aplicable a este producto, con su versión y criterio. No se asignan límites supuestos.</p>'+(r.alertas?.length?'<p><b>Observaciones de lectura:</b> '+r.alertas.map(esc).join(' · ')+'</p>':'')+'</div></td>';
+   tr.after(detail);tr.setAttribute('aria-expanded','true');
+  };
+  tr.addEventListener('click',open);
+  tr.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}});
+ })}
 function render(){const list=filtered();
  $('rgAnalyticsCount').textContent=rows.length?`${new Set(list.map(r=>r.lote+'|'+r.fecha)).size} recepciones · ${list.length} análisis seleccionados de ${rows.length} importados`:'Aún no hay recepciones importadas. Use «Importar Excel RG-CL-001» al final de esta página.';
  renderKpis(list);renderColor(list);renderPres(list);renderTrend(list);renderTable(list)}
