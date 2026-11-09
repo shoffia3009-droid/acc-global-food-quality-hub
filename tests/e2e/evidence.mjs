@@ -4,7 +4,7 @@ let {page,errors}=await h.open('uq');await page.waitForTimeout(2500);
 await page.click('.side button[data-view="recepcion"]');await page.click('[data-reception-section="materia"]');await page.click('[data-reception-record-kind="rg-cl-063"]');
 const vals={productor:'HUERTO E2E',fecha:'2026-11-06',lote:'E2E-063',humedadPepa:'5.1',variedad:'Nonpareil',gemelas:'1.2',goma:'0.4',observacion:'Almendra E2E'};
 for(const [k,v] of Object.entries(vals))await page.fill(`#rg063Form [name="${k}"]`,v);
-await page.setInputFiles('#rg063Form input[name="fotos"]',path.resolve('foto-prueba.png'));await page.waitForTimeout(400);
+await page.setInputFiles('#rg063Form input[name="fotos"]',new URL('./foto-prueba.png',import.meta.url).pathname);await page.waitForTimeout(400);
 await page.click('#rg063Form button[type="submit"]');await page.waitForTimeout(2500);
 const recs=[...h.data.values()].filter(d=>d.collection==='qualityRecords');ok('RG-CL-063 · crear y guardar',recs.length===1&&recs[0].data.lote==='E2E-063');
 ok('Evidencia · archivo subido al servidor con huella',[...h.files.values()].some(f=>f.status==='complete'),`${h.files.size} archivo(s)`);
