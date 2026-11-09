@@ -40,3 +40,11 @@ test('incomplete stored receptions fail before reading the approved catalog',asy
    assert.equal(catalogReads,0);
  }
 });
+
+test('malformed actor identities cannot reach trusted storage',async()=>{
+ for (const uid of [null, 42, {}, '   ']) {
+   let reads=0;
+   await assert.rejects(evaluateStoredReception({receptionId:'rec-1',actor:{role:'Calidad',uid},loadReception:async()=>{reads++;return reception},loadApprovedCatalog:async()=>{reads++;return catalog}}),/Unauthorized/);
+   assert.equal(reads,0);
+ }
+});
