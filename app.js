@@ -2824,7 +2824,7 @@ async function openReceptionBook(kind,startRecordId=null){
  const app=records.filter(r=>r.kind===kind&&r.eliminado!==true&&r.estado!=='Anulado').map(r=>({r,iso:recordDateIso(r),lot:lotOf(r)}));
  const appLots=new Set(app.map(x=>x.lot+'|'+x.iso));
  const imported=kind==='rg-cl-001'?receptionAnalysesCache.filter(a=>a?.source?.sourceFileRef&&a.source.hoja&&!appLots.has(String(a.lote)+'|'+a.fecha)):[];
- const tabs=[...app.map(({r,iso,lot})=>({sort:iso,id:r.id,name:lot?`LOTE ${lot}`:`Sin lote · ${dmyDate(iso)}`,info:[`Ingresada en la app`,dmyDate(iso),recordParty(r),r.variedad,r.estado].filter(Boolean).join(' · '),
+ const tabs=[...app.map(({r,iso,lot})=>({sort:iso,id:r.id,name:lot?`LOTE ${lot}`:`Sin lote · ${dmyDate(iso)}`,info:[`Ingresada en la app`,dmyDate(iso),recordParty(r),r.variedad,r.estado,kind==='rg-cl-001'&&!(calculateRg001(r).kernelWeight>0)?'⚠ Registro incompleto: faltan los resultados del análisis (pesos de pepa)':''].filter(Boolean).join(' · '),
    load:async()=>({bytes:(await buildReceptionExcel(r)).bytes,sheet:null}),download:()=>downloadReceptionExcel(r).catch(e=>alert('No se pudo descargar: '+e.message))})),
   ...imported.map(a=>({sort:a.fecha||'',id:null,name:a.source.hoja,info:[`Importada de «${a.source.archivo||'Excel'}»`,dmyDate(a.fecha||''),a.productor,a.variedad].filter(Boolean).join(' · '),
    load:async()=>({bytes:await originalBytes(a.source.sourceFileRef),sheet:a.source.hoja}),download:async()=>{try{downloadBlob(new Blob([await originalBytes(a.source.sourceFileRef)],{type:XLSX_MIME}),a.source.archivo||`${code}.xlsx`)}catch(e){alert('No se pudo descargar: '+e.message)}}}))]

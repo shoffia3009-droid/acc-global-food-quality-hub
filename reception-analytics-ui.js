@@ -15,6 +15,8 @@ const avg=list=>{const v=list.filter(x=>x!==null);return v.length?{value:v.reduc
 const LABEL={verificado:'✅ Guardado y verificado en el servidor',guardado:'Guardado (sin verificar)','sin confirmar':'⚠ Sin confirmar','fallido':'❌ No guardado','omitida':'Omitida','repetida':'Repetida (no se guarda dos veces)','requiere corrección':'✋ Con datos: corregir el Excel'};
 const ORDER=['fallido','sin confirmar','requiere corrección','repetida','pendiente','guardado','verificado','omitida'];
 let rows=[];let api=null;let lastImport=null;let sortKey='fecha',sortDir=-1,showAll=false;
+// Datos reales: lote numérico, fecha Timestamp/Date o vacía no deben congelar los filtros.
+function normRow(r){const f=r.fecha;let fecha='';if(typeof f==='string')fecha=f.slice(0,10);else if(f instanceof Date)fecha=f.toISOString().slice(0,10);else if(f&&typeof f.toDate==='function'){try{fecha=f.toDate().toISOString().slice(0,10)}catch{}}else if(f&&typeof f.seconds==='number')fecha=new Date(f.seconds*1000).toISOString().slice(0,10);return {...r,lote:String(r.lote??''),fecha,productor:String(r.productor??''),variedad:String(r.variedad??'')}}
 function filtered(){const q=$('rgAnalyticsLote').value.trim().toLowerCase(),from=$('rgAnalyticsFrom').value,to=$('rgAnalyticsTo').value,vari=$('rgAnalyticsVariedad')?.value||'';
  return rows.filter(r=>(!q||String(r.lote).toLowerCase().includes(q)||String(r.productor||'').toLowerCase().includes(q))&&(!from||r.fecha>=from)&&(!to||r.fecha<=to)&&(!vari||r.variedad===vari))}
 function fillVariedades(){const sel=$('rgAnalyticsVariedad');if(!sel)return;const cur=sel.value;const vs=[...new Set(rows.map(r=>r.variedad).filter(Boolean))].sort();
@@ -52,7 +54,7 @@ function renderTrend(list){const box=$('rgAnalyticsTrend');const key=$('rgAnalyt
   tip.classList.remove('hidden');const cx=+c.getAttribute('cx'),cy=+c.getAttribute('cy');tip.style.left=Math.min(Math.max(cx-90,0),W-200)+'px';tip.style.top=(cy>110?cy-86:cy+16)+'px'};
   c.addEventListener('mouseenter',show);c.addEventListener('click',show);c.addEventListener('mouseleave',()=>{tip.classList.add('hidden');box.querySelectorAll('.dot.on').forEach(o=>o.classList.remove('on'))})})}
 function renderTable(list){const val=(r,k)=>['lote','fecha','productor','variedad'].includes(k)?String(r[k]||''):metric(r,k);
- const sorted=[...list].sort((a,b)=>{const A=val(a,sortKey),B=val(b,sortKey);if(A===null&&B===null)return 0;if(A===null)return 1;if(B===null)return -1;return (typeof A==='string'?A.localeCompare(B,'es',{numeric:true}):A-B)*sortDir||b.fecha.localeCompare(a.fecha)});
+ const sorted=[...list].sort((a,b)=>{const A=val(a,sortKey),B=val(b,sortKey);if(A===null&&B===null)return 0;if(A===null)return 1;if(B===null)return -1;return (typeof A==='string'?A.localeCompare(B,'es',{numeric:true}):A-B)*sortDir||String(b.fecha||'').localeCompare(String(a.fecha||''))});
  const LIMIT=15;const shown=showAll?sorted:sorted.slice(0,LIMIT);
  document.querySelectorAll('#rgAnalyticsPanel th[data-sort]').forEach(th=>{th.classList.toggle('sorted',th.dataset.sort===sortKey);th.dataset.dir=th.dataset.sort===sortKey?(sortDir>0?'▲':'▼'):''});
  $('rgAnalyticsRows').innerHTML=shown.length?shown.map((r,i)=>`<tr><td><b>${esc(r.lote)}</b>${r.source?.hoja&&r.source.hoja!==r.lote?`<small>${esc(r.source.hoja)}</small>`:''}${r.source?.format==='app'?'<small>Ingresado en la app</small>':''}</td><td>${fmtDate(r.fecha)}</td><td>${esc(r.productor)}</td><td>${esc(r.variedad)}</td><td class="num">${fmt(metric(r,'mariposas'))}</td><td class="num">${fmt(metric(r,'claros'))}</td><td class="num">${fmt(metric(r,'humedadFinal'))}</td><td class="num">${fmt(metric(r,'defectos'))}</td><td class="num"><b>${fmt(metric(r,'rendimiento'))}</b></td><td title="${esc((r.alertas||[]).join('\n'))}">${r.alertas?.length?`<span class="rgd-alert">⚠ ${r.alertas.length}</span>`:'—'}</td><td>${r.source?.format==='app'?`<button type="button" class="secondary rgd-open" data-open-row="${i}">Ver registro</button>`:r.source?.sourceFileRef?`<button type="button" class="secondary rgd-open" data-open-row="${i}">Ver Excel</button>`:'<small class="muted" title="Importado antes del respaldo automático del archivo">Sin archivo</small>'}</td></tr>`).join(''):'<tr><td colspan="11" class="muted">Sin lotes para los filtros seleccionados</td></tr>';
@@ -78,9 +80,10 @@ function renderTable(list){const val=(r,k)=>['lote','fecha','productor','varieda
   tr.addEventListener('click',open);
   tr.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}});
  })}
-function render(){const list=filtered();
+function render(){const list=filtered();const fails=[];const safe=(n,f)=>{try{f()}catch(e){console.error('Dashboard RG-CL-001 · '+n,e);fails.push(n)}};
  $('rgAnalyticsCount').textContent=rows.length?`${new Set(list.map(r=>r.lote+'|'+r.fecha)).size} recepciones · ${list.length} análisis seleccionados de ${rows.length} importados`:'Aún no hay recepciones importadas. Use «Importar Excel RG-CL-001» al final de esta página.';
- renderKpis(list);renderColor(list);renderPres(list);renderTrend(list);renderTable(list)}
+ safe('indicadores',()=>renderKpis(list));safe('color',()=>renderColor(list));safe('presentación',()=>renderPres(list));safe('evolución',()=>renderTrend(list));safe('tabla',()=>renderTable(list));
+ if(fails.length)$('rgAnalyticsCount').textContent+=` · ⚠ No se pudo dibujar: ${fails.join(', ')} (revise los datos del lote importado)`}
 function renderReport(){const box=$('rgAnalyticsReport');if(!box||!lastImport)return;const {meta,results}=lastImport;
  const count=k=>results.filter(r=>r.estado===k).length;const pend=results.filter(r=>r.estado==='fallido'||r.estado==='sin confirmar');
  box.innerHTML=`<h3>Informe de la importación</h3><p><b>${esc(meta.archivo)}</b> · SHA-256 <code>${esc(meta.sha256.slice(0,16))}…</code> · original respaldado: ${meta.storageRef?'sí':'<b>NO</b>'}</p>
@@ -142,4 +145,4 @@ export function initReceptionAnalytics(adapter){api=adapter;const input=$('rgAna
  void refresh();
 }
 export function refreshReceptionAnalytics(){return api?refresh():Promise.resolve()}
-async function refresh(updateStatus=true){if(!api)return;try{rows=await api.list();fillVariedades();render();{const imp=$('rgAnalyticsImport');if(imp&&!rows.length)imp.open=true}if(updateStatus)$('rgAnalyticsStatus').textContent=`${rows.length} recepciones disponibles en el servidor.`}catch(err){$('rgAnalyticsStatus').textContent=`No se pudieron cargar las recepciones: ${err.message}`}}
+async function refresh(updateStatus=true){if(!api)return;try{rows=(await api.list()).filter(r=>r&&typeof r==='object').map(normRow);fillVariedades();render();{const imp=$('rgAnalyticsImport');if(imp&&!rows.length)imp.open=true}if(updateStatus)$('rgAnalyticsStatus').textContent=`${rows.length} recepciones disponibles en el servidor.`}catch(err){$('rgAnalyticsStatus').textContent=`No se pudieron cargar las recepciones: ${err.message}`}}
