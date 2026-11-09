@@ -2239,3 +2239,4 @@ nav.side #sideLogoutBtn{margin-top:18px;opacity:.85}
 @media (max-width:720px){#rgAnalyticsPanel .rgd-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#rgAnalyticsPanel .rgd-grid{grid-template-columns:1fr}#rgAnalyticsPanel .rgd-filters{grid-template-columns:1fr 1fr}#rgAnalyticsPanel .rgd-table{table-layout:auto}}
 #rgAnalyticsPanel .rgd-table th{white-space:normal;line-height:1.25;vertical-align:bottom}
 #rgAnalyticsPanel .rgd-import:not([open]){padding:14px 20px}
+.qh-ai .qh-ai-label{display:block;margin:16px 0 6px;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:rgba(255,255,255,.75)}

@@ -187,32 +187,20 @@
 
 
 <section id="asistente" class="view">
-        <div class="pagehead"><div><p class="eyebrow">ASISTENCIA OPERATIVA</p><h1>Asistente de Calidad e Inocuidad</h1><p>Revisa los datos reales sincronizados del Quality Hub y orienta la revisión técnica.</p></div><span class="autosave">Datos + trazabilidad</span></div>
-        <div class="ai-hub-grid">
-          <section class="panel ai-expert-card">
-            <p class="eyebrow">REFERENCIAS TÉCNICAS</p><h2>Normativa y requisitos</h2>
-            <p>Identifica qué fuente normativa o técnica corresponde revisar según la consulta. No reemplaza la verificación del texto oficial vigente.</p>
-            <div class="ai-scope"><span>RSA</span><span>CODEX</span><span>BRCGS</span><span>NCh</span><span>FDA / FSMA</span><span>UE</span><span>ANVISA</span></div>
-            <small>Las respuestas normativas deben identificar jurisdicción, fuente y versión/fecha aplicable. El asistente no declara cumplimiento sin evidencia.</small>
-          </section>
-          <section class="panel ai-system-card">
-            <p class="eyebrow">CONTROL OPERATIVO</p><h2>Estado de la aplicación</h2>
-            <p>Revisa pendientes, alertas, registros incompletos, sincronización, evidencias y estado operativo de los módulos.</p>
-            <div class="ai-system-list"><button data-ai-question="¿Qué requiere atención hoy?">Resumen de hoy</button><button data-ai-question="Revisa vida útil y productos en alerta">Revisar Vida útil</button><button data-ai-question="Revisa las últimas inspecciones AQL y rechazos">Revisar AQL</button><button data-ai-question="Revisa registros pendientes o bloqueados">Revisar registros</button></div>
-          </section>
-          <section class="panel ai-chat-card">
-            <div class="ai-chat-head"><div><p class="eyebrow">ASISTENTE</p><h2>¿Qué necesitas revisar?</h2></div><span>✦</span></div>
-            <div class="ai-prompts">
-              <button class="ai-prompt">¿Qué requiere atención hoy?</button>
-              <button class="ai-prompt">Audita el estado de mi aplicación</button>
-              <button class="ai-prompt">Revisa riesgos de inocuidad pendientes</button>
-              <button class="ai-prompt">Ayúdame con un requisito normativo</button>
-            </div>
-            <textarea id="qualityAiQuestion" rows="5" placeholder="Ej.: Revisa qué piscinas requieren atención y qué controles están pendientes..."></textarea>
-            <div class="form-actions"><button class="primary" id="qualityAiAsk" type="button">Consultar asistente</button></div>
-            <p class="muted">El asistente analiza los datos sincronizados de esta aplicación y orienta la revisión. Usa IA (Gemini, vía Firebase) con los datos sincronizados de la aplicación; si la IA no está disponible responde el motor local. No modifica, aprueba ni libera registros. No ingreses datos personales sensibles.</p>
-          </section>
-        </div>
+        <div class="pagehead"><div><p class="eyebrow">CONSULTA TÉCNICA</p><h1>Asistente de Calidad e Inocuidad</h1><p>Pregunte sobre normas (RSA, Codex, BRCGS, NCh, FDA, UE), buenas prácticas, HACCP, muestreo o conversiones de unidades.</p></div><span class="autosave">IA · DeepSeek</span></div>
+        <section class="panel ai-chat-card qh-ai">
+          <div class="ai-prompts" aria-label="Preguntas de ejemplo">
+            <button type="button" class="ai-prompt">¿Cuántos gramos tiene una libra?</button>
+            <button type="button" class="ai-prompt">¿Qué exige BRCGS Issue 9 sobre el control de cuerpos extraños?</button>
+            <button type="button" class="ai-prompt">¿Qué dice el RSA sobre el rotulado de alérgenos?</button>
+            <button type="button" class="ai-prompt">¿Cuál es el límite Codex de aflatoxinas para nueces?</button>
+          </div>
+          <label for="qualityAiQuestion" class="qh-ai-label">Su pregunta</label>
+          <textarea id="qualityAiQuestion" rows="4" placeholder="Ej.: ¿Qué diferencia hay entre un PCC y un PPRO según Codex?"></textarea>
+          <div class="form-actions"><button class="primary" id="qualityAiAsk" type="button">Preguntar</button><button class="secondary" id="qualityAiClear" type="button">Nueva conversación</button></div>
+          <div id="qualityAiResponse" class="ai-response" aria-live="polite"></div>
+          <p class="muted qh-ai-note">Respuestas orientativas generadas con IA (DeepSeek). Solo se envía su pregunta: no se envían registros, lotes ni datos de proveedores. Verifique siempre el texto oficial vigente antes de decidir.</p>
+        </section>
       </section>
 
       <section id="usuarios" class="view">

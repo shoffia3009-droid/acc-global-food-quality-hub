@@ -49,5 +49,5 @@ const clean=e=>e.filter(x=>!/open-meteo|ERR_FAILED|DIALOG: (Recepción|Registro)
 // ---- Administración
 {const {page}=await h.open('ua');await page.waitForTimeout(2500);const dash=await page.textContent('#qhDashboard');ok('Administración · dashboard administrativo con sincronización',dash.includes('Dashboard administrativo')&&dash.includes('Pendientes de sincronizar'));
  ok('Administración · ve menú Usuarios y Auditoría',await page.isVisible('.side button[data-view="usuarios"]')&&await page.isVisible('.side button[data-view="auditoria"]'));
- ok('Asistente IA oculto en todos los perfiles (sin función verificada)',!(await page.isVisible('.side button[data-view="asistente"]')));await page.context().close();}
+ ok('Asistente IA (DeepSeek) visible en el menú',await page.isVisible('.side button[data-view="asistente"]'));await page.context().close();}
 console.table(out);await h.close();

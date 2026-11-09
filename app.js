@@ -566,7 +566,7 @@ function initQualityAi(){
  let busy=false;
  const run=async()=>{
   const question=String(input.value||'').trim();
-  if(!question){renderQualityAi({title:'Escribe una consulta',body:'Ejemplo: ¿Qué lotes tienen alerta de vida útil esta semana?',caveat:''});input.focus();return}
+  if(!question){renderQualityAi({title:'Escribe una consulta',body:'Ejemplo: ¿Cuántos gramos tiene una libra? o ¿Qué exige BRCGS sobre cuerpos extraños?',caveat:''});input.focus();return}
   if(busy)return;busy=true;ask.disabled=true;
   const snapshot=qualityAiSnapshot(),local=buildExpertAnswer(question,snapshot),cfgAi=window.ACSA_AI||{};
   const fallback=notice=>renderQualityAi({...local,notice});
@@ -575,17 +575,18 @@ function initQualityAi(){
    if(!navigator.onLine)return fallback('Sin conexión: respuesta del motor de reglas local (la IA requiere Internet).');
    if(!firebaseApp||!currentUser||!currentRole)return fallback('Inicia sesión con una cuenta autorizada para usar la IA.');
    renderQualityAi({title:'Consultando al asistente…',body:'Analizando los datos sincronizados y tu consulta.',caveat:''});
-   const {text,model}=await askQualityAi({app:firebaseApp,question,snapshot,history:qualityAiHistory,modelName:cfgAi.model,models:cfgAi.models});
+   const {text,model}=await askDeepSeek(question,qualityAiHistory);
    qualityAiHistory.push({role:'user',text:question},{role:'model',text});
    if(qualityAiHistory.length>12)qualityAiHistory.splice(0,qualityAiHistory.length-12);
-   renderQualityAi({title:'Respuesta del asistente',html:renderMarkdownSafe(text,esc),sources:local.type==='regulatory'?local.sources:[],caveat:`Generado con IA (${model}) a partir de los datos sincronizados del Quality Hub. Verifica la información normativa en la fuente oficial vigente; la IA no libera ni aprueba registros.`});
-  }catch(error){console.error('Asistente IA',error);const detail=aiErrorDetail(error);fallback(`${aiErrorMessage(error)} Se muestra la respuesta del motor de reglas local.${detail?` Detalle técnico: ${detail}`:''}`)}
+   renderQualityAi({title:'Respuesta del asistente',html:renderMarkdownSafe(text,esc),sources:local.type==='regulatory'?local.sources:[],caveat:`Respuesta generada con IA (${model}). Orientativa: verifique la norma en su texto oficial vigente. La IA no aprueba lotes ni modifica registros.`});
+  }catch(error){console.error('Asistente IA',error);if(error?.friendly){renderQualityAi({title:'El asistente no pudo responder',body:error.friendly,caveat:''});return}const detail=aiErrorDetail(error);fallback(`${aiErrorMessage(error)} Se muestra la respuesta del motor de reglas local.${detail?` Detalle técnico: ${detail}`:''}`)}
   finally{busy=false;ask.disabled=false}
  };
  ask.onclick=run;
  input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();run()}});
  $$('.ai-prompt').forEach(b=>b.onclick=()=>{input.value=b.textContent.trim();run();});
  $$('[data-ai-question]').forEach(b=>b.onclick=()=>{input.value=b.dataset.aiQuestion||b.textContent.trim();run();});
+  $('#qualityAiClear')?.addEventListener('click',()=>{qualityAiHistory.length=0;input.value='';out.classList.remove('visible');out.innerHTML='';input.focus()});
 }
 initQualityAi();
 
@@ -2836,3 +2837,13 @@ async function openReceptionBook(kind,startRecordId=null,startLot=null){
   note:'Cada pestaña es una recepción, con la planilla oficial. Use las pestañas de abajo o «Ir a lote». Vista de solo lectura: no modifica registros ni archivos.'});
 }
 $('#rgBookBtn')?.addEventListener('click',()=>void openReceptionBook('rg-cl-001'));
+
+// ===== 09-11-2026 · Asistente con DeepSeek vía servidor (la clave nunca llega al navegador) =====
+async function askDeepSeek(question,history){
+ const base=window.ACSA_API_BASE_URL;if(!base)throw Object.assign(new Error('Servicio no configurado.'),{code:'ai_no_backend'});
+ const token=await currentUser.getIdToken();
+ const r=await fetch(new URL('/api/ai/ask',base),{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify({question,history:history.map(h=>({role:h.role==='model'?'assistant':h.role,text:h.text}))})});
+ let data=null;try{data=await r.json()}catch{}
+ if(!r.ok)throw Object.assign(new Error(data?.error||`Error ${r.status} del servidor`),{code:data?.code||'ai_http_'+r.status,friendly:data?.error||`El servidor respondió con error ${r.status}.`});
+ return {text:data.answer,model:data.model};
+}
