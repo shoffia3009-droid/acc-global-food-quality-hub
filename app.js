@@ -1,4 +1,6 @@
 import {initReceptionAnalytics,refreshReceptionAnalytics} from './reception-analytics-ui.js';
+import {openRecordDetail,openWorkbookViewer,openEvidenceViewer,searchByLot,globalSearch,computeDashboard,roleInfo,ROLE_MATRIX} from './quality-hub-views.js?v=20261109-1';
+let receptionAnalysesCache=[];
 import {analysisId} from './reception-analytics.js';
 import {personKey,reviewAuthors} from './review-identity.js';
 import {chileToday, lifeStatus} from './life-engine.js';
@@ -1440,7 +1442,8 @@ async function exportRetailPdf(record){const r=record||retailRecordFromForm();if
 $('#retailPdfBtn')?.addEventListener('click',()=>{try{void exportRetailPdf()}catch(err){alert(err.message)}});$('#retailExcelBtn')?.addEventListener('click',()=>{try{exportRetailExcel()}catch(err){alert(err.message)}});
 if($('#retailControls')&&!$('#retailControls').children.length)addRetailControl();if($('#retailForm [name="fechaProceso"]'))$('#retailForm [name="fechaProceso"]').value=today();
 
-function renderAll(){renderKpis();renderAttention();renderQualityReminders();$('#usersNavBtn')?.classList.toggle('hidden',String(currentRole)!=='administrador');renderRecords();renderRequirements();renderBlocked();renderLife();renderLifeReports();renderOvInbox();renderLevantamientoHistory();renderGeneratedDocumentsHistory();renderRetailHistory();updateRelease()}
+let complianceRequested=false;
+function renderAll(){if(currentUser&&!complianceRequested){complianceRequested=true;void loadComplianceCatalog()}setupGlobalSearch();try{renderRoleDashboard()}catch(e){console.error('Dashboard por rol',e)}renderKpis();renderAttention();renderQualityReminders();$('#usersNavBtn')?.classList.toggle('hidden',String(currentRole)!=='administrador');renderRecords();renderRequirements();renderBlocked();renderLife();renderLifeReports();renderOvInbox();renderLevantamientoHistory();renderGeneratedDocumentsHistory();renderRetailHistory();updateRelease()}
 let qhPeriod='week';
 $('#qhPeriods')?.addEventListener('click',event=>{
  const button=event.target.closest('[data-period]');if(!button)return;
@@ -1514,11 +1517,22 @@ async function openEvidenceItem(evidence,{download=false}={}){
  else{if(evidence?.localPhotoId){try{blob=(await rgPhotoGet(evidence.localPhotoId))?.blob||null}catch{}}if(!blob)blob=await remoteBlobFromMeta(evidence);}
  if(!blob){alert(navigator.onLine?'La evidencia aún no tiene respaldo remoto (está solo en el equipo donde se tomó).':'Sin conexión: la evidencia está en la nube; conéctese para abrirla.');return}
  if(download){downloadBlob(blob,evidence?.name||'evidencia');return}
- // Fotos y PDF se abren; Excel/Word se descargan con su nombre original.
- if(!/^(image\/|application\/pdf)/i.test(blob.type||evidence?.type||'')){const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=evidence?.name||'evidencia';a.click();setTimeout(()=>URL.revokeObjectURL(u),10000);return}
- const url=URL.createObjectURL(blob);window.open(url,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(url),60000);
+ // 09-11-2026: Ver abre la evidencia DENTRO de la aplicación (foto, PDF o Excel); Descargar es otra acción.
+ openEvidenceViewer({title:evidence?.name||'Evidencia',items:[evidenceViewItem(evidence,{blob})]});
 }
-function editOperationalRecord(id){if(!canCurrentUserWrite())return alert('Tu perfil es de consulta: no puedes editar registros.');const r=records.find(x=>String(x.id)===String(id));if(!r)return;if(r.estado==='Anulado')return alert('Un registro anulado es inmutable.');if(r.type==='despacho'&&r.estado==='Despachado')return alert('Un despacho Despachado es inmutable. Cree un registro de corrección en lugar de sobrescribirlo.');if(r.type==='retail')return loadRetailRecord(r.id);if(r.type==='recepcion'){const f=r.kind==='rg-cl-001'?$('#rg001Form'):r.kind==='rg-cl-063'?$('#rg063Form'):$('#recepcionForm');fillForm(f,r);f.elements.id.value=r.id;if(r.kind==='rg-cl-001'){f.elements.rg001_jefeSeccion.value='CRISTINA PARRAGUEZ';f.elements.rg001_revisadoPor.value='GERALDINE ZAMORANO';updateRg001Results(f);}if(r.kind==='rg-cl-063')$('#rg063Form [data-rg063-total]').textContent=`${calculateRg063Total(r).toFixed(1).replace('.',',')}%`;setReceptionKind(r.kind||'materiales');go('recepcion');return}if(r.type==='despacho'){const f=$('#despachoForm');fillForm(f,r);f.elements.id.value=r.id;setDispatchKind(r.kind||'nacional');$('#items').innerHTML='';(r.items||[]).forEach(addItem);if(!$('#items').children.length)addItem();$('#weightRows').innerHTML='';(r.controlPesos||[]).forEach(addWeightRow);updateWeightControl();go('despacho')}}
+async function loadEvidenceBlob(evidence){let blob=null;if(evidence?.localPhotoId){try{blob=(await rgPhotoGet(evidence.localPhotoId))?.blob||null}catch{}}if(!blob)blob=await remoteBlobFromMeta(evidence);return blob}
+function evidenceViewItem(e,{recordId=null,blob=null}={}){const doc=recordId?recordEvidenceDoc(recordId,e):null;return {name:e?.name||'archivo',kind:evidenceKind(e||{}),label:e?.label||'',where:recordId?evidenceWhere(recordId,e):'',by:doc?.createdBy||e?.createdBy||'',at:doc?.createdAt?.toDate?.()?.toISOString?.()||e?.createdAt||e?.addedAt||'',
+ unavailable:navigator.onLine?'La evidencia no tiene copia en el servidor ni en este equipo (posible archivo ausente o pendiente de respaldo desde el equipo donde se tomó).':'Sin conexión: la evidencia está en la nube; conéctese para verla.',
+ load:async()=>blob||loadEvidenceBlob(e),download:()=>openEvidenceItem(e,{download:true}).catch(err=>alert('No se pudo descargar: '+err.message))}}
+function editOperationalRecord(id){if(!canCurrentUserWrite())return alert('Tu perfil es de consulta: no puedes editar registros.');const r=records.find(x=>String(x.id)===String(id));if(!r)return;if(r.estado==='Anulado')return alert('Un registro anulado es inmutable.');if(r.type==='despacho'&&r.estado==='Despachado')return alert('Un despacho Despachado es inmutable. Cree un registro de corrección en lugar de sobrescribirlo.');if(r.type==='retail')return loadRetailRecord(r.id);if(r.type==='recepcion'){const kind=receptionKindOf(r);const f=kind==='rg-cl-001'?$('#rg001Form'):kind==='rg-cl-063'?$('#rg063Form'):$('#recepcionForm');
+ // Cargar el registro existente sobre un formulario limpio (sin restos de borradores) y conservar sus valores históricos.
+ f.reset();clearRecordId(f);fillForm(f,r);f.elements.id.value=r.id;if(f.elements.kind)f.elements.kind.value=kind;
+ if(kind==='rg-cl-001'){if(!f.elements.rg001_jefeSeccion.value)f.elements.rg001_jefeSeccion.value='CRISTINA PARRAGUEZ';if(!f.elements.rg001_revisadoPor.value)f.elements.rg001_revisadoPor.value='GERALDINE ZAMORANO';updateRg001Results(f);}
+ if(kind==='rg-cl-063')$('#rg063Form [data-rg063-total]').textContent=`${calculateRg063Total(r).toFixed(1).replace('.',',')}%`;
+ setReceptionKind(kind);go('recepcion');showEditingBanner(f,r);return}if(r.type==='despacho'){const f=$('#despachoForm');f.reset();clearRecordId(f);fillForm(f,r);f.elements.id.value=r.id;setDispatchKind(r.kind||'nacional');$('#items').innerHTML='';(r.items||[]).forEach(addItem);if(!$('#items').children.length)addItem();$('#weightRows').innerHTML='';(r.controlPesos||[]).forEach(addWeightRow);updateWeightControl();go('despacho');showEditingBanner(f,r)}}
+// Registros antiguos sin «kind»: se deduce por los campos realmente guardados (no por el nombre del producto).
+function receptionKindOf(r){if(['rg-cl-001','rg-cl-063','materiales'].includes(r.kind))return r.kind;if(Object.keys(r).some(k=>k.startsWith('rg001_')))return 'rg-cl-001';if(['humedadPepa','gemelas','pesajeIzquierdaPeso1_1'].some(k=>k in r))return 'rg-cl-063';return 'materiales'}
+function showEditingBanner(form,r){form.querySelector('.qh-editing')?.remove();const b=document.createElement('div');b.className='qh-editing';b.setAttribute('role','status');b.innerHTML=`<b>Editando registro existente</b><span>${esc([recordTitle(r),recordLot(r)&&'Lote '+recordLot(r),dmyDate(recordDateIso(r)),r.estado].filter(Boolean).join(' · '))}</span><small>Los cambios quedan en el historial con autor, fecha y valores anteriores.</small>`;form.prepend(b)}
 async function annulOperationalRecord(id){const r=records.find(x=>String(x.id)===String(id));if(!r)return;try{requireAuthorizationRole()}catch(e){return alert(e.message)}if(r.estado==='Anulado')return alert('El registro ya está anulado.');
  const reason=await confirmDialog({title:'Anular registro',confirmLabel:'Anular registro',reason:true,reasonLabel:'Motivo de anulación (obligatorio)',html:`<p>Se anulará <b>${esc(recordTitle(r))}</b>${recordLot(r)?` · lote ${esc(recordLot(r))}`:''} (${esc(dmyDate(recordDateIso(r)))} · ${esc(recordKindLabel(r))}).</p><p>El registro y sus archivos <b>se conservan</b> como «Anulado», con su motivo y auditoría. No se puede deshacer.</p>`});
  if(reason===null)return;const next={...r,estado:'Anulado',motivoAnulacion:reason};delete next._pending;try{await saveRecord(r.type,next)}catch(e){return alert('No fue posible anular: '+e.message)}/* AUD-B03: saveRecord ya escribe la auditoría atómica de anulación. */alert('Registro anulado con trazabilidad.')}
@@ -1565,9 +1579,10 @@ function renderRecords(){
    ${r.eliminado===true?`<p class="rec-meta rec-deleted">🗑 Borrado por ${esc(r.eliminadoPor||r.updatedBy||'')} el ${esc(dmyDate(String(r.eliminadoAt||r.updatedAt||'').slice(0,10)))} · Motivo: ${esc(r.motivoAnulacion||'')}</p>`:r.estado==='Anulado'&&r.motivoAnulacion?`<p class="rec-meta">Motivo de anulación: ${esc(r.motivoAnulacion)}</p>`:''}
    ${r.revisionEvidencia?.pendiente?`<p class="rec-review">🔎 Requiere revisión: ${esc(r.revisionEvidencia.tipo==='reemplazo'?'archivo reemplazado':'archivo retirado')} por ${esc(r.revisionEvidencia.por||'')} el ${esc(dmyDate(String(r.revisionEvidencia.at||'').slice(0,10)))} · ${esc(r.revisionEvidencia.motivo||'')}</p>`:''}
    <div class="rec-actions">
-    <button type="button" class="secondary" data-edit="${esc(r.id)}" ${closed||!write?'disabled title="'+(closed?'Registro cerrado: no se edita':'Tu perfil es de consulta: no puedes editar registros.')+'"':''}>Editar</button>
+    <button type="button" class="primary" data-view-record="${esc(r.id)}">Ver</button>
+    <button type="button" class="secondary" data-edit="${esc(r.id)}" ${closed||!write?'disabled title="'+(closed?'Registro cerrado: no se edita':(document.body?.dataset?.role==='gerencia'?'Tu perfil es de Gerencia (solo lectura): no puedes editar registros.':'Tu perfil es de consulta: no puedes editar registros.'))+'"':''}>Editar</button>
     <button type="button" class="secondary" data-evidence="${esc(r.id)}">Evidencias (${ev})</button>
-    <button type="button" class="secondary" data-pdf="${esc(r.id)}">${['rg-cl-001','rg-cl-063'].includes(r.kind)?'Excel original':'PDF'}</button>
+    ${['rg-cl-001','rg-cl-063'].includes(r.kind)?`<button type="button" class="secondary" data-xls-view="${esc(r.id)}">Ver Excel</button><button type="button" class="secondary" data-xls-dl="${esc(r.id)}">Descargar Excel</button>`:`<button type="button" class="secondary" data-pdf="${esc(r.id)}">Descargar PDF</button>`}
     <span class="rec-actions-end">
      <button type="button" class="danger-outline hidden" data-discard="${esc(r.id)}" title="Borrador que nunca llegó a Firebase">Descartar borrador</button>
      ${admin&&write&&r.revisionEvidencia?.pendiente&&!closed?(isEvidenceReviewAuthor(r.revisionEvidencia)?`<small class="rec-review-note">La revisión debe hacerla otra Administradora</small>`:`<button type="button" class="secondary" data-reviewed="${esc(r.id)}">Marcar revisado</button>`):''}
@@ -1577,6 +1592,9 @@ function renderRecords(){
     </span>
    </div></article>`}).join('')||'<div class="muted rec-empty">Sin registros para la búsqueda o filtros seleccionados.</div>';
  host.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editOperationalRecord(b.dataset.edit));
+ host.querySelectorAll('[data-view-record]').forEach(b=>b.onclick=()=>void viewOperationalRecord(b.dataset.viewRecord));
+ host.querySelectorAll('[data-xls-view]').forEach(b=>b.onclick=()=>{const r=records.find(x=>x.id===b.dataset.xlsView);if(r)viewReceptionExcel(r)});
+ host.querySelectorAll('[data-xls-dl]').forEach(b=>b.onclick=()=>{const r=records.find(x=>x.id===b.dataset.xlsDl);if(r)downloadReceptionExcel(r).catch(e=>alert('No se pudo descargar el Excel: '+e.message))});
  host.querySelectorAll('[data-annul]').forEach(b=>b.onclick=()=>void annulOperationalRecord(b.dataset.annul));
  host.querySelectorAll('[data-softdel]').forEach(b=>b.onclick=()=>void softDeleteRecord(b.dataset.softdel));
  host.querySelectorAll('[data-restore]').forEach(b=>b.onclick=()=>void restoreDeletedRecord(b.dataset.restore));
@@ -2165,16 +2183,18 @@ $('#lifeGalleryClose')?.addEventListener('click',()=>$('#lifeGalleryDialog').clo
 $('#lifeGalleryDialog')?.addEventListener('click',(e)=>{if(e.target.id==='lifeGalleryDialog'){$('#lifeGalleryDialog').close();}});
 $('#traceBtn')?.addEventListener('click',()=>{
  const raw=$('#traceInput').value.trim(),q=raw.toLowerCase();if(!q){$('#traceResult').innerHTML='<div class="muted">Ingrese un lote para buscar.</div>';return}
- const operational=records.filter(r=>JSON.stringify(r).toLowerCase().includes(q));
+ // 09-11-2026: solo campos de lote/recepción/OV; antes cualquier número dentro del registro producía coincidencias falsas.
+ const lotHits=searchByLot(raw,{records,analyses:receptionAnalysesCache}).hits;const operational=lotHits.filter(h=>h.source==='registro').map(h=>h.record),analysisHits=lotHits.filter(h=>h.source==='analisis').map(h=>h.analysis);
  const life=lifeLevantamientos.filter(r=>[r.loteInterno,r.loteExterno,r.producto,r.clienteProveedor].join(' ').toLowerCase().includes(q));
  const lifeRows=[...allLifeRows('materia'),...allLifeRows('terminado')].filter(r=>[r.loteInterno,r.loteExterno,r.lote,r.product].join(' ').toLowerCase().includes(q));
  const poolTrace=pools.trace?.(raw)||[];
- const opHtml=operational.map(r=>{const traceKey=r.kind==='exportacion'?(r.lote||r.id||''):(r.ovNumero||r.lote||'');return `<div class="record"><div><b>${esc(r.type)} · ${esc(traceKey)}</b><small>${esc(r.producto||r.cliente||r.proveedor||'')} · ${esc(r.estado||'')}</small></div></div>`}).join('');
+ const opHtml=operational.map(r=>`<div class="record trace-hit"><div><b>${esc(recordKindLabel(r))} · ${esc(recordTitle(r))}</b><small>Lote ${esc(recordLot(r)||'—')} · ${esc(dmyDate(recordDateIso(r)))} · ${esc(recordParty(r))} · ${esc(r.estado||'')}</small></div><button type="button" class="secondary" data-trace-view="${esc(r.id)}">Ver registro</button></div>`).join('')+analysisHits.map(a=>`<div class="record"><div><b>Análisis RG-CL-001 importado · Lote ${esc(a.lote)}</b><small>${esc(dmyDate(a.fecha||''))} · ${esc(a.productor||'')} · ${esc(a.variedad||'')}</small></div></div>`).join('');
  const seen=new Set(),lifeHtml=lifeRows.filter(r=>{const k=[r.product,r.loteInterno,r.loteExterno,r.elab,r.venc].join('|');if(seen.has(k))return false;seen.add(k);return true}).map(r=>`<div class="record"><div><b>Vida útil · ${esc(r.product||'Producto')}</b><small>Lote interno ${esc(r.loteInterno||'—')} · externo ${esc(r.loteExterno||'—')} · vence ${esc(r.venc||'sin fecha')}</small></div><span class="life-pill life-${esc(r.color||'gray')}">${r.pct===null?'Sin cálculo':r.pct.toFixed(1)+'%'} · ${esc(r.label)}</span></div>`).join('');
  const photoHtml=life.filter(x=>!lifeRows.some(r=>r.id===x.id)).map(r=>`<div class="record"><div><b>Levantamiento · ${esc(r.producto||'Producto')}</b><small>${esc(r.loteInterno||r.loteExterno||'')} · ${esc(r.fecha||'')} · ${(r.fotos||[]).length} evidencia(s)</small></div></div>`).join('');
  const poolHtml=poolTrace.map(p=>`<div class="record"><div><b>Piscinas · Piscina ${esc(p.pool)}</b><small>${p.loads.map(x=>`Lote ${esc(x.lote||'—')} · ${esc(x.productor||'')}`).join(' | ')||'Sin carga identificada'}</small><small>Etapa: ${esc(p.stage||'sin control')} · Madre: ${esc(p.mother||'—')} · Hijas: ${esc((p.children||[]).join(', ')||'—')}</small></div><div><small>Salidas: ${esc((p.outputs||[]).map(x=>x.kilos?x.kilos+' kg':'').filter(Boolean).join(', ')||'—')}</small></div></div>`).join('');
- const total=operational.length+lifeRows.length+poolTrace.length;
- $('#traceResult').innerHTML=`<div class="trace-summary"><b>Trazabilidad del lote: ${esc(raw)}</b><span>${operational.length} registro(s) operativo(s) · ${lifeRows.length} vida útil · ${poolTrace.length} piscina(s)</span></div>${total?opHtml+poolHtml+lifeHtml+photoHtml:'<div class="muted">Sin coincidencias.</div>'}`;
+ const total=operational.length+analysisHits.length+lifeRows.length+poolTrace.length;
+ $('#traceResult').innerHTML=`<div class="trace-summary"><b>Trazabilidad del lote: ${esc(raw)}</b><span>${operational.length} registro(s) operativo(s) · ${analysisHits.length} análisis · ${lifeRows.length} vida útil · ${poolTrace.length} piscina(s)</span></div>${total?opHtml+poolHtml+lifeHtml+photoHtml:`<div class="muted">No se encontraron coincidencias para el lote «${esc(raw)}» en los datos disponibles.</div>`}<p class="muted trace-note">Solo se muestran relaciones registradas (lote, N° de recepción, OV o factura). Sin relación documentada no se asocian registros.</p>`;
+ $$('#traceResult [data-trace-view]').forEach(b=>b.onclick=()=>void viewOperationalRecord(b.dataset.traceView));
 });
 
 // Recepciones: guardar un registro parcial como Pendiente antes de descargar el Excel.
@@ -2207,31 +2227,35 @@ async function saveReceptionBeforeExcel(form){
 }
 async function exportOperationalExcel(type,record=null){if(type==='recepcion'&&!record){try{record=await saveReceptionBeforeExcel(activeReceptionForm())}catch(e){alert('No se pudo guardar la recepción antes de descargar: '+e.message);return}}if(type==='recepcion'){const kind=record?.kind||activeReceptionForm()?.dataset.receptionRecord;if(kind==='rg-cl-001'){exportRg001Excel(record).catch(e=>alert('No se pudo exportar RG-CL-001: '+e.message));return}if(kind==='rg-cl-063'){exportRg063Excel(record).catch(e=>alert('No se pudo exportar RG-CL-063: '+e.message));return}}if(!window.XLSX)return alert('No se pudo cargar la biblioteca Excel.');const r=record||(()=>{const f=type==='recepcion'?$('#recepcionForm'):$('#despachoForm');const d=formPlain(f);if(type==='despacho'){d.items=itemData();d.controlPesos=weightData()}return {type,...d}})();const wb=XLSX.utils.book_new();let rows=[];if(type==='recepcion'){rows=[['REGISTRO RECEPCIÓN'],['Fecha',r.fecha||'','Tipo',r.kind||''],['Proveedor',r.proveedor||'','Producto',r.producto||''],['Lote',r.lote||'','Documento',r.documento||''],['Cantidad esperada',r.cantidadEsperada||'','Cantidad recibida',r.cantidadRecibida||''],['Estado',r.estado||''],['Observaciones',r.observaciones||'']]}else{rows=[['RG-CL-004 REGISTRO RECEPCIÓN Y DESPACHOS'],['Cliente',r.cliente||'','Fecha despacho',r.fecha||r.fechaFinal||''],['OV',r.ovNumero||'','Factura',r.documentoFinal||r.documento||r.factura||''],['Condiciones transporte',r.condiciones||''],['Estado',r.estado||''],[],['PRODUCTO','LOTE','CANTIDAD','ELABORACIÓN','VENCIMIENTO','DUN/EAN','CONTROL PESO','AQL','RESULTADO'],...(r.items||[]).map(it=>[it.producto,it.lote,it.cantidad,it.elaboracion,it.vencimiento,it.dun,it.peso,it.aql,it.resultado]),[],['Observaciones',r.otros||r.observaciones||'']]};const ws=XLSX.utils.aoa_to_sheet(xlsxSafeRows(rows));ws['!cols']=Array.from({length:9},()=>({wch:20}));XLSX.utils.book_append_sheet(wb,ws,type==='recepcion'?'Recepción':'RG-CL-004');XLSX.writeFile(wb,`${type==='recepcion'?'Recepcion':'RG-CL-004_Despacho'}_${clean(r.lote||r.ovNumero||r.fecha||'registro')}.xlsx`)}
 $$('.excel-current').forEach(b=>b.onclick=()=>exportOperationalExcel(b.dataset.type));
-async function exportRg063Excel(record=null){
- const data={...(record||await saveReceptionBeforeExcel($('#rg063Form')))};
- data.proveedor=data.productor||data.proveedor||'';data.estado=data.estado||'Pendiente';
- // Exportación de borradores: no exigir campos obligatorios para descargar.
- const response=await fetch('./assets/reception-templates/TEMPLATE_RG-CL-063.xlsx');
- if(!response.ok)throw new Error(`No se pudo cargar la plantilla Excel original (HTTP ${response.status}).`);
- const bytes=await buildRg063Workbook(await response.arrayBuffer(),data,window.JSZip);
- const blob=new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
- const url=URL.createObjectURL(blob),a=document.createElement('a');
- a.href=url;a.download=`RG-CL-063_${clean(data.lote||'registro')}.xlsx`;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
-}
-async function exportRg001Excel(record=null){
- const data={...(record||await saveReceptionBeforeExcel($('#rg001Form')))};
- data.rg001_jefeSeccion='CRISTINA PARRAGUEZ';data.rg001_revisadoPor='GERALDINE ZAMORANO';
+// 09-11-2026: construir el Excel (plantilla real + datos guardados) está separado de descargarlo,
+// para poder VERLO dentro de la aplicación sin descargar y sin modificar el registro.
+const XLSX_MIME='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+async function buildReceptionExcel(record){
+ if(record?.kind==='rg-cl-063'){
+  const data={...record};data.proveedor=data.productor||data.proveedor||'';data.estado=data.estado||'Pendiente';
+  const response=await fetch('./assets/reception-templates/TEMPLATE_RG-CL-063.xlsx');
+  if(!response.ok)throw new Error(`No se pudo cargar la plantilla Excel original (HTTP ${response.status}).`);
+  return {bytes:await buildRg063Workbook(await response.arrayBuffer(),data,window.JSZip),filename:`RG-CL-063_${clean(data.lote||'registro')}.xlsx`};
+ }
+ const data={...record};
+ // Firmas: se respetan las guardadas en el registro; la plantilla solo se completa si el registro no las trae.
+ data.rg001_jefeSeccion=data.rg001_jefeSeccion||'CRISTINA PARRAGUEZ';data.rg001_revisadoPor=data.rg001_revisadoPor||'GERALDINE ZAMORANO';
  const c=calculateRg001(data);
  // Permitir Excel parcial; no inventar pesos calculados si aún faltan datos.
  if(c.sampleWeight>0&&c.kernelWeight>0&&c.kernelWeight<=c.sampleWeight){data.rg001_pesoPepaMedido=c.kernelWeight;data.rg001_pesoCascaraMedido=c.shellWeight;}
  const response=await fetch('./assets/reception-templates/TEMPLATE_RG-CL-001.xlsx');
  if(!response.ok)throw new Error('No se pudo cargar la plantilla original RG-CL-001.');
- const bytes=await buildRg001OriginalWorkbook(await response.arrayBuffer(),data,window.JSZip);
- const blob=new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
- const url=URL.createObjectURL(blob),link=document.createElement('a');
- link.href=url;link.download=`RG-CL-001_${clean(data.rg001_recepcion||'registro')}.xlsx`;
- link.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
+ return {bytes:await buildRg001OriginalWorkbook(await response.arrayBuffer(),data,window.JSZip),filename:`RG-CL-001_${clean(data.rg001_recepcion||'registro')}.xlsx`};
 }
+async function downloadReceptionExcel(record){const {bytes,filename}=await buildReceptionExcel(record);downloadBlob(new Blob([bytes],{type:XLSX_MIME}),filename)}
+function viewReceptionExcel(record){
+ const code=record.kind==='rg-cl-001'?'RG-CL-001':'RG-CL-063';
+ return openWorkbookViewer({title:`${code} · ${recordTitle(record)}`,subtitle:[recordLot(record)&&`Lote ${recordLot(record)}`,dmyDate(recordDateIso(record)),record.estado].filter(Boolean).join(' · '),
+  note:'Planilla generada desde la plantilla oficial con los datos guardados del registro. Vista de solo lectura: no modifica el registro ni la plantilla.',
+  load:async()=>(await buildReceptionExcel(record)).bytes,onDownload:()=>downloadReceptionExcel(record).catch(e=>alert('No se pudo descargar el Excel: '+e.message))});
+}
+async function exportRg063Excel(record=null){return downloadReceptionExcel({...(record||await saveReceptionBeforeExcel($('#rg063Form'))),kind:'rg-cl-063'})}
+async function exportRg001Excel(record=null){return downloadReceptionExcel({...(record||await saveReceptionBeforeExcel($('#rg001Form'))),kind:'rg-cl-001'})}
 $('#rg001Form .rg001-export').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;try{await exportRg001Excel()}catch(error){alert(`No se pudo guardar y exportar RG-CL-001: ${error.message}`)}finally{b.disabled=false}};
 $('#rg063Form .rg063-export').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;try{await exportRg063Excel()}catch(error){alert(`No se pudo guardar y exportar RG-CL-063: ${error.message}`)}finally{b.disabled=false}};
 async function currentPdfRecord(type){
@@ -2567,7 +2591,7 @@ async function renderPendingUsers(){
   const snap=await getDocs(collection(db,'usuariosAutorizados'));
   const users=snap.docs.map(d=>({...d.data(),email:d.id})).sort((a,b)=>(b.solicitudRol==='calidad'&&b.rol==='consulta')-(a.solicitudRol==='calidad'&&a.rol==='consulta')||String(a.nombre||a.email).localeCompare(String(b.nombre||b.email),'es'));
   const nReq=users.filter(x=>x.solicitudRol==='calidad'&&x.rol==='consulta').length;
-  host.innerHTML=(nReq?`<p class="user-req-banner">🔔 ${nReq} solicitud(es) de perfil Control de Calidad por revisar.</p>`:'')+users.map((x,i)=>`<div class="user-request${x.solicitudRol==='calidad'&&x.rol==='consulta'?' has-request':''}"><div><b>${esc(x.nombre||'Sin nombre')}</b><span>${esc(x.email)}</span><small>${x.activo===true?'Activo':'Pendiente / desactivado'}</small>${x.solicitudRol==='calidad'&&x.rol==='consulta'?`<small class="user-req-tag">Solicita perfil Control de Calidad</small><button type="button" class="primary" data-approve-user="${i}">Aprobar como Control de Calidad</button>`:''}<button type="button" class="ghost user-reset" data-reset-user="${i}">Enviar enlace para cambiar contraseña</button></div><select data-role="${i}">${[['administrador','Administrador'],['calidad','Control de Calidad'],['consulta','Consulta']].map(([value,label])=>`<option value="${value}" ${(['administrador','calidad','consulta'].includes(x.rol)?x.rol:'consulta')===value?'selected':''}>${label}</option>`).join('')}</select><label><input type="checkbox" data-active="${i}" ${x.activo===true?'checked':''}> Habilitado</label><button class="primary" data-save-user="${i}">Guardar perfil</button></div>`).join('')||'<p>No hay usuarios registrados.</p>';
+  host.innerHTML=(nReq?`<p class="user-req-banner">🔔 ${nReq} solicitud(es) de perfil Control de Calidad por revisar.</p>`:'')+users.map((x,i)=>`<div class="user-request${x.solicitudRol==='calidad'&&x.rol==='consulta'?' has-request':''}"><div><b>${esc(x.nombre||'Sin nombre')}</b><span>${esc(x.email)}</span><small>${x.activo===true?'Activo':'Pendiente / desactivado'}</small>${x.solicitudRol==='calidad'&&x.rol==='consulta'?`<small class="user-req-tag">Solicita perfil Control de Calidad</small><button type="button" class="primary" data-approve-user="${i}">Aprobar como Control de Calidad</button>`:''}<button type="button" class="ghost user-reset" data-reset-user="${i}">Enviar enlace para cambiar contraseña</button></div><select data-role="${i}">${[['administrador','Administración'],['calidad','Control de Calidad'],['gerencia','Gerencia (solo lectura)'],['consulta','Consulta']].map(([value,label])=>`<option value="${value}" ${(['administrador','calidad','gerencia','consulta'].includes(x.rol)?x.rol:'consulta')===value?'selected':''}>${label}</option>`).join('')}</select><label><input type="checkbox" data-active="${i}" ${x.activo===true?'checked':''}> Habilitado</label><button class="primary" data-save-user="${i}">Guardar perfil</button></div>`).join('')||'<p>No hay usuarios registrados.</p>';
   host.querySelectorAll('[data-approve-user]').forEach(btn=>btn.onclick=async()=>{
    const x=users[Number(btn.dataset.approveUser)];if(!x)return;btn.disabled=true;
    try{await setDoc(doc(db,'usuariosAutorizados',x.email),{rol:'calidad',activo:true,solicitudRol:'',updatedAt:serverTimestamp(),updatedBy:currentUser.email},{merge:true});try{await enqueueAudit('usuariosAutorizados',x.email,'autorización',{scope:'perfil de usuario (solicitud aprobada)',fromState:`${x.rol||''}/${x.activo===true?'activo':'inactivo'}`,toState:'calidad/activo'});void flushPending()}catch(e){console.warn('Auditoría de perfil',e)}await renderPendingUsers()}
@@ -2580,7 +2604,7 @@ async function renderPendingUsers(){
   });
   host.querySelectorAll('[data-save-user]').forEach(btn=>btn.onclick=async()=>{
    const i=Number(btn.dataset.saveUser),x=users[i],rol=host.querySelector(`[data-role="${i}"]`).value,activo=host.querySelector(`[data-active="${i}"]`)?.checked===true;
-   if(!['administrador','calidad','consulta'].includes(rol))return;
+   if(!['administrador','calidad','gerencia','consulta'].includes(rol))return;
    if(x.email.toLowerCase()===currentUser.email.toLowerCase()&&(rol!=='administrador'||!activo))return alert('Tu cuenta debe conservar el perfil Administrador habilitado. Otro administrador puede cambiarlo.');
    btn.disabled=true;
    try{await setDoc(doc(db,'usuariosAutorizados',x.email),{rol,activo,...(rol!=='consulta'&&x.solicitudRol?{solicitudRol:''}:{}),updatedAt:serverTimestamp(),updatedBy:currentUser.email},{merge:true});try{await enqueueAudit('usuariosAutorizados',x.email,'autorización',{scope:'perfil de usuario',fromState:`${x.rol||''}/${x.activo===true?'activo':'inactivo'}`,toState:`${rol}/${activo?'activo':'inactivo'}`});void flushPending()}catch(e){console.warn('Auditoría de perfil',e)}await renderPendingUsers()}
@@ -2667,7 +2691,7 @@ initReceptionAnalytics({
  preflight:()=>checkReceptionImportPermission(),
  canWrite:()=>Boolean(currentUser&&canCurrentUserWrite()),
  who:()=>String(currentUser?.email||'').toLowerCase(),
- list:async()=>{if(!currentUser||!db)return [];const snap=await getDocs(collection(db,'receptionAnalyses'));return snap.docs.map(d=>d.data())},
+ list:async()=>{if(!currentUser||!db)return [];const snap=await getDocs(collection(db,'receptionAnalyses'));receptionAnalysesCache=snap.docs.map(d=>d.data());return receptionAnalysesCache},
  save:async(id,data,source)=>{requireWriteAccess();await checkReceptionImportPermission();if(!db||!currentUser)throw Error('Inicia sesión y verifica la conexión Firebase');
   if(!/^\d{3,8}$/.test(data.lote)||!/^20\d\d-\d\d-\d\d$/.test(data.fecha))throw Error(`Lote o fecha no válidos (${data.lote} ${data.fecha})`);
   if(id!==analysisId(data,source?.hoja))throw Error('Identificador de análisis inconsistente');
@@ -2714,3 +2738,68 @@ initReceptionAnalytics({
   finally{btn.disabled=false}
  });
 })();
+
+// ===== 09-11-2026 · Ver registro, perfiles y dashboard por rol =====
+function formLabel(form,k){const el=form?.elements?.[k];const node=el?.length&&!el.tagName?el[0]:el;const lab=node?.closest?.('label');const t=(lab?.childNodes?.[0]?.textContent||lab?.textContent||'').trim();return t&&t.length<60?t:''}
+function recordFormFor(r){return r.type==='despacho'?$('#despachoForm'):r.type==='retail'?$('#retailForm'):r.kind==='rg-cl-001'||receptionKindOf(r)==='rg-cl-001'?$('#rg001Form'):receptionKindOf(r)==='rg-cl-063'?$('#rg063Form'):$('#recepcionForm')}
+function editPermission(r){if(!canCurrentUserWrite())return {ok:false,reason:`Perfil ${roleInfo(currentRole).label}: solo lectura.`};if(r.estado==='Anulado')return {ok:false,reason:'Registro anulado: es inmutable.'};if(r.type==='despacho'&&r.estado==='Despachado')return {ok:false,reason:'Despacho Despachado: es inmutable; cree un registro de corrección.'};return {ok:true}}
+async function viewOperationalRecord(id){
+ const r=records.find(x=>String(x.id)===String(id));if(!r)return alert('No se encontró el registro.');
+ const evidence=enrichWithRemote(r.evidencias,evidenceFor('qualityRecords',r.id));const form=recordFormFor(r);
+ const items=await Promise.all(evidence.map(async e=>({...evidenceViewItem(e,{recordId:r.id}),thumb:await evidenceThumb(e)})));
+ const isRg=['rg-cl-001','rg-cl-063'].includes(r.kind);
+ openRecordDetail(r,{kindLabel:recordKindLabel(r),title:recordTitle(r),party:recordParty(r),lot:recordLot(r),dateIso:recordDateIso(r),sync:recordSyncState(r),
+  evidence:items,retired:r.evidenciasRetiradas||[],labelFor:k=>formLabel(form,k),canEdit:editPermission(r),catalog:complianceCatalog(),
+  audit:async()=>{if(currentUser&&db&&navigator.onLine){try{const snap=await getDocs(collection(db,'qualityAudit'));qualityAudit=snap.docs.map(d=>({...d.data(),id:d.id}))}catch(e){if(!qualityAudit.length)throw e}}
+   return qualityAudit.filter(a=>a.entityCollection==='qualityRecords'&&String(a.entityId)===String(r.id)).sort((a,b)=>auditTime(a)-auditTime(b)).map(a=>({action:a.action,user:a.byName||a.by,at:auditTime(a).toISOString(),reason:a.reason,changes:a.changes}))},
+  onEdit:()=>editOperationalRecord(r.id),onExcel:isRg?()=>viewReceptionExcel(r):null,
+  downloadLabel:isRg?'Descargar Excel':'Descargar PDF',onDownload:()=>{if(isRg)return downloadReceptionExcel(r).catch(e=>alert('No se pudo descargar el Excel: '+e.message));if(r.type==='retail')return void exportRetailPdf(r);makePdf(r,false).catch(e=>alert('No se pudo generar el PDF: '+e.message))}});
+}
+// Catálogo normativo: solo lo publicado en systemCatalog/requisitosNormativos (aprobado por Calidad). Sin catálogo no se evalúa.
+let complianceItems=[];function complianceCatalog(){return complianceItems}
+async function loadComplianceCatalog(){if(!currentUser||!db)return;try{const s=await getDoc(doc(db,'systemCatalog','requisitosNormativos'));complianceItems=s.exists()&&Array.isArray(s.data()?.items)?s.data().items:[]}catch{complianceItems=[]}}
+
+// Perfiles: la interfaz cambia según el rol; el servidor y las reglas aplican los mismos límites.
+function applyRoleUi(){
+ const role=String(currentRole||'').toLowerCase(),info=roleInfo(role);
+ document.body.dataset.role=role||'none';
+ $$('.side button[data-view],[data-go]').forEach(b=>{const v=b.dataset.view||b.dataset.go;let hide=Boolean(info.views&&!info.views.includes(v));if(v==='asistente'&&!featureOn('asistente'))hide=true;if(v==='auditoria'&&!info.audit)hide=true;if(v==='usuarios')hide=!info.users;b.classList.toggle('hidden',hide)});
+ $$('.excel-current,.rg001-export,form button[type="submit"]').forEach(b=>{if(b.closest('#loginForm,#registerForm,.account-sec,dialog'))return;if(!info.write){b.disabled=true;b.title=`Perfil ${info.label}: solo lectura`}});
+ const tag=$('#qhRoleTag');if(tag)tag.textContent=`${info.label} · ${info.home}`;
+}
+
+// Dashboard por rol (Gerencia / Calidad / Administración / Consulta). Cifras calculadas solo con registros reales.
+function dashFilters(){const g=id=>$('#'+id)?.value?.trim()||'';return {from:g('qhdFrom'),to:g('qhdTo'),producto:g('qhdProducto'),proveedor:g('qhdProveedor'),cliente:g('qhdCliente'),estado:g('qhdEstado'),type:g('qhdTipo'),lote:g('qhdLote')}}
+function bars(rows,{limit=8,total}={}){if(!rows.length)return '<p class="muted">Sin datos disponibles.</p>';const max=Math.max(...rows.map(r=>r[1]));return `<ul class="qhd-bars">${rows.slice(0,limit).map(([k,v])=>`<li><span class="qhd-bl" title="${esc(k)}">${esc(k)}</span><span class="qhd-bt"><i style="width:${Math.max(3,v*100/max)}%"></i></span><b>${v}${total?` · ${(v*100/total).toFixed(0)}%`:''}</b></li>`).join('')}</ul>`}
+function renderRoleDashboard(){
+ const host=$('#qhDashboard');if(!host||!currentUser)return;const role=String(currentRole||'').toLowerCase(),info=roleInfo(role);
+ if(!host.dataset.ready){host.dataset.ready='1';host.innerHTML=`<div class="qhd-head"><div><p class="eyebrow">DASHBOARD</p><h2 id="qhdTitle"></h2><p class="muted" id="qhdSub"></p></div><span class="qhd-role" id="qhRoleTag"></span></div>
+  <form class="qhd-filters" id="qhdForm" onsubmit="return false"><label>Desde<input type="date" id="qhdFrom"></label><label>Hasta<input type="date" id="qhdTo"></label><label>Tipo<select id="qhdTipo"><option value="">Todos</option><option value="recepcion">Recepciones</option><option value="despacho">Despachos</option><option value="retail">Procesos retail</option></select></label><label>Estado<select id="qhdEstado"><option value="">Todos</option>${['Pendiente','Conforme','Conforme con observación','Observado','Revisión','Aprobado','Despachado','Bloqueado','Rechazado'].map(x=>`<option>${x}</option>`).join('')}</select></label><label>Producto<input id="qhdProducto"></label><label>Proveedor<input id="qhdProveedor"></label><label>Cliente<input id="qhdCliente"></label><label>Lote<input id="qhdLote"></label><button type="button" class="secondary" id="qhdClear">Limpiar</button></form>
+  <div id="qhdBody"></div>`;
+  host.querySelectorAll('input,select').forEach(x=>x.addEventListener('input',renderRoleDashboard));$('#qhdClear').onclick=()=>{$('#qhdForm').reset();renderRoleDashboard()}}
+ $('#qhdTitle').textContent=info.home;$('#qhdSub').textContent=role==='gerencia'?'Indicadores, tendencias y acceso al detalle. Perfil de solo lectura.':role==='administrador'?'Usuarios, sincronización, auditoría y estado del sistema, además de los indicadores de Calidad.':role==='calidad'?'Registros, resultados, evidencias y pendientes de revisión.':'Consulta de información. Perfil de solo lectura.';
+ const evCount=r=>enrichWithRemote(r.evidencias,evidenceFor('qualityRecords',r.id)).length;
+ const d=computeDashboard(records,dashFilters(),{evidenceCount:evCount});
+ const kpi=(label,value,help,filter)=>`<button type="button" class="qhd-kpi" ${filter?`data-qhd-drill="${esc(filter)}"`:''}><b>${value===null?'—':value}</b><span>${esc(label)}</span><small>${esc(help)}</small></button>`;
+ const none=!d.hasData;
+ let html=none?`<div class="qhd-empty"><b>Sin datos disponibles</b><p>No hay registros que coincidan con los filtros. Los indicadores no se muestran en cero para no inducir a error.</p></div>`:`<div class="qhd-kpis">
+  ${kpi('Registros',d.total,'Total en el período y filtros','all')}${kpi('Recepciones',d.recepciones,'Recepciones registradas','recepcion')}
+  ${kpi('Conformes',d.recepciones?`${d.conformes} · ${d.pctConformes.toFixed(0)}%`:null,'Conforme o con observación sobre recepciones','conformes')}${kpi('No conformes',d.recepciones?d.noConformes:null,'Rechazadas o bloqueadas','noconf')}
+  ${kpi('Pendientes',d.pendientes,'Estado Pendiente','Pendiente')}${kpi('Bloqueados',d.bloqueados,'Bloqueados o rechazados','bloq')}
+  ${kpi('Con observaciones',d.observaciones,'Estado observado o con observación escrita','obs')}${kpi('Sin evidencia',d.sinEvidencia,'Registros sin archivo adjunto','sinev')}
+  ${kpi('Requieren revisión',d.revision,'Evidencia retirada o reemplazada','rev')}</div>
+  <div class="qhd-grid"><section class="panel"><h3>Evolución mensual</h3>${bars(d.porMes,{limit:12})}</section><section class="panel"><h3>Estados</h3>${bars(d.porEstado,{total:d.total})}</section>
+  <section class="panel"><h3>Por producto</h3>${bars(d.porProducto,{total:d.total})}</section><section class="panel"><h3>Por proveedor</h3>${bars(d.porProveedor)}</section>${role!=='calidad'?`<section class="panel"><h3>Por cliente (despachos)</h3>${bars(d.porCliente)}</section>`:''}</div>`;
+ if(role==='administrador'){const nPend=records.filter(r=>recordSyncState(r).k!=='ok').length,nRej=records.filter(r=>recordSyncState(r).k==='rechazado').length;html+=`<section class="panel qhd-admin"><h3>Administración del sistema</h3><div class="qhd-kpis">${kpi('Pendientes de sincronizar',nPend,'Registros aún no confirmados en el servidor')}${kpi('Rechazados por el servidor',nRej,'Requieren corrección')}${kpi('Eventos de auditoría cargados',qualityAudit.length||null,'Abra Auditoría para el detalle')}</div><p class="muted">Usuarios y roles: menú «Usuarios». Las contraseñas y tokens nunca se muestran.</p></section>`}
+ html+=`<section class="panel qhd-detail" id="qhdDetail" hidden></section>`;
+ $('#qhdBody').innerHTML=html;
+ const drills={all:()=>true,recepcion:r=>r.type==='recepcion',conformes:r=>r.type==='recepcion'&&['Conforme','Conforme con observación'].includes(r.estado),noconf:r=>r.type==='recepcion'&&['Rechazado','Bloqueado'].includes(r.estado),Pendiente:r=>r.estado==='Pendiente',bloq:r=>['Bloqueado','Rechazado'].includes(r.estado),obs:r=>/observ/i.test(String(r.estado||''))||Boolean(r.rg001_observaciones||r.observacion||r.observaciones),sinev:r=>d.sinEvidenciaIds.includes(r.id),rev:r=>r.revisionEvidencia?.pendiente};
+ $$('#qhdBody [data-qhd-drill]').forEach(b=>b.onclick=()=>{const list=d.list.filter(drills[b.dataset.qhdDrill]||(()=>true));const box=$('#qhdDetail');box.hidden=false;box.innerHTML=`<h3>${esc(b.querySelector('span').textContent)} · ${list.length} registro(s)</h3><div class="qhv-table-wrap"><table class="qhv-table"><thead><tr><th>Fecha</th><th>Tipo</th><th>Producto</th><th>Lote</th><th>Proveedor / cliente</th><th>Estado</th><th></th></tr></thead><tbody>${list.map(r=>`<tr><td>${esc(dmyDate(recordDateIso(r)))}</td><td>${esc(recordKindLabel(r))}</td><td>${esc(recordTitle(r))}</td><td>${esc(recordLot(r))}</td><td>${esc(recordParty(r))}</td><td>${esc(r.estado||'')}</td><td><button type="button" class="secondary" data-trace-view="${esc(r.id)}">Ver</button></td></tr>`).join('')}</tbody></table></div>`;box.querySelectorAll('[data-trace-view]').forEach(x=>x.onclick=()=>void viewOperationalRecord(x.dataset.traceView));box.scrollIntoView({block:'start'})});
+ applyRoleUi();
+}
+// Buscador global (barra superior): lote, producto, proveedor, cliente, fecha, OV, estado.
+function setupGlobalSearch(){const input=$('#qhGlobalSearch');if(!input||input.dataset.ready)return;input.dataset.ready='1';const box=$('#qhGlobalResults');
+ const run=()=>{const q=input.value.trim();if(!q){box.hidden=true;return}const byLot=searchByLot(q,{records}).hits.map(h=>h.record);const rest=globalSearch(q,records).filter(r=>!byLot.includes(r));const list=[...byLot,...rest].slice(0,30);
+  box.hidden=false;box.innerHTML=list.length?`<p class="muted">${byLot.length?`${byLot.length} por lote · `:''}${list.length} resultado(s)</p>`+list.map(r=>`<button type="button" class="qh-gs-item" data-trace-view="${esc(r.id)}"><b>${esc(recordTitle(r))}${recordLot(r)?` · Lote ${esc(recordLot(r))}`:''}</b><small>${esc([recordKindLabel(r),dmyDate(recordDateIso(r)),recordParty(r),r.estado].filter(Boolean).join(' · '))}</small></button>`).join('')+`<button type="button" class="secondary qh-gs-trace">Ver trazabilidad del lote «${esc(q)}»</button>`:`<p class="muted">No se encontraron coincidencias para «${esc(q)}» en los datos disponibles.</p>`;
+  box.querySelectorAll('[data-trace-view]').forEach(b=>b.onclick=()=>{box.hidden=true;void viewOperationalRecord(b.dataset.traceView)});box.querySelector('.qh-gs-trace')?.addEventListener('click',()=>{box.hidden=true;$('#traceInput').value=q;go('trazabilidad');$('#traceBtn').click()})};
+ input.addEventListener('input',run);input.addEventListener('keydown',e=>{if(e.key==='Escape'){input.value='';box.hidden=true}});document.addEventListener('click',e=>{if(!e.target.closest('.qh-gsearch'))box.hidden=true})}

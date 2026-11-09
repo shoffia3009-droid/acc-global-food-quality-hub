@@ -890,7 +890,7 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['uid','email','nombre','activo','rol','createdAt','createdBy']))
         || (authorized() && role() == 'administrador'
           && request.resource.data.email == email
-          && request.resource.data.rol in ['administrador','calidad','consulta'])
+          && request.resource.data.rol in ['administrador','calidad','gerencia','consulta'])
       );
       // Autoregistro pendiente (antes del 14-10-2026) se activa al reintentar, solo como Consulta y
       // solo cambiando 'activo'. Un perfil desactivado por un administrador no puede reactivarse así.
@@ -905,7 +905,7 @@ service cloud.firestore {
           && request.resource.data.activo == true)
         || (authorized() && role() == 'administrador'
           && request.resource.data.email == email
-          && request.resource.data.rol in ['administrador','calidad','consulta']);
+          && request.resource.data.rol in ['administrador','calidad','gerencia','consulta']);
       allow delete: if false;
     }
 

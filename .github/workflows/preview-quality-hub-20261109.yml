@@ -1,0 +1,36 @@
+name: Quality Hub · canal de prueba (PR #28)
+# Publica SOLO en un canal de prueba de Firebase Hosting (expira en 7 días). Nunca en «live».
+on:
+  push:
+    branches: ['fix/2026-11-09-consulta-excel-evidencias-perfiles']
+permissions:
+  contents: read
+concurrency:
+  group: qh-preview-20261109
+  cancel-in-progress: true
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Pruebas previas (sin red ni datos reales)
+        run: |
+          node --check app.js && node --check quality-hub-views.js
+          node tests/quality-hub-views-test.mjs
+          node tests/modules-test.mjs
+          node tests/reception-forms-test.mjs
+          node --test backend/tests/evidence-download.test.mjs backend/tests/evidence-status.test.mjs
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        id: deploy
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: recepciones-despachos
+          channelId: qh-20261109
+          expires: 7d
+      - name: URL del canal de prueba
+        run: echo "PREVIEW_URL=${{ steps.deploy.outputs.details_url }}"

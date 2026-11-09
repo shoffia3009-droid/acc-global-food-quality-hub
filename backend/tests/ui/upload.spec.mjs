@@ -48,6 +48,8 @@ test('Reception PDF persists and reopens with matching bytes in a fresh session'
  await expect.poll(()=>fresh.evaluate(()=>globalThis.__openedEvidenceBlobs.filter(b=>b.type==='application/pdf').length),{timeout:30000}).toBe(1);
  const browserBytes=await fresh.evaluate(async()=>Array.from(new Uint8Array(await globalThis.__openedEvidenceBlobs.find(b=>b.type==='application/pdf').arrayBuffer())));
  expect(Buffer.from(browserBytes).equals(expected)).toBe(true);
+ // 09-11-2026: «Ver» abre el visor integrado (PDF dentro de la app); se cierra antes de usar «Descargar».
+ const viewer=fresh.locator('.qhv-evidence');await expect(viewer.locator('iframe.qhv-pdf')).toBeVisible();await viewer.locator('[data-qhv-close]').click();await expect(viewer).toHaveCount(0);
  const pdfDownload=fresh.waitForEvent('download');
  await dialog.getByRole('button',{name:'Descargar',exact:true}).click();
  const savedPdf=await pdfDownload;

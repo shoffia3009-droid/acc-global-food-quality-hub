@@ -18,7 +18,7 @@ if (['prefer', 'require', 'verify-ca'].includes(databaseUrl.searchParams.get('ss
 }
 const pool = new Pool({ connectionString: databaseUrl.toString(), ssl: { rejectUnauthorized: true }, max: 5 });
 const allowed = new Set(['recepciones','despachos','retail','piscinas','registros','aql','vida_util']);
-const roles = new Set(['administrador','calidad','consulta']);
+const roles = new Set(['administrador','calidad','gerencia','consulta']);
 const isAdmin = user => user.role === 'administrador';
 const canEdit = (user, row) => isAdmin(user) || (user.role === 'calidad' && row.created_by_uid === user.uid);
 // Exact origins only. CORS does not replace Firebase token verification or record authorization.
@@ -100,7 +100,7 @@ const handleRequest=async(req,res)=>{
       return send(res,200,{records:result.rows});
     }
     if(url.pathname==='/api/records' && req.method==='POST'){
-      if(user.role==='consulta') return send(res,403,{error:'Read-only role'});
+      if(!['administrador','calidad'].includes(user.role)) return send(res,403,{error:'Read-only role'});
       const data=await body(req);
       if(!allowed.has(data.module) || !isObject(data.payload) || !optionalText(data.form_code) || !optionalText(data.lot) || !validDate(data.record_date)) return send(res,400,{error:'Invalid record'});
       const client=await pool.connect();
@@ -114,7 +114,7 @@ const handleRequest=async(req,res)=>{
     }
     const recordMatch=/^\/api\/records\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(url.pathname);
     if(recordMatch && req.method==='PATCH'){
-      if(user.role==='consulta') return send(res,403,{error:'Read-only role'});
+      if(!['administrador','calidad'].includes(user.role)) return send(res,403,{error:'Read-only role'});
       const data=await body(req);
       if(!Number.isSafeInteger(data.version)||data.version<1||!data.payload||typeof data.payload!=='object'||Array.isArray(data.payload)) return send(res,400,{error:'Invalid version or payload'});
       const client=await pool.connect();

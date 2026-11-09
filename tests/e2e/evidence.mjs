@@ -1,0 +1,25 @@
+import {startHarness} from './harness.mjs';import path from 'node:path';
+const h=await startHarness({users:{uq:{email:'calidad@test.local',role:'calidad'}}});const out=[];const ok=(n,c,d='')=>{out.push({prueba:n,resultado:c?'APROBADA':'FALLIDA',detalle:d});if(!c)process.exitCode=1};
+let {page,errors}=await h.open('uq');await page.waitForTimeout(2500);
+await page.click('.side button[data-view="recepcion"]');await page.click('[data-reception-section="materia"]');await page.click('[data-reception-record-kind="rg-cl-063"]');
+const vals={productor:'HUERTO E2E',fecha:'2026-11-06',lote:'E2E-063',humedadPepa:'5.1',variedad:'Nonpareil',gemelas:'1.2',goma:'0.4',observacion:'Almendra E2E'};
+for(const [k,v] of Object.entries(vals))await page.fill(`#rg063Form [name="${k}"]`,v);
+await page.setInputFiles('#rg063Form input[name="fotos"]',new URL('./foto-prueba.png',import.meta.url).pathname);await page.waitForTimeout(400);
+await page.click('#rg063Form button[type="submit"]');await page.waitForTimeout(2500);
+const recs=[...h.data.values()].filter(d=>d.collection==='qualityRecords');ok('RG-CL-063 · crear y guardar',recs.length===1&&recs[0].data.lote==='E2E-063');
+ok('Evidencia · archivo subido al servidor con huella',[...h.files.values()].some(f=>f.status==='complete'),`${h.files.size} archivo(s)`);
+await page.context().close();
+// Nueva sesión (otro equipo, sin caché local): la evidencia debe verse desde el servidor.
+({page,errors}=await h.open('uq'));await page.waitForTimeout(2500);await page.click('.side button[data-view="registros"]');await page.waitForTimeout(500);
+await page.click('.rec-card [data-view-record]');await page.waitForSelector('.qhv-detail[open]');
+const t=await page.textContent('.qhv-detail');ok('Ver RG-CL-063 · total defectos calculado',t.includes('Total defectos')&&t.includes('1,6'));
+await page.click('.qhv-detail [data-tab="ev"]');const tiles=await page.locator('.qhv-detail .qhv-tile').count();ok('Evidencias · galería en otra sesión',tiles===1,`${tiles} tile(s)`);
+await page.click('.qhv-detail .qhv-tile');await page.waitForSelector('.qhv-evidence[open]');await page.waitForTimeout(1200);
+const img=await page.locator('.qhv-evidence img.qhv-photo').count();ok('Evidencias · foto visible dentro de la app (desde servidor, huella verificada)',img===1,await page.textContent('.qhv-evidence .qhv-stage'));
+await page.screenshot({path:process.env.SHOTS+'/evidencia.png'});
+await page.click('.qhv-evidence [data-qhv-close]');await page.click('.qhv-detail [data-excel]');await page.waitForSelector('.qhv-excel .qhv-sheet',{timeout:15000});
+const x=await page.textContent('.qhv-excel .qhv-body');ok('Ver Excel RG-CL-063 dentro de la app',x.includes('E2E-063')||x.includes('HUERTO E2E'));
+await page.screenshot({path:process.env.SHOTS+'/excel-063.png'});
+await page.click('.qhv-excel [data-qhv-close]');await page.click('.qhv-detail [data-edit]');await page.waitForTimeout(600);
+const got=await page.evaluate(k=>Object.fromEntries(k.map(n=>[n,document.querySelector(`#rg063Form [name="${n}"]`)?.value])),Object.keys(vals));ok('Editar RG-CL-063 · datos precargados',JSON.stringify(got)===JSON.stringify(vals),JSON.stringify(got));
+console.log(errors.filter(x=>!/open-meteo|ERR_FAILED|DIALOG: Recep/.test(x)));console.table(out);await h.close();
