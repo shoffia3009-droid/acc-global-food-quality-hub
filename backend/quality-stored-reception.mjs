@@ -4,7 +4,7 @@ import { evaluateReceptionFromCatalog } from './quality-catalog-evaluator.mjs';
 // invoking this function. No approval data or limits may come from reception input.
 export async function evaluateStoredReception({ receptionId, actor, loadReception, loadApprovedCatalog, evaluatedAt } = {}) {
   if (typeof receptionId !== 'string' || !receptionId.trim()) throw new TypeError('receptionId is required');
-  if (!actor || typeof actor !== 'object' || !['Administrador', 'Calidad'].includes(actor.role) || !actor.uid) {
+  if (!actor || typeof actor !== 'object' || !['Administrador', 'Calidad'].includes(actor.role) || typeof actor.uid !== 'string' || !actor.uid.trim()) {
     throw new Error('Unauthorized quality evaluation');
   }
   if (typeof loadReception !== 'function' || typeof loadApprovedCatalog !== 'function') {
