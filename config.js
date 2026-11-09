@@ -40,6 +40,7 @@ window.ACSA_JEV_GATEWAY_URL = window.ACSA_JEV_GATEWAY_URL || 'https://acsa-jev-g
 // Dejar en false mientras firestore.rules publicado no las incluya: con las reglas actuales fallarían
 // (y la solicitud de perfil impediría crear la cuenta). Activar solo después de verificar y publicar esas reglas.
 window.ACSA_FUNCIONES = window.ACSA_FUNCIONES || {
+  asistente: true,           // Asistente de Calidad con DeepSeek (requiere DEEPSEEK_API_KEY en Vercel)
   borrarFormularios: false,   // «Borrar», «Restaurar» y «Borrar definitivamente» en Registros
   solicitudPerfil: false     // elegir «Control de Calidad» al crear cuenta / solicitarlo en Mi cuenta
 };

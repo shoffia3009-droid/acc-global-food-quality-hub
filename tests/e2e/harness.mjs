@@ -10,7 +10,8 @@ const WRITERS=new Set(['administrador','calidad']);
 // Colecciones validadas con las reglas REALES del servidor (backend/data-policy.mjs).
 const STRICT=new Set(['receptionOriginals','receptionAnalyses','receptionImports']);
 const {validateDocument}=await import('../../backend/data-policy.mjs');
-export async function startHarness({users={},seed={}}={}){
+export async function startHarness({users={},seed={},aiEnv={},aiFetch=null}={}){
+ const {handleAiApi}=await import('../../backend/ai-api.mjs');
  const data=new Map();const files=new Map();let ver=0;const writes=[];
  const put=(c,id,d)=>{data.set(c+'\u0000'+id,{collection:c,id,data:d,version:++ver});};
  for(const [c,docs] of Object.entries(seed))for(const d of docs)put(c,d.id,d);
@@ -24,6 +25,7 @@ export async function startHarness({users={},seed={}}={}){
   if(u.pathname.startsWith('/api/')){
    const p=u.pathname,role=roleOf(req);if(!role)return json(res,401,{error:'unauthenticated'});
    let m;
+   if(p==='/api/ai/ask'){const uid=String(req.headers.authorization).replace('Bearer test-token:','');await handleAiApi({req,res,url:u,user:{uid,role},body:async r=>JSON.parse(await body(r)),send:(rs,st,o)=>json(rs,st,o),env:aiEnv,fetchImpl:aiFetch});return}
    if(p==='/api/data/commit'&&req.method==='POST'){if(!WRITERS.has(role))return json(res,403,{error:'Read-only role'});const {operations}=JSON.parse(await body(req));const out=[];for(const op of operations){if(STRICT.has(op.collection)){const u=Object.entries(users).find(([,x])=>x.role===role);try{await validateDocument({collection:op.collection,id:op.id,data:op.data,before:data.get(op.collection+'\u0000'+op.id)?.data||null,user:{uid:String(req.headers.authorization).replace('Bearer test-token:',''),email:u?.[1]?.email,role},lookup:async(c,i)=>data.get(c+'\u0000'+i)?.data||null})}catch(e){return json(res,e.status||400,{error:e.message})}}const k=op.collection+'\u0000'+op.id,cur=data.get(k);if((cur?.version||0)!==(op.version||0))return json(res,409,{error:'conflict'});const d=op.merge&&cur?{...cur.data,...fix(op.data)}:fix(op.data);put(op.collection,op.id,d);out.push(data.get(k));writes.push({role,...op});}return json(res,200,{documents:out});}
    if((m=p.match(/^\/api\/data\/([^/]+)\/([^/]+)$/)))return json(res,200,{document:data.get(decodeURIComponent(m[1])+'\u0000'+decodeURIComponent(m[2]))||null});
    if((m=p.match(/^\/api\/data\/([^/]+)$/))){const c=decodeURIComponent(m[1]);return json(res,200,{documents:[...data.values()].filter(d=>d.collection===c),next:null});}
