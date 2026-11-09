@@ -121,7 +121,7 @@ export function initReceptionAnalytics(adapter){api=adapter;const input=$('rgAna
  if(!window.JSZip)throw Error('No se cargó el lector de Excel (JSZip)');if(!api.canWrite())throw Error('Tu perfil no permite importar registros');
  const buf=await file.arrayBuffer();const sha256=await sha256Hex(buf);
  // Lector propio (xlsx-lite.js) en lugar de SheetJS 0.18.5, que tiene vulnerabilidades al LEER archivos.
- const book=await readXlsx(buf,window.JSZip);const parsed=book.SheetNames.map(name=>({hoja:name,...parseRg001Sheet(book.Sheets[name],XLSX_LITE)}));
+ const book=await readXlsx(buf,window.JSZip);const parsed=book.SheetNames.map(name=>({hoja:name,...parseRg001Sheet(book.Sheets[name],XLSX_LITE,name)}));
  const results=[];const unique=new Map();
  for(const p of parsed){if(!p.valid){results.push({hoja:p.hoja,lote:p.data.lote,fecha:p.data.fecha,estado:p.needsFix?'requiere corrección':'omitida',motivo:p.reason});continue}
   const key=analysisId(p.data,p.hoja);

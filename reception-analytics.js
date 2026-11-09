@@ -8,7 +8,7 @@
  */
 const COLS='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 export const RG001_PERCENT_CELLS={mariposas:'B44',cuartos:'C44',cuartillos:'E44',extraLight:'C56',light:'D56',lightAmbar:'E56',ambar:'F56',yellowI:'G56',yellowII:'H56',defectos:'L63',humedadFinal:'L12',rendimiento:'D39'};
-export function parseRg001Sheet(sheet, XLSX){
+export function parseRg001Sheet(sheet, XLSX, sheetName=''){
  const rows=XLSX.utils.sheet_to_json(sheet,{header:1,raw:true,defval:null});
  const addr=(r,c)=>`${COLS[c-1]}${r}`;
  const cellObj=(r,c)=>(sheet&&typeof sheet==='object'&&sheet[addr(r,c)])||null;
@@ -34,13 +34,16 @@ export function parseRg001Sheet(sheet, XLSX){
   return Math.min(n,100);
  };
  const date=(v)=>{if(v instanceof Date)return v.toISOString().slice(0,10);if(typeof v==='number'&&v>35000&&v<90000){const d=XLSX.SSF.parse_date_code(v);return d?`${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`:''}const s=String(v??'').trim();const m=s.match(/\b(0?[1-9]|[12]\d|3[01])[-\/](0?[1-9]|1[0-2])[-\/](20\d\d)\b/);return m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:/^20\d\d-\d\d-\d\d/.test(s)?s.slice(0,10):''};
- const loteRaw=labeled(14,5,7);const lote=String(loteRaw??'').match(/\b\d{3,8}\b/)?.[0]||'';
+ const loteRaw=labeled(14,5,7);let lote=String(loteRaw??'').match(/\b\d{3,8}\b/)?.[0]||'';
+ // 09-11-2026: si la celda «Nº RECEPCION» está vacía o mal digitada («SI»), se usa el número del nombre de la pestaña (p. ej. «LOTE 2555», «L2637-2»), con alerta.
+ const fromTab=!lote?(String(sheetName).match(/\d{3,8}/)||[])[0]||'':'';if(fromTab)lote=fromTab;
  const producer=labeled(11,1,2);const variety=labeled(13,1,2);
  const data={lote,fecha:date(labeled(14,1,2)),productor:String(producer??'').slice(0,160),variedad:String(variety??'').slice(0,80),
  presentacion:{mariposas:pct(44,2,'Mariposas'),cuartos:pct(44,3,'Cuartos'),cuartillos:pct(44,5,'Cuartillos')},
  color:{extraLight:pct(56,3,'Extra Light'),light:pct(56,4,'Light'),lightAmbar:pct(56,5,'Light Ámbar'),ambar:pct(56,6,'Ámbar'),yellowI:pct(56,7,'Yellow I'),yellowII:pct(56,8,'Yellow II')},
  defectos:pct(63,12,'Defectos'),humedadFinal:pct(12,12,'Humedad final'),rendimiento:pct(39,4,'Rendimiento'),
  muestraPepaGr:number(val(43,6)),observaciones:String(labeled(66,1,2)??'').replace(/^OBSERVACIONES:?\s*/i,'').slice(0,1000)};
+ if(fromTab)alertas.unshift(`Nº de recepción tomado del nombre de la pestaña («${String(sheetName).slice(0,40)}»): la celda G14 está ${loteRaw===null||loteRaw===undefined||String(loteRaw).trim()===''?'vacía':`con «${String(loteRaw).slice(0,20)}»`}`);
  data.alertas=alertas.slice(0,30).map(x=>x.slice(0,200));
  // Evita convertir hojas de fotos, plantillas vacías y cálculos #DIV/0! en registros.
  const hasAnalysis=Boolean(data.muestraPepaGr>0&&Object.values(data.presentacion).some(v=>v!==null));
