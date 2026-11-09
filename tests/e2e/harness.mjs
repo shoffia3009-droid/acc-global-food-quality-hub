@@ -7,6 +7,9 @@ const STUBS=path.join(ROOT,'tests/e2e/stubs');
 const DEPS=process.env.QH_E2E_DEPS||'';
 const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.xlsx':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','.webp':'image/webp','.woff2':'font/woff2'};
 const WRITERS=new Set(['administrador','calidad']);
+// Colecciones validadas con las reglas REALES del servidor (backend/data-policy.mjs).
+const STRICT=new Set(['receptionOriginals','receptionAnalyses','receptionImports']);
+const {validateDocument}=await import('../../backend/data-policy.mjs');
 export async function startHarness({users={},seed={}}={}){
  const data=new Map();const files=new Map();let ver=0;const writes=[];
  const put=(c,id,d)=>{data.set(c+'\u0000'+id,{collection:c,id,data:d,version:++ver});};
@@ -21,7 +24,7 @@ export async function startHarness({users={},seed={}}={}){
   if(u.pathname.startsWith('/api/')){
    const p=u.pathname,role=roleOf(req);if(!role)return json(res,401,{error:'unauthenticated'});
    let m;
-   if(p==='/api/data/commit'&&req.method==='POST'){if(!WRITERS.has(role))return json(res,403,{error:'Read-only role'});const {operations}=JSON.parse(await body(req));const out=[];for(const op of operations){const k=op.collection+'\u0000'+op.id,cur=data.get(k);if((cur?.version||0)!==(op.version||0))return json(res,409,{error:'conflict'});const d=op.merge&&cur?{...cur.data,...fix(op.data)}:fix(op.data);put(op.collection,op.id,d);out.push(data.get(k));writes.push({role,...op});}return json(res,200,{documents:out});}
+   if(p==='/api/data/commit'&&req.method==='POST'){if(!WRITERS.has(role))return json(res,403,{error:'Read-only role'});const {operations}=JSON.parse(await body(req));const out=[];for(const op of operations){if(STRICT.has(op.collection)){const u=Object.entries(users).find(([,x])=>x.role===role);try{await validateDocument({collection:op.collection,id:op.id,data:op.data,before:data.get(op.collection+'\u0000'+op.id)?.data||null,user:{uid:String(req.headers.authorization).replace('Bearer test-token:',''),email:u?.[1]?.email,role},lookup:async(c,i)=>data.get(c+'\u0000'+i)?.data||null})}catch(e){return json(res,e.status||400,{error:e.message})}}const k=op.collection+'\u0000'+op.id,cur=data.get(k);if((cur?.version||0)!==(op.version||0))return json(res,409,{error:'conflict'});const d=op.merge&&cur?{...cur.data,...fix(op.data)}:fix(op.data);put(op.collection,op.id,d);out.push(data.get(k));writes.push({role,...op});}return json(res,200,{documents:out});}
    if((m=p.match(/^\/api\/data\/([^/]+)\/([^/]+)$/)))return json(res,200,{document:data.get(decodeURIComponent(m[1])+'\u0000'+decodeURIComponent(m[2]))||null});
    if((m=p.match(/^\/api\/data\/([^/]+)$/))){const c=decodeURIComponent(m[1]);return json(res,200,{documents:[...data.values()].filter(d=>d.collection===c),next:null});}
    if(p==='/api/files'&&req.method==='POST'){if(!WRITERS.has(role))return json(res,403,{error:'Read-only role'});const meta=JSON.parse(await body(req));const id=String(files.size+1).padStart(8,'0')+'-0000-0000-0000-000000000000';files.set(id,{meta,parts:[],status:'pending'});return json(res,200,{file:{id,status:'pending'}});}
