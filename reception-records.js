@@ -70,8 +70,13 @@ const evidenceBlock = () => `${section('EVIDENCIAS DEL REGISTRO')}
     </div>
     <p class="rg-static-line">Los archivos se guardan en este equipo y se respaldan de forma segura al haber conexión. Se consultan en Registros → Evidencias.</p>`;
 
+// Rayadas = rayada leve + rayada grave cuando se informan por separado; si no, el valor de «Rayadas».
+export function rg063Rayadas(r = {}) {
+  const split = ['rayadaLeve', 'rayadaGrave'].some(k => r[k] !== undefined && r[k] !== null && String(r[k]).trim() !== '');
+  return split ? num(r.rayadaLeve) + num(r.rayadaGrave) : num(r.rayadas);
+}
 export function calculateRg063Total(record = {}) {
-  return rounded(RG063_DEFECTS.reduce((sum, [key]) => sum + num(record[key]), 0));
+  return rounded(RG063_DEFECTS.reduce((sum, [key]) => sum + (key === 'rayadas' ? rg063Rayadas(record) : num(record[key])), 0));
 }
 
 export function calculateRg001(record = {}) {
@@ -323,9 +328,12 @@ export function renderRg063Form() {
       ${text('tamLote', 'TAM. LOTE')}${text('producto', 'PRODUCTO')}
       ${text('lote', 'LOTE')}${text('humedadPepa', 'HUMEDAD PEPA (%)', 'number')}
       ${text('variedad', 'VARIEDAD')}${text('calibre', 'CALIBRE')}
+      ${text('unidadesOnza', 'UNIDADES POR ONZA', 'number')}${text('unidades100g', 'UNIDADES EN 100 G', 'number')}
       <label>Mercado<select name="mercado"><option value="">Seleccionar</option><option value="nacional">Mercado nacional</option><option value="exportacion">Exportación</option></select></label>
     </div>
     <p class="rg-static-line">TAM. MUESTRA: 500 GRS · TOLERANCIA: 5 - 6% (fijos de la plantilla)</p>
+    ${section('RAYADO (%)')}<div class="rg-input-grid rg-small-grid">${text('rayadaLeve', 'RAYADA LEVE (%)', 'number')}${text('rayadaGrave', 'RAYADA GRAVE (%)', 'number')}</div>
+    <p class="rg-static-line">Si informa rayada leve y grave, «Rayadas» se calcula como su suma (no se cuenta dos veces en el total).</p>
     ${section('DEFECTOS (%)')}<div class="rg063-defects">${defectInputs}</div>
     <div class="rg063-summary"><b>TOTAL DEFECTOS</b><output data-rg063-total>0,0%</output><small>Fórmula original: =+SUM(F12:S12)</small></div>
     <div class="rg-input-grid rg-small-grid">
@@ -343,6 +351,13 @@ export function renderRg063Form() {
   </form>`;
 }
 
+// La plantilla RG-CL-063 v2 no tiene columnas para estos datos: se dejan escritos en OBSERVACIÓN para no perderlos.
+export function rg063Extras(r) {
+  const parts = [['Unid/oz', r.unidadesOnza, ''], ['Unid/100 g', r.unidades100g, ''], ['Rayada leve', r.rayadaLeve, '%'], ['Rayada grave', r.rayadaGrave, '%']]
+    .filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== '').map(([l, v, u]) => `${l}: ${String(v).replace('.', ',')}${u}`);
+  return parts.length ? `Datos adicionales: ${parts.join(' · ')}` : '';
+}
+
 export async function buildRg063Workbook(templateBytes, record, JSZipClass = globalThis.JSZip) {
   if (!JSZipClass) throw new Error('No se pudo cargar la herramienta para completar Excel.');
   const zip = await JSZipClass.loadAsync(templateBytes);
@@ -355,12 +370,12 @@ export async function buildRg063Workbook(templateBytes, record, JSZipClass = glo
     D7: record.tamLote, A12: record.producto, B12: record.lote,
     C12: excelPercent(record.humedadPepa), D12: record.variedad, E12: record.calibre,
     U12: record.impurezas, V12: record.materiaExtrana, W12: record.condicion,
-    X12: record.observacionesFila, A19: record.observacion,
+    X12: record.observacionesFila, A19: [record.observacion, rg063Extras(record)].filter(Boolean).join(' · '),
     A22: record.realizadoPor, P22: record.verificadoPor,
     T7: record.mercado === 'nacional' ? 'X' : '',
     X7: record.mercado === 'exportacion' ? 'X' : ''
   };
-  RG063_DEFECTS.forEach(([key], index) => { cells[`${String.fromCharCode(70 + index)}12`] = excelPercent(record[key]); });
+  RG063_DEFECTS.forEach(([key], index) => { cells[`${String.fromCharCode(70 + index)}12`] = excelPercent(key === 'rayadas' && (record.rayadaLeve || record.rayadaGrave) ? rg063Rayadas(record) : record[key]); });
   for (const [ref, value] of Object.entries(cells)) {
     const numeric = ['D6', 'C12', ...RG063_DEFECTS.map((_, i) => `${String.fromCharCode(70 + i)}12`)].includes(ref);
     xml = replaceCell(xml, ref, value ?? '', numeric);

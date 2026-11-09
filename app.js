@@ -1,4 +1,5 @@
 import {initReceptionAnalytics,refreshReceptionAnalytics} from './reception-analytics-ui.js';
+import {initAlmondDashboard,refreshAlmondDashboard} from './almond-analytics.js?v=20261109-1';
 import {openRecordDetail,openWorkbookViewer,openEvidenceViewer,searchByLot,globalSearch,computeDashboard,roleInfo,ROLE_MATRIX,columnChart,mergeAnalyses,openBookViewer} from './quality-hub-views.js?v=20261109-2';
 let receptionAnalysesCache=[];
 import {analysisId} from './reception-analytics.js';
@@ -608,18 +609,20 @@ function openReceptionSelector(){
  $('#receptionMaterialForm')?.classList.add('hidden');
  $('#receptionRecordSelector')?.classList.add('hidden');
  $('#rg001Panel')?.classList.add('hidden');$('#rg063Panel')?.classList.add('hidden');
- $('#rgAnalyticsPanel')?.classList.add('hidden');
+ $('#rgAnalyticsPanel')?.classList.add('hidden');$('#rg063AnalyticsPanel')?.classList.add('hidden');
 }
 // Dashboard RG-CL-001: pantalla propia dentro de Recepciones; no reemplaza ni tapa los formularios.
-function openReceptionDashboard(){
+function openReceptionDashboard(kind='rg-cl-001'){
  $('#receptionSelector')?.classList.add('hidden');
  $('#receptionFlow')?.classList.add('hidden');
- $('#rgAnalyticsPanel')?.classList.remove('hidden');
+ const almond=kind==='rg-cl-063';
+ $('#rgAnalyticsPanel')?.classList.toggle('hidden',almond);$('#rg063AnalyticsPanel')?.classList.toggle('hidden',!almond);
+ if(almond){try{refreshAlmondDashboard()}catch(error){console.error('Dashboard RG-CL-063',error)}return}
  try{void refreshReceptionAnalytics()}catch(error){console.error('Dashboard RG-CL-001',error)}
 }
 function setReceptionSection(section){
  if(section==='dashboard'){openReceptionDashboard();return}
- $('#rgAnalyticsPanel')?.classList.add('hidden');
+ $('#rgAnalyticsPanel')?.classList.add('hidden');$('#rg063AnalyticsPanel')?.classList.add('hidden');
  $('#receptionSelector')?.classList.add('hidden');
  $('#receptionFlow')?.classList.remove('hidden');
  $('#receptionMaterialForm')?.classList.toggle('hidden',section!=='materiales');
@@ -632,7 +635,7 @@ function setReceptionSection(section){
 function setReceptionRecordKind(kind){
  const normalized=kind==='rg-cl-001'?'rg-cl-001':'rg-cl-063';
  receptionRecordKind=normalized;
- $('#rgAnalyticsPanel')?.classList.add('hidden');
+ $('#rgAnalyticsPanel')?.classList.add('hidden');$('#rg063AnalyticsPanel')?.classList.add('hidden');
  $('#receptionSelector')?.classList.add('hidden');
  $('#receptionFlow')?.classList.remove('hidden');
  $('#receptionMaterialForm')?.classList.add('hidden');
@@ -1444,7 +1447,7 @@ $('#retailPdfBtn')?.addEventListener('click',()=>{try{void exportRetailPdf()}cat
 if($('#retailControls')&&!$('#retailControls').children.length)addRetailControl();if($('#retailForm [name="fechaProceso"]'))$('#retailForm [name="fechaProceso"]').value=today();
 
 let complianceRequested=false;
-function renderAll(){if(currentUser&&!complianceRequested){complianceRequested=true;void loadComplianceCatalog()}setupGlobalSearch();try{renderRoleDashboard()}catch(e){console.error('Dashboard por rol',e);const b=$('#qhdBody');if(b)b.innerHTML=`<div class="qhv-error" role="alert"><b>No se pudo calcular el dashboard</b><p>${esc(e.message)}. Los registros siguen disponibles en «Registros».</p></div>`}renderKpis();renderAttention();renderQualityReminders();$('#usersNavBtn')?.classList.toggle('hidden',String(currentRole)!=='administrador');renderRecords();renderRequirements();renderBlocked();renderLife();renderLifeReports();renderOvInbox();renderLevantamientoHistory();renderGeneratedDocumentsHistory();renderRetailHistory();updateRelease()}
+function renderAll(){if(!$('#rg063AnalyticsPanel')?.classList.contains('hidden')){try{refreshAlmondDashboard()}catch(e){console.error(e)}}if(currentUser&&!complianceRequested){complianceRequested=true;void loadComplianceCatalog()}setupGlobalSearch();try{renderRoleDashboard()}catch(e){console.error('Dashboard por rol',e);const b=$('#qhdBody');if(b)b.innerHTML=`<div class="qhv-error" role="alert"><b>No se pudo calcular el dashboard</b><p>${esc(e.message)}. Los registros siguen disponibles en «Registros».</p></div>`}renderKpis();renderAttention();renderQualityReminders();$('#usersNavBtn')?.classList.toggle('hidden',String(currentRole)!=='administrador');renderRecords();renderRequirements();renderBlocked();renderLife();renderLifeReports();renderOvInbox();renderLevantamientoHistory();renderGeneratedDocumentsHistory();renderRetailHistory();updateRelease()}
 let qhPeriod='week';
 $('#qhPeriods')?.addEventListener('click',event=>{
  const button=event.target.closest('[data-period]');if(!button)return;
@@ -2847,3 +2850,10 @@ async function askDeepSeek(question,history){
  if(!r.ok)throw Object.assign(new Error(data?.error||`Error ${r.status} del servidor`),{code:data?.code||'ai_http_'+r.status,friendly:data?.error||`El servidor respondió con error ${r.status}.`});
  return {text:data.answer,model:data.model};
 }
+
+// ===== 09-11-2026 · Dashboard RG-CL-063 (almendra) =====
+initAlmondDashboard({records:()=>records,save:data=>saveRecord('recepcion',data),openRecord:id=>void viewOperationalRecord(id),openBook:()=>void openReceptionBook('rg-cl-063')});
+$$('[data-rg-dash]').forEach(b=>b.addEventListener('click',()=>openReceptionDashboard(b.dataset.rgDash)));
+$$('[data-rg-back]').forEach(b=>b.addEventListener('click',()=>$('#rgAnalyticsBack')?.click()));
+// Rayadas = leve + grave cuando se informan por separado (el total no las cuenta dos veces).
+(()=>{const f=$('#rg063Form');if(!f)return;const sync=()=>{const l=f.elements.rayadaLeve?.value,g=f.elements.rayadaGrave?.value;const split=String(l||'').trim()!==''||String(g||'').trim()!=='';const r=f.elements.rayadas;if(!r)return;r.readOnly=split;r.title=split?'Calculado: rayada leve + rayada grave':'';if(split)r.value=String(Math.round(((Number(String(l||0).replace(',','.'))||0)+(Number(String(g||0).replace(',','.'))||0))*100)/100);const out=f.querySelector('[data-rg063-total]');if(out)out.textContent=`${calculateRg063Total(Object.fromEntries(new FormData(f))).toFixed(1).replace('.',',')}%`};f.addEventListener('input',e=>{if(['rayadaLeve','rayadaGrave'].includes(e.target.name))sync()});})();

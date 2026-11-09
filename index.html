@@ -263,6 +263,7 @@
           </section>
         </div>
         <div id="rgAnalyticsPanel" class="rgd hidden">
+          <nav class="rgd-switch" aria-label="Registro"><button type="button" data-rg-dash="rg-cl-001" class="active">Nuez con cáscara · RG-CL-001</button><button type="button" data-rg-dash="rg-cl-063" class="">Almendra sin cáscara · RG-CL-063</button></nav>
           <div class="pagehead rgd-head"><div><p class="eyebrow red">RECEPCIONES · DASHBOARD</p><h1>RG-CL-001 · Nuez con cáscara</h1><p id="rgAnalyticsCount">Cargando lotes…</p></div><div class="row"><button type="button" class="primary" id="rgBookBtn">Ver libro RG-CL-001 (todas las recepciones)</button><button type="button" class="secondary" id="rgAnalyticsBack">← Volver a Recepciones</button><button type="button" class="secondary" id="rgAnalyticsRefresh">Actualizar</button></div></div>
           <div class="rgd-filters panel">
             <label>Lote o productor<input id="rgAnalyticsLote" type="search" placeholder="Ej. 2283 o San Francisco"></label>
@@ -289,6 +290,30 @@
             <div id="rgAnalyticsMore" class="rgd-more"></div>
           </section>
           
+        </div>
+        <div id="rg063AnalyticsPanel" class="rgd hidden">
+          <nav class="rgd-switch" aria-label="Registro"><button type="button" data-rg-dash="rg-cl-001" class="">Nuez con cáscara · RG-CL-001</button><button type="button" data-rg-dash="rg-cl-063" class="active">Almendra sin cáscara · RG-CL-063</button></nav>
+          <div class="pagehead rgd-head"><div><p class="eyebrow red">RECEPCIONES · DASHBOARD</p><h1>RG-CL-063 · Almendra sin cáscara</h1><p id="rg063Count">Cargando…</p></div><div class="row"><button type="button" class="primary" id="rg063BookBtn">Ver libro RG-CL-063</button><button type="button" class="secondary" data-rg-back>← Volver a Recepciones</button></div></div>
+          <div class="rgd-filters panel">
+            <label>Lote<input id="rg063Lote" type="search" placeholder="Ej. 2283"></label>
+            <label>Productor<input id="rg063Productor" type="search" placeholder="Nombre"></label>
+            <label>Variedad<select id="rg063Variedad"><option value="">Todos</option></select></label>
+            <label>Calibre<select id="rg063Calibre"><option value="">Todos</option></select></label>
+            <label>Desde<input id="rg063From" type="date"></label>
+            <label>Hasta<input id="rg063To" type="date"></label>
+            <button type="button" class="secondary" id="rg063Clear">Limpiar</button>
+          </div>
+          <details class="panel rgd-import"><summary>Importar Excel RG-CL-063</summary><p class="muted">Se reconocen las columnas por su título (LOTE, CALIBRE, RAYADA LEVE, RAYADA GRAVE, UNIDADES POR ONZA, UNIDADES EN 100 G, defectos…). Las recepciones que ya existen (mismo lote y fecha) no se duplican.</p><label class="secondary rgd-file">Elegir archivo Excel<input id="rg063File" type="file" accept=".xlsx,.xlsm,.xls" hidden></label><div id="rg063Status" class="rgd-status" aria-live="polite"></div><div id="rg063Report"></div></details>
+          <div id="rg063Headline" class="rgd-headline" aria-live="polite"></div>
+          <div id="rg063Kpis" class="rgd-kpis"></div>
+          <div class="rgd-grid">
+            <section class="panel rgd-card"><div class="rgd-card-head"><div><h2>Calibre</h2><p class="muted">Lotes por calibre informado</p></div></div><div id="rg063CalibreChart"></div></section>
+            <section class="panel rgd-card"><div class="rgd-card-head"><div><h2>Defectos promedio</h2><p class="muted">Porcentaje promedio por tipo de defecto</p></div></div><div id="rg063Defectos"></div></section>
+            <section class="panel rgd-card"><div class="rgd-card-head"><div><h2>Resultados por lote</h2><p class="muted">Haga clic en un lote para ver el registro completo. Clic en un encabezado para ordenar.</p></div></div>
+              <div class="rgd-scroll"><table class="rgd-table" id="rg063Table"><thead><tr><th data-sort="lote">Lote</th><th data-sort="fecha">Fecha</th><th data-sort="productor">Productor</th><th data-sort="variedad">Variedad</th><th data-sort="calibre">Calibre</th><th data-sort="unidadesOnza" class="num">Unid/oz</th><th data-sort="unidades100g" class="num">Unid/100 g</th><th data-sort="rayadaLeve" class="num">Rayada leve</th><th data-sort="rayadaGrave" class="num">Rayada grave</th><th data-sort="humedad" class="num">Humedad</th><th data-sort="total" class="num">Total def.</th><th>Condición</th></tr></thead><tbody id="rg063Rows"></tbody></table></div>
+              <button type="button" class="secondary rgd-more" id="rg063More" hidden></button>
+            </section>
+          </div>
         </div>
 
       </section>

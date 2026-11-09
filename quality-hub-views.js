@@ -52,7 +52,8 @@ export function recordMeasurements(r){
   return {rows,checks:[['Calibres suman 1.000 g',c.isCalibreValid],['Pesos internos cuadran',c.isInternalValid],['Claridad cuadra con defectos',c.isClarityValid]].map(([label,ok])=>({label,ok}))};
  }
  if(r?.kind==='rg-cl-063'){
-  const hp=numOrNull(r.humedadPepa);if(hp!==null)add('Humedad pepa',hp,'%');
+  for(const [k,l,u] of [['unidadesOnza','Unidades por onza','unid/oz'],['unidades100g','Unidades en 100 g','unid/100 g'],['rayadaLeve','Rayada leve','%'],['rayadaGrave','Rayada grave','%']]){const v=numOrNull(r[k]);if(v!==null)add(l,v,u)}
+  const hp=numOrNull(r.humedadPepa);if(hp!==null)add('Humedad pepa',hp,'%','Tolerancia de la planilla RG-CL-063: 5–6 %.');
   for(const [k,label] of RG063_DEFECTS){const v=numOrNull(r[k]);if(v!==null)add(label,v,'%')}
   add('Total defectos',calculateRg063Total(r),'%');return {rows,checks:[]};
  }
