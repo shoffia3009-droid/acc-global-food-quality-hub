@@ -119,9 +119,9 @@ const ICON={close:'✕'};
 // ---------- Visor Excel integrado ----------
 // Renderiza el libro dentro de la aplicación (hojas, celdas combinadas, anchos, negritas y rellenos cuando el archivo los trae).
 // La descarga es una acción separada. Nunca modifica el archivo.
-export function workbookToHtml(XLSX,bytes){
- const wb=XLSX.read(bytes,{type:'array',cellStyles:true,cellDates:true});
- return wb.SheetNames.map(name=>{const ws=wb.Sheets[name];if(!ws||!ws['!ref'])return {name,html:'<p class="muted">Hoja vacía.</p>',cells:0};
+export function workbookToHtml(XLSX,bytes,{only=null}={}){
+ const wb=XLSX.read(bytes,{type:'array',cellStyles:true,cellDates:true,...(only?{sheets:[only]}:{})});
+ return wb.SheetNames.filter(n=>!only||n===only).map(name=>{const ws=wb.Sheets[name];if(!ws||!ws['!ref'])return {name,html:'<p class="muted">Hoja vacía.</p>',cells:0};
   const range=XLSX.utils.decode_range(ws['!ref']);const merges=ws['!merges']||[];const skip=new Set(),span=new Map();
   for(const m of merges){span.set(`${m.s.r},${m.s.c}`,{rs:m.e.r-m.s.r+1,cs:m.e.c-m.s.c+1});for(let r=m.s.r;r<=m.e.r;r++)for(let c=m.s.c;c<=m.e.c;c++)if(r!==m.s.r||c!==m.s.c)skip.add(`${r},${c}`)}
   const cols=ws['!cols']||[],rowsMeta=ws['!rows']||[];let cells=0;
@@ -225,11 +225,43 @@ export function columnChart(rows,{height=170}={}){if(!rows.length)return '<p cla
 // para que el Dashboard de Recepciones incluya los registros reales (antes solo veía los Excel importados).
 export function analysisFromRecord(r){
  if(r?.kind!=='rg-cl-001'||r.eliminado===true||r.estado==='Anulado')return null;
- const c=calculateRg001(r);if(!(c.kernelWeight>0))return null;
- const pk=w=>c.kernelWeight>0?Math.round(w*1000/c.kernelWeight)/10:null;
+ const c=calculateRg001(r);const has=c.kernelWeight>0;
+ // Recepción sin análisis de pepa: se lista igual, con indicadores vacíos (nunca en cero).
+ const pk=w=>has?Math.round(w*1000/c.kernelWeight)/10:null;
  const [ma,cu,cl]=c.categoryWeights,[el,li,la,am,y1,y2]=c.colorTotals;const hf=numOrNull(r.rg001_humedadFinal);
  return {id:'app_'+r.id,recordId:r.id,lote:String(r.rg001_recepcion||r.lote||''),fecha:recordIso(r),productor:String(r.proveedor||r.productor||''),variedad:String(r.variedad||''),
   presentacion:{mariposas:pk(ma),cuartos:pk(cu),cuartillos:pk(cl)},color:{extraLight:pk(el),light:pk(li),lightAmbar:pk(la),ambar:pk(am),yellowI:pk(y1),yellowII:pk(y2)},
-  defectos:c.defectPercent,humedadFinal:hf,rendimiento:c.sampleWeight>0?c.kernelYield:null,muestraPepaGr:c.kernelWeight,observaciones:String(r.rg001_observaciones||''),source:{format:'app',estado:r.estado||''}};
+  defectos:has?c.defectPercent:null,humedadFinal:hf,rendimiento:has&&c.sampleWeight>0?c.kernelYield:null,muestraPepaGr:has?c.kernelWeight:null,observaciones:String(r.rg001_observaciones||''),source:{format:'app',estado:r.estado||''}};
 }
 export function mergeAnalyses(imported,records){const out=[...(imported||[])];const seen=new Set(out.map(a=>a.lote+'|'+a.fecha));for(const r of records||[]){const a=analysisFromRecord(r);if(a&&a.lote&&!seen.has(a.lote+'|'+a.fecha)){seen.add(a.lote+'|'+a.fecha);out.push(a)}}return out}
+
+// ---------- Libro de recepciones (una pestaña por recepción, como la planilla RG-CL-001) ----------
+// tabs: [{name, info, load:async()=>({bytes, sheet}), download?:()=>void}]. Cada pestaña se carga al abrirla.
+export function openBookViewer({title,subtitle='',tabs,start=0,note=''}){
+ const {d}=dialog('qhv-excel qhv-book',`<header class="qhv-head"><div><b>${esc(title)}</b><small>${esc(subtitle)}</small></div><div class="qhv-tools">
+  <label class="qhv-search"><span class="sr-only">Ir a lote</span><input type="search" placeholder="Ir a lote…" data-lot></label>
+  <label class="qhv-search"><span class="sr-only">Buscar en la hoja</span><input type="search" placeholder="Buscar en la hoja" data-q></label>
+  <button type="button" class="secondary" data-zoom="-1" aria-label="Reducir">−</button><span data-zoomv>100%</span><button type="button" class="secondary" data-zoom="1" aria-label="Ampliar">+</button>
+  <button type="button" class="secondary" data-dl>Descargar esta hoja</button><button type="button" class="secondary" data-qhv-close aria-label="Cerrar">${ICON.close}</button></div></header>
+  ${note?`<p class="qhv-note">${esc(note)}</p>`:''}<p class="qhv-sheetinfo" data-info></p><div class="qhv-body" data-body></div>
+  <nav class="qhv-tabs qhv-tabs-bottom" data-tabs aria-label="Pestañas del libro"></nav><footer class="qhv-foot" data-foot></footer>`);
+ const body=d.querySelector('[data-body]'),tabsEl=d.querySelector('[data-tabs]'),info=d.querySelector('[data-info]'),q=d.querySelector('[data-q]');
+ let zoom=1,cur=-1;const cache=new Map();
+ const apply=()=>{const t=body.querySelector('.qhv-sheet');if(t)t.style.zoom=zoom;d.querySelector('[data-zoomv]').textContent=Math.round(zoom*100)+'%'};
+ d.querySelectorAll('[data-zoom]').forEach(b=>b.onclick=()=>{zoom=Math.min(2,Math.max(.4,zoom+Number(b.dataset.zoom)*.1));apply()});
+ const search=()=>{const t=norm(q.value);let first=null,n=0;body.querySelectorAll('td').forEach(td=>{const hit=t&&norm(td.textContent).includes(t);td.classList.toggle('qhv-hit',Boolean(hit));if(hit){n++;first||=td}});if(first)first.scrollIntoView({block:'center',inline:'center'});if(t)d.querySelector('[data-foot]').textContent=`${n} coincidencia(s) para «${q.value}» en esta hoja`};
+ q.oninput=search;
+ tabsEl.innerHTML=`<span class="qhv-tabcount">${tabs.length} recepción(es)</span>`+tabs.map((t,i)=>`<button type="button" data-i="${i}" title="${esc(t.info||'')}">${esc(t.name)}</button>`).join('');
+ const show=async i=>{cur=i;const t=tabs[i];tabsEl.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('active',i===j));tabsEl.querySelector('button.active')?.scrollIntoView({inline:'center',block:'nearest'});
+  info.textContent=t.info||'';body.innerHTML='<p class="qhv-loading">Abriendo pestaña…</p>';d.querySelector('[data-foot]').textContent='';
+  try{if(!window.XLSX)throw new Error('No se pudo cargar la biblioteca para leer Excel. Revise la conexión.');
+   let html=cache.get(i);if(!html){const {bytes,sheet}=await t.load();if(!bytes?.byteLength)throw new Error('El archivo está vacío o no existe.');const sh=workbookToHtml(window.XLSX,bytes,{only:sheet||null})[0];if(!sh)throw new Error(`La pestaña «${sheet}» no existe en el archivo.`);html=sh.html;cache.set(i,html)}
+   if(cur!==i)return;body.innerHTML=html;apply();search();d.querySelector('[data-foot]').textContent=`Pestaña ${i+1} de ${tabs.length} · vista de solo lectura`;
+  }catch(e){if(cur===i)body.innerHTML=`<div class="qhv-error" role="alert"><b>No se pudo mostrar esta recepción</b><p>${esc(e.message)}</p></div>`}};
+ tabsEl.querySelectorAll('button').forEach(b=>b.onclick=()=>show(Number(b.dataset.i)));
+ d.querySelector('[data-lot]').oninput=e=>{const v=norm(e.target.value);if(!v)return;const i=tabs.findIndex(t=>norm(t.name).includes(v)||norm(t.info).includes(v));if(i>=0&&i!==cur)show(i)};
+ d.querySelector('[data-dl]').onclick=()=>tabs[cur]?.download?.();
+ d.addEventListener('keydown',e=>{if(e.target.matches('input'))return;if(e.key==='ArrowRight'&&cur<tabs.length-1)show(cur+1);if(e.key==='ArrowLeft'&&cur>0)show(cur-1)});
+ if(!tabs.length)body.innerHTML='<div class="qhd-empty"><b>Sin recepciones</b><p>Aún no hay recepciones de este registro.</p></div>';else show(Math.max(0,Math.min(start,tabs.length-1)));
+ return d;
+}

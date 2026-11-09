@@ -2187,3 +2187,7 @@ nav.side #sideLogoutBtn{margin-top:18px;opacity:.85}
 .qhv-tabs-bottom button.active{background:#fff;color:#146c43;font-weight:700;box-shadow:inset 0 -3px 0 #146c43}
 .qhv-tabcount{align-self:center;font-size:.78rem;color:var(--muted);padding-right:8px;white-space:nowrap}
 .rgd-open{white-space:nowrap;min-height:32px}
+.qhv-book .qhv-body{background:#fff}
+.qhv-sheetinfo{margin:0;padding:6px 18px;font-size:.85rem;color:var(--muted);border-bottom:1px solid var(--line)}
+.qhv-tabs-bottom{position:sticky;bottom:0;overflow-x:auto;flex-wrap:nowrap}
+#rgBookBtn{min-height:40px}

@@ -1,5 +1,5 @@
 import {initReceptionAnalytics,refreshReceptionAnalytics} from './reception-analytics-ui.js';
-import {openRecordDetail,openWorkbookViewer,openEvidenceViewer,searchByLot,globalSearch,computeDashboard,roleInfo,ROLE_MATRIX,columnChart,mergeAnalyses} from './quality-hub-views.js?v=20261109-2';
+import {openRecordDetail,openWorkbookViewer,openEvidenceViewer,searchByLot,globalSearch,computeDashboard,roleInfo,ROLE_MATRIX,columnChart,mergeAnalyses,openBookViewer} from './quality-hub-views.js?v=20261109-2';
 let receptionAnalysesCache=[];
 import {analysisId} from './reception-analytics.js';
 import {personKey,reviewAuthors} from './review-identity.js';
@@ -615,7 +615,6 @@ function openReceptionDashboard(){
  $('#receptionFlow')?.classList.add('hidden');
  $('#rgAnalyticsPanel')?.classList.remove('hidden');
  try{void refreshReceptionAnalytics()}catch(error){console.error('Dashboard RG-CL-001',error)}
- try{renderRoleDashboard()}catch(error){console.error('Dashboard por rol',error)}
 }
 function setReceptionSection(section){
  if(section==='dashboard'){openReceptionDashboard();return}
@@ -1594,7 +1593,7 @@ function renderRecords(){
    </div></article>`}).join('')||'<div class="muted rec-empty">Sin registros para la búsqueda o filtros seleccionados.</div>';
  host.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editOperationalRecord(b.dataset.edit));
  host.querySelectorAll('[data-view-record]').forEach(b=>b.onclick=()=>void viewOperationalRecord(b.dataset.viewRecord));
- host.querySelectorAll('[data-xls-view]').forEach(b=>b.onclick=()=>{const r=records.find(x=>x.id===b.dataset.xlsView);if(r)viewReceptionExcel(r)});
+ host.querySelectorAll('[data-xls-view]').forEach(b=>b.onclick=()=>{const r=records.find(x=>x.id===b.dataset.xlsView);if(r)void openReceptionBook(r.kind,r.id)});
  host.querySelectorAll('[data-xls-dl]').forEach(b=>b.onclick=()=>{const r=records.find(x=>x.id===b.dataset.xlsDl);if(r)downloadReceptionExcel(r).catch(e=>alert('No se pudo descargar el Excel: '+e.message))});
  host.querySelectorAll('[data-annul]').forEach(b=>b.onclick=()=>void annulOperationalRecord(b.dataset.annul));
  host.querySelectorAll('[data-softdel]').forEach(b=>b.onclick=()=>void softDeleteRecord(b.dataset.softdel));
@@ -2754,7 +2753,7 @@ async function viewOperationalRecord(id){
   evidence:items,retired:r.evidenciasRetiradas||[],labelFor:k=>formLabel(form,k),canEdit:editPermission(r),catalog:complianceCatalog(),
   audit:async()=>{if(currentUser&&db&&navigator.onLine){try{const snap=await getDocs(collection(db,'qualityAudit'));qualityAudit=snap.docs.map(d=>({...d.data(),id:d.id}))}catch(e){if(!qualityAudit.length)throw e}}
    return qualityAudit.filter(a=>a.entityCollection==='qualityRecords'&&String(a.entityId)===String(r.id)).sort((a,b)=>auditTime(a)-auditTime(b)).map(a=>({action:a.action,user:a.byName||a.by,at:auditTime(a).toISOString(),reason:a.reason,changes:a.changes}))},
-  onEdit:()=>editOperationalRecord(r.id),onExcel:isRg?()=>viewReceptionExcel(r):null,onOriginal:importedFor(r)[0]?()=>viewImportedOriginal(importedFor(r)[0]):null,
+  onEdit:()=>editOperationalRecord(r.id),onExcel:isRg?()=>openReceptionBook(r.kind,r.id):null,onOriginal:importedFor(r)[0]?()=>viewImportedOriginal(importedFor(r)[0]):null,
   downloadLabel:isRg?'Descargar Excel':'Descargar PDF',onDownload:()=>{if(isRg)return downloadReceptionExcel(r).catch(e=>alert('No se pudo descargar el Excel: '+e.message));if(r.type==='retail')return void exportRetailPdf(r);makePdf(r,false).catch(e=>alert('No se pudo generar el PDF: '+e.message))}});
 }
 // Catálogo normativo: solo lo publicado en systemCatalog/requisitosNormativos (aprobado por Calidad). Sin catálogo no se evalúa.
@@ -2778,7 +2777,7 @@ function renderRoleDashboard(){
  if(!host.dataset.ready){host.dataset.ready='1';host.innerHTML=`<div class="qhd-head"><div><p class="eyebrow">DASHBOARD</p><h2 id="qhdTitle"></h2><p class="muted" id="qhdSub"></p></div><span class="qhd-role" id="qhRoleTag"></span></div>
   <form class="qhd-filters" id="qhdForm" onsubmit="return false"><label>Desde<input type="date" id="qhdFrom"></label><label>Hasta<input type="date" id="qhdTo"></label><label>Tipo<select id="qhdTipo"><option value="">Todos</option><option value="recepcion">Recepciones</option><option value="despacho">Despachos</option><option value="retail">Procesos retail</option></select></label><label>Estado<select id="qhdEstado"><option value="">Todos</option>${['Pendiente','Conforme','Conforme con observación','Observado','Revisión','Aprobado','Despachado','Bloqueado','Rechazado'].map(x=>`<option>${x}</option>`).join('')}</select></label><label>Producto<input id="qhdProducto"></label><label>Proveedor<input id="qhdProveedor"></label><label>Cliente<input id="qhdCliente"></label><label>Lote<input id="qhdLote"></label><button type="button" class="secondary" id="qhdClear">Limpiar</button></form>
   <div id="qhdBody"></div>`;
-  $('#qhdTipo').value='recepcion';host.querySelectorAll('input,select').forEach(x=>x.addEventListener('input',renderRoleDashboard));$('#qhdClear').onclick=()=>{$('#qhdForm').reset();$('#qhdTipo').value='recepcion';renderRoleDashboard()}}
+  host.querySelectorAll('input,select').forEach(x=>x.addEventListener('input',renderRoleDashboard));$('#qhdClear').onclick=()=>{$('#qhdForm').reset();renderRoleDashboard()}}
  $('#qhdTitle').textContent=info.home;$('#qhdSub').textContent=role==='gerencia'?'Indicadores, tendencias y acceso al detalle. Perfil de solo lectura.':role==='administrador'?'Usuarios, sincronización, auditoría y estado del sistema, además de los indicadores de Calidad.':role==='calidad'?'Registros, resultados, evidencias y pendientes de revisión.':'Consulta de información. Perfil de solo lectura.';
  const evCount=r=>enrichWithRemote(r.evidencias,evidenceFor('qualityRecords',r.id)).length;
  const d=computeDashboard(records,dashFilters(),{evidenceCount:evCount});
@@ -2812,3 +2811,25 @@ function viewImportedOriginal(a){const ref=a?.source?.sourceFileRef;if(!ref)retu
   note:'Archivo original tal como se importó (todas sus pestañas). Vista de solo lectura; el archivo no se modifica.',
   load:async()=>new Uint8Array(await (await downloadNeonFile(ref)).arrayBuffer()),onDownload:async()=>{try{downloadBlob(await downloadNeonFile(ref),a.source.archivo||'RG-CL-001.xlsx')}catch(e){alert('No se pudo descargar: '+e.message)}}})}
 function importedFor(r){const lot=String(r?.rg001_recepcion||r?.lote||'');return lot?receptionAnalysesCache.filter(a=>String(a.lote)===lot&&a.source?.sourceFileRef):[]}
+
+// ===== Libro de recepciones: «Ver Excel» abre el libro completo, una pestaña por recepción (como la planilla 01) =====
+const originalFileCache=new Map();
+async function originalBytes(ref){if(!originalFileCache.has(ref))originalFileCache.set(ref,downloadNeonFile(ref).then(b=>b.arrayBuffer()).then(a=>new Uint8Array(a)).catch(e=>{originalFileCache.delete(ref);throw e}));return originalFileCache.get(ref)}
+async function ensureAnalysesLoaded(){if(receptionAnalysesCache.length||!currentUser||!db)return;try{const snap=await getDocs(collection(db,'receptionAnalyses'));receptionAnalysesCache=snap.docs.map(x=>x.data())}catch(e){console.warn('Análisis importados',e)}}
+async function openReceptionBook(kind,startRecordId=null){
+ const code=kind==='rg-cl-063'?'RG-CL-063':'RG-CL-001';
+ if(kind==='rg-cl-001')await ensureAnalysesLoaded();
+ const lotOf=r=>String(kind==='rg-cl-001'?(r.rg001_recepcion||r.lote||''):(r.lote||''));
+ const app=records.filter(r=>r.kind===kind&&r.eliminado!==true&&r.estado!=='Anulado').map(r=>({r,iso:recordDateIso(r),lot:lotOf(r)}));
+ const appLots=new Set(app.map(x=>x.lot+'|'+x.iso));
+ const imported=kind==='rg-cl-001'?receptionAnalysesCache.filter(a=>a?.source?.sourceFileRef&&a.source.hoja&&!appLots.has(String(a.lote)+'|'+a.fecha)):[];
+ const tabs=[...app.map(({r,iso,lot})=>({sort:iso,id:r.id,name:lot?`LOTE ${lot}`:`Sin lote · ${dmyDate(iso)}`,info:[`Ingresada en la app`,dmyDate(iso),recordParty(r),r.variedad,r.estado].filter(Boolean).join(' · '),
+   load:async()=>({bytes:(await buildReceptionExcel(r)).bytes,sheet:null}),download:()=>downloadReceptionExcel(r).catch(e=>alert('No se pudo descargar: '+e.message))})),
+  ...imported.map(a=>({sort:a.fecha||'',id:null,name:a.source.hoja,info:[`Importada de «${a.source.archivo||'Excel'}»`,dmyDate(a.fecha||''),a.productor,a.variedad].filter(Boolean).join(' · '),
+   load:async()=>({bytes:await originalBytes(a.source.sourceFileRef),sheet:a.source.hoja}),download:async()=>{try{downloadBlob(new Blob([await originalBytes(a.source.sourceFileRef)],{type:XLSX_MIME}),a.source.archivo||`${code}.xlsx`)}catch(e){alert('No se pudo descargar: '+e.message)}}}))]
+  .sort((x,y)=>String(x.sort).localeCompare(String(y.sort)));
+ const start=startRecordId?Math.max(0,tabs.findIndex(t=>t.id===startRecordId)):tabs.length-1;
+ return openBookViewer({title:`Libro ${code} · ${kind==='rg-cl-063'?'Almendra sin cáscara':'Nuez con cáscara seca'}`,subtitle:`${tabs.length} recepción(es), ordenadas por fecha`,tabs,start,
+  note:'Cada pestaña es una recepción, con la planilla oficial. Use las pestañas de abajo o «Ir a lote». Vista de solo lectura: no modifica registros ni archivos.'});
+}
+$('#rgBookBtn')?.addEventListener('click',()=>void openReceptionBook('rg-cl-001'));

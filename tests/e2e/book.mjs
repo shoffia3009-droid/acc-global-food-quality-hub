@@ -1,0 +1,24 @@
+// Libro RG-CL-001: una pestaña por recepción (app + Excel original importado), como la planilla 01.
+import {startHarness} from './harness.mjs';import {readFile} from 'node:fs/promises';
+const mk=(id,lot,fecha,prov)=>({id,type:'recepcion',kind:'rg-cl-001',fecha,lote:lot,rg001_recepcion:lot,proveedor:prov,variedad:'Chandler',estado:'Pendiente',rg001_pesoMuestra:'1000',rg001_humedadFinal:'4.7'});
+const recs=[mk('r1','E2E-1','2026-11-02','PROV UNO'),mk('r2','E2E-2','2026-11-04','PROV DOS'),mk('r3','E2E-3','2026-11-06','PROV TRES')];
+const fid='00000099-0000-0000-0000-000000000000';
+const analysis={lote:'2283',fecha:'2026-10-01',productor:'IMPORTADO',variedad:'Serr',presentacion:{mariposas:50},source:{format:'RG-CL-001',hoja:'LOTE 2283',archivo:'RG-CL-001 historico.xlsx',sourceFileRef:'neon:'+fid},id:'imp1'};
+const h=await startHarness({users:{uq:{email:'calidad@test.local',role:'calidad'}},seed:{qualityRecords:recs,receptionAnalyses:[analysis]}});
+h.files.set(fid,{meta:{contentType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'},bytes:await readFile(new URL('../../assets/reception-templates/TEMPLATE_RG-CL-001.xlsx',import.meta.url)),status:'complete'});
+const out=[];const ok=(n,c,d='')=>{out.push({prueba:n,resultado:c?'APROBADA':'FALLIDA',detalle:String(d).slice(0,140)});if(!c)process.exitCode=1};
+const {page,errors}=await h.open('uq');await page.waitForTimeout(2500);
+await page.click('.side button[data-view="registros"]');await page.waitForTimeout(400);
+await page.locator('.rec-card',{hasText:'E2E-2'}).locator('[data-xls-view]').click();await page.waitForSelector('.qhv-book .qhv-sheet',{timeout:15000});
+const tabs=await page.$$eval('.qhv-book .qhv-tabs button',b=>b.map(x=>x.textContent));ok('Libro · una pestaña por recepción (3 app + 1 importada)',tabs.length===4,tabs.join(' | '));
+ok('Libro · abre en la recepción elegida',(await page.textContent('.qhv-book .qhv-tabs button.active'))==='LOTE E2E-2');
+ok('Libro · la hoja muestra los datos de esa recepción',(await page.textContent('.qhv-book .qhv-body')).includes('PROV DOS'));
+await page.click('.qhv-book .qhv-tabs button:has-text("LOTE E2E-3")');await page.waitForTimeout(800);ok('Libro · cambiar de pestaña cambia la recepción',(await page.textContent('.qhv-book .qhv-body')).includes('PROV TRES'));
+await page.fill('.qhv-book [data-lot]','2283');await page.waitForTimeout(2500);const body=await page.textContent('.qhv-book .qhv-body');ok('Libro · «Ir a lote» abre la pestaña del Excel original importado',(await page.textContent('.qhv-book .qhv-tabs button.active'))==='LOTE 2283'&&body.length>200,body.slice(0,120));
+await page.screenshot({path:process.env.SHOTS+'/libro-01.png'});
+const [dl]=await Promise.all([page.waitForEvent('download'),page.click('.qhv-book [data-dl]')]);ok('Libro · descargar la hoja actual',/historico/.test(dl.suggestedFilename()),dl.suggestedFilename());
+await page.click('.qhv-book [data-qhv-close]');await page.click('.side button[data-view="recepcion"]');await page.click('[data-reception-section="dashboard"]');await page.waitForTimeout(1200);
+ok('Recepciones → Dashboard · botón del libro visible',await page.isVisible('#rgBookBtn'));
+const rows=await page.locator('#rgAnalyticsRows tr').count();ok('Dashboard RG-CL-001 · incluye recepciones de la app + importadas',rows===4,rows+' filas');
+await page.click('#rgBookBtn');await page.waitForSelector('.qhv-book .qhv-sheet',{timeout:15000});ok('Botón del dashboard abre el libro completo',(await page.$$eval('.qhv-book .qhv-tabs button',b=>b.length))===4);
+console.log(errors.filter(x=>!/open-meteo|ERR_FAILED/.test(x)));console.table(out);await h.close();
