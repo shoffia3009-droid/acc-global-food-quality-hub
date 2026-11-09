@@ -25,3 +25,18 @@ test('mismatched stored record fails closed before catalog read',async()=>{
 test('missing trusted catalog cannot silently pass',async()=>{
  await assert.rejects(evaluateStoredReception({receptionId:'rec-1',actor,loadReception:async()=>reception,loadApprovedCatalog:async()=>null}),/catalog/);
 });
+
+test('incomplete stored receptions fail before reading the approved catalog',async()=>{
+ for (const invalid of [
+   {...reception,lot:''},
+   {...reception,productCode:''},
+   {...reception,measurements:null}
+ ]) {
+   let catalogReads=0;
+   await assert.rejects(
+     evaluateStoredReception({receptionId:'rec-1',actor,loadReception:async()=>invalid,loadApprovedCatalog:async()=>{catalogReads++;return catalog}}),
+     /Stored reception requires/
+   );
+   assert.equal(catalogReads,0);
+ }
+});
