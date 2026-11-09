@@ -2689,6 +2689,7 @@ async function checkReceptionImportPermission(){
 }
 // Dashboard de recepción RG-CL-001. Colección independiente para no alterar los registros originales.
 initReceptionAnalytics({
+ openBook:a=>void openReceptionBook('rg-cl-001',a?.source?.format==='app'?a.recordId:null,a),
  openRow:a=>{if(a?.source?.format==='app'&&a.recordId)return void viewOperationalRecord(a.recordId);return viewImportedOriginal(a)},
  preflight:()=>checkReceptionImportPermission(),
  canWrite:()=>Boolean(currentUser&&canCurrentUserWrite()),
@@ -2817,7 +2818,7 @@ function importedFor(r){const lot=String(r?.rg001_recepcion||r?.lote||'');return
 const originalFileCache=new Map();
 async function originalBytes(ref){if(!originalFileCache.has(ref))originalFileCache.set(ref,downloadNeonFile(ref).then(b=>b.arrayBuffer()).then(a=>new Uint8Array(a)).catch(e=>{originalFileCache.delete(ref);throw e}));return originalFileCache.get(ref)}
 async function ensureAnalysesLoaded(){if(receptionAnalysesCache.length||!currentUser||!db)return;try{const snap=await getDocs(collection(db,'receptionAnalyses'));receptionAnalysesCache=snap.docs.map(x=>x.data())}catch(e){console.warn('Análisis importados',e)}}
-async function openReceptionBook(kind,startRecordId=null){
+async function openReceptionBook(kind,startRecordId=null,startLot=null){
  const code=kind==='rg-cl-063'?'RG-CL-063':'RG-CL-001';
  if(kind==='rg-cl-001')await ensureAnalysesLoaded();
  const lotOf=r=>String(kind==='rg-cl-001'?(r.rg001_recepcion||r.lote||''):(r.lote||''));
@@ -2829,7 +2830,8 @@ async function openReceptionBook(kind,startRecordId=null){
   ...imported.map(a=>({sort:a.fecha||'',id:null,name:a.source.hoja,info:[`Importada de «${a.source.archivo||'Excel'}»`,dmyDate(a.fecha||''),a.productor,a.variedad].filter(Boolean).join(' · '),
    load:async()=>({bytes:await originalBytes(a.source.sourceFileRef),sheet:a.source.hoja}),download:async()=>{try{downloadBlob(new Blob([await originalBytes(a.source.sourceFileRef)],{type:XLSX_MIME}),a.source.archivo||`${code}.xlsx`)}catch(e){alert('No se pudo descargar: '+e.message)}}}))]
   .sort((x,y)=>String(x.sort).localeCompare(String(y.sort)));
- const start=startRecordId?Math.max(0,tabs.findIndex(t=>t.id===startRecordId)):tabs.length-1;
+ const byLot=startLot?tabs.findIndex(t=>t.name===startLot.hoja||t.name===`LOTE ${startLot.lote}`||(t.info||'').includes(startLot.lote)):-1;
+ const start=startRecordId?Math.max(0,tabs.findIndex(t=>t.id===startRecordId)):byLot>=0?byLot:tabs.length-1;
  return openBookViewer({title:`Libro ${code} · ${kind==='rg-cl-063'?'Almendra sin cáscara':'Nuez con cáscara seca'}`,subtitle:`${tabs.length} recepción(es), ordenadas por fecha`,tabs,start,
   note:'Cada pestaña es una recepción, con la planilla oficial. Use las pestañas de abajo o «Ir a lote». Vista de solo lectura: no modifica registros ni archivos.'});
 }
