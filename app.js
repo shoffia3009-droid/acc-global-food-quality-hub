@@ -1,5 +1,5 @@
 import {initReceptionAnalytics,refreshReceptionAnalytics} from './reception-analytics-ui.js';
-import {openRecordDetail,openWorkbookViewer,openEvidenceViewer,searchByLot,globalSearch,computeDashboard,roleInfo,ROLE_MATRIX} from './quality-hub-views.js?v=20261109-1';
+import {openRecordDetail,openWorkbookViewer,openEvidenceViewer,searchByLot,globalSearch,computeDashboard,roleInfo,ROLE_MATRIX,columnChart,mergeAnalyses,openBookViewer} from './quality-hub-views.js?v=20261109-2';
 let receptionAnalysesCache=[];
 import {analysisId} from './reception-analytics.js';
 import {personKey,reviewAuthors} from './review-identity.js';
@@ -589,7 +589,7 @@ function initQualityAi(){
 }
 initQualityAi();
 
-$$('[data-view]').forEach(b=>b.onclick=()=>{if(b.dataset.kind){if(b.dataset.view==='recepcion')setReceptionKind(b.dataset.kind);else setDispatchKind(b.dataset.kind)}else if(b.dataset.view==='despacho')openDispatchSelector();go(b.dataset.view)});
+$$('[data-view]').forEach(b=>b.onclick=()=>{if(b.dataset.kind){if(b.dataset.view==='recepcion')setReceptionKind(b.dataset.kind);else setDispatchKind(b.dataset.kind)}else if(b.dataset.view==='despacho')openDispatchSelector();else if(b.dataset.view==='recepcion')openReceptionSelector();go(b.dataset.view)});
 $$('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go==='despacho')openDispatchSelector();go(b.dataset.go)});
 $('#menuBtn').onclick=()=>document.body.classList.toggle('menu-open');$('#menuOverlay').onclick=()=>document.body.classList.remove('menu-open');
 function setReceptionKind(k){
@@ -1443,7 +1443,7 @@ $('#retailPdfBtn')?.addEventListener('click',()=>{try{void exportRetailPdf()}cat
 if($('#retailControls')&&!$('#retailControls').children.length)addRetailControl();if($('#retailForm [name="fechaProceso"]'))$('#retailForm [name="fechaProceso"]').value=today();
 
 let complianceRequested=false;
-function renderAll(){if(currentUser&&!complianceRequested){complianceRequested=true;void loadComplianceCatalog()}setupGlobalSearch();try{renderRoleDashboard()}catch(e){console.error('Dashboard por rol',e)}renderKpis();renderAttention();renderQualityReminders();$('#usersNavBtn')?.classList.toggle('hidden',String(currentRole)!=='administrador');renderRecords();renderRequirements();renderBlocked();renderLife();renderLifeReports();renderOvInbox();renderLevantamientoHistory();renderGeneratedDocumentsHistory();renderRetailHistory();updateRelease()}
+function renderAll(){if(currentUser&&!complianceRequested){complianceRequested=true;void loadComplianceCatalog()}setupGlobalSearch();try{renderRoleDashboard()}catch(e){console.error('Dashboard por rol',e);const b=$('#qhdBody');if(b)b.innerHTML=`<div class="qhv-error" role="alert"><b>No se pudo calcular el dashboard</b><p>${esc(e.message)}. Los registros siguen disponibles en «Registros».</p></div>`}renderKpis();renderAttention();renderQualityReminders();$('#usersNavBtn')?.classList.toggle('hidden',String(currentRole)!=='administrador');renderRecords();renderRequirements();renderBlocked();renderLife();renderLifeReports();renderOvInbox();renderLevantamientoHistory();renderGeneratedDocumentsHistory();renderRetailHistory();updateRelease()}
 let qhPeriod='week';
 $('#qhPeriods')?.addEventListener('click',event=>{
  const button=event.target.closest('[data-period]');if(!button)return;
@@ -1501,7 +1501,8 @@ function lifeKey(...values){return values.map(value=>String(value||'').trim().to
 function allLifeRows(type){
  const rows=[],seen=new Set();
  const add=r=>{const key=lifeKey(r.provider||r.client,r.product,r.loteInterno,r.loteExterno,r.elab,r.venc,r.factura);if((r.loteInterno||r.loteExterno)&&seen.has(key))return;seen.add(key);rows.push({...r,...lifeRowStatus(r.elab,r.venc)})};
- if(type==='materia')records.filter(r=>r.type==='recepcion'&&r.kind!=='materiales'&&r.estado!=='Anulado').forEach(r=>add({provider:r.proveedor,product:r.producto,lote:r.lote,loteInterno:r.loteInterno||r.lote||'',loteExterno:r.loteExterno||'',elab:r.fechaElaboracion||r.elaboracion||'',venc:r.fechaVencimiento||r.vencimiento||'',factura:r.documento||'',source:'Recepción'}));
+ // 09-11-2026: RG-CL-001/063 son controles de calidad de recepción, no vida útil; sin fechas no hay vida útil que calcular.
+ if(type==='materia')records.filter(r=>r.type==='recepcion'&&r.kind!=='materiales'&&!['rg-cl-001','rg-cl-063'].includes(r.kind)&&r.estado!=='Anulado'&&r.eliminado!==true&&(r.fechaVencimiento||r.vencimiento||r.fechaElaboracion||r.elaboracion)).forEach(r=>add({provider:r.proveedor,product:r.producto,lote:r.lote,loteInterno:r.loteInterno||r.lote||'',loteExterno:r.loteExterno||'',elab:r.fechaElaboracion||r.elaboracion||'',venc:r.fechaVencimiento||r.vencimiento||'',factura:r.documento||'',source:'Recepción'}));
  else records.filter(r=>r.type==='despacho'&&r.estado!=='Anulado').forEach(r=>(r.items||[]).forEach(it=>add({client:r.cliente,ov:r.ovNumero||'',factura:r.documentoFinal||r.documento||'',product:it.producto,lote:it.lote,loteInterno:it.loteInterno||it.lote||'',loteExterno:it.loteExterno||'',elab:it.elaboracion||'',venc:it.vencimiento||'',dispatched:r.estado==='Despachado',source:'Despacho'})));
  [...lifeLevantamientos].sort((a,b)=>String(b.updatedAt||b.createdAt||'').localeCompare(String(a.updatedAt||a.createdAt||'')))
 .filter(r=>r.section===type||(type==='materia'&&r.section==='recepcion')).forEach(r=>add({provider:type==='materia'?r.clienteProveedor:'',client:type==='terminado'?r.clienteProveedor:'',product:r.producto,lote:r.loteInterno||r.loteExterno||'',loteInterno:r.loteInterno||'',loteExterno:r.loteExterno||'',elab:r.fechaElaboracion||'',venc:r.fechaVencimiento||'',factura:r.factura||'',source:r.section==='recepcion'?'Levantamiento recepción':'Levantamiento',id:r.id}));
@@ -1593,7 +1594,7 @@ function renderRecords(){
    </div></article>`}).join('')||'<div class="muted rec-empty">Sin registros para la búsqueda o filtros seleccionados.</div>';
  host.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editOperationalRecord(b.dataset.edit));
  host.querySelectorAll('[data-view-record]').forEach(b=>b.onclick=()=>void viewOperationalRecord(b.dataset.viewRecord));
- host.querySelectorAll('[data-xls-view]').forEach(b=>b.onclick=()=>{const r=records.find(x=>x.id===b.dataset.xlsView);if(r)viewReceptionExcel(r)});
+ host.querySelectorAll('[data-xls-view]').forEach(b=>b.onclick=()=>{const r=records.find(x=>x.id===b.dataset.xlsView);if(r)void openReceptionBook(r.kind,r.id)});
  host.querySelectorAll('[data-xls-dl]').forEach(b=>b.onclick=()=>{const r=records.find(x=>x.id===b.dataset.xlsDl);if(r)downloadReceptionExcel(r).catch(e=>alert('No se pudo descargar el Excel: '+e.message))});
  host.querySelectorAll('[data-annul]').forEach(b=>b.onclick=()=>void annulOperationalRecord(b.dataset.annul));
  host.querySelectorAll('[data-softdel]').forEach(b=>b.onclick=()=>void softDeleteRecord(b.dataset.softdel));
@@ -2251,7 +2252,7 @@ async function downloadReceptionExcel(record){const {bytes,filename}=await build
 function viewReceptionExcel(record){
  const code=record.kind==='rg-cl-001'?'RG-CL-001':'RG-CL-063';
  return openWorkbookViewer({title:`${code} · ${recordTitle(record)}`,subtitle:[recordLot(record)&&`Lote ${recordLot(record)}`,dmyDate(recordDateIso(record)),record.estado].filter(Boolean).join(' · '),
-  note:'Planilla generada desde la plantilla oficial con los datos guardados del registro. Vista de solo lectura: no modifica el registro ni la plantilla.',
+  note:`Planilla generada desde la plantilla oficial con los datos guardados del registro (una hoja por registro). Vista de solo lectura.${importedFor(record).length?' Este lote también tiene un Excel original importado: ábralo con «Ver Excel original» en el detalle.':''}`,
   load:async()=>(await buildReceptionExcel(record)).bytes,onDownload:()=>downloadReceptionExcel(record).catch(e=>alert('No se pudo descargar el Excel: '+e.message))});
 }
 async function exportRg063Excel(record=null){return downloadReceptionExcel({...(record||await saveReceptionBeforeExcel($('#rg063Form'))),kind:'rg-cl-063'})}
@@ -2688,10 +2689,11 @@ async function checkReceptionImportPermission(){
 }
 // Dashboard de recepción RG-CL-001. Colección independiente para no alterar los registros originales.
 initReceptionAnalytics({
+ openRow:a=>{if(a?.source?.format==='app'&&a.recordId)return void viewOperationalRecord(a.recordId);return viewImportedOriginal(a)},
  preflight:()=>checkReceptionImportPermission(),
  canWrite:()=>Boolean(currentUser&&canCurrentUserWrite()),
  who:()=>String(currentUser?.email||'').toLowerCase(),
- list:async()=>{if(!currentUser||!db)return [];const snap=await getDocs(collection(db,'receptionAnalyses'));receptionAnalysesCache=snap.docs.map(d=>d.data());return receptionAnalysesCache},
+ list:async()=>{if(!currentUser||!db)return [];const snap=await getDocs(collection(db,'receptionAnalyses'));receptionAnalysesCache=snap.docs.map(d=>d.data());return mergeAnalyses(receptionAnalysesCache,records)},
  save:async(id,data,source)=>{requireWriteAccess();await checkReceptionImportPermission();if(!db||!currentUser)throw Error('Inicia sesión y verifica la conexión Firebase');
   if(!/^\d{3,8}$/.test(data.lote)||!/^20\d\d-\d\d-\d\d$/.test(data.fecha))throw Error(`Lote o fecha no válidos (${data.lote} ${data.fecha})`);
   if(id!==analysisId(data,source?.hoja))throw Error('Identificador de análisis inconsistente');
@@ -2752,7 +2754,7 @@ async function viewOperationalRecord(id){
   evidence:items,retired:r.evidenciasRetiradas||[],labelFor:k=>formLabel(form,k),canEdit:editPermission(r),catalog:complianceCatalog(),
   audit:async()=>{if(currentUser&&db&&navigator.onLine){try{const snap=await getDocs(collection(db,'qualityAudit'));qualityAudit=snap.docs.map(d=>({...d.data(),id:d.id}))}catch(e){if(!qualityAudit.length)throw e}}
    return qualityAudit.filter(a=>a.entityCollection==='qualityRecords'&&String(a.entityId)===String(r.id)).sort((a,b)=>auditTime(a)-auditTime(b)).map(a=>({action:a.action,user:a.byName||a.by,at:auditTime(a).toISOString(),reason:a.reason,changes:a.changes}))},
-  onEdit:()=>editOperationalRecord(r.id),onExcel:isRg?()=>viewReceptionExcel(r):null,
+  onEdit:()=>editOperationalRecord(r.id),onExcel:isRg?()=>openReceptionBook(r.kind,r.id):null,onOriginal:importedFor(r)[0]?()=>viewImportedOriginal(importedFor(r)[0]):null,
   downloadLabel:isRg?'Descargar Excel':'Descargar PDF',onDownload:()=>{if(isRg)return downloadReceptionExcel(r).catch(e=>alert('No se pudo descargar el Excel: '+e.message));if(r.type==='retail')return void exportRetailPdf(r);makePdf(r,false).catch(e=>alert('No se pudo generar el PDF: '+e.message))}});
 }
 // Catálogo normativo: solo lo publicado en systemCatalog/requisitosNormativos (aprobado por Calidad). Sin catálogo no se evalúa.
@@ -2782,13 +2784,13 @@ function renderRoleDashboard(){
  const d=computeDashboard(records,dashFilters(),{evidenceCount:evCount});
  const kpi=(label,value,help,filter)=>`<button type="button" class="qhd-kpi" ${filter?`data-qhd-drill="${esc(filter)}"`:''}><b>${value===null?'—':value}</b><span>${esc(label)}</span><small>${esc(help)}</small></button>`;
  const none=!d.hasData;
- let html=none?`<div class="qhd-empty"><b>Sin datos disponibles</b><p>No hay registros que coincidan con los filtros. Los indicadores no se muestran en cero para no inducir a error.</p></div>`:`<div class="qhd-kpis">
+ let html=none?`<div class="qhd-empty"><b>Sin datos disponibles</b><p>${records.length?`Hay ${records.length} registro(s) cargados, pero ninguno coincide con los filtros.`:'Aún no se han cargado registros en este equipo. Revise el estado de sincronización (arriba a la derecha).'} Los indicadores no se muestran en cero para no inducir a error.</p></div>`:`<div class="qhd-kpis">
   ${kpi('Registros',d.total,'Total en el período y filtros','all')}${kpi('Recepciones',d.recepciones,'Recepciones registradas','recepcion')}
   ${kpi('Conformes',d.recepciones?`${d.conformes} · ${d.pctConformes.toFixed(0)}%`:null,'Conforme o con observación sobre recepciones','conformes')}${kpi('No conformes',d.recepciones?d.noConformes:null,'Rechazadas o bloqueadas','noconf')}
   ${kpi('Pendientes',d.pendientes,'Estado Pendiente','Pendiente')}${kpi('Bloqueados',d.bloqueados,'Bloqueados o rechazados','bloq')}
   ${kpi('Con observaciones',d.observaciones,'Estado observado o con observación escrita','obs')}${kpi('Sin evidencia',d.sinEvidencia,'Registros sin archivo adjunto','sinev')}
   ${kpi('Requieren revisión',d.revision,'Evidencia retirada o reemplazada','rev')}</div>
-  <div class="qhd-grid"><section class="panel"><h3>Evolución mensual</h3>${bars(d.porMes,{limit:12})}</section><section class="panel"><h3>Estados</h3>${bars(d.porEstado,{total:d.total})}</section>
+  <div class="qhd-grid"><section class="panel qhd-wide"><h3>Evolución mensual de registros</h3>${columnChart(d.porMes)}</section>${d.recepciones?`<section class="panel"><h3>Estado de las recepciones</h3><div class="qhd-stack">${d.estadosRecepcion.map(([k,v])=>`<i class="st-${esc(k.toLowerCase().normalize('NFD').replace(/[^a-z]/g,''))}" style="flex:${v}" title="${esc(k)}: ${v}"></i>`).join('')}</div>${bars(d.estadosRecepcion,{total:d.recepciones})}</section>`:''}<section class="panel"><h3>Todos los estados</h3>${bars(d.porEstado,{total:d.total})}</section>
   <section class="panel"><h3>Por producto</h3>${bars(d.porProducto,{total:d.total})}</section><section class="panel"><h3>Por proveedor</h3>${bars(d.porProveedor)}</section>${role!=='calidad'?`<section class="panel"><h3>Por cliente (despachos)</h3>${bars(d.porCliente)}</section>`:''}</div>`;
  if(role==='administrador'){const nPend=records.filter(r=>recordSyncState(r).k!=='ok').length,nRej=records.filter(r=>recordSyncState(r).k==='rechazado').length;html+=`<section class="panel qhd-admin"><h3>Administración del sistema</h3><div class="qhd-kpis">${kpi('Pendientes de sincronizar',nPend,'Registros aún no confirmados en el servidor')}${kpi('Rechazados por el servidor',nRej,'Requieren corrección')}${kpi('Eventos de auditoría cargados',qualityAudit.length||null,'Abra Auditoría para el detalle')}</div><p class="muted">Usuarios y roles: menú «Usuarios». Las contraseñas y tokens nunca se muestran.</p></section>`}
  html+=`<section class="panel qhd-detail" id="qhdDetail" hidden></section>`;
@@ -2803,3 +2805,32 @@ function setupGlobalSearch(){const input=$('#qhGlobalSearch');if(!input||input.d
   box.hidden=false;box.innerHTML=list.length?`<p class="muted">${byLot.length?`${byLot.length} por lote · `:''}${list.length} resultado(s)</p>`+list.map(r=>`<button type="button" class="qh-gs-item" data-trace-view="${esc(r.id)}"><b>${esc(recordTitle(r))}${recordLot(r)?` · Lote ${esc(recordLot(r))}`:''}</b><small>${esc([recordKindLabel(r),dmyDate(recordDateIso(r)),recordParty(r),r.estado].filter(Boolean).join(' · '))}</small></button>`).join('')+`<button type="button" class="secondary qh-gs-trace">Ver trazabilidad del lote «${esc(q)}»</button>`:`<p class="muted">No se encontraron coincidencias para «${esc(q)}» en los datos disponibles.</p>`;
   box.querySelectorAll('[data-trace-view]').forEach(b=>b.onclick=()=>{box.hidden=true;void viewOperationalRecord(b.dataset.traceView)});box.querySelector('.qh-gs-trace')?.addEventListener('click',()=>{box.hidden=true;$('#traceInput').value=q;go('trazabilidad');$('#traceBtn').click()})};
  input.addEventListener('input',run);input.addEventListener('keydown',e=>{if(e.key==='Escape'){input.value='';box.hidden=true}});document.addEventListener('click',e=>{if(!e.target.closest('.qh-gsearch'))box.hidden=true})}
+
+// Excel ORIGINAL importado (todas sus pestañas), respaldado en el servidor con huella. Se abre en la hoja del lote.
+function viewImportedOriginal(a){const ref=a?.source?.sourceFileRef;if(!ref)return alert('Este análisis no tiene el Excel original respaldado en el servidor (se importó antes del respaldo automático).');
+ return openWorkbookViewer({title:`Excel original · ${a.source.archivo||'RG-CL-001'}`,subtitle:[a.lote&&`Lote ${a.lote}`,a.fecha&&dmyDate(a.fecha),a.source.hoja&&`hoja «${a.source.hoja}»`].filter(Boolean).join(' · '),startSheet:a.source.hoja,
+  note:'Archivo original tal como se importó (todas sus pestañas). Vista de solo lectura; el archivo no se modifica.',
+  load:async()=>new Uint8Array(await (await downloadNeonFile(ref)).arrayBuffer()),onDownload:async()=>{try{downloadBlob(await downloadNeonFile(ref),a.source.archivo||'RG-CL-001.xlsx')}catch(e){alert('No se pudo descargar: '+e.message)}}})}
+function importedFor(r){const lot=String(r?.rg001_recepcion||r?.lote||'');return lot?receptionAnalysesCache.filter(a=>String(a.lote)===lot&&a.source?.sourceFileRef):[]}
+
+// ===== Libro de recepciones: «Ver Excel» abre el libro completo, una pestaña por recepción (como la planilla 01) =====
+const originalFileCache=new Map();
+async function originalBytes(ref){if(!originalFileCache.has(ref))originalFileCache.set(ref,downloadNeonFile(ref).then(b=>b.arrayBuffer()).then(a=>new Uint8Array(a)).catch(e=>{originalFileCache.delete(ref);throw e}));return originalFileCache.get(ref)}
+async function ensureAnalysesLoaded(){if(receptionAnalysesCache.length||!currentUser||!db)return;try{const snap=await getDocs(collection(db,'receptionAnalyses'));receptionAnalysesCache=snap.docs.map(x=>x.data())}catch(e){console.warn('Análisis importados',e)}}
+async function openReceptionBook(kind,startRecordId=null){
+ const code=kind==='rg-cl-063'?'RG-CL-063':'RG-CL-001';
+ if(kind==='rg-cl-001')await ensureAnalysesLoaded();
+ const lotOf=r=>String(kind==='rg-cl-001'?(r.rg001_recepcion||r.lote||''):(r.lote||''));
+ const app=records.filter(r=>r.kind===kind&&r.eliminado!==true&&r.estado!=='Anulado').map(r=>({r,iso:recordDateIso(r),lot:lotOf(r)}));
+ const appLots=new Set(app.map(x=>x.lot+'|'+x.iso));
+ const imported=kind==='rg-cl-001'?receptionAnalysesCache.filter(a=>a?.source?.sourceFileRef&&a.source.hoja&&!appLots.has(String(a.lote)+'|'+a.fecha)):[];
+ const tabs=[...app.map(({r,iso,lot})=>({sort:iso,id:r.id,name:lot?`LOTE ${lot}`:`Sin lote · ${dmyDate(iso)}`,info:[`Ingresada en la app`,dmyDate(iso),recordParty(r),r.variedad,r.estado].filter(Boolean).join(' · '),
+   load:async()=>({bytes:(await buildReceptionExcel(r)).bytes,sheet:null}),download:()=>downloadReceptionExcel(r).catch(e=>alert('No se pudo descargar: '+e.message))})),
+  ...imported.map(a=>({sort:a.fecha||'',id:null,name:a.source.hoja,info:[`Importada de «${a.source.archivo||'Excel'}»`,dmyDate(a.fecha||''),a.productor,a.variedad].filter(Boolean).join(' · '),
+   load:async()=>({bytes:await originalBytes(a.source.sourceFileRef),sheet:a.source.hoja}),download:async()=>{try{downloadBlob(new Blob([await originalBytes(a.source.sourceFileRef)],{type:XLSX_MIME}),a.source.archivo||`${code}.xlsx`)}catch(e){alert('No se pudo descargar: '+e.message)}}}))]
+  .sort((x,y)=>String(x.sort).localeCompare(String(y.sort)));
+ const start=startRecordId?Math.max(0,tabs.findIndex(t=>t.id===startRecordId)):tabs.length-1;
+ return openBookViewer({title:`Libro ${code} · ${kind==='rg-cl-063'?'Almendra sin cáscara':'Nuez con cáscara seca'}`,subtitle:`${tabs.length} recepción(es), ordenadas por fecha`,tabs,start,
+  note:'Cada pestaña es una recepción, con la planilla oficial. Use las pestañas de abajo o «Ir a lote». Vista de solo lectura: no modifica registros ni archivos.'});
+}
+$('#rgBookBtn')?.addEventListener('click',()=>void openReceptionBook('rg-cl-001'));

@@ -2174,3 +2174,20 @@ nav.side #sideLogoutBtn{margin-top:18px;opacity:.85}
 .rec-actions .primary{min-height:36px}
 @media (max-width:720px){.qhv-dialog{width:100vw;max-height:100vh;height:100vh;border-radius:0}.qh-gsearch{max-width:none;order:5;flex-basis:100%}.qhv-search input{width:140px}}
 @media (prefers-reduced-motion:reduce){.qhv-dialog *{transition:none!important}}
+/* 09-11-2026 b · dashboard al centro de Inicio */
+#home .qhd{margin:28px auto;max-width:1180px}
+.qhd-wide{grid-column:1/-1}
+.qhd-cols{width:100%;height:auto;max-height:220px}.qhd-cols rect{fill:var(--red)}.qhd-cols text{font-size:12px;fill:var(--muted)}.qhd-cols text.v{fill:var(--ink);font-weight:700}
+.qhd-stack{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:4px 0 12px;background:var(--soft)}.qhd-stack i{display:block;background:#c9ccd2}
+.qhd-stack .st-conforme{background:var(--ok)}.qhd-stack .st-conformeconobservacion{background:#7fbf9f}.qhd-stack .st-pendiente{background:#e9b949}.qhd-stack .st-bloqueado,.qhd-stack .st-rechazado{background:var(--bad)}
+.qhd-filters{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+/* Pestañas tipo Excel, abajo del visor */
+.qhv-tabs-bottom{border-top:1px solid var(--line);border-bottom:0;padding:0 12px;background:#f1f3f5;align-items:stretch;min-height:40px}
+.qhv-tabs-bottom button{border:1px solid #d3d6db;border-top:0;border-radius:0 0 8px 8px;background:#e7e9ec;margin-top:-1px;padding:8px 14px;font-size:.85rem}
+.qhv-tabs-bottom button.active{background:#fff;color:#146c43;font-weight:700;box-shadow:inset 0 -3px 0 #146c43}
+.qhv-tabcount{align-self:center;font-size:.78rem;color:var(--muted);padding-right:8px;white-space:nowrap}
+.rgd-open{white-space:nowrap;min-height:32px}
+.qhv-book .qhv-body{background:#fff}
+.qhv-sheetinfo{margin:0;padding:6px 18px;font-size:.85rem;color:var(--muted);border-bottom:1px solid var(--line)}
+.qhv-tabs-bottom{position:sticky;bottom:0;overflow-x:auto;flex-wrap:nowrap}
+#rgBookBtn{min-height:40px}

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>ACC Global Food · Quality Hub</title>
-  <link rel="stylesheet" href="styles.css?v=20261109-1">
+  <link rel="stylesheet" href="styles.css?v=20261109-2">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   
   <script src="assets/nch44-data.js"></script>
@@ -89,7 +89,6 @@
     </header>
     <main>
       <section id="home" class="view active-view qp3 qh-v14-home" aria-labelledby="qp3Title">
-<section id="qhDashboard" class="qhd panel" aria-label="Dashboard por perfil"></section>
 
   <div class="q4-hero" id="qp4" aria-roledescription="carrusel" aria-label="Fotos de la planta">
     <div class="q4-slides">
@@ -139,7 +138,8 @@
     </div>
   </div>
 
-  <section class="q3-block" aria-labelledby="q3ProdTitle">
+  <section id="qhDashboard" class="qhd panel" aria-label="Resumen por perfil"></section>
+<section class="q3-block" aria-labelledby="q3ProdTitle">
     <div class="q3-head"><h2 id="q3ProdTitle">Lo que cuidamos</h2><p>Los productos que pasan por nuestros controles.</p></div>
     <ul class="q3-products">
       <li><figure><img src="assets/portada4/avellanas-p.jpg" alt="Avellanas con cáscara" decoding="async" loading="lazy"><figcaption>Avellana con cáscara</figcaption></figure></li>
@@ -275,7 +275,7 @@
           </section>
         </div>
         <div id="rgAnalyticsPanel" class="rgd hidden">
-          <div class="pagehead rgd-head"><div><p class="eyebrow red">RECEPCIONES · DASHBOARD</p><h1>RG-CL-001 · Nuez con cáscara</h1><p id="rgAnalyticsCount">Cargando lotes…</p></div><div class="row"><button type="button" class="secondary" id="rgAnalyticsBack">← Volver a Recepciones</button><button type="button" class="secondary" id="rgAnalyticsRefresh">Actualizar</button></div></div>
+          <div class="pagehead rgd-head"><div><p class="eyebrow red">RECEPCIONES · DASHBOARD</p><h1>RG-CL-001 · Nuez con cáscara</h1><p id="rgAnalyticsCount">Cargando lotes…</p></div><div class="row"><button type="button" class="primary" id="rgBookBtn">Ver libro RG-CL-001 (todas las recepciones)</button><button type="button" class="secondary" id="rgAnalyticsBack">← Volver a Recepciones</button><button type="button" class="secondary" id="rgAnalyticsRefresh">Actualizar</button></div></div>
           <div class="rgd-filters panel">
             <label>Lote o productor<input id="rgAnalyticsLote" type="search" placeholder="Ej. 2283 o San Francisco"></label>
             <label>Variedad<select id="rgAnalyticsVariedad"><option value="">Todas</option></select></label>
@@ -283,6 +283,12 @@
             <label>Hasta<input id="rgAnalyticsTo" type="date"></label>
             <button type="button" class="ghost" id="rgAnalyticsClear">Limpiar filtros</button>
           </div>
+          <details class="panel rgd-import" id="rgAnalyticsImport"><summary><b>Importar Excel RG-CL-001</b> <span class="muted">Cargar todas las hojas de un libro .xlsx al dashboard</span></summary>
+            <label class="upload">Archivo .xlsx<input type="file" id="rgAnalyticsFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
+            <p id="rgAnalyticsStatus" role="status" aria-live="polite" class="muted">El archivo original se conserva en tu equipo; se extraen los indicadores por lote a Firebase.</p>
+            <small class="muted">Promedio aritmético entre análisis (cada hoja: camión, calibre o submuestra cuenta una vez), sin ponderación por kilos. Los datos vacíos no cuentan. Un valor sin «%» entre 0 y 1 es ambiguo y no se promedia (queda como alerta).</small>
+            <div id="rgAnalyticsReport"></div>
+          </details>
           <div id="rgAnalyticsKpis" class="rgd-kpis"></div>
           <div class="rgd-grid">
             <section class="panel rgd-card"><h2>Clasificación por color</h2><p class="muted">Promedio de % sobre la pepa, de claro a oscuro.</p><div id="rgAnalyticsColor"></div></section>
@@ -290,15 +296,10 @@
           </div>
           <section class="panel rgd-card"><div class="rgd-card-head"><div><h2>Evolución por recepción</h2><p class="muted">Cada punto es un análisis (hoja). La línea punteada es el promedio del período.</p></div><label>Indicador<select id="rgAnalyticsTrendMetric"><option value="rendimiento">Rendimiento</option><option value="mariposas">Mariposas</option><option value="claros">Extra Light + Light</option><option value="humedadFinal">Humedad final</option><option value="defectos">Defectos de pepa</option></select></label></div><div id="rgAnalyticsTrend" class="rgd-trend"></div></section>
           <section class="panel rgd-card"><div class="rgd-card-head"><div><h2>Resultados por lote</h2><p class="muted">Haga clic en un encabezado para ordenar.</p></div></div>
-            <div class="rgd-scroll"><table class="rgd-table"><thead><tr><th data-sort="lote">Lote</th><th data-sort="fecha">Fecha</th><th data-sort="productor">Productor</th><th data-sort="variedad">Variedad</th><th data-sort="mariposas" class="num">Mariposas</th><th data-sort="claros" class="num">EL + L</th><th data-sort="humedadFinal" class="num">Humedad</th><th data-sort="defectos" class="num">Defectos</th><th data-sort="rendimiento" class="num">Rendimiento</th><th>Alertas</th></tr></thead><tbody id="rgAnalyticsRows"></tbody></table></div>
+            <div class="rgd-scroll"><table class="rgd-table"><thead><tr><th data-sort="lote">Lote</th><th data-sort="fecha">Fecha</th><th data-sort="productor">Productor</th><th data-sort="variedad">Variedad</th><th data-sort="mariposas" class="num">Mariposas</th><th data-sort="claros" class="num">EL + L</th><th data-sort="humedadFinal" class="num">Humedad</th><th data-sort="defectos" class="num">Defectos</th><th data-sort="rendimiento" class="num">Rendimiento</th><th>Alertas</th><th>Archivo</th></tr></thead><tbody id="rgAnalyticsRows"></tbody></table></div>
             <div id="rgAnalyticsMore" class="rgd-more"></div>
           </section>
-          <details class="panel rgd-import" id="rgAnalyticsImport"><summary><b>Importar Excel RG-CL-001</b> <span class="muted">Cargar todas las hojas de un libro .xlsx al dashboard</span></summary>
-            <label class="upload">Archivo .xlsx<input type="file" id="rgAnalyticsFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
-            <p id="rgAnalyticsStatus" role="status" aria-live="polite" class="muted">El archivo original se conserva en tu equipo; se extraen los indicadores por lote a Firebase.</p>
-            <small class="muted">Promedio aritmético entre análisis (cada hoja: camión, calibre o submuestra cuenta una vez), sin ponderación por kilos. Los datos vacíos no cuentan. Un valor sin «%» entre 0 y 1 es ambiguo y no se promedia (queda como alerta).</small>
-            <div id="rgAnalyticsReport"></div>
-          </details>
+          
         </div>
 
       </section>
@@ -510,5 +511,5 @@
 <script src="assets/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
   <script src="portada.js?v=20261014-marrasquinos-hero-1"></script>
-  <script type="module" src="app.js?v=20261109-1"></script>
+  <script type="module" src="app.js?v=20261109-2"></script>
 </body></html>

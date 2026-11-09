@@ -15,7 +15,7 @@ const clean=e=>e.filter(x=>!/open-meteo|ERR_FAILED|DIALOG: (Recepción|Registro)
  const txt=await page.textContent('.qhv-detail');ok('Ver registro · muestra datos sin editar',txt.includes('E2E-2710')&&txt.includes('PROVEEDOR E2E')&&txt.includes('Humedad final'),'contiene lote, proveedor y mediciones');
  ok('Ver registro · sin requisito aprobado no inventa límites',txt.includes('Sin requisito aprobado'));
  await page.click('.qhv-detail [data-excel]');await page.waitForSelector('.qhv-excel .qhv-sheet',{timeout:15000});
- const xt=await page.textContent('.qhv-excel .qhv-body');ok('Ver Excel · se abre dentro de la app con la plantilla',xt.includes('RG-CL-001')&&/E2E-2710|PROVEEDOR E2E/.test(xt),'hojas: '+(await page.locator('.qhv-excel .qhv-tabs button').count()));
+ const xt=await page.textContent('.qhv-excel .qhv-body');ok('Ver Excel · abre el libro 01 dentro de la app (pestaña de la recepción)',xt.includes('RG-CL-001')&&/E2E-2710|PROVEEDOR E2E/.test(xt),'pestañas: '+(await page.locator('.qhv-excel .qhv-tabs button').count()));
  await page.fill('.qhv-excel [data-q]','PROVEEDOR E2E');ok('Ver Excel · búsqueda resalta celdas',await page.locator('.qhv-excel td.qhv-hit').count()>0);
  const [dl]=await Promise.all([page.waitForEvent('download'),page.click('.qhv-excel [data-dl]')]);ok('Descargar Excel · acción separada',/^RG-CL-001_E2E-2710\.xlsx$/.test(dl.suggestedFilename()),dl.suggestedFilename());
  await page.click('.qhv-excel [data-qhv-close]');await page.click('.qhv-detail [data-tab="hist"]');await page.waitForTimeout(500);
@@ -28,14 +28,17 @@ const clean=e=>e.filter(x=>!/open-meteo|ERR_FAILED|DIALOG: (Recepción|Registro)
  await page.fill('#qhGlobalSearch','E2E-2710');await page.waitForTimeout(300);ok('Buscador global · encuentra el lote',(await page.locator('#qhGlobalResults .qh-gs-item').count())===1);
  await page.fill('#qhGlobalSearch','271');await page.waitForTimeout(300);ok('Buscador · «271» no coincide con lote E2E-2710 (sin similitudes numéricas)',(await page.locator('#qhGlobalResults .qh-gs-item').count())===0,await page.textContent('#qhGlobalResults'));
  await page.fill('#qhGlobalSearch','1000');await page.waitForTimeout(300);ok('Buscador · un peso (1000 g) no se confunde con lote',(await page.locator('#qhGlobalResults .qh-gs-item').count())===0);
+ await page.fill('#qhGlobalSearch','');await page.click('.side button[data-view="recepcion"]');await page.click('[data-reception-section="dashboard"]');await page.waitForTimeout(800);ok('Recepciones → Dashboard RG-CL-001 visible con indicadores',await page.isVisible('#rgAnalyticsKpis'));
+ const rgd=await page.textContent('#rgAnalyticsPanel');ok('Dashboard RG-CL-001 incluye recepciones ingresadas en la app (no solo Excel importados)',/E2E-2710/.test(rgd)||!/Sin lotes|0 lotes/.test(rgd),rgd.slice(0,160).replace(/\s+/g,' '));
  await page.click('.side button[data-view="home"]');await page.waitForTimeout(300);const dash=await page.textContent('#qhDashboard');ok('Dashboard Calidad · cifras de registros reales',dash.includes('Dashboard de Calidad')&&/1\s*Registros/.test(dash.replace(/\s+/g,' ')));
  await page.fill('#qhdProveedor','NO-EXISTE');await page.waitForTimeout(200);ok('Dashboard · filtros sin datos muestran «Sin datos disponibles»',(await page.textContent('#qhDashboard')).includes('Sin datos disponibles'));
- await page.screenshot({path:process.env.SHOTS+'/calidad-dashboard.png',fullPage:false});
+ await page.fill('#qhdProveedor','');await page.waitForTimeout(200);await page.locator('#qhDashboard').scrollIntoViewIfNeeded();await page.screenshot({path:process.env.SHOTS+'/calidad-dashboard.png',fullPage:false});
  console.log('errores calidad',clean(errors));await page.context().close();}
 // ---- Gerencia: dashboard ejecutivo, sin edición (interfaz + servidor)
 {const {page,errors}=await h.open('ug');await page.waitForTimeout(2500);const dash=await page.textContent('#qhDashboard');
  ok('Gerencia · ingresa y ve Dashboard ejecutivo',dash.includes('Dashboard ejecutivo'),errors.filter(e=>e.startsWith('DIALOG')).join('|'));
- ok('Gerencia · no ve menú Recepción/Despacho',!(await page.isVisible('.side button[data-view="recepcion"]'))&&!(await page.isVisible('.side button[data-view="despacho"]')));
+ ok('Gerencia · ve Recepciones (dashboard) pero no Despacho',(await page.isVisible('.side button[data-view="recepcion"]'))&&!(await page.isVisible('.side button[data-view="despacho"]')));
+ ok('Gerencia · no puede guardar recepciones',await page.$eval('#rg001Form button[type="submit"]',b=>b.disabled));
  await page.click('.side button[data-view="registros"]');await page.waitForTimeout(300);ok('Gerencia · botón Editar deshabilitado',await page.locator('.rec-card [data-edit]').first().isDisabled());
  const before=h.writes.length;const res=await page.evaluate(async()=>{const r=await fetch('/api/data/commit',{method:'POST',headers:{authorization:'Bearer test-token:ug','content-type':'application/json'},body:JSON.stringify({operations:[{op:'set',collection:'qualityRecords',id:'x',data:{a:1},version:0}]})});return r.status});
  ok('Gerencia · escritura directa por API rechazada (403)',res===403&&h.writes.length===before);
