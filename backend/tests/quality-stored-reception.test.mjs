@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { evaluateStoredReception } from '../quality-stored-reception.mjs';
+
+const actor = {uid:'quality-user',role:'Calidad'};
+const reception = {id:'rec-1',lot:'2710',productCode:'SKU-1',measurements:[{code:'defecto',value:20,unit:'%'}]};
+const catalog = [{id:'spec-1',productCode:'SKU-1',approvalStatus:'approved',approvedBy:'qa-manager',approvedAt:'2026-01-01',effectiveFrom:'2026-01-01',expiresAt:'2027-01-01',document:'FT-1',version:'2',requirements:[{code:'defecto',unit:'%',max:15,clause:'4.2'}]}];
+test('stored evaluation uses approved storage and preserves lot and evidence',async()=>{
+ const result=await evaluateStoredReception({receptionId:'rec-1',actor,loadReception:async()=>({...reception,catalog:[{max:99}]}),loadApprovedCatalog:async()=>catalog,evaluatedAt:'2026-11-08'});
+ assert.equal(result.results[0].status,'FUERA_DE_LIMITE');
+ assert.equal(result.results[0].source.clause,'4.2');
+ assert.equal(result.automaticRelease,false);
+ assert.equal(result.receptionId,'rec-1');
+});
+test('unauthorized caller cannot invoke storage loaders',async()=>{
+ let calls=0;
+ await assert.rejects(evaluateStoredReception({receptionId:'rec-1',actor:{uid:'x',role:'Consulta'},loadReception:async()=>{calls++;return reception},loadApprovedCatalog:async()=>catalog}),/Unauthorized/);
+ assert.equal(calls,0);
+});
+test('mismatched stored record fails closed before catalog read',async()=>{
+ let calls=0;
+ await assert.rejects(evaluateStoredReception({receptionId:'rec-1',actor,loadReception:async()=>({...reception,id:'other'}),loadApprovedCatalog:async()=>{calls++;return catalog}}),/mismatch/);
+ assert.equal(calls,0);
+});
+test('missing trusted catalog cannot silently pass',async()=>{
+ await assert.rejects(evaluateStoredReception({receptionId:'rec-1',actor,loadReception:async()=>reception,loadApprovedCatalog:async()=>null}),/catalog/);
+});
