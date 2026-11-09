@@ -99,6 +99,7 @@ async function commit(pool,user,input,readProfile){
    else if(before)action='retiro de evidencia';else continue;
    if(!validPart(data.lastAuditId))fail('Invalid audit reference');
    const audit={id:data.lastAuditId,entityCollection:op.collection,entityId:op.id,entityRevision:data.revision||change.version,action,atClient:now,atServer:timestamp(now),byUid:user.uid,by:user.email,byName:user.email,role:user.role,fromState:before?.data.estado||'',toState:data.estado||'',reason:String(data.motivoAnulacion||data.removeReason||candidate?.data.reason||'').slice(0,1000)};
+   if(op.collection==='qualityRecords'&&before)audit.changes=fieldChanges(before.data,data);
    if(op.collection==='aqlInspections')Object.assign(audit,{product:data.product,batch:data.batch,result:data.overall});
    if(op.collection==='qualityEvidence'&&conformParent(await lookup(data.entityCollection,data.entityId)))audit.scope='excepcion-conforme';
    if(await load('qualityAudit',audit.id))fail('Audit event already exists',409);
@@ -124,6 +125,10 @@ async function commit(pool,user,input,readProfile){
 }
 const conformParent=parent=>parent?.conformado===true||['Conforme','Conforme con observación'].includes(parent?.estado);
 
+// Campos modificados (valor anterior → nuevo) calculados en el servidor: el cliente no puede omitirlos ni falsearlos.
+const AUDIT_SKIP=new Set(['revision','lastAuditId','updatedAt','updatedAtServer','updatedBy','updatedByName','createdAtServer','_isNew','_needsServerCreated']);
+const auditValue=v=>v===undefined||v===null?'':typeof v==='object'?JSON.stringify(v).slice(0,200):String(v).slice(0,200);
+export function fieldChanges(before={},after={}){const keys=[...new Set([...Object.keys(before||{}),...Object.keys(after||{})])].filter(k=>!AUDIT_SKIP.has(k)).sort();const out=[];for(const k of keys){const a=auditValue(before?.[k]),b=auditValue(after?.[k]);if(a!==b)out.push({field:k,before:a,after:b});if(out.length>=60)break}return out}
 export async function handleDataApi({req,res,url,pool,user,body,send,readProfile}){
  if(url.pathname==='/api/data/commit'&&req.method==='POST'){send(res,200,await commit(pool,user,await body(req),readProfile));return true;}
  const match=/^\/api\/data\/([^/]+)(?:\/([^/]+))?$/.exec(url.pathname);

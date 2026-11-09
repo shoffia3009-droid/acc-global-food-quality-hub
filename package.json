@@ -20,7 +20,9 @@
     "diagnosticar:permisos": "node scripts/diagnosticar-permisos.mjs",
     "verificar:reglas": "node scripts/publicar-reglas.mjs --check",
     "publicar:reglas": "node scripts/publicar-reglas.mjs",
-    "revertir:reglas": "node scripts/publicar-reglas.mjs --revertir"
+    "revertir:reglas": "node scripts/publicar-reglas.mjs --revertir",
+    "test:e2e": "node tests/e2e/flows.mjs && node tests/e2e/evidence.mjs && node tests/e2e/mobile.mjs",
+    "test:views": "node tests/quality-hub-views-test.mjs"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^5.0.1",

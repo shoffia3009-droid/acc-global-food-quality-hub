@@ -7,7 +7,7 @@ const start=source.indexOf('async function openEvidenceItem('),end=source.indexO
 assert.ok(start>0&&end>start);
 function harness({online=true,remote={type:'application/pdf',bytes:'server'},local={type:'application/pdf',bytes:'local'}}={}){
  const calls={remote:0,local:0,downloads:[],alerts:[],opened:[]};
- const context={navigator:{onLine:online},isRemoteMeta:e=>Boolean(e.storageRef),rgPhotoGet:async()=>{calls.local++;return {blob:local};},remoteBlobFromMeta:async()=>{calls.remote++;return remote;},downloadBlob:(blob,name)=>calls.downloads.push({blob,name}),alert:m=>calls.alerts.push(m),window:{open:url=>calls.opened.push(url)},URL:{createObjectURL:()=> 'blob:preview',revokeObjectURL:()=>{}},setTimeout:()=>{}};
+ const context={navigator:{onLine:online},isRemoteMeta:e=>Boolean(e.storageRef),rgPhotoGet:async()=>{calls.local++;return {blob:local};},remoteBlobFromMeta:async()=>{calls.remote++;return remote;},downloadBlob:(blob,name)=>calls.downloads.push({blob,name}),alert:m=>calls.alerts.push(m),window:{open:url=>calls.opened.push(url)},openEvidenceViewer:v=>calls.opened.push(v),evidenceKind:()=>'PDF',evidenceWhere:()=>'',recordEvidenceDoc:()=>null,URL:{createObjectURL:()=> 'blob:preview',revokeObjectURL:()=>{}},setTimeout:()=>{}};
  const open=runInNewContext(source.slice(start,end)+';openEvidenceItem',context);
  return {open,calls};
 }
@@ -28,7 +28,8 @@ test('missing remote copy is not silently replaced by local data',async()=>{
  await open({name:'missing.pdf',storageRef:'neon:test',localPhotoId:'local'},{download:true});
  assert.equal(calls.local,0);assert.equal(calls.downloads.length,0);assert.equal(calls.alerts.length,1);
 });
-test('view action keeps the existing local preview behavior',async()=>{
+// 09-11-2026: «Ver» abre el visor integrado (no una pestaña ni una descarga).
+test('view action opens the in-app viewer with the local copy',async()=>{
  const {open,calls}=harness();
  await open({name:'preview.pdf',localPhotoId:'local'});
  assert.equal(calls.local,1);assert.equal(calls.opened.length,1);assert.equal(calls.downloads.length,0);

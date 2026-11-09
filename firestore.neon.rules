@@ -32,7 +32,7 @@ service cloud.firestore {
         && data.email is string && data.email == email && email.size() <= 320
         && email == email.lower() && email.matches('^[^@]+@[^@]+[.][^@]+$')
         && data.rol is string && data.rol.size() <= 20
-        && data.rol.lower() in ['administrador', 'calidad', 'consulta']
+        && data.rol.lower() in ['administrador', 'calidad', 'gerencia', 'consulta']
         && data.activo is bool
         && optionalText(data, 'uid', 128) && optionalText(data, 'nombre', 250)
         && optionalText(data, 'createdBy', 320) && optionalText(data, 'updatedBy', 320)
