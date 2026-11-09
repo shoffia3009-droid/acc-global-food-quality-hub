@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>ACC Global Food · Quality Hub</title>
-  <link rel="stylesheet" href="styles.css?v=20261109-1">
+  <link rel="stylesheet" href="styles.css?v=20261109-2">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   
   <script src="assets/nch44-data.js"></script>
@@ -89,7 +89,6 @@
     </header>
     <main>
       <section id="home" class="view active-view qp3 qh-v14-home" aria-labelledby="qp3Title">
-<section id="qhDashboard" class="qhd panel" aria-label="Dashboard por perfil"></section>
 
   <div class="q4-hero" id="qp4" aria-roledescription="carrusel" aria-label="Fotos de la planta">
     <div class="q4-slides">
@@ -289,8 +288,9 @@
             <section class="panel rgd-card"><h2>Presentación de la pepa</h2><p class="muted">Promedio de % por tipo de corte.</p><div id="rgAnalyticsPres"></div></section>
           </div>
           <section class="panel rgd-card"><div class="rgd-card-head"><div><h2>Evolución por recepción</h2><p class="muted">Cada punto es un análisis (hoja). La línea punteada es el promedio del período.</p></div><label>Indicador<select id="rgAnalyticsTrendMetric"><option value="rendimiento">Rendimiento</option><option value="mariposas">Mariposas</option><option value="claros">Extra Light + Light</option><option value="humedadFinal">Humedad final</option><option value="defectos">Defectos de pepa</option></select></label></div><div id="rgAnalyticsTrend" class="rgd-trend"></div></section>
+          <section id="qhDashboard" class="qhd panel" aria-label="Dashboard de recepciones y registros"></section>
           <section class="panel rgd-card"><div class="rgd-card-head"><div><h2>Resultados por lote</h2><p class="muted">Haga clic en un encabezado para ordenar.</p></div></div>
-            <div class="rgd-scroll"><table class="rgd-table"><thead><tr><th data-sort="lote">Lote</th><th data-sort="fecha">Fecha</th><th data-sort="productor">Productor</th><th data-sort="variedad">Variedad</th><th data-sort="mariposas" class="num">Mariposas</th><th data-sort="claros" class="num">EL + L</th><th data-sort="humedadFinal" class="num">Humedad</th><th data-sort="defectos" class="num">Defectos</th><th data-sort="rendimiento" class="num">Rendimiento</th><th>Alertas</th></tr></thead><tbody id="rgAnalyticsRows"></tbody></table></div>
+            <div class="rgd-scroll"><table class="rgd-table"><thead><tr><th data-sort="lote">Lote</th><th data-sort="fecha">Fecha</th><th data-sort="productor">Productor</th><th data-sort="variedad">Variedad</th><th data-sort="mariposas" class="num">Mariposas</th><th data-sort="claros" class="num">EL + L</th><th data-sort="humedadFinal" class="num">Humedad</th><th data-sort="defectos" class="num">Defectos</th><th data-sort="rendimiento" class="num">Rendimiento</th><th>Alertas</th><th>Archivo</th></tr></thead><tbody id="rgAnalyticsRows"></tbody></table></div>
             <div id="rgAnalyticsMore" class="rgd-more"></div>
           </section>
           <details class="panel rgd-import" id="rgAnalyticsImport"><summary><b>Importar Excel RG-CL-001</b> <span class="muted">Cargar todas las hojas de un libro .xlsx al dashboard</span></summary>
@@ -510,5 +510,5 @@
 <script src="assets/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
   <script src="portada.js?v=20261014-marrasquinos-hero-1"></script>
-  <script type="module" src="app.js?v=20261109-1"></script>
+  <script type="module" src="app.js?v=20261109-2"></script>
 </body></html>

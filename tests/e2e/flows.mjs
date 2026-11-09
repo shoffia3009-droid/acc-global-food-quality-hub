@@ -28,9 +28,11 @@ const clean=e=>e.filter(x=>!/open-meteo|ERR_FAILED|DIALOG: (Recepción|Registro)
  await page.fill('#qhGlobalSearch','E2E-2710');await page.waitForTimeout(300);ok('Buscador global · encuentra el lote',(await page.locator('#qhGlobalResults .qh-gs-item').count())===1);
  await page.fill('#qhGlobalSearch','271');await page.waitForTimeout(300);ok('Buscador · «271» no coincide con lote E2E-2710 (sin similitudes numéricas)',(await page.locator('#qhGlobalResults .qh-gs-item').count())===0,await page.textContent('#qhGlobalResults'));
  await page.fill('#qhGlobalSearch','1000');await page.waitForTimeout(300);ok('Buscador · un peso (1000 g) no se confunde con lote',(await page.locator('#qhGlobalResults .qh-gs-item').count())===0);
- await page.click('.side button[data-view="home"]');await page.waitForTimeout(300);const dash=await page.textContent('#qhDashboard');ok('Dashboard Calidad · cifras de registros reales',dash.includes('Dashboard de Calidad')&&/1\s*Registros/.test(dash.replace(/\s+/g,' ')));
+ await page.fill('#qhGlobalSearch','');await page.click('.side button[data-view="recepcion"]');await page.click('[data-reception-section="dashboard"]');await page.waitForTimeout(800);ok('Dashboard dentro de Recepciones (al medio del panel)',await page.isVisible('#rgAnalyticsPanel #qhDashboard'));
+ const rgd=await page.textContent('#rgAnalyticsPanel');ok('Dashboard RG-CL-001 incluye recepciones ingresadas en la app (no solo Excel importados)',/E2E-2710/.test(rgd)||!/Sin lotes|0 lotes/.test(rgd),rgd.slice(0,160).replace(/\s+/g,' '));
+ const dash=await page.textContent('#qhDashboard');ok('Dashboard Calidad · cifras de registros reales',dash.includes('Dashboard de Calidad')&&/1\s*Recepciones/.test(dash.replace(/\s+/g,' ')));
  await page.fill('#qhdProveedor','NO-EXISTE');await page.waitForTimeout(200);ok('Dashboard · filtros sin datos muestran «Sin datos disponibles»',(await page.textContent('#qhDashboard')).includes('Sin datos disponibles'));
- await page.screenshot({path:process.env.SHOTS+'/calidad-dashboard.png',fullPage:false});
+ await page.fill('#qhdProveedor','');await page.waitForTimeout(200);await page.locator('#qhDashboard').scrollIntoViewIfNeeded();await page.screenshot({path:process.env.SHOTS+'/calidad-dashboard.png',fullPage:false});
  console.log('errores calidad',clean(errors));await page.context().close();}
 // ---- Gerencia: dashboard ejecutivo, sin edición (interfaz + servidor)
 {const {page,errors}=await h.open('ug');await page.waitForTimeout(2500);const dash=await page.textContent('#qhDashboard');

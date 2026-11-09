@@ -7,15 +7,19 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const dmy=iso=>/^\d{4}-\d{2}-\d{2}/.test(String(iso||''))?`${String(iso).slice(8,10)}-${String(iso).slice(5,7)}-${String(iso).slice(0,4)}`:String(iso||'');
 const n1=v=>Number.isFinite(v)?v.toFixed(1).replace('.',','):'—';
 const numOrNull=v=>{if(v===null||v===undefined||String(v).trim()==='')return null;const n=Number(String(v).replace(',','.'));return Number.isFinite(n)?n:null};
+// Datos históricos: ítems que no son lista y fechas guardadas como Timestamp/Date no deben romper los cálculos.
+const arr=v=>Array.isArray(v)?v:[];
+export function isoOf(v){if(!v)return '';if(typeof v==='string')return v.slice(0,10);if(v instanceof Date)return v.toISOString().slice(0,10);if(typeof v.toDate==='function'){try{return v.toDate().toISOString().slice(0,10)}catch{return ''}}if(typeof v.seconds==='number')return new Date(v.seconds*1000).toISOString().slice(0,10);if(typeof v.__acsaTimestamp==='string')return v.__acsaTimestamp.slice(0,10);return ''}
+export const recordIso=r=>isoOf(r?.fecha)||isoOf(r?.fechaFinal)||isoOf(r?.fechaProceso)||isoOf(r?.createdAt);
 const norm=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim();
 
 // ---------- Perfiles ----------
 // Matriz explícita. Gerencia y Consulta son de solo lectura (el servidor y las reglas lo exigen, no solo la interfaz).
 export const ROLE_MATRIX={
- gerencia:{label:'Gerencia',home:'Dashboard ejecutivo',write:false,approve:false,users:false,audit:true,views:['home','registros','trazabilidad','documentos','requisitos','bloqueados','vida']},
+ gerencia:{label:'Gerencia',home:'Dashboard ejecutivo',write:false,approve:false,users:false,audit:true,views:['home','recepcion','registros','trazabilidad','documentos','requisitos','bloqueados','vida']},
  calidad:{label:'Calidad',home:'Dashboard de Calidad',write:true,approve:false,users:false,audit:true,views:null},
  administrador:{label:'Administración',home:'Dashboard administrativo',write:true,approve:true,users:true,audit:true,views:null},
- consulta:{label:'Consulta',home:'Consulta',write:false,approve:false,users:false,audit:false,views:['home','registros','trazabilidad','documentos','requisitos','bloqueados','vida']}
+ consulta:{label:'Consulta',home:'Consulta',write:false,approve:false,users:false,audit:false,views:['home','recepcion','registros','trazabilidad','documentos','requisitos','bloqueados','vida']}
 };
 export const roleInfo=role=>ROLE_MATRIX[String(role||'').toLowerCase()]||ROLE_MATRIX.consulta;
 
@@ -23,7 +27,7 @@ export const roleInfo=role=>ROLE_MATRIX[String(role||'').toLowerCase()]||ROLE_MA
 // Solo campos de identificación. Coincidencia exacta del token (o lote que empieza por el token seguido de separador).
 // Antes se buscaba en JSON.stringify(registro): «2710» coincidía con pesos, fechas o ids → asociaciones falsas.
 const LOT_FIELDS=['lote','rg001_recepcion','loteInterno','loteExterno','numeroRecepcion','ovNumero','documentoFinal','factura','guia'];
-function lotValues(r){const out=[];for(const k of LOT_FIELDS)if(r?.[k])out.push({field:k,value:String(r[k])});for(const it of r?.items||[])if(it?.lote)out.push({field:'items.lote',value:String(it.lote),producto:it.producto});return out}
+function lotValues(r){const out=[];for(const k of LOT_FIELDS)if(r?.[k])out.push({field:k,value:String(r[k])});for(const it of arr(r?.items))if(it?.lote)out.push({field:'items.lote',value:String(it.lote),producto:it.producto});return out}
 export function lotMatches(value,q){const v=norm(value),t=norm(q);if(!v||!t)return false;if(v===t)return true;return v.split(/[\s,;/|]+/).some(part=>part===t||part.startsWith(t+'-')||part.startsWith(t+'.'))}
 export function searchByLot(q,{records=[],analyses=[]}={}){
  const term=String(q||'').trim();if(!term)return {term,hits:[],empty:true};
@@ -33,7 +37,7 @@ export function searchByLot(q,{records=[],analyses=[]}={}){
  return {term,hits,empty:!hits.length};
 }
 // Búsqueda libre (producto, proveedor, cliente, estado, fecha, OV...) para el buscador global.
-export function searchText(r){return norm([r.producto,r.productoVariedad,r.proveedor,r.productor,r.cliente,r.variedad,r.estado,r.kind,r.type,r.fecha,dmy(r.fecha),r.ovNumero,r.documentoFinal,r.factura,...lotValues(r).map(x=>x.value),...(r.items||[]).map(i=>i.producto)].filter(Boolean).join(' '))}
+export function searchText(r){return norm([r.producto,r.productoVariedad,r.proveedor,r.productor,r.cliente,r.variedad,r.estado,r.kind,r.type,r.fecha,dmy(r.fecha),r.ovNumero,r.documentoFinal,r.factura,...lotValues(r).map(x=>x.value),...arr(r.items).map(i=>i?.producto)].filter(Boolean).join(' '))}
 // Tokens numéricos (lotes, OV, recepciones) exigen palabra completa: «271» no coincide con «2710». Texto: coincidencia parcial.
 export function globalSearch(q,records=[]){const tokens=norm(q).split(/\s+/).filter(Boolean);if(!tokens.length)return [];return records.filter(r=>r?.eliminado!==true).filter(r=>{const t=searchText(r),words=new Set(t.split(/[^a-z0-9]+/));return tokens.every(x=>/^\d+$/.test(x)?words.has(x):t.includes(x))})}
 
@@ -84,27 +88,28 @@ export function evaluateCompliance(measure,{producto,fecha,catalog}){
 
 // ---------- Dashboard ----------
 const inRange=(iso,f)=>(!f.from||iso>=f.from)&&(!f.to||iso<=f.to);
-export function filterRecords(records,f={}){return records.filter(r=>{if(r?.eliminado===true||r?.estado==='Anulado')return false;const iso=String(r.fecha||r.fechaFinal||r.fechaProceso||r.createdAt||'').slice(0,10);if(!inRange(iso,f))return false;
+export function filterRecords(records,f={}){return records.filter(r=>{if(r?.eliminado===true||r?.estado==='Anulado')return false;const iso=recordIso(r);if((f.from||f.to)&&!iso)return false;if(!inRange(iso,f))return false;
  if(f.type&&r.type!==f.type)return false;if(f.estado&&r.estado!==f.estado)return false;
- if(f.producto&&!norm([r.producto,r.productoVariedad,...(r.items||[]).map(i=>i.producto)].join(' ')).includes(norm(f.producto)))return false;
+ if(f.producto&&!norm([r.producto,r.productoVariedad,...arr(r.items).map(i=>i?.producto)].join(' ')).includes(norm(f.producto)))return false;
  if(f.proveedor&&!norm([r.proveedor,r.productor].join(' ')).includes(norm(f.proveedor)))return false;
  if(f.cliente&&!norm(r.cliente).includes(norm(f.cliente)))return false;
  if(f.lote&&!lotValues(r).some(x=>lotMatches(x.value,f.lote)))return false;return true})}
 export function computeDashboard(records,f={},{evidenceCount=()=>null}={}){
- const list=filterRecords(records,f);const rec=list.filter(r=>r.type==='recepcion');
+ const list=filterRecords(arr(records).filter(r=>r&&typeof r==='object'),f);const rec=list.filter(r=>r.type==='recepcion');
  const count=pred=>list.filter(pred).length;
  const conformes=rec.filter(r=>['Conforme','Conforme con observación'].includes(r.estado)).length,noConf=rec.filter(r=>['Rechazado','Bloqueado'].includes(r.estado)).length;
  const byKey=(fn)=>{const m=new Map();for(const r of list){const k=fn(r);if(!k)continue;m.set(k,(m.get(k)||0)+1)}return [...m.entries()].sort((a,b)=>b[1]-a[1])};
- const byMonth=byKey(r=>String(r.fecha||r.fechaFinal||r.fechaProceso||'').slice(0,7)).sort((a,b)=>a[0].localeCompare(b[0]));
- const withoutEvidence=list.filter(r=>{const n=evidenceCount(r);return n===0});
+ const byMonth=byKey(r=>recordIso(r).slice(0,7)).sort((a,b)=>a[0].localeCompare(b[0]));
+ const withoutEvidence=list.filter(r=>{let n=null;try{n=evidenceCount(r)}catch{}return n===0});
+ const byStateRec=new Map();for(const r of rec){const k=r.estado||'Sin estado';byStateRec.set(k,(byStateRec.get(k)||0)+1)}
  return {total:list.length,hasData:list.length>0,recepciones:rec.length,conformes,noConformes:noConf,
   pctConformes:rec.length?conformes*100/rec.length:null,
   pendientes:count(r=>r.estado==='Pendiente'),bloqueados:count(r=>['Bloqueado','Rechazado'].includes(r.estado)),
   observaciones:count(r=>/observ/i.test(String(r.estado||''))||Boolean(r.rg001_observaciones||r.observacion||r.observaciones)),
   sinEvidencia:withoutEvidence.length,sinEvidenciaIds:withoutEvidence.map(r=>r.id),
   revision:count(r=>r.revisionEvidencia?.pendiente),
-  porProducto:byKey(r=>r.producto||r.productoVariedad||r.items?.[0]?.producto||''),porProveedor:byKey(r=>r.type==='recepcion'?(r.proveedor||r.productor||''):''),
-  porCliente:byKey(r=>r.type==='despacho'?r.cliente||'':''),porEstado:byKey(r=>r.estado||'Sin estado'),porMes:byMonth,list};
+  porProducto:byKey(r=>r.producto||r.productoVariedad||arr(r.items)[0]?.producto||''),porProveedor:byKey(r=>r.type==='recepcion'?(r.proveedor||r.productor||''):''),
+  porCliente:byKey(r=>r.type==='despacho'?r.cliente||'':''),estadosRecepcion:[...byStateRec.entries()],porEstado:byKey(r=>r.estado||'Sin estado'),porMes:byMonth,list};
 }
 
 // ---------- UI genérica ----------
@@ -134,12 +139,12 @@ export function workbookToHtml(XLSX,bytes){
   return {name,html:html+(truncated?'<p class="muted">Vista limitada a 800 filas × 60 columnas; descargue el archivo para ver el resto.</p>':''),cells};
  });
 }
-export function openWorkbookViewer({title,subtitle='',load,onDownload,note=''}){
+export function openWorkbookViewer({title,subtitle='',load,onDownload,note='',startSheet=''}){
  const {d}=dialog('qhv-excel',`<header class="qhv-head"><div><b>${esc(title)}</b><small>${esc(subtitle)}</small></div><div class="qhv-tools">
   <label class="qhv-search"><span class="sr-only">Buscar en la hoja</span><input type="search" placeholder="Buscar en la hoja" data-q></label>
   <button type="button" class="secondary" data-zoom="-1" aria-label="Reducir">−</button><span data-zoomv>100%</span><button type="button" class="secondary" data-zoom="1" aria-label="Ampliar">+</button>
   ${onDownload?'<button type="button" class="secondary" data-dl>Descargar</button>':''}<button type="button" class="secondary" data-qhv-close aria-label="Cerrar">${ICON.close}</button></div></header>
-  ${note?`<p class="qhv-note">${esc(note)}</p>`:''}<nav class="qhv-tabs" data-tabs></nav><div class="qhv-body" data-body><p class="qhv-loading">Abriendo archivo…</p></div><footer class="qhv-foot" data-foot></footer>`);
+  ${note?`<p class="qhv-note">${esc(note)}</p>`:''}<div class="qhv-body" data-body><p class="qhv-loading">Abriendo archivo…</p></div><nav class="qhv-tabs qhv-tabs-bottom" data-tabs aria-label="Pestañas del libro"></nav><footer class="qhv-foot" data-foot></footer>`);
  let zoom=1;const body=d.querySelector('[data-body]');const apply=()=>{const t=body.querySelector('.qhv-sheet');if(t)t.style.zoom=zoom;d.querySelector('[data-zoomv]').textContent=Math.round(zoom*100)+'%'};
  d.querySelectorAll('[data-zoom]').forEach(b=>b.onclick=()=>{zoom=Math.min(2,Math.max(.4,zoom+Number(b.dataset.zoom)*.1));apply()});
  if(onDownload)d.querySelector('[data-dl]').onclick=()=>onDownload();
@@ -147,9 +152,9 @@ export function openWorkbookViewer({title,subtitle='',load,onDownload,note=''}){
   const bytes=await load();if(!bytes||!bytes.byteLength)throw new Error('El archivo está vacío o no existe.');
   let sheets;try{sheets=workbookToHtml(window.XLSX,bytes)}catch(e){throw new Error('El archivo está dañado o no es un Excel válido ('+e.message+').')}
   const tabs=d.querySelector('[data-tabs]');const show=i=>{body.innerHTML=sheets[i].html;tabs.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('active',i===j));d.querySelector('[data-foot]').textContent=`Hoja «${sheets[i].name}» · ${sheets[i].cells} celda(s) con contenido · vista de solo lectura`;apply();search()};
-  tabs.innerHTML=sheets.map((s,i)=>`<button type="button" data-i="${i}">${esc(s.name)}</button>`).join('');tabs.querySelectorAll('button').forEach(b=>b.onclick=()=>show(Number(b.dataset.i)));
+  tabs.innerHTML=`<span class="qhv-tabcount">${sheets.length} hoja(s)</span>`+sheets.map((s,i)=>`<button type="button" data-i="${i}">${esc(s.name)}</button>`).join('');tabs.querySelectorAll('button').forEach(b=>b.onclick=()=>show(Number(b.dataset.i)));
   const q=d.querySelector('[data-q]');const search=()=>{const t=norm(q.value);let first=null,n=0;body.querySelectorAll('td').forEach(td=>{const hit=t&&norm(td.textContent).includes(t);td.classList.toggle('qhv-hit',Boolean(hit));if(hit){n++;first||=td}});if(first)first.scrollIntoView({block:'center',inline:'center'});if(t)d.querySelector('[data-foot]').textContent=`${n} coincidencia(s) para «${q.value}»`};
-  q.oninput=search;show(0);
+  q.oninput=search;const si=sheets.findIndex(x=>norm(x.name)===norm(startSheet));show(si>=0?si:0);tabs.querySelector('button.active')?.scrollIntoView({inline:'center',block:'nearest'});
  }catch(e){body.innerHTML=`<div class="qhv-error" role="alert"><b>No se pudo mostrar el Excel</b><p>${esc(e.message)}</p></div>`}})();
  return d;
 }
@@ -187,7 +192,7 @@ export async function openRecordDetail(record,ctx){
  const stClass=e=>({cumple:'ok','no-cumple':'bad',conflicto:'warn','unidad-incompatible':'warn','sin-requisito':'none'}[e.estado]);
  const {d,close}=dialog('qhv-detail',`<header class="qhv-head"><div><b>${esc(ctx.title)}${ctx.lot?` · Lote ${esc(ctx.lot)}`:''}</b><small>${esc(ctx.kindLabel)} · ${esc(dmy(ctx.dateIso))}</small></div><div class="qhv-tools">
   <button type="button" class="secondary" data-tab="resumen">Resumen</button><button type="button" class="secondary" data-tab="ev">Evidencias (${ctx.evidence.length})</button><button type="button" class="secondary" data-tab="hist">Historial</button>
-  ${ctx.onExcel?'<button type="button" class="secondary" data-excel>Ver Excel</button>':''}${ctx.onDownload?`<button type="button" class="secondary" data-dl>${esc(ctx.downloadLabel||'Descargar')}</button>`:''}
+  ${ctx.onExcel?'<button type="button" class="secondary" data-excel>Ver Excel</button>':''}${ctx.onOriginal?'<button type="button" class="secondary" data-original>Ver Excel original</button>':''}${ctx.onDownload?`<button type="button" class="secondary" data-dl>${esc(ctx.downloadLabel||'Descargar')}</button>`:''}
   <button type="button" class="primary" data-edit ${ctx.canEdit?.ok?'':`disabled title="${esc(ctx.canEdit?.reason||'')}"`}>Editar</button><button type="button" class="secondary" data-qhv-close aria-label="Cerrar">${ICON.close}</button></div></header>
   ${ctx.canEdit?.ok?'':`<p class="qhv-note">Vista de solo lectura. ${esc(ctx.canEdit?.reason||'')}</p>`}
   <div class="qhv-body" data-body>
@@ -205,7 +210,26 @@ export async function openRecordDetail(record,ctx){
  d.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));tab('resumen');
  let histLoaded=false;const loadHist=async()=>{if(histLoaded)return;histLoaded=true;const host=d.querySelector('[data-pane="hist"]');try{const rows=await ctx.audit();host.innerHTML=rows.length?`<ol class="qhv-history">${rows.map(a=>`<li><b>${esc(a.action||a.accion||'cambio')}</b> · ${esc(a.user||a.usuario||a.by||'')} · ${esc(String(a.at||a.fecha||'').slice(0,16).replace('T',' '))}${a.reason||a.motivo?` · Motivo: ${esc(a.reason||a.motivo)}`:''}${a.changes?.length?`<ul>${a.changes.map(c=>`<li>${esc(c.field)}: «${esc(c.before)}» → «${esc(c.after)}»</li>`).join('')}</ul>`:''}</li>`).join('')}</ol>`:'<p class="muted">Sin eventos de auditoría registrados para este registro.</p>'}catch(e){host.innerHTML=`<div class="qhv-error" role="alert"><b>No se pudo cargar el historial</b><p>${esc(e.message)}</p></div>`}};
  d.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>openEvidenceViewer({title:'Evidencias · '+ctx.title,items:ctx.evidence,start:Number(b.dataset.ev)}));
- d.querySelector('[data-excel]')?.addEventListener('click',()=>ctx.onExcel());d.querySelector('[data-dl]')?.addEventListener('click',()=>ctx.onDownload());
+ d.querySelector('[data-excel]')?.addEventListener('click',()=>ctx.onExcel());d.querySelector('[data-original]')?.addEventListener('click',()=>ctx.onOriginal());d.querySelector('[data-dl]')?.addEventListener('click',()=>ctx.onDownload());
  d.querySelector('[data-edit]').onclick=()=>{if(!ctx.canEdit?.ok)return;close();ctx.onEdit()};
  return d;
 }
+
+// ---------- Gráficos SVG simples (sin bibliotecas) ----------
+const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+export function monthLabel(ym){const [y,m]=String(ym).split('-');return MES[Number(m)-1]?`${MES[Number(m)-1]} ${String(y).slice(2)}`:ym}
+export function columnChart(rows,{height=170}={}){if(!rows.length)return '<p class="muted">Sin datos disponibles.</p>';const data=rows.slice(-12),max=Math.max(...data.map(r=>r[1]),1),w=Math.max(300,data.length*56),bw=Math.min(34,w/data.length-18);
+ return `<svg class="qhd-cols" viewBox="0 0 ${w} ${height+34}" role="img" aria-label="Evolución mensual de registros">${data.map(([k,v],i)=>{const x=i*(w/data.length)+(w/data.length-bw)/2,h=Math.max(2,v*height/max),y=height-h+14;return `<g><title>${esc(monthLabel(k))}: ${v}</title><rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="4"></rect><text x="${x+bw/2}" y="${y-4}" text-anchor="middle" class="v">${v}</text><text x="${x+bw/2}" y="${height+30}" text-anchor="middle">${esc(monthLabel(k))}</text></g>`}).join('')}</svg>`}
+
+// RG-CL-001 ingresado en la aplicación → mismo formato que un análisis importado desde Excel,
+// para que el Dashboard de Recepciones incluya los registros reales (antes solo veía los Excel importados).
+export function analysisFromRecord(r){
+ if(r?.kind!=='rg-cl-001'||r.eliminado===true||r.estado==='Anulado')return null;
+ const c=calculateRg001(r);if(!(c.kernelWeight>0))return null;
+ const pk=w=>c.kernelWeight>0?Math.round(w*1000/c.kernelWeight)/10:null;
+ const [ma,cu,cl]=c.categoryWeights,[el,li,la,am,y1,y2]=c.colorTotals;const hf=numOrNull(r.rg001_humedadFinal);
+ return {id:'app_'+r.id,recordId:r.id,lote:String(r.rg001_recepcion||r.lote||''),fecha:recordIso(r),productor:String(r.proveedor||r.productor||''),variedad:String(r.variedad||''),
+  presentacion:{mariposas:pk(ma),cuartos:pk(cu),cuartillos:pk(cl)},color:{extraLight:pk(el),light:pk(li),lightAmbar:pk(la),ambar:pk(am),yellowI:pk(y1),yellowII:pk(y2)},
+  defectos:c.defectPercent,humedadFinal:hf,rendimiento:c.sampleWeight>0?c.kernelYield:null,muestraPepaGr:c.kernelWeight,observaciones:String(r.rg001_observaciones||''),source:{format:'app',estado:r.estado||''}};
+}
+export function mergeAnalyses(imported,records){const out=[...(imported||[])];const seen=new Set(out.map(a=>a.lote+'|'+a.fecha));for(const r of records||[]){const a=analysisFromRecord(r);if(a&&a.lote&&!seen.has(a.lote+'|'+a.fecha)){seen.add(a.lote+'|'+a.fecha);out.push(a)}}return out}
