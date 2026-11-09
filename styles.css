@@ -2191,3 +2191,8 @@ nav.side #sideLogoutBtn{margin-top:18px;opacity:.85}
 .qhv-sheetinfo{margin:0;padding:6px 18px;font-size:.85rem;color:var(--muted);border-bottom:1px solid var(--line)}
 .qhv-tabs-bottom{position:sticky;bottom:0;overflow-x:auto;flex-wrap:nowrap}
 #rgBookBtn{min-height:40px}
+/* Vista fiel al Excel: líneas reales del archivo, cuadrícula tenue como Excel */
+.qhv-sheet.qhv-styled td{border:1px solid #eef0f2;font:13px/1.25 Calibri,Carlito,Arial,sans-serif;color:#000;padding:1px 3px;white-space:nowrap;overflow:hidden}
+.qhv-sheet.qhv-styled{background:#fff;border-collapse:collapse}
+.qhv-sheet .qhv-rh{width:40px}.qhv-sheet tbody th{white-space:nowrap}
+.qhv-sheetinfo.warn{color:#7a4a00;background:#fff8e6}

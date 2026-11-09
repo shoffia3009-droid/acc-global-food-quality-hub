@@ -119,18 +119,20 @@ const ICON={close:'✕'};
 // ---------- Visor Excel integrado ----------
 // Renderiza el libro dentro de la aplicación (hojas, celdas combinadas, anchos, negritas y rellenos cuando el archivo los trae).
 // La descarga es una acción separada. Nunca modifica el archivo.
-export function workbookToHtml(XLSX,bytes,{only=null}={}){
+export function workbookToHtml(XLSX,bytes,{only=null,styles=null}={}){
  const wb=XLSX.read(bytes,{type:'array',cellStyles:true,cellDates:true,...(only?{sheets:[only]}:{})});
  return wb.SheetNames.filter(n=>!only||n===only).map(name=>{const ws=wb.Sheets[name];if(!ws||!ws['!ref'])return {name,html:'<p class="muted">Hoja vacía.</p>',cells:0};
   const range=XLSX.utils.decode_range(ws['!ref']);const merges=ws['!merges']||[];const skip=new Set(),span=new Map();
   for(const m of merges){span.set(`${m.s.r},${m.s.c}`,{rs:m.e.r-m.s.r+1,cs:m.e.c-m.s.c+1});for(let r=m.s.r;r<=m.e.r;r++)for(let c=m.s.c;c<=m.e.c;c++)if(r!==m.s.r||c!==m.s.c)skip.add(`${r},${c}`)}
   const cols=ws['!cols']||[],rowsMeta=ws['!rows']||[];let cells=0;
   const maxC=Math.min(range.e.c,60),maxR=Math.min(range.e.r,800);
-  let html=`<table class="qhv-sheet"><colgroup><col class="qhv-rh">${Array.from({length:maxC-range.s.c+1},(_,i)=>{const w=cols[range.s.c+i]?.wpx||(cols[range.s.c+i]?.wch?cols[range.s.c+i].wch*7:64);return `<col style="width:${Math.max(18,Math.round(w))}px">`}).join('')}</colgroup><thead><tr><th></th>${Array.from({length:maxC-range.s.c+1},(_,i)=>`<th>${XLSX.utils.encode_col(range.s.c+i)}</th>`).join('')}</tr></thead><tbody>`;
+  let html=`<table class="qhv-sheet${styles?' qhv-styled':''}"><colgroup><col class="qhv-rh">${Array.from({length:maxC-range.s.c+1},(_,i)=>{const w=cols[range.s.c+i]?.wpx||(cols[range.s.c+i]?.wch?cols[range.s.c+i].wch*7:64);return `<col style="width:${Math.max(18,Math.round(w))}px">`}).join('')}</colgroup><thead><tr><th></th>${Array.from({length:maxC-range.s.c+1},(_,i)=>`<th>${XLSX.utils.encode_col(range.s.c+i)}</th>`).join('')}</tr></thead><tbody>`;
   for(let r=range.s.r;r<=maxR;r++){const h=rowsMeta[r]?.hpx;html+=`<tr${h?` style="height:${Math.round(h)}px"`:''}><th>${r+1}</th>`;
    for(let c=range.s.c;c<=maxC;c++){const key=`${r},${c}`;if(skip.has(key))continue;const cell=ws[XLSX.utils.encode_cell({r,c})];const sp=span.get(key);
     let text='';if(cell){text=cell.w??(cell.v instanceof Date?dmy(cell.v.toISOString()):cell.v??'');if(String(text).trim())cells++}
-    const s=cell?.s||{};const st=[];const fg=s.fgColor?.rgb||s.fill?.fgColor?.rgb;if(fg&&/^[0-9A-F]{6,8}$/i.test(fg)&&!/^(FF)?FFFFFF$/i.test(fg))st.push(`background:#${fg.slice(-6)}`);if(s.font?.bold||s.bold)st.push('font-weight:700');
+    const ref=XLSX.utils.encode_cell({r,c});let st=[];
+    if(styles){const a=styles.get(ref);if(a)st=[a.css];if(sp){const end=styles.get(XLSX.utils.encode_cell({r:r+sp.rs-1,c:c+sp.cs-1}));if(end?.right)st.push('border-right:'+end.right);if(end?.bottom)st.push('border-bottom:'+end.bottom)}}
+    else{const s=cell?.s||{};const fg=s.fgColor?.rgb||s.fill?.fgColor?.rgb;if(fg&&/^[0-9A-F]{6,8}$/i.test(fg)&&!/^(FF)?FFFFFF$/i.test(fg))st.push(`background:#${fg.slice(-6)}`);if(s.font?.bold||s.bold)st.push('font-weight:700');}
     const numeric=typeof cell?.v==='number';
     html+=`<td${sp?` rowspan="${sp.rs}" colspan="${sp.cs}"`:''}${st.length?` style="${st.join(';')}"`:''}${numeric?' class="num"':''} data-ref="${XLSX.utils.encode_cell({r,c})}">${esc(text)}</td>`}
    html+='</tr>'}
@@ -253,9 +255,9 @@ export function openBookViewer({title,subtitle='',tabs,start=0,note=''}){
  q.oninput=search;
  tabsEl.innerHTML=`<span class="qhv-tabcount">${tabs.length} recepción(es)</span>`+tabs.map((t,i)=>`<button type="button" data-i="${i}" title="${esc(t.info||'')}">${esc(t.name)}</button>`).join('');
  const show=async i=>{cur=i;const t=tabs[i];tabsEl.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('active',i===j));tabsEl.querySelector('button.active')?.scrollIntoView({inline:'center',block:'nearest'});
-  info.textContent=t.info||'';body.innerHTML='<p class="qhv-loading">Abriendo pestaña…</p>';d.querySelector('[data-foot]').textContent='';
+  info.textContent=t.info||'';info.classList.toggle('warn',/⚠/.test(t.info||''));body.innerHTML='<p class="qhv-loading">Abriendo pestaña…</p>';d.querySelector('[data-foot]').textContent='';
   try{if(!window.XLSX)throw new Error('No se pudo cargar la biblioteca para leer Excel. Revise la conexión.');
-   let html=cache.get(i);if(!html){const {bytes,sheet}=await t.load();if(!bytes?.byteLength)throw new Error('El archivo está vacío o no existe.');const sh=workbookToHtml(window.XLSX,bytes,{only:sheet||null})[0];if(!sh)throw new Error(`La pestaña «${sheet}» no existe en el archivo.`);html=sh.html;cache.set(i,html)}
+   let html=cache.get(i);if(!html){const {bytes,sheet}=await t.load();if(!bytes?.byteLength)throw new Error('El archivo está vacío o no existe.');let styles=null;try{styles=await readSheetStyles(bytes,sheet||null)}catch(e){console.warn('Formato Excel',e)}const sh=workbookToHtml(window.XLSX,bytes,{only:sheet||null,styles})[0];if(!sh)throw new Error(`La pestaña «${sheet}» no existe en el archivo.`);html=sh.html;cache.set(i,html)}
    if(cur!==i)return;body.innerHTML=html;apply();search();d.querySelector('[data-foot]').textContent=`Pestaña ${i+1} de ${tabs.length} · vista de solo lectura`;
   }catch(e){if(cur===i)body.innerHTML=`<div class="qhv-error" role="alert"><b>No se pudo mostrar esta recepción</b><p>${esc(e.message)}</p></div>`}};
  tabsEl.querySelectorAll('button').forEach(b=>b.onclick=()=>show(Number(b.dataset.i)));
@@ -264,4 +266,30 @@ export function openBookViewer({title,subtitle='',tabs,start=0,note=''}){
  d.addEventListener('keydown',e=>{if(e.target.matches('input'))return;if(e.key==='ArrowRight'&&cur<tabs.length-1)show(cur+1);if(e.key==='ArrowLeft'&&cur>0)show(cur-1)});
  if(!tabs.length)body.innerHTML='<div class="qhd-empty"><b>Sin recepciones</b><p>Aún no hay recepciones de este registro.</p></div>';else show(Math.max(0,Math.min(start,tabs.length-1)));
  return d;
+}
+
+// ---------- Formato real del Excel (bordes, rellenos, fuentes, alineación) leído del propio archivo ----------
+// SheetJS (versión libre) no entrega bordes; se leen styles.xml y la hoja con JSZip para que la vista se parezca al 01 original.
+const BORDER={thin:'1px solid',hair:'1px dotted',dotted:'1px dotted',dashed:'1px dashed',dashDot:'1px dashed',mediumDashed:'2px dashed',medium:'2px solid',thick:'3px solid',double:'3px double'};
+function tintHex(hex,t){if(!t)return hex;const c=[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16));const r=c.map(v=>Math.round(t<0?v*(1+t):v+(255-v)*t));return r.map(v=>Math.max(0,Math.min(255,v)).toString(16).padStart(2,'0')).join('')}
+export async function readSheetStyles(bytes,sheetName=null,JSZipClass=globalThis.JSZip){
+ if(!JSZipClass)return null;const zip=await JSZipClass.loadAsync(bytes);const txt=async p=>(await zip.file(p)?.async('string'))||'';
+ const wbx=await txt('xl/workbook.xml'),rels=await txt('xl/_rels/workbook.xml.rels');
+ const sheets=[...wbx.matchAll(/<sheet\b[^>]*>/g)].map(m=>({name:(m[0].match(/name="([^"]*)"/)||[])[1],rid:(m[0].match(/r:id="([^"]*)"/)||[])[1]}));
+ const dec=v=>String(v||'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'");
+ const target=sheetName?sheets.find(x=>dec(x.name)===sheetName):sheets[0];if(!target)return null;
+ const relTag=[...rels.matchAll(/<Relationship\b[^>]*>/g)].map(m=>m[0]).find(t=>t.includes(`Id="${target.rid}"`));if(!relTag)return null;
+ let path=(relTag.match(/Target="([^"]*)"/)||[])[1]||'';path=path.startsWith('/')?path.slice(1):'xl/'+path.replace(/^\.\//,'');
+ const sheet=await txt(path),stylesX=await txt('xl/styles.xml'),theme=await txt('xl/theme/theme1.xml');
+ const themeCols=['lt1','dk1','lt2','dk2','accent1','accent2','accent3','accent4','accent5','accent6'].map(k=>{const m=theme.match(new RegExp(`<a:${k}>[\\s\\S]*?(?:srgbClr val|lastClr)="([0-9A-Fa-f]{6})"`));return m?m[1]:(k==='lt1'?'FFFFFF':'000000')});
+ const color=x=>{if(!x)return null;const rgb=(x.match(/rgb="([0-9A-Fa-f]{6,8})"/)||[])[1];const th=(x.match(/theme="(\d+)"/)||[])[1];const tint=Number((x.match(/tint="([-0-9.]+)"/)||[])[1]||0);let h=rgb?rgb.slice(-6):th!==undefined?themeCols[Number(th)]:null;if((x.match(/indexed="(\d+)"/)||[])[1]==='64')h=null;return h?'#'+tintHex(h,tint):null};
+ const list=(tag,item)=>{const b=(stylesX.match(new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)</${tag}>`))||[])[1]||'';return [...b.matchAll(new RegExp(`<${item}\\b[^>]*?(?:/>|>[\\s\\S]*?</${item}>)`,'g'))].map(m=>m[0])};
+ const fonts=list('fonts','font').map(f=>{const st=[];if(/<b\/>|<b val="(1|true)"/.test(f))st.push('font-weight:700');if(/<i\/>/.test(f))st.push('font-style:italic');const sz=(f.match(/<sz val="([\d.]+)"/)||[])[1];if(sz)st.push(`font-size:${Math.round(Number(sz)*1.333)}px`);const c=color((f.match(/<color\b[^>]*\/>/)||[])[0]);if(c&&c!=='#000000')st.push('color:'+c);return st.join(';')});
+ const fills=list('fills','fill').map(f=>{if(!/patternType="solid"/.test(f))return '';const c=color((f.match(/<fgColor\b[^>]*\/>/)||[])[0]);return c&&c.toLowerCase()!=='#ffffff'?'background:'+c:''});
+ const borders=list('borders','border').map(b=>{const o={};for(const side of ['left','right','top','bottom']){const m=b.match(new RegExp(`<${side}\\b([^>]*?)(?:/>|>([\\s\\S]*?)</${side}>)`));const sty=m&&(m[1].match(/style="(\w+)"/)||[])[1];if(sty&&BORDER[sty])o[side]=`${BORDER[sty]} ${color(m[2]||'')||'#000'}`}return o});
+ const xfs=list('cellXfs','xf').map(x=>{const n=k=>Number((x.match(new RegExp(`${k}="(\\d+)"`))||[])[1]||0);const al=x.match(/<alignment\b[^>]*\/>/)?.[0]||'';const h=(al.match(/horizontal="(\w+)"/)||[])[1],v=(al.match(/vertical="(\w+)"/)||[])[1];
+  const bd=borders[n('borderId')]||{};const st=[fonts[n('fontId')],fills[n('fillId')],...Object.entries(bd).map(([k,v2])=>`border-${k}:${v2}`)];if(h&&h!=='general')st.push('text-align:'+(h==='centerContinuous'?'center':h));if(v)st.push('vertical-align:'+(v==='center'?'middle':v));if(/wrapText="(1|true)"/.test(al))st.push('white-space:pre-wrap');
+  return {css:st.filter(Boolean).join(';'),right:bd.right,bottom:bd.bottom}});
+ const map=new Map();for(const m of sheet.matchAll(/<c\b([^>]*?)(?:\/>|>)/g)){const r=(m[1].match(/\br="([A-Z]+\d+)"/)||[])[1],si=(m[1].match(/\bs="(\d+)"/)||[])[1];if(r&&si&&xfs[Number(si)]?.css)map.set(r,xfs[Number(si)])}
+ return map;
 }
