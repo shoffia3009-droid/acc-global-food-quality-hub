@@ -52,7 +52,7 @@ ok(/Closing date/.test(await v(base,{...base,revision:2,estado:'Cerrado'})),'cer
 ok(/transition/.test(await v({...base,estado:'Cerrado',fechaCierre:'2026-11-20'},{...base,revision:2,estado:'Abierto',fechaCierre:'2026-11-20'})),'cerrado no vuelve a Abierto directo');
 
 // Documentos sobre los ORIGINALES: solo cambian los datos; logos, estilos, encabezados, imágenes y diseño quedan idénticos.
-let JSZip,XLSX;try{JSZip=req(deps+'jszip');XLSX=req(deps+'xlsx')}catch{console.log('· jszip/xlsx no disponibles: se omiten los documentos')}
+let JSZip,XLSX;try{const z=req(deps+'jszip'),x=req(deps+'xlsx');JSZip=z;XLSX=x}catch{console.log('· jszip/xlsx no disponibles: se omiten los documentos')}
 if(JSZip){const asset=f=>readFileSync(new URL('../assets/reclamos/'+f,import.meta.url));
  const same=async(a,b,names)=>{for(const n of names){const x=await a.file(n)?.async('uint8array'),y=await b.file(n)?.async('uint8array');if(!x||!y||Buffer.compare(Buffer.from(x),Buffer.from(y)))return n}return ''};
  const noText=x=>x.replace(/<a:t>[^<]*<\/a:t>/g,'<a:t/>');
