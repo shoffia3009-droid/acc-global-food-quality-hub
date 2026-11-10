@@ -9,7 +9,7 @@
  * al servidor de Quality Hub (/api/mail/bridge) con la clave MAIL_BRIDGE_SECRET guardada en Propiedades del script.
  *
  * Flujo: Outlook (Reenviar o Redirigir) → buzón Google de Calidad → este script →
- *   · archivo ORIGINAL en Google Drive institucional (carpeta Correo/<OV|Facturas|Por revisar>/<AAAA-MM>)
+ *   · archivo ORIGINAL en el servidor Quality Hub (Neon), verificado por huella SHA-256
  *   · índice y texto extraído en el servidor Quality Hub → Neon /mailInbox (sin PDF en Base64)
  *   · estado individual de cada adjunto en el servidor (Neon) /mailProcessing
  *   · resumen de la ejecución en /systemStatus/mailBridge
@@ -17,7 +17,6 @@
  * Requisitos (ver CONFIGURAR_CORREO_AUTOMATICO_SIN_BLAZE.md):
  *   - Servicios avanzados habilitados: Gmail API (v1) y Drive API (v3).
  *   - Propiedad del script MAIL_BRIDGE_SECRET = la misma clave configurada en Vercel (no se escribe en el código).
- *   - La cuenta que ejecuta el script tiene permiso de edición sobre la carpeta Drive institucional.
  *   - Ejecute primero probarSinGuardar() y luego syncMail() a mano; instale el activador solo después.
  */
 const PROJECT_ID = 'recepciones-despachos';
@@ -29,9 +28,11 @@ const AUTHORIZED_SENDERS = [
 ];
 // Buzones Outlook que reenvían. Solo de ellos se acepta un "De:" declarado en el cuerpo.
 const FORWARDING_MAILBOXES = ['cparraguez@acc-globalfood.com'];
-// Carpeta Drive institucional (la misma de config.js → ACSA_DRIVE_ROOT_FOLDER_ID).
-const DRIVE_ROOT_FOLDER_ID = '1ahUnfs2Okxu4bkBT8BSJclnFVeQbBgVy';
-const VERSION = '2026-11-09-neon';
+// 10-11-2026: el PDF original ya NO se guarda en Drive; se guarda en el servidor Quality Hub (Neon), junto a su registro.
+// Drive solo se usa para la conversión temporal a texto (archivo temporal en el Drive propio, se borra al instante).
+const VERSION = '2026-11-10-neon-pdf';
+const FILE_CHUNK = 262144;         // mismo tamaño de bloque que el servidor (256 KB)
+const MAX_FILE_BYTES = 20971520;   // 20 MB
 const BRIDGE_URL = 'https://acsa-quality-hub-backend.vercel.app/api/mail/bridge';
 const TMP_PREFIX = 'tmp-acsa-';
 const PROCESSED_LABEL = 'ACSA-procesado';
@@ -41,7 +42,7 @@ const MAX_MESSAGES_PER_RUN = 300;  // tope por ejecución (límite de 6 min de A
 const MAX_RUN_MS = 4.5 * 60 * 1000;
 const SEARCH_WINDOW = 'newer_than:30d';
 const MAX_TEXT_CHARS = 20000;      // texto extraído guardado en el servidor (no el archivo)
-const TEXT_RETENTION_DAYS = 90;    // depurarTextoAntiguo(): borra el texto extraído; el original queda en Drive
+const TEXT_RETENTION_DAYS = 90;    // depurarTextoAntiguo(): borra el texto extraído; el original queda en el servidor
 const ACCEPTED = /\.(pdf|xlsx|xls)$/i;
 
 /* ---------- Funciones puras (probadas en tests/mail-bridge-test.mjs) ---------- */
@@ -155,22 +156,16 @@ function fsGet(collection, id) { return bridge({ op: 'get', collection, id }).do
 function fsSet(collection, id, data, merge) { bridge({ op: 'set', collection, id, merge: merge === true, data: plain(data) }); }
 function fsQuery(collection, field, cmp, value, limit) { return bridge({ op: 'query', collection, where: { field, cmp, value }, limit }).documents || []; }
 
-/* ---------- Drive: archivo original y extracción de texto ---------- */
-function driveFolder(parts) {
-  let folder = DriveApp.getFolderById(DRIVE_ROOT_FOLDER_ID);
-  parts.forEach(name => { const it = folder.getFoldersByName(name); folder = it.hasNext() ? it.next() : folder.createFolder(name); });
-  return folder;
-}
-function saveOriginal(blob, kind, receivedAt, sha) {
-  const sub = kind === 'factura' ? 'Facturas' : kind === 'ov' ? 'OV' : 'Por revisar';
-  const folder = driveFolder(['Correo', sub, Utilities.formatDate(receivedAt, 'America/Santiago', 'yyyy-MM')]);
-  // El nombre lleva la huella: un reintento o reenvío del mismo archivo no crea otra copia.
-  const fileName = sha.slice(0, 12) + '_' + blob.getName();
-  const existing = folder.getFilesByName(fileName);
-  if (existing.hasNext()) return existing.next();
-  const file = folder.createFile(blob.setName(fileName));
-  file.setDescription('acsaSha256=' + sha); // permite conciliar archivos sin registro (revisarIncompletos)
-  return file;
+/* ---------- Archivo original → servidor Quality Hub (Neon), en bloques verificados ---------- */
+function contentTypeOf(name) { return /\.pdf$/i.test(name) ? 'application/pdf' : /\.xlsx$/i.test(name) ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : /\.xls$/i.test(name) ? 'application/vnd.ms-excel' : 'application/octet-stream'; }
+/** Sube el original y devuelve 'neon:<id>'. Idempotente: el mismo archivo (misma huella) no se duplica. */
+function uploadOriginal(bytes, docId, sha, name) {
+  if (bytes.length > MAX_FILE_BYTES) throw new Error('Archivo mayor a 20 MB: ' + name);
+  const init = bridge({ op: 'fileInit', collection: 'mailInbox', id: docId, filename: name, contentType: contentTypeOf(name), size: bytes.length, sha256: sha });
+  if (init.storageRef) return init.storageRef; // ya estaba completo
+  const parts = Math.ceil(bytes.length / FILE_CHUNK);
+  for (let i = 0; i < parts; i++) bridge({ op: 'filePart', fileId: init.fileId, index: i, base64: Utilities.base64Encode(bytes.slice(i * FILE_CHUNK, (i + 1) * FILE_CHUNK)) });
+  return bridge({ op: 'fileComplete', fileId: init.fileId }).storageRef;
 }
 /**
  * Texto del PDF/Excel: conversión temporal de Drive y exportación a texto. Lanza error si falla o si el
@@ -216,15 +211,9 @@ function limpiarTemporales() {
   return { eliminados: removed, pendientes: left.length };
 }
 function removeTempQuiet(id) { try { Drive.Files.remove(id); return true; } catch (e) { try { DriveApp.getFileById(id).setTrashed(true); return true; } catch (e2) { return false; } } }
-/** Verifica, antes de procesar, que el script puede escribir en Drive y en el servidor Quality Hub. */
+/** Verifica, antes de procesar, que el script llega al servidor Quality Hub con la clave correcta. */
 function preflight() {
   const problems = [];
-  try {
-    const r = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + DRIVE_ROOT_FOLDER_ID + '?fields=name,capabilities(canAddChildren)&supportsAllDrives=true',
-      { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
-    if (r.getResponseCode() >= 300) problems.push('Drive: sin acceso a la carpeta institucional (' + r.getResponseCode() + ')');
-    else if (!JSON.parse(r.getContentText()).capabilities?.canAddChildren) problems.push('Drive: la cuenta no tiene permiso de Editor en la carpeta institucional');
-  } catch (e) { problems.push('Drive: ' + (e.message || e)); }
   try { fsGet('systemStatus', 'mailBridge'); }
   catch (e) { problems.push('Servidor Quality Hub: ' + (e.message || e) + ' (revise MAIL_BRIDGE_SECRET y que el servidor esté publicado)'); }
   return problems;
@@ -284,29 +273,34 @@ function processMessage(msgId, dryRun) {
     const cls = classify(msg.getSubject(), name, text);
     const num = cls.kind === 'revisar' ? { value: '', confidence: 'ninguna', source: '' } : documentNumber(cls.kind, msg.getSubject(), name, text);
     if (dryRun) { results.push({ procId, data: { ...base, status: 'simulado', kind: cls.kind, classification: cls.basis, number: num.value, numberConfidence: num.confidence, sender: who.sender, senderVerification: who.verification, sha256: sha, textChars: text.length, textSample: text.slice(0, 160) } }); return; }
-    const file = saveOriginal(att.copyBlob(), cls.kind, receivedAt, sha);
-    // Trazabilidad del paso intermedio: si Firestore falla después de guardar el original, este registro
-    // permite a repararIncompletos() encontrar el correo de origen. Se reemplaza por el estado final.
-    fsSet('mailProcessing', procId, { ...base, status: 'en_proceso', kind: cls.kind, sha256: sha, driveFileId: file.getId(), sender: who.sender });
     const docId = 'sha_' + sha; // misma huella = mismo documento aunque llegue en otro correo (hallazgo 02)
-    if (cls.kind === 'revisar') {
-      results.push({ procId, data: { ...base, status: 'no_reconocido', sha256: sha, driveFileId: file.getId(), sender: who.sender, basis: cls.basis } });
-      return;
-    }
+    // Trazabilidad del paso intermedio: si algo falla a mitad de camino, este registro permite a
+    // repararIncompletos() encontrar el correo de origen. Se reemplaza por el estado final.
+    fsSet('mailProcessing', procId, { ...base, status: 'en_proceso', kind: cls.kind, sha256: sha, sender: who.sender });
+    // 1) Registro (el archivo en Neon necesita su registro "padre"). Los no reconocidos también quedan registrados
+    //    (kind 'revisar'), así su original se puede abrir; la app solo los muestra como OV/factura si se reclasifican.
     const created = fsCreate('mailInbox', docId, {
       kind: cls.kind, classification: cls.basis, number: num.value, numberConfidence: num.confidence, numberSource: num.source,
       numberStatus: num.value ? 'por_confirmar' : 'no_detectado', // la app exige confirmar el número antes de usarlo
       messageId: msgId, threadId: base.threadId, attachmentIndex: index, from: who.sender, sendMode: who.mode,
       senderVerification: who.verification, forwardedBy: who.mode === 'reenvio' ? who.direct : '',
       subject: base.subject, filename: name, receivedAt: base.receivedAt, sha256: sha, size: bytes.length,
-      driveFileId: file.getId(), driveUrl: file.getUrl(), text: text.slice(0, MAX_TEXT_CHARS),
-      textTruncated: text.length > MAX_TEXT_CHARS, textStatus: 'ok', status: 'nuevo', createdAtServer: new Date(), source: 'Apps Script'
+      storageRef: '', text: text.slice(0, MAX_TEXT_CHARS),
+      textTruncated: text.length > MAX_TEXT_CHARS, textStatus: 'ok', status: cls.kind === 'revisar' ? 'por_revisar' : 'nuevo', createdAtServer: new Date(), source: 'Apps Script'
     });
+    const prev = created === 'existe' ? fsGet('mailInbox', docId) : null;
+    // 2) Original en Neon (idempotente por huella) y enlace en el registro.
+    let storageRef = prev && prev.storageRef ? prev.storageRef : '';
+    if (!storageRef) { storageRef = uploadOriginal(bytes, docId, sha, name); fsSet('mailInbox', docId, { storageRef }, true); }
+    if (cls.kind === 'revisar') {
+      results.push({ procId, data: { ...base, status: 'no_reconocido', mailInboxId: docId, sha256: sha, storageRef, sender: who.sender, basis: cls.basis } });
+      return;
+    }
     // "existe" por un reintento de ESTE mismo adjunto no es duplicado.
     let status = created === 'creado' ? 'guardado' : 'duplicado';
-    if (created === 'existe') { const prev = fsGet('mailInbox', docId); if (prev && prev.messageId === msgId && String(prev.attachmentIndex) === String(index)) status = 'guardado'; }
+    if (prev && prev.messageId === msgId && String(prev.attachmentIndex) === String(index)) status = 'guardado';
     results.push({ procId, data: { ...base, status, kind: cls.kind, mailInboxId: docId,
-      sha256: sha, driveFileId: file.getId(), sender: who.sender, senderVerification: who.verification } });
+      sha256: sha, storageRef, sender: who.sender, senderVerification: who.verification } });
   });
   return { terminal: true, results };
 }
@@ -368,46 +362,24 @@ function runBridge(dryRun) {
 }
 
 /**
- * Recuperación: lista archivos de Drive (Correo/...) cuya huella no tiene registro en mailInbox
- * (p. ej. Firestore falló después de guardar el original). El correo de origen sigue sin etiquetar y
- * se reintenta solo; esta función sirve para verificarlo y queda registrada en systemStatus/mailBridgeRecovery.
+ * Recuperación: busca adjuntos que quedaron 'en_proceso' (el original se subió pero el registro no se completó).
+ * Con reparar=true les quita las etiquetas al correo de origen para que syncMail lo vuelva a procesar.
+ * El resultado queda en systemStatus/mailBridgeRecovery.
  */
 function revisarIncompletos(reparar) {
-  const root = DriveApp.getFolderById(DRIVE_ROOT_FOLDER_ID), it = root.getFoldersByName('Correo');
-  const orphans = []; let checked = 0;
-  if (it.hasNext()) {
-    // "Por revisar" no genera registro en mailInbox por diseño (queda en mailProcessing): se omite.
-    const walk = (folder, path) => {
-      if (/^Correo\/Por revisar/.test(path)) return;
-      const files = folder.getFiles();
-      while (files.hasNext()) {
-        const f = files.next(), m = String(f.getDescription() || '').match(/acsaSha256=([0-9a-f]{64})/);
-        if (!m) continue; checked++;
-        if (!fsGet('mailInbox', 'sha_' + m[1])) orphans.push({ path: path + '/' + f.getName(), sha: m[1] });
-      }
-      const subs = folder.getFolders(); while (subs.hasNext()) { const sub = subs.next(); walk(sub, path + '/' + sub.getName()); }
-    };
-    walk(it.next(), 'Correo');
-  }
-  const out = { revisadoEn: new Date().toISOString(), archivosRevisados: checked, sinRegistro: orphans.length, ejemplos: orphans.slice(0, 20).map(o => o.path).join(' | ') };
-  if (reparar && orphans.length) {
-    // Reparación: el registro se reconstruye por el camino normal. Si el correo de origen quedó etiquetado
-    // como procesado (o en ACSA-error), se le quitan las etiquetas para que syncMail lo vuelva a procesar.
-    // Si no hay rastro del correo, se informa para revisión manual (el original sigue en Drive).
+  const pending = fsQuery('mailProcessing', 'status', 'eq', 'en_proceso', 500).filter(d => d.data && d.data.messageId);
+  const out = { revisadoEn: new Date().toISOString(), incompletos: pending.length, ejemplos: pending.slice(0, 20).map(d => d.data.filename || d.id).join(' | ') };
+  if (reparar && pending.length) {
     const done = labelId(PROCESSED_LABEL), failed = labelId(ERROR_LABEL);
-    let requeued = 0, inQueue = 0, manual = [];
-    orphans.forEach(o => {
-      const ids = processingMessageIds(o.sha);
-      if (!ids.length) { manual.push(o.path); return; }
-      ids.forEach(msgId => {
-        const m = Gmail.Users.Messages.get('me', msgId, { format: 'minimal' });
-        const labels = m.labelIds || [];
-        if (labels.indexOf(done) >= 0 || labels.indexOf(failed) >= 0) {
-          Gmail.Users.Messages.modify({ removeLabelIds: [done, failed] }, 'me', msgId); PropertiesService.getScriptProperties().deleteProperty('try_' + msgId); requeued++;
-        } else inQueue++;
-      });
+    let requeued = 0, inQueue = 0;
+    pending.map(d => d.data.messageId).filter((v, i, a) => a.indexOf(v) === i).forEach(msgId => {
+      const m = Gmail.Users.Messages.get('me', msgId, { format: 'minimal' });
+      const labels = m.labelIds || [];
+      if (labels.indexOf(done) >= 0 || labels.indexOf(failed) >= 0) {
+        Gmail.Users.Messages.modify({ removeLabelIds: [done, failed] }, 'me', msgId); PropertiesService.getScriptProperties().deleteProperty('try_' + msgId); requeued++;
+      } else inQueue++;
     });
-    out.reencolados = requeued; out.yaEnCola = inQueue; out.revisionManual = manual.length; out.revisionManualEjemplos = manual.slice(0, 20).join(' | ');
+    out.reencolados = requeued; out.yaEnCola = inQueue;
   }
   fsSet('systemStatus', 'mailBridgeRecovery', out);
   console.log(JSON.stringify(out));
@@ -421,7 +393,7 @@ function processingMessageIds(sha) {
   fsQuery('mailProcessing', 'sha256', 'eq', sha, 20).forEach(d => { const v = d.data && d.data.messageId; if (v && ids.indexOf(v) < 0) ids.push(v); });
   return ids;
 }
-/** Conservación: borra el texto extraído de registros con más de TEXT_RETENTION_DAYS (el original sigue en Drive). */
+/** Conservación: borra el texto extraído de registros con más de TEXT_RETENTION_DAYS (el original sigue en el servidor). */
 function depurarTextoAntiguo() {
   const cutoff = new Date(Date.now() - TEXT_RETENTION_DAYS * 86400000).toISOString();
   let n = 0;

@@ -18,12 +18,13 @@ assert.match(source, /MAIL_BRIDGE_SECRET/);assert.doesNotMatch(source, /clave-de
 const toFields = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v === null ? { nullValue: null } : typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'number' ? { integerValue: String(v) } : { stringValue: String(v) }]));
 const fromFields = f => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.stringValue ?? (v.integerValue !== undefined ? Number(v.integerValue) : undefined) ?? v.booleanValue ?? v.timestampValue ?? null]));
 const resp = (code, body) => ({ getResponseCode: () => code, getContentText: () => body });
-function makeEnv({failFirestoreTimes = 0, failExtraction = 0, driveWritable = true, failRemove = 0} = {}) {
+function makeEnv({failFirestoreTimes = 0, failExtraction = 0, failRemove = 0, failFileInit = 0, secret = SECRET} = {}) {
+  const files = {}; let fileFailures = failFileInit;
   let extractionFailures = failExtraction, removeFailures = failRemove; const tmpTexts = {}, tmpNames = {};
   const fs = {}; let fsFailures = failFirestoreTimes; const calls = [];
   const labels = {}; let labelSeq = 0;
   const messages = new Map(); const drive = {}; let fileSeq = 0;
-  const props = { MAIL_BRIDGE_SECRET: SECRET };
+  const props = { MAIL_BRIDGE_SECRET: secret };
   const blob = (name, bytes) => ({ getName: () => name, setName(n) { name = n; return this; }, getBytes: () => bytes, _text: Buffer.from(bytes).toString('utf8') });
   const env = {
     console: { log() {}, warn() {}, error() {} },
@@ -32,6 +33,7 @@ function makeEnv({failFirestoreTimes = 0, failExtraction = 0, driveWritable = tr
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] ?? null, setProperty: (k, v) => { props[k] = v; }, deleteProperty: k => { delete props[k]; } }) },
     Utilities: {
       DigestAlgorithm: { SHA_256: 'sha256' },
+      base64Encode: (bytes) => Buffer.from(bytes.map(b => (b + 256) % 256)).toString('base64'),
       computeDigest: (_a, bytes) => [...crypto.createHash('sha256').update(Buffer.from(bytes)).digest()].map(b => b > 127 ? b - 256 : b),
       formatDate: (d) => d.toISOString().slice(0, 7)
     },
@@ -43,6 +45,17 @@ function makeEnv({failFirestoreTimes = 0, failExtraction = 0, driveWritable = tr
         const p = JSON.parse(opt.payload);
         if (fsFailures > 0 && (p.op === 'create' || p.op === 'set')) { fsFailures--; return resp(503, 'UNAVAILABLE'); }
         try { if (p.data) p.data = cleanData(p.data); } catch (e) { if (process.env.DBG) console.log('RECHAZO', p.collection, p.id, e.message); return resp(400, JSON.stringify({ error: e.message })); }
+        // Archivos originales: misma regla que el servidor real (registro padre obligatorio, huella verificada).
+        if (p.op === 'fileInit') { if (fileFailures > 0) { fileFailures--; return resp(503, 'UNAVAILABLE'); }
+          if (!fs['mailInbox/' + p.id]) return resp(409, '{"error":"falta el registro padre"}');
+          const ex = Object.values(files).find(f => f.parent === p.id && f.sha === p.sha256);
+          if (ex) return resp(200, JSON.stringify(ex.status === 'complete' ? { fileId: ex.id, storageRef: 'neon:' + ex.id } : { fileId: ex.id }));
+          const id = crypto.randomUUID(); files[id] = { id, parent: p.id, sha: p.sha256, size: p.size, name: p.filename, parts: {}, status: 'pending' };
+          return resp(200, JSON.stringify({ fileId: id, chunkSize: 262144 })); }
+        if (p.op === 'filePart') { const f = files[p.fileId]; if (!f) return resp(404, '{}'); f.parts[p.index] = Buffer.from(p.base64, 'base64'); return resp(200, '{}'); }
+        if (p.op === 'fileComplete') { const f = files[p.fileId]; const all = Buffer.concat(Object.keys(f.parts).sort((a, b) => a - b).map(k => f.parts[k]));
+          if (all.length !== f.size || crypto.createHash('sha256').update(all).digest('hex') !== f.sha) return resp(409, '{"error":"huella"}');
+          f.status = 'complete'; f.bytes = all; return resp(200, JSON.stringify({ storageRef: 'neon:' + f.id })); }
         const key = p.collection + '/' + p.id;
         if (p.op === 'create') { if (fs[key]) return resp(200, '{"result":"existe"}'); fs[key] = toFields(p.data); return resp(200, '{"result":"creado"}'); }
         if (p.op === 'set') { fs[key] = p.merge ? { ...fs[key], ...toFields(p.data) } : toFields(p.data); return resp(200, '{"result":"guardado"}'); }
@@ -110,7 +123,7 @@ function makeEnv({failFirestoreTimes = 0, failExtraction = 0, driveWritable = tr
   const add = (id, m) => messages.set(id, { id, labels: [], date: new Date('2026-10-23T12:00:00Z'), auth: 'mx.google.com; dkim=pass; spf=pass; dmarc=pass header.from=acc-globalfood.com', body: '', ...m });
   const val = v => v?.stringValue ?? v?.integerValue ?? v?.booleanValue ?? v?.timestampValue;
   const docs = col => Object.entries(fs).filter(([k]) => k.startsWith(col + '/')).map(([k, f]) => ({ id: k, ...Object.fromEntries(Object.entries(f).map(([a, b]) => [a, val(b)])) }));
-  return { env, add, docs, messages, drive, props, calls, temps: () => Object.keys(tmpNames).length, labels, removeInbox: id => { delete fs[id]; } };
+  return { env, add, docs, messages, drive, files, props, calls, temps: () => Object.keys(tmpNames).length, labels, removeInbox: id => { delete fs[id]; } };
 }
 const pdf = text => [...Buffer.from('%PDF-1.4\n' + text)];
 const results = [];
@@ -138,11 +151,12 @@ check('M-02', 'Detecta un correo reenviado desde Outlook', () => {
   assert.equal(t.docs('mailProcessing').find(x => x.messageId === 'f2').status, 'remitente_no_autorizado');
 });
 // 3-4. OV y factura con número, texto extraído, archivo original en Drive y sin Base64 en Firestore.
-check('M-03', 'Registra una OV (número, texto y original en Drive)', () => {
+check('M-03', 'Registra una OV (número, texto y original en Neon con huella verificada)', () => {
   const t = makeEnv();
   t.add('o', { from: 'calvarado@acc-globalfood.com', subject: 'Pedido', atts: [{ name: 'doc.pdf', bytes: pdf('Pedido de ventas SM-0099887 Fecha 22/10/2026') }] });
   t.env.syncMail(); const d = t.docs('mailInbox')[0];
-  assert.equal(d.kind, 'ov'); assert.equal(d.number, 'SM-0099887'); assert.ok(d.driveFileId); assert.ok(d.text.includes('SM-0099887'));
+  assert.equal(d.kind, 'ov'); assert.equal(d.number, 'SM-0099887'); assert.match(d.storageRef, /^neon:/); assert.ok(d.text.includes('SM-0099887'));
+  const f = Object.values(t.files)[0]; assert.equal(f.status, 'complete'); assert.equal(f.bytes.toString(), '%PDF-1.4\nPedido de ventas SM-0099887 Fecha 22/10/2026'); assert.equal(d.driveFileId, undefined);
   assert.equal(d.pdfBase64, undefined);
 });
 check('M-04', 'Registra una factura', () => {
@@ -160,7 +174,7 @@ check('M-05', 'Evita duplicados al ejecutar dos veces y en reenvíos', () => {
   t.env.syncMail();
   assert.equal(t.docs('mailInbox').length, 1);
   assert.equal(t.docs('mailProcessing').find(x => x.messageId === 'b').status, 'duplicado');
-  assert.equal(Object.keys(t.drive).filter(k => k.endsWith('.pdf')).length, 1);
+  assert.equal(Object.values(t.files).length, 1, 'el mismo PDF se guarda una sola vez');
 });
 // 6. Varios adjuntos (mismo nombre, distinto contenido) en un mensaje.
 check('M-06', 'Procesa varios adjuntos del mismo mensaje', () => {
@@ -198,7 +212,7 @@ check('M-10', 'Registra la última sincronización con contadores', () => {
   const t = makeEnv();
   t.add('s', { from: 'mdiaz@acc-globalfood.com', subject: 'Hola', atts: [{ name: 'otro.pdf', bytes: pdf('documento sin tipo') }] });
   t.env.syncMail(); const st = t.docs('systemStatus')[0];
-  assert.ok(st.lastRun); assert.equal(st.status, 'ok'); assert.equal(st.noReconocidos, '1'); assert.equal(st.version, '2026-11-09-neon');
+  assert.ok(st.lastRun); assert.equal(st.status, 'ok'); assert.equal(st.noReconocidos, '1'); assert.equal(st.version, '2026-11-10-neon-pdf');
 });
 check('M-11', 'Rechaza remitente autorizado con autenticación fallida (suplantación)', () => {
   const t = makeEnv();
@@ -252,14 +266,14 @@ check('M-16', 'Exige autenticación confiable (sin cabecera o solo SPF se rechaz
   assert.equal(st('a'), 'remitente_no_autorizado'); assert.equal(st('b'), 'remitente_no_autorizado'); assert.equal(st('c'), 'remitente_no_autorizado');
   assert.equal(st('d'), 'guardado');
 });
-check('M-17', 'Recupera operaciones incompletas (original en Drive sin registro)', () => {
-  const t = makeEnv({ failFirestoreTimes: 1 });
+check('M-17', 'Recupera operaciones incompletas (registro creado, original aún no subido)', () => {
+  const t = makeEnv({ failFileInit: 1 });
   t.add('r', { from: 'mdiaz@acc-globalfood.com', subject: 'Factura 8', atts: [{ name: 'F8.pdf', bytes: pdf('FACTURA 8888') }] });
   t.env.syncMail();
-  assert.equal(t.env.revisarIncompletos().sinRegistro, 1);
+  assert.equal(t.env.revisarIncompletos().incompletos, 1); assert.equal(t.messages.get('r').labels.length, 0);
   t.env.syncMail();
-  assert.equal(t.env.revisarIncompletos().sinRegistro, 0);
-  assert.equal(Object.keys(t.drive).filter(k => k.endsWith('.pdf')).length, 1);
+  assert.equal(t.env.revisarIncompletos().incompletos, 0);
+  assert.match(t.docs('mailInbox')[0].storageRef, /^neon:/); assert.equal(Object.values(t.files).length, 1);
 });
 check('M-18', 'Números validados: no captura palabras', () => {
   const ctx = makeEnv().env;
@@ -269,22 +283,21 @@ check('M-18', 'Números validados: no captura palabras', () => {
   assert.equal(ctx.documentNumber('ov', '', '', 'Pedido de ventas SM-0012345').value, 'SM-0012345');
   assert.equal(ctx.documentNumber('ov', 'Pedido de ventas urgente', '', 'Pedido de ventas cliente').value, '');
 });
-check('M-19', 'Verifica permisos de Drive antes de procesar', () => {
-  const t = makeEnv({ driveWritable: false });
+check('M-19', 'Verifica la clave del servidor antes de procesar', () => {
+  const t = makeEnv({ secret: 'otra-clave-que-no-coincide-con-la-del-servidor-xx' });
   t.add('p', { from: 'mdiaz@acc-globalfood.com', subject: 'Factura 9', atts: [{ name: 'F9.pdf', bytes: pdf('FACTURA 9999') }] });
-  t.env.syncMail();
-  const st = t.docs('systemStatus')[0];
-  assert.equal(st.status, 'error'); assert.match(st.preflight, /Editor/);
+  const out = t.env.syncMail();
+  assert.equal(out.status, 'error'); assert.match(out.preflight, /Servidor Quality Hub/);
   assert.equal(t.docs('mailInbox').length, 0); assert.equal(t.messages.get('p').labels.length, 0);
 });
-check('M-20', 'Conservación: depura el texto extraído antiguo (el original sigue en Drive)', () => {
+check('M-20', 'Conservación: depura el texto extraído antiguo (el original sigue en el servidor)', () => {
   const t = makeEnv();
   t.add('v', { from: 'mdiaz@acc-globalfood.com', date: new Date(Date.now() - 120 * 86400000), subject: 'Factura 7', atts: [{ name: 'F7.pdf', bytes: pdf('FACTURA 7777') }] });
   t.add('w', { from: 'mdiaz@acc-globalfood.com', date: new Date(), subject: 'Factura 6', atts: [{ name: 'F6.pdf', bytes: pdf('FACTURA 6666') }] });
   t.env.syncMail();
   assert.equal(t.env.depurarTextoAntiguo(), 1);
   const d = t.docs('mailInbox'); assert.equal(d.find(x => x.number === '7777').text, ''); assert.ok(d.find(x => x.number === '6666').text);
-  assert.ok(d.find(x => x.number === '7777').driveFileId);
+  assert.match(d.find(x => x.number === '7777').storageRef, /^neon:/);
 });
 
 check('M-21', 'Fallo parcial: si falla el 2.º adjunto, el mensaje no queda completado y se completa al reintentar', () => {
@@ -315,28 +328,30 @@ check('M-23', 'Contenido con factura y OV queda Por revisar aunque el asunto dig
   const t = makeEnv();
   t.add('am', { from: 'mdiaz@acc-globalfood.com', subject: 'Factura 5005', atts: [{ name: 'factura_5005.pdf', bytes: pdf('FACTURA ELECTRONICA N° 5005 referencia Pedido de ventas SM-0012345') }] });
   t.env.syncMail();
-  assert.equal(t.docs('mailInbox').length, 0);
+  const d = t.docs('mailInbox'); assert.equal(d.length, 1); assert.equal(d[0].kind, 'revisar'); assert.equal(d[0].status, 'por_revisar'); assert.match(d[0].storageRef, /^neon:/);
   const pr = t.docs('mailProcessing').find(d => d.messageId === 'am');
   assert.equal(pr.status, 'no_reconocido'); assert.match(pr.basis, /ambiguo/);
-  assert.ok(Object.keys(t.drive).some(k => k.includes('/Por revisar/')));
 });
-check('M-24', 'repararIncompletos reencola el correo cuyo registro quedó incompleto', () => {
+check('M-24', 'repararIncompletos reencola el correo cuyo proceso quedó a medias', () => {
   const t = makeEnv();
   t.add('rr', { from: 'mdiaz@acc-globalfood.com', subject: 'Factura', atts: [{ name: 'F.pdf', bytes: pdf('FACTURA 6006') }] });
-  t.env.syncMail();
-  // Simula pérdida del registro (p. ej. borrado manual) con el correo ya etiquetado.
-  const key = Object.keys(t.docs('mailInbox').reduce((a, d) => (a[d.id] = 1, a), {}))[0];
-  t.env.__fsDelete?.(key);
-  const fsKeys = t.docs('mailInbox').map(d => d.id); assert.equal(fsKeys.length, 1);
-  t.removeInbox(fsKeys[0]);
+  t.env.syncMail(); assert.equal(t.messages.get('rr').labels.length, 1);
+  // Simula un corte después de etiquetar: el estado intermedio quedó 'en_proceso'.
+  t.env.fsSet('mailProcessing', 'rr_0', { messageId: 'rr', status: 'en_proceso', filename: 'F.pdf' });
   const rep = t.env.repararIncompletos();
-  assert.equal(rep.sinRegistro, 1); assert.equal(rep.reencolados, 1);
+  assert.equal(rep.incompletos, 1); assert.equal(rep.reencolados, 1);
   assert.equal(t.messages.get('rr').labels.length, 0);
   t.env.syncMail();
-  assert.equal(t.docs('mailInbox').length, 1);
-  assert.equal(t.env.revisarIncompletos().sinRegistro, 0);
+  assert.equal(t.env.revisarIncompletos().incompletos, 0);
+  assert.equal(t.docs('mailInbox').length, 1); assert.equal(Object.values(t.files).length, 1);
 });
-
+check('M-25', 'Archivo grande en varios bloques: se reconstruye idéntico', () => {
+  const t = makeEnv();
+  const big = pdf('FACTURA ELECTRONICA N° 990011 ' + 'x'.repeat(600000));
+  t.add('g', { from: 'mdiaz@acc-globalfood.com', subject: 'Factura', atts: [{ name: 'G.pdf', bytes: big }] });
+  t.env.syncMail();
+  const f = Object.values(t.files)[0]; assert.equal(Object.keys(f.parts).length, 3); assert.ok(f.bytes.equals(Buffer.from(big)));
+});
 for (const r of results) console.log(r.join(' · '));
 const failed = results.filter(r => !r[2].startsWith('Aprobado'));
 if (failed.length) { console.error(`${failed.length} prueba(s) rechazada(s)`); process.exit(1); }

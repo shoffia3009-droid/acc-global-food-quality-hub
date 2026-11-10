@@ -2,7 +2,7 @@
 
 **Por qué dejó de funcionar:** el script de Google escribía directo en Firestore. Al migrar los datos a Neon esa vía se cerró y el script quedó retirado; desde entonces nada llenaba la bandeja de OV y facturas.
 
-**Cómo funciona ahora:** Outlook (reenvío) → buzón Google de Calidad → script de Google → **servidor Quality Hub** (`/api/mail/bridge`, con clave secreta) → Neon → Despachos. El original del PDF sigue guardándose en la carpeta institucional de Drive.
+**Cómo funciona ahora:** Outlook (reenvío) → buzón Google de Calidad → script de Google → **servidor Quality Hub** (`/api/mail/bridge`, con clave secreta) → Neon → Despachos. **Desde el 10-11-2026 el PDF original se guarda en el servidor (Neon)**, junto a su registro, verificado por huella SHA-256; ya no se usa la carpeta de Drive ni hay que compartirla. En Despachos, cada OV/factura tiene «Ver PDF original».
 
 ## Activación (una sola vez)
 
@@ -18,6 +18,9 @@
 
 - La clave vive solo en Vercel y en las Propiedades del script; nunca en el código.
 - El servidor solo permite al script crear, leer, actualizar y buscar en `mailInbox`, `mailProcessing` y el estado `systemStatus/mailBridge`. No puede tocar registros, usuarios ni auditoría.
-- Solo se aceptan enlaces de Google Drive, textos de hasta 20.000 caracteres y campos simples.
+- El original se sube en bloques de 256 KB (máx. 20 MB) y el servidor comprueba la huella antes de darlo por completo. Solo se aceptan enlaces de Google Drive (registros antiguos), textos de hasta 20.000 caracteres y campos simples.
 - Remitentes autorizados y verificación DKIM/DMARC se mantienen como antes.
 - La OV leída nunca se usa sin que la control de calidad confirme el número.
+
+## Si la primera sincronización falla con «row-level security»
+Ejecutar `backend/migrations/005_mail_bridge_policies.sql` en Neon → SQL Editor (usuario dueño). Es idempotente y solo habilita al servidor a escribir mailInbox, mailProcessing y systemStatus.
