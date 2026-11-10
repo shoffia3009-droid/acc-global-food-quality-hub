@@ -1,0 +1,10 @@
+import {createRequire} from 'node:module';import {readFileSync} from 'node:fs';
+// RG-CL-063: lo que la app escribe en la planilla oficial se vuelve a leer completo al importar (pesajes, firmas, observación, unid/oz, rayadas).
+const R=new URL('../',import.meta.url).pathname;const req=createRequire(process.env.QH_E2E_DEPS?process.env.QH_E2E_DEPS+'/node_modules/':import.meta.url);let X,JSZip;try{X=req('xlsx');JSZip=req('jszip')}catch{console.log('· xlsx/jszip no disponibles: se omite');process.exit(0)}
+const {buildRg063Workbook}=await import(R+'reception-records.js');const {parseRg063Sheet}=await import(R+'almond-analytics.js');
+const rec={productor:'HUERTO SUR',fecha:'2026-10-08',tamLote:'22.000 kg',producto:'Almendra sin cáscara',lote:'3002',humedadPepa:'5.6',variedad:'Nonpareil',calibre:'27/30',unidadesOnza:'28',unidades100g:'99',rayadaLeve:'2',rayadaGrave:'1',gemelas:'0.5',goma:'0.3',danoInsecto:'0.2',impurezas:'0,1',materiaExtrana:'0',condicion:'A',observacionesFila:'ok fila',mercado:'exportacion',observacion:'Muestra tomada en andén 2',realizadoPor:'Cristina Parraguez',verificadoPor:'Geraldine Zamorano'};
+for(let i=1;i<=8;i++){rec['pesajeIzquierdaHora'+i]=`0${7+Math.floor(i/3)}:${String(i*5).padStart(2,'0')}`;rec['pesajeIzquierdaPeso1_'+i]=String(10+i/10);rec['pesajeIzquierdaPeso2_'+i]=String(20+i/10);rec['pesajeDerechaHora'+i]=`1${i}:00`;rec['pesajeDerechaPeso1_'+i]=String(30+i);rec['pesajeDerechaPeso2_'+i]=String(40+i)}
+const bytes=await buildRg063Workbook(readFileSync(R+'assets/reception-templates/TEMPLATE_RG-CL-063.xlsx'),rec,JSZip);
+const wb=X.read(bytes,{type:'buffer'});const p=parseRg063Sheet(wb.Sheets[wb.SheetNames[0]],X,'L3002');const got=p.rows[0]||{};
+const miss=[];for(const [k,v] of Object.entries(rec)){const g=got[k];const n=x=>String(x??'').replace(',','.').trim();if(n(g)!==n(v)&&!(Number(n(g))===Number(n(v))&&n(v)!==''))miss.push(`${k}: esperado «${v}» leído «${g??''}»`)}
+if(p.rows.length!==1||miss.length){console.error(miss.join('\n'));process.exit(1)}console.log(`RG-CL-063 ida y vuelta: ${Object.keys(rec).length} campos OK`);

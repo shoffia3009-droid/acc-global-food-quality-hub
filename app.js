@@ -1,6 +1,6 @@
 import {initReceptionAnalytics,refreshReceptionAnalytics} from './reception-analytics-ui.js';
-import {initAlmondDashboard,refreshAlmondDashboard} from './almond-analytics.js?v=20261109-1';
-import {initReclamos,render as renderReclamos} from './reclamos-ui.js?v=20261110-1';
+import {initAlmondDashboard,refreshAlmondDashboard} from './almond-analytics.js?v=20261110-1';
+import {initReclamos,render as renderReclamos} from './reclamos-ui.js?v=20261110-3';
 import {buildInbox,allowedDecisions,needsReason,signDecision,POLICY as REVIEW_POLICY} from './review-inbox.js?v=20261109-1';
 let reviewTab='porFirmar';
 import {openRecordDetail,openWorkbookViewer,openEvidenceViewer,searchByLot,globalSearch,computeDashboard,roleInfo,ROLE_MATRIX,columnChart,mergeAnalyses,openBookViewer} from './quality-hub-views.js?v=20261110-1';
@@ -2956,7 +2956,7 @@ async function blobToDataUrl(blob){return new Promise((ok,ko)=>{const r=new File
 initReclamos({
  records:()=>records,canWrite:()=>canCurrentUserWrite(),newId:()=>uid(),
  userName:()=>String(currentUser?.displayName||currentUser?.email||'').trim(),
- save:data=>saveRecord('reclamo',data),
+ save:data=>saveRecord('reclamo',data,null,{evidencias:Array.isArray(data.evidencias)?data.evidencias:[]}),
  attachPhotos:async(files,id)=>{const out=[];for(const file of files){const prepared=await prepareRgPhoto(file),localPhotoId=await rgPhotoPut(prepared,id,'Foto reclamo','reclamo');out.push({name:prepared.name||file.name,type:prepared.type||file.type,size:prepared.size||file.size,localPhotoId,storagePath:`reclamos/${id}/${clean(prepared.name||file.name)}`,localOnly:true,uploadPending:true,driveFileId:'',driveUrl:'',label:'Foto reclamo'})}return out},
  photosFor:async r=>{const out=[];for(const e of (r.evidencias||[]).slice(0,6)){try{const blob=(await rgPhotoGet(e.localPhotoId))?.blob||await remoteBlobFromMeta(e);if(blob)out.push({data:await blobToDataUrl(blob),format:/png/i.test(blob.type)?'PNG':'JPEG'})}catch(err){console.warn('Foto reclamo',err)}}return out},
  logo:async()=>{try{return await blobToDataUrl(await (await fetch('./assets/globalfood-logo.png')).blob())}catch{return null}}
