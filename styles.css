@@ -2273,3 +2273,7 @@ nav.side #sideLogoutBtn{margin-top:18px;opacity:.85}
 .rv-reason{display:flex;flex-direction:column;gap:6px;font-weight:600}.rv-reason small{font-weight:400;color:var(--muted)}
 .rv-error{color:var(--bad);min-height:1.2em;margin:8px 0 0}.rv-foot{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
 @media (max-width:720px){.rv-card{grid-template-columns:1fr}.rv-actions{flex-direction:row;flex-wrap:wrap}}
+/* 10-11-2026 · enlace al PDF original del correo (guardado en Neon) */
+.mail-original{color:var(--accent,#b8860b);text-decoration:underline;cursor:pointer;font-weight:600}
+.ov-card .mail-original{display:inline-block;margin-top:6px;font-size:.82rem}
+.mail-original:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:3px}
