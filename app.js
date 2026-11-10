@@ -2,7 +2,7 @@ import {initReceptionAnalytics,refreshReceptionAnalytics} from './reception-anal
 import {initAlmondDashboard,refreshAlmondDashboard} from './almond-analytics.js?v=20261109-1';
 import {buildInbox,allowedDecisions,needsReason,signDecision,POLICY as REVIEW_POLICY} from './review-inbox.js?v=20261109-1';
 let reviewTab='porFirmar';
-import {openRecordDetail,openWorkbookViewer,openEvidenceViewer,searchByLot,globalSearch,computeDashboard,roleInfo,ROLE_MATRIX,columnChart,mergeAnalyses,openBookViewer} from './quality-hub-views.js?v=20261109-2';
+import {openRecordDetail,openWorkbookViewer,openEvidenceViewer,searchByLot,globalSearch,computeDashboard,roleInfo,ROLE_MATRIX,columnChart,mergeAnalyses,openBookViewer} from './quality-hub-views.js?v=20261110-1';
 let receptionAnalysesCache=[];
 import {analysisId} from './reception-analytics.js';
 import {personKey,reviewAuthors} from './review-identity.js';
@@ -2832,14 +2832,18 @@ async function openReceptionBook(kind,startRecordId=null,startLot=null){
  const appLots=new Set(app.map(x=>x.lot+'|'+x.iso));
  const imported=kind==='rg-cl-001'?receptionAnalysesCache.filter(a=>a?.source?.sourceFileRef&&a.source.hoja&&!appLots.has(String(a.lote)+'|'+a.fecha)):[];
  const tabs=[...app.map(({r,iso,lot})=>({sort:iso,id:r.id,name:lot?`LOTE ${lot}`:`Sin lote · ${dmyDate(iso)}`,info:[`Ingresada en la app`,dmyDate(iso),recordParty(r),r.variedad,r.estado,kind==='rg-cl-001'&&!(calculateRg001(r).kernelWeight>0)?'⚠ Registro incompleto: faltan los resultados del análisis (pesos de pepa)':''].filter(Boolean).join(' · '),
+   book:{name:lot?`LOTE ${lot}`:`Sin lote ${iso||''}`.trim(),load:async()=>({bytes:(await buildReceptionExcel(r)).bytes})},
    load:async()=>({bytes:(await buildReceptionExcel(r)).bytes,sheet:null}),download:()=>downloadReceptionExcel(r).catch(e=>alert('No se pudo descargar: '+e.message))})),
   ...imported.map(a=>({sort:a.fecha||'',id:null,name:a.source.hoja,info:[`Importada de «${a.source.archivo||'Excel'}»`,dmyDate(a.fecha||''),a.productor,a.variedad].filter(Boolean).join(' · '),
+   book:{name:a.source.hoja,sheet:a.source.hoja,key:'orig:'+(typeof a.source.sourceFileRef==='string'?a.source.sourceFileRef:JSON.stringify(a.source.sourceFileRef)),load:async()=>({bytes:await originalBytes(a.source.sourceFileRef),sheet:a.source.hoja})},
    load:async()=>({bytes:await originalBytes(a.source.sourceFileRef),sheet:a.source.hoja}),download:async()=>{try{downloadBlob(new Blob([await originalBytes(a.source.sourceFileRef)],{type:XLSX_MIME}),a.source.archivo||`${code}.xlsx`)}catch(e){alert('No se pudo descargar: '+e.message)}}}))]
   .sort((x,y)=>String(x.sort).localeCompare(String(y.sort)));
  const byLot=startLot?tabs.findIndex(t=>t.name===startLot.hoja||t.name===`LOTE ${startLot.lote}`||(t.info||'').includes(startLot.lote)):-1;
  const start=startRecordId?Math.max(0,tabs.findIndex(t=>t.id===startRecordId)):byLot>=0?byLot:tabs.length-1;
  return openBookViewer({title:`Libro ${code} · ${kind==='rg-cl-063'?'Almendra sin cáscara':'Nuez con cáscara seca'}`,subtitle:`${tabs.length} recepción(es), ordenadas por fecha`,tabs,start,
-  note:'Cada pestaña es una recepción, con la planilla oficial. Use las pestañas de abajo o «Ir a lote». Vista de solo lectura: no modifica registros ni archivos.'});
+  note:'Este es el libro oficial: cada recepción ingresada en la app aparece aquí como una pestaña nueva, con la planilla oficial. «Descargar libro completo» entrega un solo Excel con todas las pestañas, en orden de fecha.',
+  onDownloadBook:async progress=>{const {buildBook}=await import('./workbook-merge.js?v=20261110-1');const res=await buildBook(window.JSZip,tabs.map(t=>t.book),{onProgress:progress});
+   downloadBlob(new Blob([res.bytes],{type:XLSX_MIME}),`${code}_Libro_completo_${new Date().toISOString().slice(0,10)}.xlsx`);return res}});
 }
 $('#rgBookBtn')?.addEventListener('click',()=>void openReceptionBook('rg-cl-001'));
 
