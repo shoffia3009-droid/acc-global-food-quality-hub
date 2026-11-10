@@ -28,7 +28,7 @@ const msg=(id,from,subject,when,atts)=>({id,subject,from:{emailAddress:{address:
 async function connected(store,ms){await store.put('mailProcessing','outlook_connection',{token:seal(cfg,'RT0'),account:'cparraguez@acc-globalfood.com',cursor:''},1);return ms}
 
 test('state firmado: válido, adulterado o vencido',()=>{const s=signState(cfg,{uid:'u1',email:'a@b.c'},1000);assert.equal(verifyState(cfg,s,2000).uid,'u1');
- assert.equal(verifyState(cfg,s.replace(/.$/,c=>c==='A'?'B':'A'),2000),null);assert.equal(verifyState(cfg,s,1000+601000),null);assert.equal(verifyState(outlookConfig({...ENV,MS_CLIENT_SECRET:'otro-secreto-xxxxxxxxxxxxxxxxxxxxx'}),s,2000),null)});
+ for(const k of [s.length-1,s.length-5,s.indexOf('.')-2]){const t=s.slice(0,k)+(s[k]==='A'?'Q':'A')+s.slice(k+1);assert.equal(verifyState(cfg,t,2000),null,'adulterado en la posición '+k)}assert.equal(verifyState(cfg,s,1000+601000),null);assert.equal(verifyState(outlookConfig({...ENV,MS_CLIENT_SECRET:'otro-secreto-xxxxxxxxxxxxxxxxxxxxx'}),s,2000),null)});
 test('token cifrado: no se guarda en claro y solo el servidor lo abre',()=>{const blob=seal(cfg,'refresh-token-real');assert.doesNotMatch(blob,/refresh-token-real/);assert.equal(unseal(cfg,blob),'refresh-token-real');
  assert.throws(()=>unseal(outlookConfig({...ENV,MS_CLIENT_SECRET:'otra-clave-distinta-yyyyyyyyyyyyy'}),blob))});
 test('enlace de autorización: solo lectura, cuenta del tenant, vuelta al servidor',()=>{const u=new URL(authorizeUrl(cfg,'st'));assert.equal(u.hostname,'login.microsoftonline.com');assert.match(u.pathname,/tenant-acc/);

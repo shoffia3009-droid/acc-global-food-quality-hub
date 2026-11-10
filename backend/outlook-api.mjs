@@ -35,7 +35,8 @@ export function signState(cfg,payload,now=Date.now()){const body=b64u(JSON.strin
 export function verifyState(cfg,state,now=Date.now()){
  const [body,sig]=String(state||'').split('.');if(!body||!sig)return null;
  const expected=createHmac('sha256',keyFor(cfg,'state')).update(body).digest(),got=Buffer.from(sig,'base64url');
- if(got.length!==expected.length||!timingSafeEqual(got,expected))return null;
+ // Se exige la codificación canónica: el último carácter base64url tiene bits que no cuentan y otra letra decodificaría igual.
+ if(got.length!==expected.length||!timingSafeEqual(got,expected)||sig!==expected.toString('base64url'))return null;
  let data;try{data=JSON.parse(Buffer.from(body,'base64url').toString('utf8'))}catch{return null}
  return data.exp>now?data:null;
 }
