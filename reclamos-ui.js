@@ -1,5 +1,6 @@
 // Pantalla «Reclamos a proveedores» (10-11-2026). Usa la lógica pura de reclamos.js y el guardado normal de la app (qualityRecords, type 'reclamo').
-import {MESES,EMPRESAS,GF,CM,ESTADOS,AREAS,DEFECTOS,TIPOS,RETENCION,DOC_TRANSPORTE,SOLICITUD,HISTORICO_BASE,PPT_IMAGES,isReclamo,empresaDe,nextNumero,monthStats,trend,mergeHistorico,rg140Rows,fillRg140Template,parseRg140,buildMonthlyPptx,buildRg114Pdf,dmy,fmtPct} from './reclamos.js?v=20261110-2';
+import {MESES,EMPRESAS,GF,CM,ESTADOS,AREAS,DEFECTOS,TIPOS,RETENCION,DOC_TRANSPORTE,SOLICITUD,HISTORICO_BASE,isReclamo,empresaDe,nextNumero,monthStats,trend,mergeHistorico,rg140Rows,fillRg140Template,parseRg140,dmy,fmtPct} from './reclamos.js?v=20261110-3';
+import {buildMonthlyPptxFromTemplate,buildRg114Docx} from './reclamos-plantillas.js?v=20261110-1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=(s,r=document)=>r.querySelector(s);
 const opts=(list,v)=>list.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('');
@@ -7,10 +8,12 @@ const today=()=>new Date().toISOString().slice(0,10);
 const HIST_KEY='qh_reclamos_historico_v2';
 const loadExtra=()=>{try{return JSON.parse(localStorage.getItem(HIST_KEY)||'{}')}catch{return {}}};
 const loadHist=()=>mergeHistorico(HISTORICO_BASE,loadExtra());
-const toDataUrl=async url=>{const b=await (await fetch(url)).blob();return await new Promise((ok,ko)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=ko;fr.readAsDataURL(b)})};
+
 const saveHist=h=>{try{localStorage.setItem(HIST_KEY,JSON.stringify(h))}catch{}};
-function loadScript(src){return new Promise((ok,ko)=>{if([...document.scripts].some(s=>s.src===src))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ko(new Error('No se pudo cargar '+src));document.head.appendChild(s)})}
-const PPTX_URL='https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js';
+const bytesOf=async url=>{const r=await fetch(url);if(!r.ok)throw new Error('No se encontró la plantilla '+url.split('/').pop());return new Uint8Array(await r.arrayBuffer())};
+const download=(bytes,name,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)};
+// Las fotos del formulario Word van en marcos 4:3 (800×600): se recortan al centro para que no se deformen.
+const foto43=dataUrl=>new Promise((ok,ko)=>{const im=new Image();im.onload=()=>{const W=800,H=600,c=document.createElement('canvas');c.width=W;c.height=H;const r=Math.max(W/im.width,H/im.height),w=im.width*r,h=im.height*r;c.getContext('2d').drawImage(im,(W-w)/2,(H-h)/2,w,h);c.toBlob(b=>b?b.arrayBuffer().then(x=>ok({bytes:new Uint8Array(x)}),ko):ko(new Error('foto')),'image/jpeg',0.88)};im.onerror=()=>ko(new Error('No se pudo leer una foto'));im.src=dataUrl});
 
 let api=null,month='',empresa=GF;
 export function initReclamos(adapter){api=adapter;month=today().slice(0,7);const root=$('#reclamos');if(!root)return;
@@ -40,7 +43,7 @@ export function render(){if(!api||!$('#rcRows'))return;const {y,m}=ymOf(),st=mon
  $('#rcTrend').innerHTML=`<div class="rc-trend"><div><small>${esc(st.mes)}</small><b>${tr.prev}: ${tr.mes.prev} · ${tr.cur}: ${tr.mes.cur}</b><p>${esc(tr.mes.frase)}</p></div><div><small>Acumulado enero–${esc(tr.mesHasta.toLowerCase())}</small><b>${tr.prev}: ${tr.acumulado.prev} · ${tr.cur}: ${tr.acumulado.cur}</b><p>${esc(tr.acumulado.frase)}</p></div><button type="button" class="link" id="rcHist">Cifras ${tr.prev} de ${esc(empresa)} sin registro</button><button type="button" class="link" id="rcHist2">Cifras ${tr.cur} sin registro</button></div>`;
  $('#rcHist').onclick=()=>editHist(tr.prev);$('#rcHist2').onclick=()=>editHist(tr.cur);
  $('#rcRows').innerHTML=st.list.sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))).map(r=>`<tr><td><b>${esc(r.numero)}</b></td><td>${esc(dmy(r.fecha))}</td><td>${esc(r.proveedor)}</td><td>${esc(r.producto)}</td><td>${esc(r.defectoPrincipal||'')}</td><td>${esc(r.retencion||'')}</td><td><span class="rc-state" data-state="${esc(r.estado||'Abierto')}">${esc(r.estado||'Abierto')}</span></td>
-  <td class="rc-act"><button type="button" class="secondary" data-rc-pdf="${esc(r.id)}">PDF RG-CL-114</button>${w?`<button type="button" class="secondary" data-rc-edit="${esc(r.id)}">Editar</button>`:''}</td></tr>`).join('')||`<tr><td colspan="8" class="muted">Sin reclamos de ${esc(empresa)} en ${esc(st.mes.toLowerCase())} ${st.year}.${w?' Use «+ Nuevo reclamo».':''}</td></tr>`;
+  <td class="rc-act"><button type="button" class="secondary" data-rc-pdf="${esc(r.id)}">RG-CL-114 (Word)</button>${w?`<button type="button" class="secondary" data-rc-edit="${esc(r.id)}">Editar</button>`:''}</td></tr>`).join('')||`<tr><td colspan="8" class="muted">Sin reclamos de ${esc(empresa)} en ${esc(st.mes.toLowerCase())} ${st.year}.${w?' Use «+ Nuevo reclamo».':''}</td></tr>`;
  document.querySelectorAll('[data-rc-pdf]').forEach(b=>b.onclick=()=>void exportPdf(all().find(r=>r.id===b.dataset.rcPdf),b));
  document.querySelectorAll('[data-rc-edit]').forEach(b=>b.onclick=()=>openForm(all().find(r=>r.id===b.dataset.rcEdit)));
 }
@@ -79,19 +82,21 @@ function editHist(year){const ex=loadExtra(),cur=loadHist()?.[empresa]?.[year]||
  const txt=prompt(`${empresa} · reclamos por mes de ${year} (12 números separados por coma, enero a diciembre).\nSe usan solo en los meses que no tienen reclamos registrados en la app. Deje vacío el mes que no conoce:`,MESES.map((_,i)=>cur[i+1]??'').join(','));
  if(txt===null)return;const vals=txt.split(',').map(v=>v.trim());ex[empresa]=ex[empresa]||{};ex[empresa][year]={};vals.forEach((v,i)=>{if(v!==''&&!isNaN(+v))ex[empresa][year][i+1]=+v});saveHist(ex);render()}
 async function exportPdf(r,btn){if(!r)return;const t=btn.textContent;btn.disabled=true;btn.textContent='Generando…';
- try{const jsPDF=window.jspdf?.jsPDF;if(!jsPDF)throw new Error('No se cargó la herramienta PDF.');const fotos=await api.photosFor(r);const logo={data:await toDataUrl('./assets/reclamos/rg114-logo.jpeg'),format:'JPEG'};
-  buildRg114Pdf(jsPDF,r,{fotos,logo}).save(`RG-CL-114 RECLAMO ${r.numero} ${String(r.proveedor||'').toUpperCase().slice(0,40)}.pdf`)}
- catch(e){alert('No se pudo generar el PDF: '+e.message)}finally{btn.disabled=false;btn.textContent=t}}
+ try{const Z=window.JSZip;if(!Z)throw new Error('No se cargó la herramienta de documentos.');const fotos=[];for(const f of await api.photosFor(r))try{fotos.push(await foto43(f.data))}catch{}
+  const res=await buildRg114Docx(Z,await bytesOf('./assets/reclamos/PLANTILLA_RG-CL-114.docx'),r,{fotos});
+  download(res.bytes,`RG-CL-114_RECLAMO_${r.numero}_${String(r.proveedor||'').toUpperCase().replace(/[^A-Z0-9Ñ]+/g,' ').trim().split(' ')[0]||'PROVEEDOR'}.docx`,'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+  if(fotos.length>res.capacidad)alert(`El formulario tiene espacio para ${res.capacidad} fotos; se incluyeron las primeras ${res.capacidad}.`)}
+ catch(e){alert('No se pudo generar el RG-CL-114: '+e.message)}finally{btn.disabled=false;btn.textContent=t}}
 async function exportPpt(){const b=$('#rcPpt'),t=b.textContent;b.disabled=true;b.textContent='Generando PPT…';
- try{await loadScript(PPTX_URL);if(!window.PptxGenJS)throw new Error('No se cargó la herramienta de PowerPoint.');const {y,m}=ymOf(),h=loadHist();
-  const img={};await Promise.all(PPT_IMAGES.map(async k=>{try{img[k]={data:await toDataUrl(`./assets/reclamos/ppt-${k}.png`)}}catch{}}));
+ try{const Z=window.JSZip;if(!Z||!window.XLSX)throw new Error('No se cargaron las herramientas de documentos.');const {y,m}=ymOf(),h=loadHist();
   const lado=e=>({st:monthStats(all(),y,m,e),tr:trend(all(),y,m,h,e)});
-  await buildMonthlyPptx(window.PptxGenJS,{year:y,month:m,gf:lado(GF),cm:lado(CM)},img).writeFile({fileName:`RECLAMOS PROVEEDORES ${MESES[m-1].toUpperCase()} ${y}.pptx`})}
+  const bytes=await buildMonthlyPptxFromTemplate(Z,window.XLSX,await bytesOf('./assets/reclamos/PLANTILLA_RECLAMOS_PROVEEDORES.pptx'),{year:y,month:m,gf:lado(GF),cm:lado(CM)});
+  download(bytes,`RECLAMOS_PROVEEDORES_${MESES[m-1].toUpperCase()}_${y}.pptx`,'application/vnd.openxmlformats-officedocument.presentationml.presentation')}
  catch(e){alert('No se pudo generar la PPT: '+e.message)}finally{b.disabled=false;b.textContent=t}}
 async function exportRg140(){const b=$('#rc140'),t=b.textContent;b.disabled=true;b.textContent='Generando…';
- try{const Z=window.JSZip;if(!Z)throw new Error('No se cargó la herramienta Excel.');const {y}=ymOf();const rows=rg140Rows(all(),y,empresa);
-  const tpl=await (await fetch('./assets/reclamos/RG-PL-140-plantilla.xlsx')).arrayBuffer();const bytes=await fillRg140Template(Z,tpl,rows);
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=`RG-PL-140 NC PROVEEDORES E INSUMOS ${y}${empresa===GF?'':' '+empresa.toUpperCase()}.xlsx`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+ try{const Z=window.JSZip;if(!Z)throw new Error('No se cargó la herramienta Excel.');const {y}=ymOf();
+  const bytes=await fillRg140Template(Z,await bytesOf('./assets/reclamos/RG-PL-140-plantilla.xlsx'),rg140Rows(all(),y,empresa));
+  download(bytes,`RG-PL-140_NC_PROVEEDORES_E_INSUMOS_${y}${empresa===GF?'':'_COMMERCE'}.xlsx`,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}
  catch(e){alert('No se pudo generar el RG-PL-140: '+e.message)}finally{b.disabled=false;b.textContent=t}}
 async function importRg140(file){if(!file)return;const X=window.XLSX;if(!X)return alert('No se cargó la herramienta Excel.');
  try{const wb=X.read(await file.arrayBuffer(),{type:'array',cellDates:true});let found=[],info=null,avisos=[];

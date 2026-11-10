@@ -1,6 +1,6 @@
 import {initReceptionAnalytics,refreshReceptionAnalytics} from './reception-analytics-ui.js';
-import {initAlmondDashboard,refreshAlmondDashboard} from './almond-analytics.js?v=20261109-1';
-import {initReclamos,render as renderReclamos} from './reclamos-ui.js?v=20261110-2';
+import {initAlmondDashboard,refreshAlmondDashboard} from './almond-analytics.js?v=20261110-1';
+import {initReclamos,render as renderReclamos} from './reclamos-ui.js?v=20261110-3';
 import {buildInbox,allowedDecisions,needsReason,signDecision,POLICY as REVIEW_POLICY} from './review-inbox.js?v=20261109-1';
 let reviewTab='porFirmar';
 import {openRecordDetail,openWorkbookViewer,openEvidenceViewer,searchByLot,globalSearch,computeDashboard,roleInfo,ROLE_MATRIX,columnChart,mergeAnalyses,openBookViewer} from './quality-hub-views.js?v=20261110-1';

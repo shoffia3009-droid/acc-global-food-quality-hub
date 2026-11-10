@@ -1,9 +1,10 @@
 // Reclamos a Proveedores (10-11-2026): registro RG-CL-114, informe mensual (PPT con gráficos editables) y registro RG-PL-140.
 // Lógica pura (sin DOM) para poder probarla en Node; la interfaz vive en reclamos-ui.js.
 // Formatos copiados de los archivos reales de la Jefatura de Calidad (10-11-2026):
-//  · RG-CL-114_RECLAMO_21-2026_WANYO.docx  → PDF tamaño carta, mismo encabezado, mismos campos y orden.
-//  · RECLAMOS_PROVEEDORES_OCTUBRE_2026.pptx → mismas 8 diapositivas: ACC Commerce (rojo) a la izquierda y ACC Global Food (amarillo) a la derecha.
-//  · RG-PL-140_NC_PROVEEDORES_E_INSUMOS.xls → misma planilla (logo, títulos, 8 columnas, pie con firmas), rellenada desde la app.
+// Los documentos se generan SOBRE los archivos originales, sin modificar su formato (reclamos-plantillas.js):
+//  · RG-CL-114_RECLAMO_21-2026_WANYO.docx  → Word del reclamo.
+//  · RECLAMOS_PROVEEDORES_OCTUBRE_2026.pptx → informe mensual (ACC Commerce a la izquierda, ACC Global Food a la derecha).
+//  · RG-PL-140_NC_PROVEEDORES_E_INSUMOS.xls → registro anual (logo, títulos, 8 columnas, pie con firmas y sus estilos).
 export const MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 export const MES3=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
 export const EMPRESAS=['ACC Global Food','ACC Commerce'];
@@ -107,126 +108,27 @@ export function parseRg140(rows,{empresa=GF}={}){
 // Mantiene logo, título, código, anchos, pie (INSUMOS / MP, responsables y firmas). Filas 3–22 = 20 renglones; si hay más, el pie baja.
 const xmlEsc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
 const COLS=['B','C','D','E','F','G','H','I'],WIDTH={B:13.4,C:13.4,D:31.2,E:22.4,F:14.8,G:14.8,H:46.9,I:78.3};
-export const RG140_STYLE={fecha:73,centro:74,texto:75};
 const serial=iso=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||'');return m?Math.round((Date.UTC(+m[1],+m[2]-1,+m[3])-Date.UTC(1899,11,30))/86400000):null};
 const lineas=(text,width)=>String(text||'').split(/\n/).reduce((n,p)=>n+Math.max(1,Math.ceil(p.length/Math.max(4,(width-1)*1.15))),0);
+// Estilos de celda tomados de la propia planilla: fila 14 = fila de reclamo, fila 21 = renglón vacío, fila 22 = último renglón.
+const rowStyles=(xml,r)=>{const m=xml.match(new RegExp(`<row r="${r}"[^>]*>([\\s\\S]*?)</row>`));const out={};if(m)for(const c of m[1].matchAll(/<c r="([A-Z]+)\d+" s="(\d+)"/g))out[c[1]]=c[2];return out};
 export async function fillRg140Template(JSZip,template,rows){
  const zip=await JSZip.loadAsync(template),path='xl/worksheets/sheet1.xml';let xml=await zip.file(path).async('string');
  const slots=20,n=Math.max(rows.length,slots),shift=n-slots,lastRow=2+n;
+ const S={data:rowStyles(xml,14),pad:rowStyles(xml,21),last:rowStyles(xml,22)};
  const rowRe=/<row r="(\d+)"[^>]*>[\s\S]*?<\/row>|<row r="(\d+)"[^>]*\/>/g;
- const dataRows=rows.map((r,i)=>{const rr=3+i,cells=COLS.map((c,j)=>{const key=RG140_COLUMNS[j][0],ref=c+rr;
-   if(key==='fecha'){const s=serial(r.fecha);return s?`<c r="${ref}" s="${RG140_STYLE.fecha}"><v>${s}</v></c>`:`<c r="${ref}" s="${RG140_STYLE.fecha}"/>`}
-   const st=['descripcion','observaciones','proveedor','producto'].includes(key)?RG140_STYLE.texto:RG140_STYLE.centro;const v=r[key];
-   return v===''||v===undefined||v===null?`<c r="${ref}" s="${st}"/>`:`<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`}).join('');
+ const dataRows=rows.map((r,i)=>{const rr=3+i,st=rr===lastRow?S.last:S.data,cells=COLS.map((c,j)=>{const key=RG140_COLUMNS[j][0],ref=c+rr,s=st[c]?` s="${st[c]}"`:'';
+   if(key==='fecha'){const v=serial(r.fecha);return v?`<c r="${ref}"${s}><v>${v}</v></c>`:`<c r="${ref}"${s}/>`}
+   const v=r[key];return v===''||v===undefined||v===null?`<c r="${ref}"${s}/>`:`<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`}).join('');
   const h=Math.min(409,Math.max(19.5,13*Math.max(...COLS.map((c,j)=>lineas(r[RG140_COLUMNS[j][0]],WIDTH[c])))+4));
   return `<row r="${rr}" ht="${h}" customHeight="true">${cells}</row>`});
- for(let rr=3+rows.length;rr<=lastRow;rr++)dataRows.push(`<row r="${rr}" ht="19.5" customHeight="true">${COLS.map((c,j)=>`<c r="${c}${rr}" s="${j===0?RG140_STYLE.fecha:RG140_STYLE.centro}"/>`).join('')}</row>`);
+ for(let rr=3+rows.length;rr<=lastRow;rr++){const st=rr===lastRow?S.last:S.pad;dataRows.push(`<row r="${rr}" ht="19.5" customHeight="true">${COLS.map(c=>`<c r="${c}${rr}"${st[c]?` s="${st[c]}"`:''}/>`).join('')}</row>`)}
  const kept=[];let footer=[];
  xml=xml.replace(/<sheetData>([\s\S]*)<\/sheetData>/,(m,body)=>{for(const mm of body.matchAll(rowRe)){const r=+(mm[1]||mm[2]);if(r<=2)kept.push(mm[0]);else if(r>=23)footer.push(mm[0].replace(/(<row r=")(\d+)(")/,(a,p,q,s2)=>p+(+q+shift)+s2).replace(/(<c r="[A-Z]+)(\d+)(")/g,(a,p,q,s2)=>p+(+q+shift)+s2))}
   return `<sheetData>${kept.join('')}${dataRows.join('')}${footer.join('')}</sheetData>`});
  const mv=ref=>ref.replace(/([A-Z]+)(\d+)/g,(a,c,r)=>c+(+r>=23?+r+shift:+r));
  xml=xml.replace(/<mergeCell ref="([^"]+)"\/>/g,(a,ref)=>`<mergeCell ref="${mv(ref)}"/>`).replace(/<dimension ref="([^"]+)"\/>/,(a,ref)=>`<dimension ref="${mv(ref)}"/>`);
  zip.file(path,xml);
- const wb=await zip.file('xl/workbook.xml').async('string');zip.file('xl/workbook.xml',wb.replace(/(\$B\$1:\$J\$)(\d+)/,(a,p,q)=>p+(+q+shift)).replace(/<sheet name="[^"]*"/,'<sheet name="RG-PL-140"'));
+ const wb=await zip.file('xl/workbook.xml').async('string');zip.file('xl/workbook.xml',wb.replace(/(\$B\$1:\$J\$)(\d+)/,(a,p,q)=>p+(+q+shift)));
  return zip.generateAsync({type:'uint8array',compression:'DEFLATE'});
-}
-
-// ---------- Informe mensual en PowerPoint: réplica de RECLAMOS_PROVEEDORES_OCTUBRE_2026.pptx ----------
-// Gráficos nativos (se editan en PowerPoint con «Editar datos»). img: {clave:{data:'image/png;base64,…'}|{path}} con los recursos de assets/reclamos.
-export const PPT_IMAGES=['acc-company','flechas','puntos-1','puntos-2','global-food','barra-inferior','paralelogramo','subrayado','linea-roja','commerce','check','calendario'];
-const ROJO='C00000',AMARILLO='F2A900',AMARILLO2='FFC000',GRIS='595959',GRIS_CLARO='A6A6A6';
-export function buildMonthlyPptx(PptxGenJS,{year,month,gf,cm},img={}){
- const pptx=new PptxGenJS();pptx.layout='LAYOUT_WIDE';pptx.author='Departamento de Calidad · ACC Global Food';
- const mes=MESES[month-1],periodo=`${mes} ${year}`;pptx.title=`Informe Consolidado Reclamos a Proveedores · ${periodo}`;
- const pic=(s,k,o)=>{if(img[k])s.addImage({...img[k],...o})};
- const F='Arial';
- const frame=(s,title)=>{pic(s,'flechas',{x:0.16,y:0,w:2.14,h:1.16});pic(s,'barra-inferior',{x:0,y:7.27,w:13.33,h:0.23});pic(s,'paralelogramo',{x:11.93,y:0,w:1.41,h:0.64});pic(s,'subrayado',{x:2.3,y:1.08,w:1.89,h:0.12});
-  s.addText(title,{x:2.13,y:0.34,w:9.6,h:0.61,fontFace:F,fontSize:24,color:'000000',valign:'middle'})};
- const LADOS=[{st:cm.st,tr:cm.tr,logo:'commerce',color:ROJO,x:0.75},{st:gf.st,tr:gf.tr,logo:'global-food',color:AMARILLO,x:7.0}];const PW=5.6;
- const logo=(s,L,y=1.3)=>pic(s,L.logo,L.logo==='commerce'?{x:L.x+PW/2-1.55,y,w:3.17,h:1.23}:{x:L.x+PW/2-2.0,y:y+0.05,w:4.0,h:1.19});
- const callout=(s,L,lines,y,w=3.3)=>s.addText(lines.map((t,i)=>({text:t,options:{breakLine:i<lines.length-1}})),{shape:pptx.ShapeType.roundRect,rectRadius:0.12,x:L.x+PW/2-w/2,y,w,h:0.28+0.24*lines.length,fill:{color:L.color},line:{color:L.color},color:'FFFFFF',bold:true,fontFace:F,fontSize:12,align:'center',valign:'middle'});
- const tabla=(s,L,head,rows,y)=>{const top=rows.slice(0,10);if(rows.length>10)top.push(['OTROS ('+(rows.length-10)+')',rows.slice(10).reduce((a,[,v])=>a+v,0)]);
-  const H={bold:true,color:'FFFFFF',fill:{color:'000000'}},T={bold:true,color:'FFFFFF',fill:{color:'000000'}};
-  const body=[[{text:head,options:{...H,align:'center'}},{text:'Total',options:{...H,align:'center'}}],...(top.length?top:[['Sin reclamos en el mes',0]]).map(([k,v])=>[{text:k},{text:String(v),options:{align:'center'}}]),
-   [{text:'Total general',options:{...T,align:'left'}},{text:String(rows.reduce((a,[,v])=>a+v,0)),options:{...T,align:'center'}}]];
-  const rowH=0.27;s.addTable(body,{x:L.x+0.2,y,w:PW-0.4,colW:[PW-1.4,1.0],fontFace:'Calibri',fontSize:13,color:'000000',border:{type:'solid',pt:0.75,color:'000000'},rowH,valign:'middle'});return y+rowH*body.length};
- const caja=(s,L,y,h)=>s.addShape(pptx.ShapeType.rect,{x:L.x+0.15,y,w:PW-0.3,h,fill:{color:'FFFFFF'},line:{color:L.logo==='commerce'?'D9D9D9':'2F5597',width:0.75}});
- const vacio=(s,L,y,h)=>s.addText('Sin reclamos en el mes',{x:L.x+0.15,y:y+h/2-0.3,w:PW-0.3,h:0.6,align:'center',fontFace:F,fontSize:13,color:GRIS});
- // 1. Portada
- {const s=pptx.addSlide();s.addShape(pptx.ShapeType.rect,{x:0,y:0,w:1.76,h:7.5,fill:{color:ROJO},line:{color:ROJO}});
-  s.addShape(pptx.ShapeType.rtTriangle,{x:0,y:5.9,w:1.76,h:1.6,fill:{color:'000000'},line:{color:'000000'},flipH:false});
-  s.addShape(pptx.ShapeType.line,{x:0,y:5.9,w:2.3,h:1.6,line:{color:'FFFFFF',width:6},flipV:true});
-  pic(s,'puntos-2',{x:0,y:-0.15,w:2.13,h:2.13});pic(s,'flechas',{x:1.69,y:0,w:2.5,h:1.16});s.addShape(pptx.ShapeType.line,{x:4.19,y:0.73,w:9.15,h:0,line:{color:ROJO,width:0.75}});
-  s.addText('Departamento de Calidad',{x:2.1,y:1.44,w:5.8,h:0.63,fontFace:F,fontSize:20,italic:true,color:'000000',align:'left'});pic(s,'linea-roja',{x:2.2,y:2.13,w:4.59,h:0.08});
-  s.addText([{text:'Informe Consolidado',options:{breakLine:true}},{text:'Reclamos a Proveedores'}],{x:1.84,y:2.32,w:10.81,h:1.7,fontFace:F,fontSize:40,bold:true,color:'000000',align:'center',valign:'middle'});
-  pic(s,'acc-company',{x:3.28,y:4.19,w:2.96,h:1.66});pic(s,'global-food',{x:7.3,y:4.55,w:3.6,h:1.07});
-  s.addShape(pptx.ShapeType.line,{x:2.34,y:5.71,w:2.34,h:0,line:{color:'000000',width:1}});s.addText(periodo,{x:2.1,y:5.87,w:5,h:1.0,fontFace:F,fontSize:32,color:'595959'})}
- // 2. Índice
- {const s=pptx.addSlide();frame(s,`Reclamos proveedores · ${periodo}`);
-  s.addText([{text:'Se detalla a continuación, desglose de reclamos por:',options:{bold:true,breakLine:true}},{text:' ',options:{breakLine:true}},
-   ...['Reclamos por Producto','Reclamos por proveedor','Reclamos por tipo de defecto','Status del reclamo','Reclamos por defecto',`Tendencia ${year-1}/${year}`].map((t,i,a)=>({text:t,options:{bullet:true,breakLine:i<a.length-1}}))],
-   {x:2.2,y:1.75,w:9.2,h:3.9,fontFace:F,fontSize:20,color:'000000',valign:'top',paraSpaceAfter:4});
-  pic(s,'commerce',{x:0.9,y:5.8,w:3.17,h:1.23});pic(s,'global-food',{x:7.97,y:5.95,w:3.96,h:1.18})}
- // 3. Por producto
- {const s=pptx.addSlide();frame(s,'Reclamos proveedores por producto');for(const L of LADOS){logo(s,L);const end=tabla(s,L,'Tipo Producto',L.st.porProducto,2.75);callout(s,L,[L.st.textoTotal],Math.max(4.9,end+0.4))}}
- // 4. Por tipo de defecto
- {const s=pptx.addSlide();frame(s,'Reclamos por tipo de defecto');for(const L of LADOS){logo(s,L);caja(s,L,2.7,2.9);
-   if(L.st.porDefecto.length)s.addChart(pptx.ChartType.bar,[{name:'Total',labels:L.st.porDefecto.map(r=>r[0]),values:L.st.porDefecto.map(r=>r[1])}],{x:L.x+0.25,y:2.75,w:PW-0.5,h:2.8,barDir:'col',chartColors:[GRIS],showValue:true,dataLabelFontSize:9,dataLabelColor:'000000',catAxisLabelFontSize:8,valAxisLabelFontSize:8,valGridLine:{color:'E7E6E6',size:0.5},showTitle:true,title:'Reclamos por tipo de defecto',titleFontSize:10,titleColor:'595959',barGapWidthPct:80});else vacio(s,L,2.7,2.9);
-   callout(s,L,[L.st.textoDefecto],5.8)}}
- // 5. Por proveedor
- {const s=pptx.addSlide();frame(s,'Reclamos por proveedor');for(const L of LADOS){logo(s,L);const end=tabla(s,L,'Proveedor',L.st.porProveedor,2.65);callout(s,L,[L.st.textoProveedor],Math.max(4.9,end+0.4))}}
- // 6. Status de cierre
- {const s=pptx.addSlide();frame(s,'Reclamos proveedores status de cierre');for(const L of LADOS){logo(s,L);caja(s,L,2.6,3.9);
-   const st=L.st;if(st.total)s.addChart(pptx.ChartType.pie,[{name:'Estado',labels:['Abierto','Cerrado'],values:[st.abiertos,st.cerrados]}],{x:L.x+0.25,y:2.65,w:PW-0.5,h:3.8,chartColors:[GRIS,L.color],showPercent:true,showValue:false,showLegend:true,legendPos:'r',legendFontSize:9,dataLabelColor:'FFFFFF',dataLabelFontSize:10,showTitle:true,title:'Status de cierre',titleFontSize:10,titleColor:'595959'});else vacio(s,L,2.6,3.9)}}
- // 7. Tendencia año anterior / actual
- {const s=pptx.addSlide();frame(s,`Reclamos Proveedores tendencia ${year-1}/${year}`);for(const L of LADOS){logo(s,L);caja(s,L,2.75,3.05);const tr=L.tr;
-   s.addChart(pptx.ChartType.bar,[{name:String(tr.prev),labels:tr.serie.map(x=>x.corto),values:tr.serie.map(x=>x.prev)},{name:String(tr.cur),labels:tr.serie.map(x=>x.corto),values:tr.serie.map(x=>x.cur)}],
-    {x:L.x+0.2,y:2.8,w:PW-0.4,h:2.95,barDir:'col',barGrouping:'clustered',chartColors:L.logo==='commerce'?['7F7F7F',ROJO]:['404040',AMARILLO2],showValue:true,dataLabelFontSize:8,dataLabelColor:'000000',catAxisLabelFontSize:8,valAxisLabelFontSize:8,valGridLine:{color:'E7E6E6',size:0.5},showLegend:true,legendPos:'b',legendFontSize:8,showTitle:true,title:'Tendencia',titleFontSize:10,titleColor:'595959',barGapWidthPct:60});
-   const hasta=tr.hasta<12?` (enero–${tr.mesHasta.toLowerCase()})`:'';
-   callout(s,L,[`${tr.prev}: ${tr.acumulado.prev} reclamos${hasta}`,`${tr.cur}: ${tr.acumulado.cur} reclamos`,tr.acumulado.frase],5.95,3.6)}}
- // 8. Cierre
- {const s=pptx.addSlide();s.addShape(pptx.ShapeType.rect,{x:0,y:0,w:1.76,h:7.5,fill:{color:ROJO},line:{color:ROJO}});
-  s.addShape(pptx.ShapeType.rtTriangle,{x:0,y:5.9,w:1.76,h:1.6,fill:{color:'000000'},line:{color:'000000'}});s.addShape(pptx.ShapeType.line,{x:0,y:5.9,w:2.3,h:1.6,line:{color:'FFFFFF',width:6},flipV:true});
-  pic(s,'puntos-2',{x:0,y:-0.15,w:2.13,h:2.13});pic(s,'flechas',{x:1.69,y:0,w:2.5,h:1.16});s.addShape(pptx.ShapeType.line,{x:4.19,y:0.73,w:9.15,h:0,line:{color:'000000',width:0.75}});
-  s.addText('Departamento de Calidad',{x:4.58,y:1.42,w:5.83,h:0.63,fontFace:F,fontSize:20,italic:true,color:'000000',align:'center'});pic(s,'linea-roja',{x:5.21,y:2.12,w:4.59,h:0.08});
-  s.addText('Cierre',{x:2.76,y:2.5,w:9.75,h:1.2,fontFace:F,fontSize:44,bold:true,color:'000000',align:'center'});
-  s.addText('Cerramos esta presentación',{x:4.74,y:3.6,w:5.83,h:0.63,fontFace:F,fontSize:20,color:ROJO,align:'center'});
-  s.addShape(pptx.ShapeType.line,{x:4.0,y:5.01,w:7.26,h:0,line:{color:'000000',width:2.25}});pic(s,'check',{x:7.13,y:4.53,w:0.96,h:0.96});
-  s.addText([{text:'Seguimos comprometidos con la calidad',options:{breakLine:true}},{text:'La mejora continua y la satisfacción de nuestros clientes'}],{x:4.0,y:5.7,w:7.26,h:0.81,fontFace:F,fontSize:12,italic:true,color:'000000',align:'center'});
-  pic(s,'calendario',{x:2.26,y:6.59,w:0.65,h:0.65});s.addText(periodo,{x:3.01,y:6.63,w:2.6,h:0.6,fontFace:F,fontSize:14,color:'595959'});s.addShape(pptx.ShapeType.line,{x:3.11,y:7.12,w:1.48,h:0,line:{color:ROJO,width:2.25}});
-  pic(s,'acc-company',{x:10.73,y:6.11,w:2.42,h:1.36})}
- return pptx;
-}
-
-// ---------- RG-CL-114 en PDF: réplica del formulario Word (carta, encabezado en cada hoja, fotos de a dos) ----------
-export function buildRg114Pdf(jsPDF,r,{fotos=[],logo=null}={}){
- const doc=new jsPDF({unit:'mm',format:'letter'}),W=215.9,H=279.4,ML=15,MR=11,CW=W-ML-MR;let y=0;
- const header=()=>{const top=12,h=21,c1=34,c3=48;doc.setDrawColor(0);doc.setLineWidth(0.3);doc.rect(ML,top,CW,h);doc.line(ML+c1,top,ML+c1,top+h);doc.line(W-MR-c3,top,W-MR-c3,top+h);
-  if(logo)try{doc.addImage(logo.data||logo,logo.format||'JPEG',ML+3,top+4.5,28,11.3)}catch{}
-  doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text('RECLAMO A PROVEEDORES',(ML+c1+W-MR-c3)/2,top+8,{align:'center'});
-  [['CODIGO:',FORM.codigo],['VERSIÓN:',FORM.version],['FECHA:',FORM.fecha]].forEach(([a,b],i)=>{const yy=top+i*7;if(i)doc.line(W-MR-c3,yy,W-MR,yy);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.text(a,W-MR-c3+3,yy+4.8);doc.setFont('helvetica','normal');doc.text(b,W-MR-c3+3+doc.getTextWidth(a)+2,yy+4.8)});
-  y=top+h+7};
- const newPage=()=>{doc.addPage('letter');header()};
- header();
- // Recuadro de datos: una línea por campo, etiqueta en negrita (como el Word).
- const box0=y;doc.setFontSize(9);const doc2=r.tipoDocumento==='B/L / Contenedor'?'B/L / Contenedor:':'Guía de Despacho:';
- const datos=[['Producto:',up(r.producto)],['Proveedor:',r.proveedor],['Fecha:',dmy(r.fecha)],['Área de no conformidad:',r.area],['N° Reclamo:',r.numero],[doc2,r.guia],['Kilos/unidades reclamadas:',r.kilos],['Lote:',r.lote||'No aplica'],['Factura / OC:',r.facturaOC],['Realizado por:',r.realizadoPor]];
- y+=4.2;for(const [a,b] of datos){doc.setFont('helvetica','bold');doc.text(a,ML+2,y);const lw=doc.getTextWidth(a);doc.setFont('helvetica','normal');doc.text(doc.splitTextToSize(String(b||'—'),CW-lw-6)[0]||'',ML+3.5+lw,y);y+=4.6}
- y-=2.2;doc.line(ML,y,W-MR,y);y+=4;doc.setFont('helvetica','bold');doc.text('Descripción del Reclamo:',ML+2,y);y+=7;
- doc.setFont('helvetica','normal');doc.setFontSize(10);
- const parrafos=[...String(r.descripcion||'').split(/\n\s*\n|\n/).filter(p=>p.trim()),`Solicitamos: ${r.solicitud||SOLICITUD}.`.replace(/\.\.$/,'.')];
- const pageBox=(from,to)=>doc.rect(ML,from,CW,to-from);
- let boxTop=box0;
- for(const p of parrafos){for(const line of doc.splitTextToSize(p,CW-4)){if(y>H-16){pageBox(boxTop,H-10);newPage();boxTop=y-2;y+=3}doc.text(line,ML+2,y);y+=4.6}y+=3}
- // Fotos de a dos, del mismo tamaño (el Word las pone a continuación de la descripción).
- const fw=(CW-14)/2,fh=fw*0.75;fotos.forEach((f,i)=>{if(i%2===0){if(y+fh>H-14){pageBox(boxTop,H-10);newPage();boxTop=y-2;y+=2}}const x=ML+5+(i%2)*(fw+4);try{doc.addImage(f.data,f.format||'JPEG',x,y,fw,fh,undefined,'FAST')}catch{doc.rect(x,y,fw,fh)}if(i%2===1||i===fotos.length-1)y+=fh+3});
- {const end=Math.min(H-10,Math.max(y+2,boxTop+40));pageBox(boxTop,end);y=end+6}
- // Recuadro final: defecto, tipo, retención y firma.
- if(y+62>H-10)newPage();
- const b0=y;doc.rect(ML,b0,CW,5);y=b0+12;doc.setFontSize(9);doc.setFont('helvetica','normal');
- for(const [a,b] of [['Defecto Principal:',r.defectoPrincipal],['Tipo Reclamo:',r.tipoReclamo],['En retención/Bloqueado:',r.retencion]]){doc.text(`${a} ${b||'—'}`,ML+2,y);y+=4.6}
- y+=16;doc.setLineWidth(0.2);doc.line(W/2-28,y,W/2+28,y);y+=5;doc.setFont('helvetica','bold');doc.text(FIRMA.nombre,W/2,y,{align:'center'});y+=4.5;doc.setFont('helvetica','normal');doc.text(FIRMA.cargo,W/2,y,{align:'center'});
- if(r.estado==='Cerrado'){y+=7;doc.setFontSize(8.5);doc.setTextColor(31,122,58);doc.text(doc.splitTextToSize(`Cerrado el ${dmy(r.fechaCierre)}${r.respuestaProveedor?' · Respuesta del proveedor: '+String(r.respuestaProveedor).slice(0,240):''}`,CW-6),ML+2,y);doc.setTextColor(0);y+=8}
- doc.setLineWidth(0.3);doc.rect(ML,b0+5,CW,Math.max(y+8,b0+60)-(b0+5));
- return doc;
 }

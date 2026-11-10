@@ -1,7 +1,8 @@
 // Reclamos a proveedores: numeración, estadística mensual (con los 5 reclamos reales de octubre 2026), tendencia,
-// RG-PL-140 (exportación e importación de un Excel existente), PPT con gráficos editables y PDF RG-CL-114.
+// y los documentos generados SOBRE los archivos originales (PPT, RG-PL-140, RG-CL-114 Word) sin cambiar su formato.
 import assert from 'node:assert/strict';import {createRequire} from 'node:module';import {writeFileSync} from 'node:fs';
-import {nextNumero,monthStats,trend,rg140Rows,RG140_COLUMNS,parseRg140,mapHeaders,buildMonthlyPptx,buildRg114Pdf,isReclamo,fillRg140Template,HISTORICO_BASE,GF,CM,PPT_IMAGES} from '../reclamos.js';
+import {nextNumero,monthStats,trend,rg140Rows,RG140_COLUMNS,parseRg140,mapHeaders,isReclamo,fillRg140Template,HISTORICO_BASE,GF,CM} from '../reclamos.js';
+import {buildMonthlyPptxFromTemplate,buildRg114Docx} from '../reclamos-plantillas.js';
 import {readFileSync,existsSync} from 'node:fs';
 import {validateDocument} from '../backend/data-policy.mjs';
 const deps=process.env.QH_E2E_DEPS?process.env.QH_E2E_DEPS+'/node_modules/':'';const req=createRequire(import.meta.url);
@@ -50,26 +51,38 @@ ok(await v(null,base)===true,'reclamo válido se acepta');ok(/claim number/.test
 ok(/Closing date/.test(await v(base,{...base,revision:2,estado:'Cerrado'})),'cerrar exige fecha');ok(await v(base,{...base,revision:2,estado:'Cerrado',fechaCierre:'2026-11-20'})===true,'cierre con fecha');
 ok(/transition/.test(await v({...base,estado:'Cerrado',fechaCierre:'2026-11-20'},{...base,revision:2,estado:'Abierto',fechaCierre:'2026-11-20'})),'cerrado no vuelve a Abierto directo');
 
-// PPT y PDF reales (si están las herramientas): 8 diapositivas con gráficos nativos editables; RG-CL-114 de 2 hojas con fotos.
-try{const PptxGenJS=req(deps+'pptxgenjs');const img={};for(const k of PPT_IMAGES)img[k]={path:new URL('../assets/reclamos/ppt-'+k+'.png',import.meta.url).pathname};
- ok(PPT_IMAGES.every(k=>existsSync(img[k].path)),'imágenes del formato (logos ACC, flechas, barra) en assets/reclamos');
+// Documentos sobre los ORIGINALES: solo cambian los datos; logos, estilos, encabezados, imágenes y diseño quedan idénticos.
+let JSZip,XLSX;try{JSZip=req(deps+'jszip');XLSX=req(deps+'xlsx')}catch{console.log('· jszip/xlsx no disponibles: se omiten los documentos')}
+if(JSZip){const asset=f=>readFileSync(new URL('../assets/reclamos/'+f,import.meta.url));
+ const same=async(a,b,names)=>{for(const n of names){const x=await a.file(n)?.async('uint8array'),y=await b.file(n)?.async('uint8array');if(!x||!y||Buffer.compare(Buffer.from(x),Buffer.from(y)))return n}return ''};
+ const noText=x=>x.replace(/<a:t>[^<]*<\/a:t>/g,'<a:t/>');
+ // PPT
+ const tplP=asset('PLANTILLA_RECLAMOS_PROVEEDORES.pptx');const zt=await JSZip.loadAsync(tplP);
  const data={year:2026,month:10,gf:{st,tr},cm:{st:monthStats(all,2026,10,CM),tr:trend(all,2026,10,HISTORICO_BASE,CM)}};
- const pptx=buildMonthlyPptx(PptxGenJS,data,img);const buf=await pptx.write({outputType:'nodebuffer'});
- const JSZip=req(deps+'jszip');const z=await JSZip.loadAsync(buf);const slides=Object.keys(z.files).filter(f=>/^ppt\/slides\/slide\d+\.xml$/.test(f));const charts=Object.keys(z.files).filter(f=>/^ppt\/charts\/chart\d+\.xml$/.test(f));
- ok(slides.length===8,'8 diapositivas como el informe');ok(charts.length>=4,'gráficos nativos (editables): '+charts.length);ok(Object.keys(z.files).some(f=>/embeddings\/.*\.xlsx$/.test(f)),'cada gráfico trae su planilla de datos editable');
- const s3=await z.file('ppt/slides/slide3.xml').async('string');ok(s3.includes('5 reclamos durante el mes de octubre')&&s3.includes('MANI')&&s3.includes('Total general'),'diapositiva 3: tabla y recuadro del mes');
- const s7=await z.file('ppt/slides/slide7.xml').async('string');ok(s7.includes('109 reclamos')&&s7.includes('disminuyeron un 20,2%'),'diapositiva 7: Commerce con tendencia');
- ok(Object.keys(z.files).filter(f=>/^ppt\/media\//.test(f)).length>=10,'logos e imágenes del formato incluidos');
- if(process.env.QH_OUT)writeFileSync(process.env.QH_OUT+'/reclamos-octubre.pptx',buf);
- const tpl=readFileSync(new URL('../assets/reclamos/RG-PL-140-plantilla.xlsx',import.meta.url));const many=Array.from({length:24},(_,i)=>({...rows[i%rows.length],numero:String(i+1).padStart(2,'0')+'-2026'}));
- const zx=await JSZip.loadAsync(await fillRg140Template(JSZip,tpl,many));const sh=await zx.file('xl/worksheets/sheet1.xml').async('string');
- ok(sh.includes('<c r="C26" s="74" t="inlineStr"><is><t xml:space="preserve">24-2026</t>'),'24 reclamos en las filas 3–26');ok(sh.includes('<mergeCell ref="B27:I27"/>')&&sh.includes('<mergeCell ref="D1:H1"/>'),'pie (INSUMOS / MP y firmas) baja 4 filas, título intacto');
- ok((await zx.file('xl/workbook.xml').async('string')).includes('$B$1:$J$32'),'área de impresión ajustada');ok(Object.keys(zx.files).some(f=>/xl\/media\//.test(f)),'logo de la planilla conservado');
- if(process.env.QH_OUT)writeFileSync(process.env.QH_OUT+'/rg-pl-140.xlsx',await fillRg140Template(JSZip,tpl,rows));
-}catch(e){if(/Cannot find module/.test(e.message))console.log('· pptxgenjs/jszip no disponible: se omite la PPT y el RG-PL-140');else throw e}
-try{const {jsPDF}=req(deps+'jspdf');const px=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==','base64').toString('base64');
- const fotos=Array.from({length:6},()=>({data:'data:image/png;base64,'+px,format:'PNG'}));const doc=buildRg114Pdf(jsPDF,{...nov[0],tipoDocumento:'B/L / Contenedor'},{fotos});ok(doc.getNumberOfPages()>=2,'RG-CL-114 con fotos de a dos en hojas siguientes');ok(doc.internal.pageSize.getWidth()>215&&doc.internal.pageSize.getWidth()<216,'tamaño carta, como el Word');
- const t=doc.output();ok(t.includes('RG-CL-114')&&t.includes('22-2026')&&t.includes('Geraldine Zamorano')&&t.includes('B/L / Contenedor:')&&t.includes('Solicitamos:'),'código, N°, B/L, solicitud y firma');
- if(process.env.QH_OUT)writeFileSync(process.env.QH_OUT+'/rg-cl-114-22-2026.pdf',Buffer.from(doc.output('arraybuffer')));
-}catch(e){if(/Cannot find module/.test(e.message))console.log('· jsPDF no disponible: se omite el PDF');else throw e}
+ const outP=await buildMonthlyPptxFromTemplate(JSZip,XLSX,tplP,data);const zp=await JSZip.loadAsync(outP);
+ const fl=z=>Object.values(z.files).filter(f=>!f.dir).map(f=>f.name).sort().join();ok(fl(zp)===fl(zt),'PPT: mismas partes que el original (8 diapositivas, 7 gráficos, imágenes, diseño)');
+ const media=Object.keys(zt.files).filter(f=>/^ppt\/(media|slideMasters|slideLayouts|theme)\//.test(f)||/^ppt\/charts\/(colors|style)/.test(f));ok(!(await same(zt,zp,media)),'PPT: logos, imágenes, patrón, tema y estilos de gráficos idénticos byte a byte');
+ for(const i of [1,2,6,8]){const a=noText(await zt.file(`ppt/slides/slide${i}.xml`).async('string')),b=noText(await zp.file(`ppt/slides/slide${i}.xml`).async('string'));ok(a===b,`PPT diapositiva ${i}: mismo diseño, solo cambia el texto`)}
+ const s3=await zp.file('ppt/slides/slide3.xml').async('string');ok(s3.includes('<a:t>5 reclamos durante el mes de octubre</a:t>')&&s3.includes('<a:t>MANI</a:t>')&&s3.includes('<a:t>Total general</a:t>')&&!s3.includes('ARROZ'),'diapositiva 3: tabla del mes con el formato de la tabla original');
+ const s7=await zp.file('ppt/slides/slide7.xml').async('string');ok(s7.includes('2025: 109 reclamos')&&s7.includes('2026: 87 reclamos')&&s7.includes('disminuyeron un 20,2%'),'diapositiva 7: recuadro Commerce');
+ const c7=await zp.file('ppt/charts/chart7.xml').async('string');ok(c7.includes('<c:v>2025 acumulado</c:v>')&&c7.includes('<c:f>Sheet1!$A$2:$A$11</c:f>'),'gráfico de tendencia: mismos nombres y rango');
+ const emb=XLSX.read(await zp.file('ppt/embeddings/Microsoft_Excel_Worksheet5.xlsx').async('uint8array'));ok(emb.Sheets.Sheet1.C11.v===5&&emb.Sheets.Sheet1.A2.v==='Ene','«Editar datos» en PowerPoint abre los datos del mes');
+ if(process.env.QH_OUT)writeFileSync(process.env.QH_OUT+'/RECLAMOS_PROVEEDORES_OCTUBRE_2026.pptx',outP);
+ // RG-PL-140
+ const tpl=asset('RG-PL-140-plantilla.xlsx');const many=Array.from({length:24},(_,i)=>({...rows[i%rows.length],numero:String(i+1).padStart(2,'0')+'-2026'}));
+ const zx=await JSZip.loadAsync(await fillRg140Template(JSZip,tpl,many)),zx0=await JSZip.loadAsync(tpl);const sh=await zx.file('xl/worksheets/sheet1.xml').async('string');
+ ok(!(await same(zx0,zx,['xl/styles.xml','xl/sharedStrings.xml','xl/media/image1.png','xl/drawings/drawing1.xml'])),'RG-PL-140: estilos, textos del formato, logo y dibujo idénticos al original');
+ ok(/<c r="C25" s="13" t="inlineStr"><is><t xml:space="preserve">23-2026<\/t>/.test(sh)&&/<c r="C26" s="52" t="inlineStr"><is><t xml:space="preserve">24-2026<\/t>/.test(sh)&&/<c r="B3" s="41"><v>\d+<\/v>/.test(sh),'cada celda usa el estilo de la planilla (fecha m/d/aaaa, N° como texto)');
+ ok(sh.includes('<mergeCell ref="B27:I27"/>')&&sh.includes('<mergeCell ref="D1:H1"/>'),'pie (INSUMOS / MP y firmas) baja 4 filas, título intacto');
+ ok((await zx.file('xl/workbook.xml').async('string')).includes('<sheet name="Hoja2"')&&(await zx.file('xl/workbook.xml').async('string')).includes('$B$1:$J$32'),'misma hoja «Hoja2», área de impresión ajustada');
+ // RG-CL-114 Word
+ const tplD=asset('PLANTILLA_RG-CL-114.docx');const zd0=await JSZip.loadAsync(tplD);const jpg=await zd0.file('word/media/image1.jpeg').async('uint8array');
+ const res=await buildRg114Docx(JSZip,tplD,{...nov[0],tipoDocumento:'Guía de Despacho'},{fotos:[{bytes:jpg},{bytes:jpg}]});const zd=await JSZip.loadAsync(res.bytes);
+ ok(!(await same(zd0,zd,['word/header1.xml','word/styles.xml','word/media/image7.jpeg','word/media/image8.png','word/settings.xml','word/numbering.xml'])),'RG-CL-114: encabezado, logo, firma y estilos idénticos al Word original');
+ const dx=(await zd.file('word/document.xml').async('string')).replace(/<[^>]+>/g,'');
+ ok(dx.includes('Producto: CEREZA SULFITADA CANELA SIN CAROZO SIN PEDÚNCULO')&&dx.includes('N° Reclamo: 22-2026')&&dx.includes('Guía de Despacho: N° 54467')&&dx.includes('Kilos/unidades reclamadas: 15.795 kg (36 bins)')&&dx.includes('Defecto Principal: Contaminación'),'campos del reclamo en su lugar');
+ ok(!/WANYO|Wanyo|W20260812/.test(dx)&&dx.includes('fecas de roedor')&&dx.includes('Solicitamos:'),'no queda nada del reclamo de ejemplo; descripción y solicitud nuevas');
+ ok(res.fotosUsadas===2&&res.capacidad===6&&((await zd.file('word/document.xml').async('string')).match(/<w:drawing>/g)||[]).length===3,'2 fotos del reclamo (las 4 sobrantes se quitan) + firma');
+ if(process.env.QH_OUT)writeFileSync(process.env.QH_OUT+'/RG-CL-114_RECLAMO_22-2026.docx',res.bytes);
+}
 console.log(`Reclamos: ${pass} comprobaciones OK`);

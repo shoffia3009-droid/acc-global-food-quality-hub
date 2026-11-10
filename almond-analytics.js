@@ -14,10 +14,12 @@ const dmy=iso=>/^\d{4}-\d{2}-\d{2}/.test(iso||'')?`${iso.slice(8,10)}-${iso.slic
 
 // ---------- Datos del registro ----------
 // «Rayadas» de la planilla = rayada leve + rayada grave cuando se informan por separado (no se cuenta dos veces).
+// Celdas de relleno de la planilla («-», «_», «0», «0.0%») no son datos.
+export const filler=v=>/^\s*([-_–—.]+|0+([.,]0+)?%?)?\s*$/.test(String(v??''));
 export function almondRow(r){
  const leve=num(r.rayadaLeve),grave=num(r.rayadaGrave);const rayadas=leve!==null||grave!==null?(leve||0)+(grave||0):num(r.rayadas);
  const hum=num(r.humedadPepa);
- return {id:r.id,lote:String(r.lote??''),fecha:String(r.fecha??'').slice(0,10),productor:String(r.productor??r.proveedor??''),variedad:String(r.variedad??''),calibre:String(r.calibre??'').trim(),
+ return {id:r.id,lote:String(r.lote??''),fecha:String(r.fecha??'').slice(0,10),productor:String(r.productor??r.proveedor??''),variedad:filler(r.variedad)?'':String(r.variedad).trim(),calibre:filler(r.calibre)?'':String(r.calibre).trim(),
   unidadesOnza:num(r.unidadesOnza),unidades100g:num(r.unidades100g),rayadaLeve:leve,rayadaGrave:grave,rayadas,humedad:hum,humOut:hum!==null&&(hum<HUM_MIN||hum>HUM_MAX),
   total:calculateRg063Total({...r,rayadas:rayadas??r.rayadas}),condicion:String(r.condicion??''),estado:String(r.estado??''),origen:r.importado?.archivo?'Excel':'App',
   defects:Object.fromEntries(RG063_DEFECTS.map(([k])=>[k,k==='rayadas'?rayadas:num(r[k])]))};
@@ -38,6 +40,47 @@ function cellValue(ws,XLSX,r,c,key){const x=ws[XLSX.utils.encode_cell({r,c})];if
  return String(x.w??x.v).trim()}
 function parseDate(x){if(!x)return '';if(x.v instanceof Date)return x.v.toISOString().slice(0,10);if(typeof x.v==='number'&&x.v>30000&&x.v<80000){const d=new Date(Math.round((x.v-25569)*86400000));return d.toISOString().slice(0,10)}
  const m=String(x.w??x.v).trim().match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2}|\d{4})$/);if(!m)return '';const y=m[3].length===2?'20'+m[3]:m[3];const iso=`${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;return /^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(iso)?iso:''}
+const timeText=x=>{if(!x||x.v===null||x.v===undefined)return '';if(typeof x.v==='number'&&x.v>=0&&x.v<1){const m=Math.round(x.v*1440);return `${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`}const t=String(x.w??x.v).trim();const m=t.match(/^(\d{1,2})[:.](\d{2})/);return m?`${m[1].padStart(2,'0')}:${m[2]}`:t};
+const blank=t=>!t||/^[-–—\s]+$/.test(t);
+function sheetExtras(ws,XLSX,range,hr){
+ const out={};const cell=(r,c)=>ws[XLSX.utils.encode_cell({r,c})];const txt=(r,c)=>{const x=cell(r,c);return x?String(x.w??x.v??'').trim():''};
+ let r0=-1;for(let r=hr+1;r<=Math.min(range.e.r,hr+60)&&r0<0;r++)for(let c=range.s.c;c<=Math.min(range.e.c,10);c++)if(norm(txt(r,c)).startsWith('verificacion pesaje')){r0=r;break}
+ if(r0>=0){let pesoRow=0;
+  for(let r=r0;r<=Math.min(range.e.r,r0+4);r++){const labels=[];for(let c=range.s.c;c<=Math.min(range.e.c,40);c++){const t=norm(txt(r,c));if(t==='hora'||t==='peso')labels.push([c,t])}
+   if(!labels.length)continue;const kind=labels[0][1];const suffix=kind==='hora'?'Hora':(pesoRow++===0?'Peso1_':'Peso2_');
+   // Bloque izquierdo: las 8 columnas antes de la 2.ª etiqueta (en la plantilla G–N); bloque derecho: las 8 siguientes a su etiqueta (P–W).
+   const blocks=labels.length>1?[[labels[1][0]-8,labels[1][0]-1],[labels[1][0]+1,labels[1][0]+8]]:[[labels[0][0]+1,labels[0][0]+8]];
+   blocks.forEach(([from,to],side)=>{for(let k=from,i=1;k<=to;k++,i++){const x=cell(r,k),t=txt(r,k);
+     const v=kind==='hora'?timeText(x):(x&&typeof x.v==='number'&&!/[dmy]/i.test(String(x.z||''))?String(x.v):t.replace(',','.'));
+     if(!blank(v))out[`pesaje${side?'Derecha':'Izquierda'}${suffix}${i}`]=v}})}
+  // Observación: primer texto bajo el pesaje que no sea etiqueta; firmas: fila sobre «VERIFICADO POR» / «REALIZADO POR».
+  let rFirma=-1;for(let r=r0+1;r<=Math.min(range.e.r,r0+15)&&rFirma<0;r++)for(let c=range.s.c;c<=Math.min(range.e.c,40);c++)if(/verificado por|realizado por/.test(norm(txt(r,c)))){rFirma=r;break}
+  for(let r=r0+3;r<=(rFirma>0?rFirma-2:Math.min(range.e.r,r0+8));r++){const t=txt(r,range.s.c);if(t&&!/^(hora|peso|observacion(es)?:?)$/.test(norm(t))&&!blank(t)){out.observacion=t.replace(/^observaci[oó]n(es)?\s*:\s*/i,'');break}}
+  // La plantilla v2 no tiene columnas para unid/oz, unid/100 g ni rayada leve/grave: la app los deja en la observación («Datos adicionales: …»). Se recuperan.
+  if(out.observacion){const m=out.observacion.match(/(?:·\s*)?Datos adicionales:\s*(.+)$/i);if(m){for(const [re,k] of [[/Unid\/oz:\s*([\d.,]+)/i,'unidadesOnza'],[/Unid\/100 g:\s*([\d.,]+)/i,'unidades100g'],[/Rayada leve:\s*([\d.,]+)/i,'rayadaLeve'],[/Rayada grave:\s*([\d.,]+)/i,'rayadaGrave']]){const v=m[1].match(re);if(v)out[k]=num(v[1])}
+   out.observacion=out.observacion.slice(0,m.index).replace(/\s*·\s*$/,'').trim();if(!out.observacion)delete out.observacion}}
+  if(rFirma>0){let vc=-1;for(let c=range.s.c;c<=Math.min(range.e.c,40);c++)if(/verificado por/.test(norm(txt(rFirma,c)))){vc=c;break}
+   const split=vc>0?Math.max(range.s.c+1,vc-4):15;
+   for(let c=range.s.c;c<split;c++){const t=txt(rFirma-1,c);if(t&&!blank(t)){out.realizadoPor=t;break}}
+   for(let c=split;c<=Math.min(range.e.c,40);c++){const t=txt(rFirma-1,c);if(t&&!blank(t)){out.verificadoPor=t;break}}}
+ }
+ return out;
+}
+// Lee los indicadores escritos a mano en las observaciones. Varias lecturas («109-110-108») → promedio; se guardan también las lecturas.
+// «Unidades en 28 g» se toma como unidades por onza (1 onza = 28,35 g).
+export function textIndicators(text){const t=String(text||'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');const out={};if(!t.trim())return out;
+ const n=v=>{const x=Number(String(v).replace(',','.'));return Number.isFinite(x)?x:null};
+ const lecturas=s=>(String(s).match(/\d+(?:[.,]\d+)?/g)||[]).map(n).filter(x=>x!==null&&x>0&&x<1000);
+ const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length*10)/10:null;
+ let m=t.match(/RAYAD[AO]S?\s*(?:LEVES?)\s*:?\s*(\d+(?:[.,]\d+)?)/)||t.match(/LEVE\s*(?:RAYAD[AO]S?)\s*:?\s*(\d+(?:[.,]\d+)?)/);if(m)out.rayadaLeve=n(m[1]);
+ m=t.match(/RAYAD[AO]S?\s*(?:GRAVES?|SEVERO|SEVERA)\s*:?\s*(\d+(?:[.,]\d+)?)/);if(m)out.rayadaGrave=n(m[1]);
+ const NUMS='((?:\\d+(?:[.,]\\d+)?\\s*[-/;]?\\s*)+)';
+ m=t.match(new RegExp(`(?:UNIDADES\\s*(?:X|POR|EN)?\\s*(?:1\\s*)?ONZA|\\bOZ\\b|UNIDADES\\s*(?:EN|POR|X)\\s*28\\s*G(?:R|RS|RAMOS)?\\.?)\\s*:?\\s*${NUMS}`));
+ if(m){const l=lecturas(m[1]);if(l.length){out.unidadesOnza=avg(l);if(l.length>1)out.unidadesOnzaLecturas=l.join('-')}}
+ m=t.match(new RegExp(`(?:UNIDADES\\s*(?:EN|POR|X)?\\s*100\\s*G(?:R|RS|RAMOS)?\\.?|\\bX\\s*100)\\s*:?\\s*${NUMS}`));
+ if(m){const l=lecturas(m[1]);if(l.length){out.unidades100g=avg(l);if(l.length>1)out.unidades100gLecturas=l.join('-')}}
+ else{m=t.match(/(\d+)\s*UNIDADES\s*(?:EN|POR)\s*100\s*G/);if(m)out.unidades100g=n(m[1])}
+ return out}
 export function parseRg063Sheet(ws,XLSX,sheetName=''){
  if(!ws?.['!ref'])return {rows:[],skipped:'hoja vacía'};
  const range=XLSX.utils.decode_range(ws['!ref']);let hr=-1;
@@ -47,17 +90,26 @@ export function parseRg063Sheet(ws,XLSX,sheetName=''){
  const head=label=>{for(let r=range.s.r;r<hr;r++)for(let c=range.s.c;c<=Math.min(range.e.c,10);c++){if(norm(cellText(ws,XLSX,r,c)).startsWith(label)){for(let k=c+1;k<=Math.min(range.e.c,c+8);k++){const a=XLSX.utils.encode_cell({r,c:k});if(ws[a]&&String(ws[a].v??'').trim())return ws[a]}}}return null};
  const productor=head('productor'),fechaCell=head('fecha'),tamLote=head('tam');
  const fecha=parseDate(fechaCell);const mercado=(()=>{for(let r=range.s.r;r<hr;r++)for(let c=range.s.c;c<=range.e.c;c++){const t=norm(cellText(ws,XLSX,r,c));if(t==='x'){const left=norm(cellText(ws,XLSX,r,c-1)+cellText(ws,XLSX,r,c-2)+cellText(ws,XLSX,r,c-3));if(/export/.test(left))return 'exportacion';if(/nacional/.test(left))return 'nacional'}}return ''})();
+ // Datos de la hoja completa (10-11-2026): verificación de pesaje (16 lecturas HORA / PESO / PESO), observación y firmas.
+ const extra=sheetExtras(ws,XLSX,range,hr);
  const rows=[];
  for(let r=hr+2;r<=Math.min(range.e.r,hr+40);r++){
   const first=norm(cellText(ws,XLSX,r,range.s.c));if(/verificacion|observacion|realizado/.test(first))break;
   const rec={};for(const [key,c] of Object.entries(cols))rec[key]=cellValue(ws,XLSX,r,c,key);
   // Fila de recepción: lote, humedad o unidades informados, o algún defecto > 0 (los ceros de la plantilla vacía no cuentan).
   const hasData=['lote','humedadPepa','unidadesOnza','unidades100g'].some(k=>rec[k]!=null&&rec[k]!=='')||[...RG063_DEFECTS.map(([k])=>k),'rayadaLeve','rayadaGrave'].some(k=>typeof rec[k]==='number'&&rec[k]>0);if(!hasData)continue;
-  const alertas=[];let lote=String(rec.lote??'').trim();
-  if(!lote){const t=(String(sheetName).match(/\d{3,8}/)||[])[0];if(t){lote=t;alertas.push(`Lote tomado del nombre de la pestaña («${sheetName}»): la celda LOTE está vacía`)}}
+  const alertas=[];let lote=String(rec.lote??'').trim();if(/^(-+|S\/?I|S\/?L|SIN LOTE|N\/?A)$/i.test(lote))lote='';
+  if(!lote){const t=(String(sheetName).match(/\d{3,8}/)||[])[0];if(t&&!/^\d{1,2}-\d{1,2}-\d{4}/.test(String(sheetName).trim())){lote=t;alertas.push(`Lote tomado del nombre de la pestaña («${sheetName}»): la celda LOTE está vacía`)}}
+  // Recepción sin N° de lote (p. ej. fruta de productor por bins): se importa igual, identificada por la pestaña, con aviso.
+  if(!lote&&fecha&&(rec.humedadPepa!=null||rec.producto)){lote=`S/L ${String(sheetName).trim()}`;alertas.push('Sin N° de lote en la planilla')}
+  if(/^20\d\d$/.test(lote)&&fecha&&lote===fecha.slice(0,4))alertas.push(`El LOTE dice «${lote}» (igual al año): revise el N° de lote`);
   if(rec.rayadas==null&&(rec.rayadaLeve!=null||rec.rayadaGrave!=null))rec.rayadas=(rec.rayadaLeve||0)+(rec.rayadaGrave||0);
-  const out={...Object.fromEntries(Object.entries(rec).filter(([,v])=>v!=null&&v!=='')),lote,fecha,productor:productor?String(productor.w??productor.v).trim():'',tamLote:tamLote?String(tamLote.w??tamLote.v).trim():'',mercado,alertas};
+  const out={...extra,...Object.fromEntries(Object.entries(rec).filter(([,v])=>v!=null&&v!=='')),lote,fecha,productor:productor?String(productor.w??productor.v).trim():'',tamLote:tamLote?String(tamLote.w??tamLote.v).trim():'',mercado,alertas};
   delete out.totalDefectosExcel;
+  // En la planilla real los indicadores clave van escritos en OBSERVACIONES («RAYADA LEVE: 4,8%», «UNIDADES EN 100 GRS: 109-110-108», «OZ: 31-31-33»…).
+  Object.assign(out,Object.fromEntries(Object.entries(textIndicators([out.observacionesFila,out.observacion].filter(Boolean).join(' · '))).filter(([k])=>out[k]===undefined||out[k]===null||out[k]==='')));
+  if(out.rayadas==null&&(out.rayadaLeve!=null||out.rayadaGrave!=null))out.rayadas=(out.rayadaLeve||0)+(out.rayadaGrave||0);
+  for(const k of ['variedad','calibre','producto','observacionesFila'])if(out[k]!==undefined&&filler(out[k]))delete out[k];
   out.needsFix=!lote?'sin número de lote':!fecha?`fecha no legible («${fechaCell?String(fechaCell.w??fechaCell.v):'vacía'}»)`:'';
   rows.push(out);
  }
@@ -101,17 +153,25 @@ async function importFile(file){
   const book=XLSX.read(new Uint8Array(await file.arrayBuffer()),{type:'array',cellDates:false});
   const found=[],fix=[],empty=[];
   for(const name of book.SheetNames){const p=parseRg063Sheet(book.Sheets[name],XLSX,name);if(!p.rows.length){empty.push(name);continue}for(const r of p.rows)(r.needsFix?fix:found).push({...r,hoja:name})}
-  const existing=new Set(api.records().filter(r=>r?.kind==='rg-cl-063').map(r=>`${String(r.lote).trim()}|${String(r.fecha).slice(0,10)}`));
-  const nuevos=found.filter(r=>!existing.has(`${r.lote}|${r.fecha}`)),repetidos=found.length-nuevos.length;
-  const resumen=`${book.SheetNames.length} hoja(s) revisadas · ${found.length} recepción(es) leídas · ${nuevos.length} nuevas · ${repetidos} ya estaban en la app · ${fix.length} con lote o fecha a corregir · ${empty.length} hoja(s) sin datos.`;
+  // Hojas resumen (p. ej. «MATRIZ»): repiten lotes que ya tienen su propia pestaña con fecha → no se importan dos veces.
+  const conHoja=new Set(found.map(r=>r.lote));const filasResumen=fix.filter(r=>conHoja.has(r.lote));for(const r of filasResumen)fix.splice(fix.indexOf(r),1);
+  const key=r=>`${String(r.lote).trim()}|${String(r.fecha).slice(0,10)}|${String(r.lote).startsWith('S/L ')?norm(r.producto):''}`;const byKey=new Map(api.records().filter(r=>r?.kind==='rg-cl-063'&&r.estado!=='Anulado').map(r=>[key(r),r]));const existing=new Set(byKey.keys());
+  const nuevos=found.filter(r=>!existing.has(key(r))),repetidos=found.length-nuevos.length;
+  // Recepciones ya importadas: se completan SOLO los datos que les faltan (pesajes, firmas, observación, unid/oz…); nada se sobrescribe.
+  const SKIP=new Set(['hoja','needsFix','alertas','estado','lote','fecha']);
+  const completar=found.filter(r=>existing.has(key(r))).map(r=>{const prev=byKey.get(key(r));const add={};for(const [k,v] of Object.entries(r)){if(SKIP.has(k)||v===null||v===undefined||v==='')continue;if(prev[k]===undefined||prev[k]===null||prev[k]==='')add[k]=v}// Importaciones anteriores quedaron «Conforme / Rechazado», estado que el servidor rechaza para formularios oficiales: se reparan a «Pendiente».
+   const repair=!['Pendiente','Anulado'].includes(prev.estado);if(repair)add.estado='Pendiente';return Object.keys(add).length?{prev,add,hoja:r.hoja}:null}).filter(Boolean);
+  const resumen=`${book.SheetNames.length} hoja(s) revisadas · ${found.length} recepción(es) leídas · ${nuevos.length} nuevas · ${repetidos} ya estaban en la app${completar.length?` (${completar.length} con datos por completar)`:''} · ${fix.length} con lote o fecha a corregir${filasResumen.length?` · ${filasResumen.length} fila(s) de hojas resumen omitidas (sus lotes ya tienen pestaña)`:''} · ${empty.length} hoja(s) sin datos.`;
   status.innerHTML=`<b>${esc(resumen)}</b>`;
-  if(!nuevos.length){renderReport(fix,empty);return}
-  if(!confirm(`${resumen}\n\n¿Guardar ${nuevos.length} recepción(es) de almendra en el servidor? Quedan como registros RG-CL-063 normales (se pueden ver, editar y aparecen en el libro).`)){status.textContent='Importación cancelada.';return}
-  let ok=0;const fail=[];
+  if(!nuevos.length&&!completar.length){renderReport(fix,empty);return}
+  if(!confirm(`${resumen}\n\n${nuevos.length?`¿Guardar ${nuevos.length} recepción(es) nuevas de almendra`:'¿Guardar'}${nuevos.length&&completar.length?' y ':''}${completar.length?`completar ${completar.length} recepción(es) ya importadas con los datos que les faltan (no se cambia nada de lo que ya tienen)`:''}?`)){status.textContent='Importación cancelada.';return}
+  let ok=0,okc=0;const fail=[];
+  for(const c of completar){status.textContent=`Completando ${okc+1} de ${completar.length}…`;try{await api.save({...c.prev,...c.add});okc++}catch(e){fail.push(`${c.hoja} (lote ${c.prev.lote}): ${e.message}`)}}
   for(const r of nuevos){status.textContent=`Guardando ${ok+fail.length+1} de ${nuevos.length}…`;
-   try{await api.save({...r,hoja:undefined,needsFix:undefined,alertas:undefined,kind:'rg-cl-063',observacion:[r.observacionesFila,...(r.alertas||[])].filter(Boolean).join(' · ')||undefined,importado:{archivo:file.name,hoja:r.hoja,alertas:r.alertas||[]},estado:r.condicion==='R'?'Rechazado':r.condicion==='A'?'Conforme':'Pendiente'});ok++}
+   // El servidor guarda los formularios oficiales como borrador («Pendiente»); la condición A / R queda en su propio campo.
+   try{await api.save({...r,hoja:undefined,needsFix:undefined,alertas:undefined,kind:'rg-cl-063',observacion:[r.observacion,...(r.alertas||[])].filter(Boolean).join(' · ')||undefined,importado:{archivo:file.name,hoja:r.hoja,alertas:r.alertas||[]},estado:'Pendiente'});ok++}
    catch(e){fail.push(`${r.hoja} (lote ${r.lote}): ${e.message}`)}}
-  status.innerHTML=`<b>${ok} recepción(es) guardadas en el servidor.</b>${fail.length?` <span class="bad">${fail.length} con error.</span>`:''}`;
+  status.innerHTML=`<b>${ok} recepción(es) nuevas guardadas${okc?` · ${okc} completadas con los datos que faltaban`:''}.</b>${fail.length?` <span class="bad">${fail.length} con error.</span>`:''}`;
   renderReport(fix,empty,fail);refreshAlmondDashboard();
  }catch(e){status.innerHTML=`<span class="bad">No se pudo importar: ${esc(e.message)}</span>`}
 }
