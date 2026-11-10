@@ -10,6 +10,9 @@ const dir=mkdtempSync(path.join(tmpdir(),'qh63-'));const file=path.join(dir,'RG-
 const h=await startHarness({users:{uq:{email:'calidad@test.local',role:'calidad'}},seed:{qualityRecords:seed}});
 const out=[];const ok=(n,c,d='')=>{out.push({prueba:n,resultado:c?'APROBADA':'FALLIDA',detalle:String(d).slice(0,120)});if(!c)process.exitCode=1};
 const {page,errors}=await h.open('uq');await page.waitForTimeout(2500);
+await page.click('.side button[data-view="recepcion"]');await page.click('[data-reception-section="dashboard-almendra"]');await page.waitForTimeout(600);
+ok('Recepciones muestra «Dashboard Almendra» y abre RG-CL-063 directo',await page.isVisible('#rg063AnalyticsPanel')&&!(await page.isVisible('#rgAnalyticsPanel')));
+await page.click('#rg063AnalyticsPanel [data-rg-back]');await page.waitForTimeout(300);
 await page.click('.side button[data-view="recepcion"]');await page.click('[data-reception-section="dashboard"]');await page.waitForTimeout(600);
 await page.click('#rgAnalyticsPanel [data-rg-dash="rg-cl-063"]');await page.waitForTimeout(500);
 ok('Selector Nuez / Almendra abre el dashboard RG-CL-063',await page.isVisible('#rg063AnalyticsPanel')&&!(await page.isVisible('#rgAnalyticsPanel')));

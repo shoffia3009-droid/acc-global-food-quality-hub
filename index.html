@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>ACC Global Food · Quality Hub</title>
-  <link rel="stylesheet" href="styles.css?v=20261110-3">
+  <link rel="stylesheet" href="styles.css?v=20261110-4">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   
   <script src="assets/nch44-data.js"></script>
@@ -71,7 +71,7 @@
       <button data-view="procesos"><span>◫</span> Procesos</button>
       <button data-view="vida"><span>◷</span> Vida Útil</button>
       <button data-view="aql"><span>◎</span> AQL</button>
-      <button data-view="revision"><span>✓</span> Revisión <b class="nav-badge" id="reviewBadge" hidden></b></button><button data-view="registros"><span>≣</span> Registros</button>
+      <button data-view="revision"><span>✓</span> Revisión <b class="nav-badge" id="reviewBadge" hidden></b></button><button data-view="reclamos"><span>!</span> Reclamos</button><button data-view="registros"><span>≣</span> Registros</button>
       <button data-view="documentos"><span>▤</span> Documentos</button>
       <button data-view="requisitos"><span>◇</span> FT / Requisitos</button>
       <button data-view="asistente"><span>✦</span> Asistente Calidad</button>
@@ -215,10 +215,11 @@
             <p class="eyebrow red">RECEPCIONES</p>
             <h1>Seleccione el tipo de recepción</h1>
             <p>El formulario aparecerá después de elegir una opción.</p>
-            <div class="dispatch-choice-grid three">
+            <div class="dispatch-choice-grid four">
               <button type="button" class="dispatch-choice" data-reception-section="materia"><span>🌰</span><b>Materia Prima</b><small>Registros RG-CL-001 y RG-CL-063.</small></button>
               <button type="button" class="dispatch-choice" data-reception-section="materiales"><span>📦</span><b>Materiales e Insumos</b><small>Recepción, inspección, evidencias y cierre.</small></button>
-              <button type="button" class="dispatch-choice" data-reception-section="dashboard"><span>📊</span><b>Dashboard</b><small>Indicadores RG-CL-001 por lote y fecha.</small></button>
+              <button type="button" class="dispatch-choice" data-reception-section="dashboard"><span>📊</span><b>Dashboard Nuez</b><small>RG-CL-001 · rendimiento, color y humedad por lote.</small></button>
+              <button type="button" class="dispatch-choice" data-reception-section="dashboard-almendra"><span>📈</span><b>Dashboard Almendra</b><small>RG-CL-063 · calibre, unidades por onza, rayadas y defectos.</small></button>
             </div>
           </div>
         </div>
@@ -470,6 +471,7 @@
       <section id="revision" class="view"><div class="pagehead"><div><p class="eyebrow red">JEFATURA DE CALIDAD</p><h1>Revisión y firma</h1><p id="reviewSummary" class="muted">Cargando…</p></div></div>
 <div class="rv-tabs" role="tablist"><button type="button" class="active" data-rv-tab="porFirmar">Por firmar <b id="rvCount1"></b></button><button type="button" data-rv-tab="alertas">Alertas <b id="rvCount2"></b></button><button type="button" data-rv-tab="firmados">Firmados (7 días) <b id="rvCount3"></b></button></div>
 <div id="reviewList" class="rv-list"></div></section>
+<section id="reclamos" class="view"></section>
 <section id="registros" class="view"><div class="pagehead"><div><p class="eyebrow red">HISTORIAL</p><h1>Registros de Calidad</h1></div></div><div class="panel"><div class="filters rec-filters"><input id="searchInput" type="search" placeholder="Buscar por lote, producto, fecha o proveedor" aria-label="Buscar registros"><select id="filterType" aria-label="Tipo de registro"><option value="all">Todos los tipos</option><option value="recepcion">Recepciones</option><option value="despacho">Despachos</option><option value="retail">Procesos</option></select><select id="filterSync" aria-label="Estado de sincronización"><option value="all">Todos</option><option value="pendientes">Pendientes de sincronización</option><option value="rechazados">No confirmados</option><option value="revision">Requieren revisión</option><option value="anulados">Anulados</option><option value="borrados">Borrados</option><option value="activos">Sin anulados</option></select></div><p id="recordsSummary" class="muted rec-summary" role="status"></p><div id="recordsList" class="records rec-list"></div></div></section>
           <section id="auditoria" class="view"><div class="pagehead"><div><p class="eyebrow red">CONFIGURACIÓN Y TRAZABILIDAD</p><h1>Configuración</h1><p>Integraciones y trazabilidad de cambios del sistema.</p></div></div><div class="panel"><h3>CORREO CORPORATIVO</h3><p class="muted">El acceso a ACSA Quality Hub esta separado de la bandeja de correo. Las OV y facturas se sincronizan desde la cuenta Gmail / Google Workspace de integracion.</p><div class="record"><div><b>Cuenta</b><small id="corporateMailAccount">cparraguez@acc-globalfood.com</small></div></div><div class="record"><div><b>Proveedor de correo</b><small>Gmail / Google Workspace</small></div></div><div id="gmailProviderSettings"><div class="row"><button id="connectIntegrationMailbox" type="button" class="primary">Conectar Gmail</button><button id="disconnectIntegrationMailbox" type="button" class="ghost">Desconectar correo</button></div></div><div id="mailBridgeConfigStatus" class="status-line">Comprobando integración…</div></div><div class="panel"><h3>Auditoría</h3><div class="filters"><input id="auditSearch" placeholder="Lote, usuario, entidad, motivo..."><select id="auditAction"><option value="all">Todas las acciones</option><option>creación</option><option>actualización</option><option>autorización</option><option>retiro de evidencia</option><option>retiro de fotografía por corrección</option><option>retiro de registro por corrección</option><option>creación de inspección AQL</option><option>anulación</option><option>eliminación definitiva</option></select><button id="auditRefresh" type="button" class="secondary">Actualizar</button></div><div id="auditList" class="records"></div></div></section>
     </main>
@@ -529,5 +531,5 @@
 <script src="assets/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
   <script src="portada.js?v=20261014-marrasquinos-hero-1"></script>
-  <script type="module" src="app.js?v=20261110-3"></script>
+  <script type="module" src="app.js?v=20261110-4"></script>
 </body></html>

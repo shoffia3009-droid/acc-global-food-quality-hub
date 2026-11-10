@@ -16,7 +16,7 @@ const norm=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''
 // ---------- Perfiles ----------
 // Matriz explícita. Gerencia y Consulta son de solo lectura (el servidor y las reglas lo exigen, no solo la interfaz).
 export const ROLE_MATRIX={
- gerencia:{label:'Gerencia',home:'Dashboard ejecutivo',write:false,approve:false,users:false,audit:true,views:['home','recepcion','registros','trazabilidad','documentos','requisitos','bloqueados','vida']},
+ gerencia:{label:'Gerencia',home:'Dashboard ejecutivo',write:false,approve:false,users:false,audit:true,views:['home','reclamos','recepcion','registros','trazabilidad','documentos','requisitos','bloqueados','vida']},
  calidad:{label:'Calidad',home:'Dashboard de Calidad',write:true,approve:false,users:false,audit:true,views:null},
  administrador:{label:'Administración',home:'Dashboard administrativo',write:true,approve:true,users:true,audit:true,views:null},
  consulta:{label:'Consulta',home:'Consulta',write:false,approve:false,users:false,audit:false,views:['home','recepcion','registros','trazabilidad','documentos','requisitos','bloqueados','vida']}

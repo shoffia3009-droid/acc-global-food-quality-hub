@@ -13,11 +13,13 @@ const person=email=>['cparraguez@acc-globalfood.com','calidad@chilefood.com'].in
 const changed=(a,b)=>[...new Set([...Object.keys(a||{}),...Object.keys(b||{})])].filter(k=>!same(a?.[k],b?.[k]));
 const hasAll=(a,b)=>Array.isArray(a)&&Array.isArray(b)&&b.every(x=>a.some(y=>same(x,y)));
 const exception=(e,u)=>admin(u)&&map(e)&&e.authorizedBy===u.email&&text(e.reason,1000);
-const stateLists={despacho:['Pendiente','Revisión','Aprobado','Observado','Despachado','Bloqueado','Anulado'],recepcion:['Pendiente','Conforme','Conforme con observación','Bloqueado','Rechazado','Anulado'],retail:['Pendiente','Conforme','Observado','Bloqueado','Anulado']};
+const stateLists={despacho:['Pendiente','Revisión','Aprobado','Observado','Despachado','Bloqueado','Anulado'],recepcion:['Pendiente','Conforme','Conforme con observación','Bloqueado','Rechazado','Anulado'],retail:['Pendiente','Conforme','Observado','Bloqueado','Anulado'],reclamo:['Abierto','En seguimiento','Cerrado','Anulado']};
 const transitions={
  despacho:['Pendiente>Revisión','Pendiente>Aprobado','Pendiente>Observado','Pendiente>Bloqueado','Revisión>Aprobado','Revisión>Observado','Revisión>Bloqueado','Aprobado>Despachado','Aprobado>Observado','Aprobado>Bloqueado','Observado>Revisión','Observado>Aprobado','Observado>Bloqueado','Bloqueado>Revisión'],
  recepcion:['Pendiente>Conforme','Pendiente>Conforme con observación','Pendiente>Bloqueado','Pendiente>Rechazado','Conforme>Conforme con observación','Conforme>Bloqueado','Conforme con observación>Conforme','Conforme con observación>Bloqueado','Bloqueado>Pendiente','Bloqueado>Rechazado','Rechazado>Rechazado'],
- retail:['Pendiente>Conforme','Pendiente>Observado','Pendiente>Bloqueado','Conforme>Observado','Conforme>Bloqueado','Observado>Conforme','Observado>Bloqueado','Bloqueado>Pendiente']
+ retail:['Pendiente>Conforme','Pendiente>Observado','Pendiente>Bloqueado','Conforme>Observado','Conforme>Bloqueado','Observado>Conforme','Observado>Bloqueado','Bloqueado>Pendiente'],
+ // Reclamos a proveedores (RG-CL-114): se abren, se siguen y se cierran con la respuesta del proveedor; un cierre puede reabrirse.
+ reclamo:['Abierto>En seguimiento','Abierto>Cerrado','En seguimiento>Abierto','En seguimiento>Cerrado','Cerrado>En seguimiento']
 };
 const publicCollections=new Set(['qualityRecords','qualityRequirements','vidaUtilReportes','vidaUtilLevantamientos','documentosGenerados','aqlInspections','qualityEvidence','piscinasEventos','qualityAudit','systemCatalog','systemStatus','receptionAnalyses','receptionImports','receptionOriginals','qualityFiles']);
 export function canReadCollection(collection,user,id){
@@ -107,6 +109,11 @@ async function validRecord(before,data,user,lookup,now){
   requireRule(['fruta','materiales'].includes(data.kind),'Invalid reception kind');
   for(const [key,max] of [['fecha',20],['proveedor',250],['producto',250],['lote',160],['fechaElaboracion',20],['fechaVencimiento',20]])requireRule(text(data[key],max),'Missing reception '+key);
   for(const key of ['cantidadEsperada','cantidadRecibida'])if(data[key]!==undefined&&data[key]!=='')requireRule(number(data[key])&&data[key]>=0,'Invalid reception quantity');
+ }else if(data.type==='reclamo'){
+  requireRule(/^\d{1,4}-\d{4}$/.test(String(data.numero||'')),'Invalid claim number');
+  requireRule(/^\d{4}-\d{2}-\d{2}$/.test(String(data.fecha||'')),'Missing claim fecha');
+  for(const [key,max] of [['proveedor',250],['producto',250],['descripcion',8000]])requireRule(text(data[key],max),'Missing claim '+key);
+  if(data.estado==='Cerrado')requireRule(/^\d{4}-\d{2}-\d{2}$/.test(String(data.fechaCierre||'')),'Closing date required');
  }else if(data.type==='despacho')await validDispatch(data,user,lookup,now);
  else await validRetail(data,lookup);
 }
