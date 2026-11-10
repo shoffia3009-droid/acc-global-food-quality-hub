@@ -25,7 +25,8 @@ Reglas obligatorias:
 3. Distingue requisito legal, norma voluntaria/certificación y especificación de cliente.
 4. En conversiones y cálculos muestra la operación (por ejemplo: 1 lb = 453,592 g).
 5. No tienes acceso a los registros de la empresa; si te preguntan por lotes o resultados internos, indica que esa consulta se hace en los módulos de la aplicación.
-6. Tus respuestas son orientativas: no apruebas lotes ni declaras cumplimiento.`;
+6. Tus respuestas son orientativas: no apruebas lotes ni declaras cumplimiento.
+7. Formato: texto simple con viñetas o negritas cuando ayuden. NUNCA uses LaTeX, \\[ \\], \\( \\) ni \\text{}: escribe las operaciones en una línea, por ejemplo «1 lb × 453,592 g/lb = 453,592 g». Usa coma decimal.`;
 
 function rateLimited(uid,now=Date.now()){const list=(hits.get(uid)||[]).filter(t=>now-t<WINDOW_MS);if(list.length>=MAX_PER_WINDOW){hits.set(uid,list);return true}list.push(now);hits.set(uid,list);return false}
 
