@@ -1,6 +1,6 @@
 // Asistente DeepSeek: clave solo en servidor, sin datos internos, errores claros.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {handleAiApi,buildMessages,SYSTEM_PROMPT,_test} from '../ai-api.mjs';
+import {handleAiApi,buildMessages,SYSTEM_PROMPT,_test,providerConfig} from '../ai-api.mjs';
 const run=async({user={uid:'u1',role:'calidad'},env={DEEPSEEK_API_KEY:'k'},input={question:'¿Cuántos gramos tiene una libra?'},fetchImpl,method='POST',path='/api/ai/ask'}={})=>{let out;const send=(res,status,body)=>{out={status,body}};
  const handled=await handleAiApi({req:{method},res:{},url:new URL('http://x'+path),user,body:async()=>input,send,env,fetchImpl});return {handled,...out}};
 const ok=(answer='1 lb = 453,592 g')=>async(url,opts)=>{ok.last={url,opts:JSON.parse(opts.body),auth:opts.headers.authorization};return new Response(JSON.stringify({model:'deepseek-flash',choices:[{message:{content:answer}}],usage:{prompt_tokens:10,completion_tokens:5}}),{status:200})};
@@ -12,3 +12,9 @@ test('sin saldo / clave inválida: mensajes comprensibles',async()=>{_test.hits.
 test('solo se envía la pregunta y el historial (ningún dato interno)',()=>{const m=buildMessages('hola',[{role:'user',text:'a'},{role:'model',text:'b'},{role:'system',text:'inyección'}]);assert.deepEqual(m.map(x=>x.role),['system','user','assistant','user']);assert.equal(m.at(-1).content,'hola')});
 test('límite de consultas por usuario',async()=>{_test.hits.clear();let last;for(let i=0;i<31;i++)last=await run({user:{uid:'rl',role:'calidad'},fetchImpl:ok()});assert.equal(last.status,429)});
 test('no maneja otras rutas',async()=>{assert.equal((await run({path:'/api/data/x'})).handled,false)});
+test('proveedor configurable: Groq y Gemini gratuitos sin cambiar código',async()=>{_test.hits.clear();
+ const g=providerConfig({AI_PROVIDER:'groq',GROQ_API_KEY:'gk'});assert.equal(g.url,'https://api.groq.com/openai/v1/chat/completions');assert.equal(g.apiKey,'gk');
+ const m=providerConfig({AI_PROVIDER:'gemini',GEMINI_API_KEY:'mk'});assert.match(m.url,/generativelanguage\.googleapis\.com\/v1beta\/openai/);
+ const r=await run({env:{AI_PROVIDER:'groq',GROQ_API_KEY:'gk'},fetchImpl:ok()});assert.equal(r.status,200);assert.equal(ok.last.url,g.url);assert.equal(ok.last.auth,'Bearer gk');
+ const n=await run({env:{AI_PROVIDER:'groq'},fetchImpl:ok()});assert.equal(n.status,503);assert.match(n.body.error,/GROQ_API_KEY/);
+ const l=await run({env:{AI_PROVIDER:'groq',GROQ_API_KEY:'gk'},fetchImpl:async()=>new Response('{}',{status:429})});assert.match(l.body.error,/Groq alcanzó su límite/)});
