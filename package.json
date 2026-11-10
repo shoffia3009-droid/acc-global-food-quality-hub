@@ -21,7 +21,7 @@
     "verificar:reglas": "node scripts/publicar-reglas.mjs --check",
     "publicar:reglas": "node scripts/publicar-reglas.mjs",
     "revertir:reglas": "node scripts/publicar-reglas.mjs --revertir",
-    "test:e2e": "node tests/e2e/flows.mjs && node tests/e2e/evidence.mjs && node tests/e2e/book.mjs && node tests/e2e/life.mjs && node tests/e2e/filters.mjs && node tests/e2e/import.mjs && node tests/e2e/ai.mjs && node tests/e2e/almond.mjs && node tests/e2e/mail.mjs && node tests/e2e/review.mjs && node tests/e2e/mobile.mjs",
+    "test:e2e": "node tests/e2e/flows.mjs && node tests/e2e/evidence.mjs && node tests/e2e/book.mjs && node tests/e2e/life.mjs && node tests/e2e/filters.mjs && node tests/e2e/import.mjs && node tests/e2e/ai.mjs && node tests/e2e/almond.mjs && node tests/e2e/mail.mjs && node tests/e2e/outlook.mjs && node tests/e2e/review.mjs && node tests/e2e/mobile.mjs",
     "test:views": "node tests/quality-hub-views-test.mjs && node tests/rg063-analytics-test.mjs && node tests/review-inbox-test.mjs"
   },
   "devDependencies": {

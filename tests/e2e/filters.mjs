@@ -12,5 +12,5 @@ await page.fill('#rgAnalyticsLote','2280');await page.waitForTimeout(300);ok('Fi
 await page.fill('#rgAnalyticsLote','');await page.fill('#rgAnalyticsFrom','2026-10-15');await page.fill('#rgAnalyticsTo','2026-10-20');await page.waitForTimeout(300);ok('Filtro de fechas 15-10 a 20-10 → 2',await n()===2,String(await n()));
 const k=(await page.textContent('#rgAnalyticsKpis')).replace(/\s+/g,' ');ok('Indicadores cambian con el filtro',/Recepciones\s*2/.test(k),k.slice(0,50));
 await page.click('#rgAnalyticsClear');await page.waitForTimeout(300);ok('Limpiar filtros → 8',await n()===8);
-ok('Sin errores de página',!errors.filter(x=>!/open-meteo|ERR_FAILED/.test(x)).length,errors.join('|').slice(0,100));
+{const bad=errors.filter(x=>!/open-meteo|ERR_FAILED/.test(x));ok('Sin errores de página',!bad.length,bad.join('|').slice(0,160));}
 console.table(out);await h.close();

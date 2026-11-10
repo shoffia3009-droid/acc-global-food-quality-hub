@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>ACC Global Food · Quality Hub</title>
-  <link rel="stylesheet" href="styles.css?v=20261110-2">
+  <link rel="stylesheet" href="styles.css?v=20261110-3">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   
   <script src="assets/nch44-data.js"></script>
@@ -333,6 +333,7 @@
         <div id="dispatchFlow" class="hidden">
         <div class="pagehead"><div><p id="despEyebrow" class="eyebrow red">DESPACHOS NACIONALES</p><h1 id="despTitle">Despachos Nacionales</h1><p id="despSubtitle">Control por ítems → liberación.</p></div><div class="row"><button type="button" id="changeDispatchKind" class="secondary">Cambiar tipo</button><span class="autosave">● Autoguardado</span></div></div>
         <div id="nationalOnly">
+          <div class="toolbar-card outlook-card" id="outlookCard" hidden><div><b>Correo Outlook · Microsoft 365</b><p id="outlookConnState" class="inline-status">Comprobando conexión…</p></div><div class="row"><button type="button" id="outlookConnect" class="secondary">Conectar Outlook</button><button type="button" id="outlookSync" class="secondary" hidden>Revisar correo ahora</button></div></div>
           <div class="toolbar-card" style="flex-direction:column;align-items:stretch"><div><b>OV desde correo</b><p>Órdenes de venta recibidas por el correo automático (últimos 30 días). Al usarla se cargan N° de OV, cliente e ítems; confirme cada dato antes de guardar.</p></div><div id="ovInbox" class="ov-inbox"></div></div>
 
           <div class="toolbar-card"><div><b>Facturas desde correo</b><p>Las facturas se sincronizan desde el correo corporativo configurado.</p></div><div class="row"><label>Usar factura en<select id="invoiceTarget"><option value="despacho">Despacho</option><option value="recepcion">Recepción</option></select></label><button id="syncInvoices" type="button" class="secondary">Sincronizar facturas</button></div></div>
@@ -528,5 +529,5 @@
 <script src="assets/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
   <script src="portada.js?v=20261014-marrasquinos-hero-1"></script>
-  <script type="module" src="app.js?v=20261110-2"></script>
+  <script type="module" src="app.js?v=20261110-3"></script>
 </body></html>

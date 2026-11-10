@@ -1290,6 +1290,9 @@ async function loadMailInboxFromFirestore(){
   if(!parsed){
    // Puente 2026-10-23-b: el texto llega ya extraído y el original se conserva en el sistema de correo; pdfBase64 solo en registros antiguos.
    let text=String(x.text||'');if(!text&&x.pdfBase64){try{text=await extractPdfText(stdB64ToBytes(x.pdfBase64))}catch(e){console.warn('PDF puente correo',x.filename,e)}}
+   // 10-11-2026 · Outlook directo: el texto se lee aquí desde el original guardado en Neon y el contenido confirma si es OV o factura.
+   if(!text&&x.storageRef&&x.source==='Outlook'){try{text=await textFromStoredOriginal(x.storageRef,x.filename)}catch(e){console.warn('Original Outlook',x.filename,e)}}
+   if(x.source==='Outlook'){const k=classifyMailText(text);if(k)x.kind=k}
    const common={id:d.id,messageId:x.messageId||'',filename:x.filename||'',from:String(x.from||'').toLowerCase(),subject:x.subject||'',receivedAt:normalizeMailDate(x.receivedAt),correoLink:x.driveUrl||'',original:x.storageRef||'',source:'puente',pdfGrande:x.status==='pdf_grande',verificacion:x.senderVerification||'',reenviadoPor:x.forwardedBy||'',numberConfidence:x.numberConfidence||''};
    parsed=x.kind==='ov'?{kind:'ov',row:{...common,...parseOvText(text,common.filename),...(x.number?{ovNumero:x.number}:{})}}:x.kind==='factura'?{kind:'factura',row:{...common,number:x.number||parseInvoiceNumber(text,common.filename,common.subject)}}:{kind:''};
    mailInboxParsed.set(d.id,parsed);
@@ -1314,6 +1317,7 @@ function mailBridgeDiagnosis(bridge,now=Date.now()){
 function setMailStatus(text,level='info'){for(const el of [$('#outlookStatus'),$('#invoiceStatus')]){if(!el)continue;el.textContent=text;el.dataset.level=level}}
 async function refreshCorporateMail(interactive=false){
  renderMailBridgeStatus();
+ await outlookAutoSync(interactive);
  const bridgeMode=String(CORPORATE_MAIL_CFG.provider||'').toLowerCase()==='bridge';
  const buttons=[$('#syncInvoices')].filter(Boolean);
  if(interactive){buttons.forEach(b=>{b.disabled=true;b.dataset.label=b.dataset.label||b.textContent;b.textContent='Sincronizando…'});setMailStatus('Consultando el correo automático…')}
@@ -2915,3 +2919,32 @@ async function openMailOriginal(el){
 }
 document.addEventListener('click',e=>{const el=e.target.closest?.('[data-mail-original]');if(!el)return;e.preventDefault();e.stopPropagation();void openMailOriginal(el)},true);
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const el=e.target.closest?.('[data-mail-original]');if(!el)return;e.preventDefault();e.stopPropagation();void openMailOriginal(el)},true);
+
+// ===== 10-11-2026 · Conexión directa con Outlook / Microsoft 365 (solo lectura; el servidor guarda los originales en Neon) =====
+function classifyMailText(text){const c=String(text||'').toLowerCase();if(!c)return '';const inv=/factura\s+electr[oó]nica|\bfactura\b|\binvoice\b/.test(c),ov=/pedido\s+de\s+ventas|orden\s+de\s+venta|nota\s+de\s+venta|\bsales\s+order\b/.test(c);return inv&&!ov?'factura':ov&&!inv?'ov':''}
+async function textFromStoredOriginal(ref,name){const blob=await downloadNeonFile(ref);const bytes=new Uint8Array(await blob.arrayBuffer());
+ if(/\.pdf$/i.test(name||''))return extractPdfText(bytes);
+ if(/\.xlsx?$/i.test(name||'')&&window.XLSX){const wb=window.XLSX.read(bytes,{type:'array'});return wb.SheetNames.map(n=>window.XLSX.utils.sheet_to_csv(wb.Sheets[n])).join('\n')}
+ return ''}
+async function outlookApi(path,method='GET'){const base=window.ACSA_API_BASE_URL;if(!base||!currentUser)throw new Error('Sin sesión');const token=await currentUser.getIdToken();
+ const r=await fetch(new URL('/api/outlook/'+path,base),{method,headers:{authorization:'Bearer '+token}});let data=null;try{data=await r.json()}catch{}
+ if(!r.ok)throw Object.assign(new Error(data?.error||'Error '+r.status),{code:data?.code});return data}
+let outlookState=null,outlookLastAuto=0;
+async function refreshOutlookCard(){const card=$('#outlookCard');if(!card)return null;
+ if(!canCurrentUserWrite()){card.hidden=true;return null}card.hidden=false;
+ const info=$('#outlookConnState'),connect=$('#outlookConnect'),sync=$('#outlookSync');
+ try{outlookState=await outlookApi('status')}catch(e){info.textContent='No se pudo consultar la conexión con Outlook: '+e.message;info.dataset.level='bad';return null}
+ if(!outlookState.configured){info.textContent='Pendiente: falta registrar la aplicación en Microsoft 365 (una sola vez). Mientras tanto, la OV y la factura se ingresan manualmente.';info.dataset.level='warn';connect.hidden=true;sync.hidden=true}
+ else if(!outlookState.connected){info.textContent='Outlook aún no está conectado. Conecte el buzón de Calidad una vez (permiso de solo lectura).';info.dataset.level='warn';connect.hidden=false;sync.hidden=true}
+ else{info.textContent=`Conectado a ${outlookState.account} · solo lectura · remitentes autorizados: ${outlookState.senders.length}`;info.dataset.level='ok';connect.hidden=false;connect.textContent='Reconectar';sync.hidden=false}
+ return outlookState}
+async function outlookAutoSync(interactive){
+ if(!currentUser||!canCurrentUserWrite())return;
+ const st=outlookState||await refreshOutlookCard();if(!st?.connected)return;
+ if(!interactive&&Date.now()-outlookLastAuto<3*60*1000)return;outlookLastAuto=Date.now();
+ try{const r=await outlookApi('sync','POST');if(interactive)setMailStatus(`Outlook revisado: ${r.guardados} documento(s) nuevo(s).`,'ok')}
+ catch(e){console.warn('Outlook',e);if(interactive||e.code==='outlook_reconnect')setMailStatus('Outlook: '+e.message,'bad')}}
+$('#outlookConnect')?.addEventListener('click',async e=>{const b=e.currentTarget;b.disabled=true;try{const {url}=await outlookApi('connect','POST');location.href=url}catch(err){alert('No se pudo iniciar la conexión con Outlook: '+err.message);b.disabled=false}});
+$('#outlookSync')?.addEventListener('click',async e=>{const b=e.currentTarget;b.disabled=true;const t=b.textContent;b.textContent='Revisando…';try{await refreshCorporateMail(true)}finally{b.disabled=false;b.textContent=t}});
+{const q=new URLSearchParams(location.search).get('outlook');if(q){const msg={conectado:'Outlook quedó conectado. Las OV y facturas de los remitentes autorizados llegarán solas a Despachos.',cancelado:'Se canceló la conexión con Outlook.',vencido:'El enlace de conexión venció. Vuelva a apretar «Conectar Outlook».',sin_permiso:'Microsoft no entregó el permiso de acceso continuo. Vuelva a conectar y acepte los permisos.',no_configurado:'La conexión con Outlook aún no está configurada en el servidor.',error:'No se pudo completar la conexión con Outlook. Intente nuevamente.'}[q];
+ history.replaceState(null,'',location.pathname+location.hash);if(msg)setTimeout(()=>alert(msg),800)}}

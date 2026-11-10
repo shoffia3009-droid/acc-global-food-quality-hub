@@ -1,5 +1,6 @@
 import {handleAiApi} from './ai-api.mjs';
 import {handleMailApi} from './mail-api.mjs';
+import {handleOutlookApi} from './outlook-api.mjs';
 import {uiEnabled,uiOrigins} from './ui-mode.mjs';
 import previewFiles from './preview-ui.generated.mjs';
 import {handleDataApi} from './data-api.mjs';
@@ -74,7 +75,7 @@ const handleRequest=async(req,res)=>{
     if (req.method === 'OPTIONS') {
       if (!origin) return send(res,403,{error:'Origin required'});
       const path = new URL(req.url,'http://localhost').pathname;
-      const methods = path==='/api/ai/ask'?['POST']:path==='/api/data/commit'?['POST']:path.startsWith('/api/data/')?['GET']:path==='/api/files'?['POST']:/^\/api\/files\/[^/]+\/parts\/\d+$/.test(path)?['PUT']:/^\/api\/files\/[^/]+\/complete$/.test(path)?['POST']:path.startsWith('/api/files/')?['GET']:path === '/api/records' ? ['GET','POST'] : /^\/api\/records\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(path) ? ['PATCH'] : ['/health','/api/health/db','/api/session'].includes(path) ? ['GET'] : [];
+      const methods = path==='/api/outlook/status'?['GET']:['/api/outlook/connect','/api/outlook/sync','/api/outlook/disconnect'].includes(path)?['POST']:path==='/api/ai/ask'?['POST']:path==='/api/data/commit'?['POST']:path.startsWith('/api/data/')?['GET']:path==='/api/files'?['POST']:/^\/api\/files\/[^/]+\/parts\/\d+$/.test(path)?['PUT']:/^\/api\/files\/[^/]+\/complete$/.test(path)?['POST']:path.startsWith('/api/files/')?['GET']:path === '/api/records' ? ['GET','POST'] : /^\/api\/records\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(path) ? ['PATCH'] : ['/health','/api/health/db','/api/session'].includes(path) ? ['GET'] : [];
       if (!methods.length) return send(res,404,{error:'Not found'});
       const requestedHeaders = String(req.headers['access-control-request-headers'] || '').split(',').map(value => value.trim().toLowerCase()).filter(Boolean);
       if (!methods.includes(req.headers['access-control-request-method']) || requestedHeaders.some(value => !['authorization','content-type','x-vercel-trusted-oidc-idp-token'].includes(value))) return send(res,403,{error:'Preflight not allowed'});
@@ -87,12 +88,15 @@ const handleRequest=async(req,res)=>{
     if(req.url==='/health' && req.method==='GET') return send(res,200,{ok:true});
     // Puente de correo (script de Google → servidor): autenticado con su propia clave, sin sesión de usuario.
     if(await handleMailApi({req,res,url:new URL(req.url,'http://localhost'),pool,body,send}))return;
+    // Outlook: la vuelta desde Microsoft y la revisión programada no traen token de la app (state firmado / clave de cron).
+    {const u=new URL(req.url,'http://localhost');if(['/api/outlook/callback','/api/outlook/cron'].includes(u.pathname)&&await handleOutlookApi({req,res,url:u,user:null,body,send,pool}))return;}
     const user=await identity(req);
     const url=new URL(req.url,'http://localhost');
     if(url.pathname==='/api/session' && req.method==='GET')return send(res,200,{user});
     if(await handleDataApi({req,res,url,pool,user,body,send,readProfile:email=>readAuthorizedProfile(firebaseCredential,email)}))return;
     if(await handleFilesApi({req,res,url,pool,user,body,send,cors}))return;
     if(await handleAiApi({req,res,url,user,body,send}))return;
+    if(await handleOutlookApi({req,res,url,user,body,send,pool}))return;
     if(url.pathname==='/api/health/db' && req.method==='GET'){
       if(!isAdmin(user)) return send(res,403,{error:'Administrator required'});
       const result=await pool.query('SELECT 1 AS connected');

@@ -1,5 +1,11 @@
 {
   "version": 2,
   "framework": "node",
-  "buildCommand": "npm run build"
+  "buildCommand": "npm run build",
+  "crons": [
+    {
+      "path": "/api/outlook/cron",
+      "schedule": "5 11 * * *"
+    }
+  ]
 }

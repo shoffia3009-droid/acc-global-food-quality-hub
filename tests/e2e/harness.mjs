@@ -10,7 +10,7 @@ const WRITERS=new Set(['administrador','calidad']);
 // Colecciones validadas con las reglas REALES del servidor (backend/data-policy.mjs).
 const STRICT=new Set(['receptionOriginals','receptionAnalyses','receptionImports',...(process.env.QH_STRICT_RECORDS?['qualityRecords']:[])]);
 const {validateDocument}=await import('../../backend/data-policy.mjs');
-export async function startHarness({users={},seed={},aiEnv={},aiFetch=null}={}){
+export async function startHarness({users={},seed={},aiEnv={},aiFetch=null,routes=null}={}){
  const {handleAiApi}=await import('../../backend/ai-api.mjs');
  const data=new Map();const files=new Map();let ver=0;const writes=[];
  const put=(c,id,d)=>{data.set(c+'\u0000'+id,{collection:c,id,data:d,version:++ver});};
@@ -33,6 +33,9 @@ export async function startHarness({users={},seed={},aiEnv={},aiFetch=null}={}){
    if((m=p.match(/^\/api\/files\/([^/]+)\/parts\/(\d+)$/))){const f=files.get(m[1]);f.parts[Number(m[2])]=Buffer.from(JSON.parse(await body(req)).base64,'base64');return json(res,200,{ok:true});}
    if((m=p.match(/^\/api\/files\/([^/]+)\/complete$/))){const f=files.get(m[1]);f.bytes=Buffer.concat(f.parts);f.status='complete';return json(res,200,{sha256:createHash('sha256').update(f.bytes).digest('hex'),size:f.bytes.length,storageRef:'neon:'+m[1]});}
    if((m=p.match(/^\/api\/files\/([^/]+)$/))){const f=files.get(decodeURIComponent(m[1]));if(!f?.bytes)return json(res,404,{error:'not found'});res.writeHead(200,{'content-type':f.meta.contentType,'x-acsa-sha256':createHash('sha256').update(f.bytes).digest('hex')});return res.end(f.bytes);}
+   if(routes){const r=await routes({p,method:req.method,role,put,files});if(r)return json(res,r.status||200,r.body);}
+   // Igual que el servidor real sin la app registrada en Microsoft: Outlook «no configurado».
+   if(p==='/api/outlook/status')return json(res,200,{configured:false,connected:false,account:'',senders:[]});
    return json(res,404,{error:'no route '+p});
   }
   let file=path.join(ROOT,decodeURIComponent(u.pathname==='/'?'/index.html':u.pathname));
