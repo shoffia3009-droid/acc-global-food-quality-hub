@@ -1987,6 +1987,9 @@ nav.side #sideLogoutBtn{margin-top:18px;opacity:.85}
 /* ===== Dashboard de Recepciones RG-CL-001 (2026-10-24) — pantalla propia, no tapa los formularios ===== */
 .dispatch-choice-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:900px){.dispatch-choice-grid.three{grid-template-columns:1fr}}
+.dispatch-choice-grid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:1100px){.dispatch-choice-grid.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.dispatch-choice-grid.four{grid-template-columns:1fr}}
 .rgd{max-width:1280px;margin:0 auto;display:grid;gap:14px}
 .rgd .pagehead{margin-bottom:0;gap:12px;flex-wrap:wrap}
 .rgd h2{font-size:16px;margin:0 0 2px}
@@ -2283,3 +2286,43 @@ nav.side #sideLogoutBtn{margin-top:18px;opacity:.85}
 .outlook-card [data-level="ok"]{color:var(--ok,#1f7a3a)}
 .outlook-card [data-level="warn"]{color:var(--warn,#9a6700)}
 .outlook-card [data-level="bad"]{color:var(--bad,#b42318)}
+/* 10-11-2026 · Reclamos a proveedores */
+#reclamos .rc-actions{gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#reclamos .rc-import{display:inline-flex;align-items:center;cursor:pointer}
+#reclamos .rc-bar{display:flex;gap:20px;align-items:flex-end;flex-wrap:wrap}
+#reclamos .rc-bar label{display:grid;gap:6px;font-weight:600;font-size:.85rem}
+#reclamos .rc-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;flex:1;min-width:280px}
+#reclamos .rc-kpi{border:1px solid var(--line,#e3e5ea);border-radius:12px;padding:12px 14px;background:var(--card,#fff)}
+#reclamos .rc-kpi small{display:block;color:var(--muted,#6b7280);font-size:.75rem;margin-bottom:4px}
+#reclamos .rc-kpi b{font-size:1.15rem;line-height:1.25;display:block;overflow-wrap:anywhere}
+#reclamos .rc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+#reclamos .rc-grid h3{margin:0 0 10px;font-size:.95rem}
+#reclamos .rc-barrow{display:grid;grid-template-columns:minmax(0,1.4fr) 2fr 2.2em;gap:8px;align-items:center;margin:6px 0;font-size:.82rem}
+#reclamos .rc-barrow span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#reclamos .rc-barrow i{display:block;height:10px;border-radius:5px;background:linear-gradient(90deg,#1f2a44 var(--w),#eef0f4 var(--w))}
+#reclamos .rc-barrow b{text-align:right;font-variant-numeric:tabular-nums}
+#reclamos .rc-trend{display:grid;gap:12px}
+#reclamos .rc-trend small{color:var(--muted,#6b7280);font-size:.75rem}
+#reclamos .rc-trend b{display:block;font-size:1.05rem;margin:2px 0}
+#reclamos .rc-trend p{margin:0;font-size:.82rem}
+#reclamos .rc-trend .link{background:none;border:0;padding:0;color:var(--accent,#b8860b);text-decoration:underline;cursor:pointer;justify-self:start;font-size:.8rem}
+#reclamos .rc-tablewrap{overflow-x:auto}
+#reclamos .rc-table{width:100%;border-collapse:collapse;font-size:.86rem}
+#reclamos .rc-table th{text-align:left;font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted,#6b7280);border-bottom:1px solid var(--line,#e3e5ea);padding:8px 10px}
+#reclamos .rc-table td{border-bottom:1px solid var(--line,#eef0f4);padding:10px;vertical-align:middle}
+#reclamos .rc-act{white-space:nowrap;text-align:right}
+#reclamos .rc-act button{margin-left:6px;padding:6px 10px;font-size:.78rem}
+#reclamos .rc-state{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.75rem;font-weight:700;background:#fff4d6;color:#8a6100}
+#reclamos .rc-state[data-state="En seguimiento"]{background:#e8eefb;color:#2b4a8a}
+#reclamos .rc-state[data-state="Cerrado"]{background:#e3f4e8;color:#1f7a3a}
+.rc-dialog{width:min(860px,96vw);border:0;border-radius:16px;padding:0;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.rc-dialog::backdrop{background:rgba(15,20,30,.45)}
+.rc-dhead,.rc-dfoot{display:flex;justify-content:space-between;align-items:center;padding:16px 22px;border-bottom:1px solid #eef0f4}
+.rc-dhead small{display:block;color:#6b7280;font-size:.78rem}
+.rc-dfoot{border-top:1px solid #eef0f4;border-bottom:0;justify-content:flex-end;gap:10px}
+.rc-form{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px;padding:18px 22px;max-height:65vh;overflow:auto}
+.rc-form label{display:grid;gap:6px;font-size:.82rem;font-weight:600}
+.rc-form .rc-wide{grid-column:1/-1}
+.rc-form input,.rc-form select,.rc-form textarea{font:inherit;font-weight:400}
+.rc-error{color:#b42318;margin:0 22px 8px}
+@media (max-width:900px){#reclamos .rc-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#reclamos .rc-grid{grid-template-columns:1fr}.rc-form{grid-template-columns:1fr}}

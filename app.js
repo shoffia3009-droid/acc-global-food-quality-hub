@@ -1,5 +1,6 @@
 import {initReceptionAnalytics,refreshReceptionAnalytics} from './reception-analytics-ui.js';
 import {initAlmondDashboard,refreshAlmondDashboard} from './almond-analytics.js?v=20261109-1';
+import {initReclamos,render as renderReclamos} from './reclamos-ui.js?v=20261110-1';
 import {buildInbox,allowedDecisions,needsReason,signDecision,POLICY as REVIEW_POLICY} from './review-inbox.js?v=20261109-1';
 let reviewTab='porFirmar';
 import {openRecordDetail,openWorkbookViewer,openEvidenceViewer,searchByLot,globalSearch,computeDashboard,roleInfo,ROLE_MATRIX,columnChart,mergeAnalyses,openBookViewer} from './quality-hub-views.js?v=20261110-1';
@@ -624,6 +625,7 @@ function openReceptionDashboard(kind='rg-cl-001'){
 }
 function setReceptionSection(section){
  if(section==='dashboard'){openReceptionDashboard();return}
+ if(section==='dashboard-almendra'){openReceptionDashboard('rg-cl-063');return}
  $('#rgAnalyticsPanel')?.classList.add('hidden');$('#rg063AnalyticsPanel')?.classList.add('hidden');
  $('#receptionSelector')?.classList.add('hidden');
  $('#receptionFlow')?.classList.remove('hidden');
@@ -1453,7 +1455,7 @@ $('#retailPdfBtn')?.addEventListener('click',()=>{try{void exportRetailPdf()}cat
 if($('#retailControls')&&!$('#retailControls').children.length)addRetailControl();if($('#retailForm [name="fechaProceso"]'))$('#retailForm [name="fechaProceso"]').value=today();
 
 let complianceRequested=false;
-function renderAll(){try{renderReviewInbox()}catch(e){console.error('Bandeja de revisión',e)}if(!$('#rg063AnalyticsPanel')?.classList.contains('hidden')){try{refreshAlmondDashboard()}catch(e){console.error(e)}}if(currentUser&&!complianceRequested){complianceRequested=true;void loadComplianceCatalog()}setupGlobalSearch();try{renderRoleDashboard()}catch(e){console.error('Dashboard por rol',e);const b=$('#qhdBody');if(b)b.innerHTML=`<div class="qhv-error" role="alert"><b>No se pudo calcular el dashboard</b><p>${esc(e.message)}. Los registros siguen disponibles en «Registros».</p></div>`}renderKpis();renderAttention();renderQualityReminders();$('#usersNavBtn')?.classList.toggle('hidden',String(currentRole)!=='administrador');renderRecords();renderRequirements();renderBlocked();renderLife();renderLifeReports();renderOvInbox();renderLevantamientoHistory();renderGeneratedDocumentsHistory();renderRetailHistory();updateRelease()}
+function renderAll(){try{renderReviewInbox()}catch(e){console.error('Bandeja de revisión',e)}try{renderReclamos()}catch(e){console.error('Reclamos',e)}if(!$('#rg063AnalyticsPanel')?.classList.contains('hidden')){try{refreshAlmondDashboard()}catch(e){console.error(e)}}if(currentUser&&!complianceRequested){complianceRequested=true;void loadComplianceCatalog()}setupGlobalSearch();try{renderRoleDashboard()}catch(e){console.error('Dashboard por rol',e);const b=$('#qhdBody');if(b)b.innerHTML=`<div class="qhv-error" role="alert"><b>No se pudo calcular el dashboard</b><p>${esc(e.message)}. Los registros siguen disponibles en «Registros».</p></div>`}renderKpis();renderAttention();renderQualityReminders();$('#usersNavBtn')?.classList.toggle('hidden',String(currentRole)!=='administrador');renderRecords();renderRequirements();renderBlocked();renderLife();renderLifeReports();renderOvInbox();renderLevantamientoHistory();renderGeneratedDocumentsHistory();renderRetailHistory();updateRelease()}
 let qhPeriod='week';
 $('#qhPeriods')?.addEventListener('click',event=>{
  const button=event.target.closest('[data-period]');if(!button)return;
@@ -2948,3 +2950,14 @@ $('#outlookConnect')?.addEventListener('click',async e=>{const b=e.currentTarget
 $('#outlookSync')?.addEventListener('click',async e=>{const b=e.currentTarget;b.disabled=true;const t=b.textContent;b.textContent='Revisando…';try{await refreshCorporateMail(true)}finally{b.disabled=false;b.textContent=t}});
 {const q=new URLSearchParams(location.search).get('outlook');if(q){const msg={conectado:'Outlook quedó conectado. Las OV y facturas de los remitentes autorizados llegarán solas a Despachos.',cancelado:'Se canceló la conexión con Outlook.',vencido:'El enlace de conexión venció. Vuelva a apretar «Conectar Outlook».',sin_permiso:'Microsoft no entregó el permiso de acceso continuo. Vuelva a conectar y acepte los permisos.',no_configurado:'La conexión con Outlook aún no está configurada en el servidor.',error:'No se pudo completar la conexión con Outlook. Intente nuevamente.'}[q];
  history.replaceState(null,'',location.pathname+location.hash);if(msg)setTimeout(()=>alert(msg),800)}}
+
+// ===== 10-11-2026 · Reclamos a proveedores (RG-CL-114 · PPT mensual · RG-PL-140) =====
+async function blobToDataUrl(blob){return new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>ko(r.error);r.readAsDataURL(blob)})}
+initReclamos({
+ records:()=>records,canWrite:()=>canCurrentUserWrite(),newId:()=>uid(),
+ userName:()=>String(currentUser?.displayName||currentUser?.email||'').trim(),
+ save:data=>saveRecord('reclamo',data),
+ attachPhotos:async(files,id)=>{const out=[];for(const file of files){const prepared=await prepareRgPhoto(file),localPhotoId=await rgPhotoPut(prepared,id,'Foto reclamo','reclamo');out.push({name:prepared.name||file.name,type:prepared.type||file.type,size:prepared.size||file.size,localPhotoId,storagePath:`reclamos/${id}/${clean(prepared.name||file.name)}`,localOnly:true,uploadPending:true,driveFileId:'',driveUrl:'',label:'Foto reclamo'})}return out},
+ photosFor:async r=>{const out=[];for(const e of (r.evidencias||[]).slice(0,6)){try{const blob=(await rgPhotoGet(e.localPhotoId))?.blob||await remoteBlobFromMeta(e);if(blob)out.push({data:await blobToDataUrl(blob),format:/png/i.test(blob.type)?'PNG':'JPEG'})}catch(err){console.warn('Foto reclamo',err)}}return out},
+ logo:async()=>{try{return await blobToDataUrl(await (await fetch('./assets/globalfood-logo.png')).blob())}catch{return null}}
+});
