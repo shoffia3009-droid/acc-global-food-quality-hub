@@ -2277,3 +2277,9 @@ nav.side #sideLogoutBtn{margin-top:18px;opacity:.85}
 .mail-original{color:var(--accent,#b8860b);text-decoration:underline;cursor:pointer;font-weight:600}
 .ov-card .mail-original{display:inline-block;margin-top:6px;font-size:.82rem}
 .mail-original:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:3px}
+/* 10-11-2026 · tarjeta de conexión con Outlook */
+.outlook-card{align-items:center;gap:16px}
+.outlook-card p{margin:4px 0 0}
+.outlook-card [data-level="ok"]{color:var(--ok,#1f7a3a)}
+.outlook-card [data-level="warn"]{color:var(--warn,#9a6700)}
+.outlook-card [data-level="bad"]{color:var(--bad,#b42318)}

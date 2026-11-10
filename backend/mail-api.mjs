@@ -112,6 +112,6 @@ export async function handleMailApi({req,res,url,pool,body,send,env=process.env,
  if(!secretOk(req.headers['x-acsa-mail-secret'],env.MAIL_BRIDGE_SECRET)){send(res,401,{error:'Clave del puente de correo inválida o no configurada'});return true}
  let input;try{input=await body(req)}catch{send(res,400,{error:'Solicitud inválida'});return true}
  try{send(res,200,await mailOperation(store||neonMailStore(pool),input))}
- catch(e){send(res,e.status||500,{error:e.status?e.message:'Error interno del puente de correo'})}
+ catch(e){if(!e.status)console.error('Puente de correo',{op:input?.op,collection:input?.collection,code:e.code,message:String(e.message||'').slice(0,200)});send(res,e.status||500,{error:e.status?e.message:'Error interno del puente de correo'})}
  return true;
 }
