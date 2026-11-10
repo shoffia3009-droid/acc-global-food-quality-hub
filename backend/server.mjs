@@ -1,4 +1,5 @@
 import {handleAiApi} from './ai-api.mjs';
+import {handleMailApi} from './mail-api.mjs';
 import {uiEnabled,uiOrigins} from './ui-mode.mjs';
 import previewFiles from './preview-ui.generated.mjs';
 import {handleDataApi} from './data-api.mjs';
@@ -84,6 +85,8 @@ const handleRequest=async(req,res)=>{
       if(Object.hasOwn(previewFiles,name)){const extension=name.split('.').at(-1),types={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',svg:'image/svg+xml',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',woff2:'font/woff2',json:'application/json',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};res.writeHead(200,{'content-type':types[extension]||'application/octet-stream','cache-control':'no-store','x-content-type-options':'nosniff'});res.end(Buffer.from(previewFiles[name],'base64'));return;}
     }
     if(req.url==='/health' && req.method==='GET') return send(res,200,{ok:true});
+    // Puente de correo (script de Google → servidor): autenticado con su propia clave, sin sesión de usuario.
+    if(await handleMailApi({req,res,url:new URL(req.url,'http://localhost'),pool,body,send}))return;
     const user=await identity(req);
     const url=new URL(req.url,'http://localhost');
     if(url.pathname==='/api/session' && req.method==='GET')return send(res,200,{user});

@@ -6,20 +6,24 @@ import vm from 'node:vm';
 import crypto from 'node:crypto';
 import {readFileSync} from 'node:fs';
 
-// Preserve parser/recovery regressions as archive tests; the installable bridge is retired.
-const retired = readFileSync(new URL('../CORREO_AUTOMATICO_APPS_SCRIPT.gs', import.meta.url), 'utf8');
-assert.doesNotMatch(retired, /DriveApp|Drive\.Files|GmailApp|UrlFetchApp|ScriptApp/);
-for(const entry of ['syncMail','installTrigger','probarSinGuardar','repararIncompletos']){
-  assert.throws(()=>vm.runInNewContext(retired+';'+entry+'()'),/retirado/);
-}
-const source = readFileSync(new URL('../legacy/mail-drive-bridge.gs.txt', import.meta.url), 'utf8');
-
+// 09-11-2026: el puente instalable vuelve a funcionar, ahora contra el servidor Quality Hub (Neon) y no contra Firestore.
+// Se ejecutan los mismos escenarios históricos sobre el script NUEVO; la parte de servidor usa la validación REAL
+// de backend/mail-api.mjs (clave en tiempo constante y limpieza de campos).
+import {secretOk,cleanData} from '../backend/mail-api.mjs';
+const SECRET = 'clave-de-prueba-del-puente-de-correo-0123456789';
+const BRIDGE = 'https://acsa-quality-hub-backend.vercel.app/api/mail/bridge';
+const source = readFileSync(new URL('../CORREO_AUTOMATICO_APPS_SCRIPT.gs', import.meta.url), 'utf8');
+assert.doesNotMatch(source, /firestore\.googleapis/, 'el script ya no accede a Firestore');
+assert.match(source, /MAIL_BRIDGE_SECRET/);assert.doesNotMatch(source, /clave-de-prueba/, 'la clave no va en el código');
+const toFields = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v === null ? { nullValue: null } : typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'number' ? { integerValue: String(v) } : { stringValue: String(v) }]));
+const fromFields = f => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.stringValue ?? (v.integerValue !== undefined ? Number(v.integerValue) : undefined) ?? v.booleanValue ?? v.timestampValue ?? null]));
+const resp = (code, body) => ({ getResponseCode: () => code, getContentText: () => body });
 function makeEnv({failFirestoreTimes = 0, failExtraction = 0, driveWritable = true, failRemove = 0} = {}) {
   let extractionFailures = failExtraction, removeFailures = failRemove; const tmpTexts = {}, tmpNames = {};
   const fs = {}; let fsFailures = failFirestoreTimes; const calls = [];
   const labels = {}; let labelSeq = 0;
   const messages = new Map(); const drive = {}; let fileSeq = 0;
-  const props = {};
+  const props = { MAIL_BRIDGE_SECRET: SECRET };
   const blob = (name, bytes) => ({ getName: () => name, setName(n) { name = n; return this; }, getBytes: () => bytes, _text: Buffer.from(bytes).toString('utf8') });
   const env = {
     console: { log() {}, warn() {}, error() {} },
@@ -34,6 +38,21 @@ function makeEnv({failFirestoreTimes = 0, failExtraction = 0, driveWritable = tr
     MimeType: { GOOGLE_DOCS: 'doc', GOOGLE_SHEETS: 'sheet' },
     UrlFetchApp: { fetch(url, opt = {}) {
       calls.push([opt.method || 'get', url]);
+      if (url === BRIDGE) {
+        if (!secretOk(opt.headers && opt.headers['x-acsa-mail-secret'], SECRET)) return resp(401, '{"error":"clave"}');
+        const p = JSON.parse(opt.payload);
+        if (fsFailures > 0 && (p.op === 'create' || p.op === 'set')) { fsFailures--; return resp(503, 'UNAVAILABLE'); }
+        try { if (p.data) p.data = cleanData(p.data); } catch (e) { if (process.env.DBG) console.log('RECHAZO', p.collection, p.id, e.message); return resp(400, JSON.stringify({ error: e.message })); }
+        const key = p.collection + '/' + p.id;
+        if (p.op === 'create') { if (fs[key]) return resp(200, '{"result":"existe"}'); fs[key] = toFields(p.data); return resp(200, '{"result":"creado"}'); }
+        if (p.op === 'set') { fs[key] = p.merge ? { ...fs[key], ...toFields(p.data) } : toFields(p.data); return resp(200, '{"result":"guardado"}'); }
+        if (p.op === 'get') return resp(200, JSON.stringify({ document: fs[key] ? fromFields(fs[key]) : null }));
+        if (p.op === 'query') { const { field, cmp, value } = p.where;
+          const list = Object.entries(fs).filter(([k]) => k.startsWith(p.collection + '/')).map(([k, f]) => ({ id: k.slice(p.collection.length + 1), data: fromFields(f) }))
+            .filter(d => typeof d.data[field] === 'string' && (cmp === 'eq' ? d.data[field] === value : d.data[field] < value)).slice(0, p.limit || 50);
+          return resp(200, JSON.stringify({ documents: list })); }
+        return resp(400, '{"error":"op"}');
+      }
       if (url.includes('/drive/v3/files/') && url.includes('/export')) { const id = url.split('/files/')[1].split('/')[0]; const t = tmpTexts[id];
         if (extractionFailures > 0) { extractionFailures--; return { getResponseCode: () => 500, getContentText: () => '' }; }
         return { getResponseCode: () => 200, getContentText: () => t }; }
@@ -85,7 +104,7 @@ function makeEnv({failFirestoreTimes = 0, failExtraction = 0, driveWritable = tr
     getFilesByName: (n) => { const k = path + '/' + n; return { hasNext: () => !!drive[k], next: () => drive[k] }; },
     getFiles: () => iter(Object.keys(drive).filter(k => !k.endsWith('/') && k.slice(0, k.lastIndexOf('/')) === path).map(k => drive[k])),
     getFolders: () => iter(Object.keys(drive).filter(k => k.endsWith('/') && k.slice(0, -1).slice(0, k.slice(0, -1).lastIndexOf('/')) === path).map(k => folder(k.slice(0, -1)))),
-    createFile: (b) => { const k = path + '/' + b.getName(); let desc = ''; const f = { getId: () => 'F' + (++fileSeq), getUrl: () => 'https://drive/' + k, getName: () => b.getName(), setDescription: d => { desc = d; }, getDescription: () => desc }; drive[k] = f; return f; }
+    createFile: (b) => { const k = path + '/' + b.getName(); let desc = ''; const f = { getId: () => 'F' + (++fileSeq), getUrl: () => 'https://drive.google.com/' + k, getName: () => b.getName(), setDescription: d => { desc = d; }, getDescription: () => desc }; drive[k] = f; return f; }
   }; }
   vm.createContext(env); vm.runInContext(source, env);
   const add = (id, m) => messages.set(id, { id, labels: [], date: new Date('2026-10-23T12:00:00Z'), auth: 'mx.google.com; dkim=pass; spf=pass; dmarc=pass header.from=acc-globalfood.com', body: '', ...m });
@@ -179,7 +198,7 @@ check('M-10', 'Registra la última sincronización con contadores', () => {
   const t = makeEnv();
   t.add('s', { from: 'mdiaz@acc-globalfood.com', subject: 'Hola', atts: [{ name: 'otro.pdf', bytes: pdf('documento sin tipo') }] });
   t.env.syncMail(); const st = t.docs('systemStatus')[0];
-  assert.ok(st.lastRun); assert.equal(st.status, 'ok'); assert.equal(st.noReconocidos, '1'); assert.equal(st.version, '2026-10-23-d');
+  assert.ok(st.lastRun); assert.equal(st.status, 'ok'); assert.equal(st.noReconocidos, '1'); assert.equal(st.version, '2026-11-09-neon');
 });
 check('M-11', 'Rechaza remitente autorizado con autenticación fallida (suplantación)', () => {
   const t = makeEnv();
@@ -321,4 +340,4 @@ check('M-24', 'repararIncompletos reencola el correo cuyo registro quedó incomp
 for (const r of results) console.log(r.join(' · '));
 const failed = results.filter(r => !r[2].startsWith('Aprobado'));
 if (failed.length) { console.error(`${failed.length} prueba(s) rechazada(s)`); process.exit(1); }
-console.log(`Archivo histórico del puente retirado (servicios simulados): ${results.length}/${results.length} pruebas aprobadas. Entradas instalables bloqueadas.`);
+console.log(`Puente de correo → servidor Quality Hub (Neon), servicios simulados: ${results.length}/${results.length} pruebas aprobadas.`);
