@@ -2251,3 +2251,25 @@ nav.side #sideLogoutBtn{margin-top:18px;opacity:.85}
 .rg063-bars b{text-align:right;font-variant-numeric:tabular-nums}.rg063-bars small{color:var(--muted);text-align:right}
 .rg063-chip{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.78rem;font-weight:700}.rg063-chip.ok{background:#e3f4ec;color:var(--ok)}.rg063-chip.bad{background:#fbe5e7;color:var(--bad)}
 .rgd-file{display:inline-flex;align-items:center;padding:8px 16px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-weight:600;margin:8px 0}
+/* ===== Bandeja de revisión y firma ===== */
+.nav-badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:auto;border-radius:999px;background:var(--red);color:#fff;font-size:.72rem;font-weight:700}
+#revision .rv-tabs{display:inline-flex;gap:4px;padding:4px;margin:4px 0 16px;border:1px solid var(--line);border-radius:999px;background:#fff}
+#revision .rv-tabs button{border:0;background:none;border-radius:999px;padding:8px 16px;font-weight:600;color:var(--muted);cursor:pointer;min-height:36px}
+#revision .rv-tabs button.active{background:var(--ink);color:#fff}#revision .rv-tabs b{margin-left:6px;font-variant-numeric:tabular-nums}
+.rv-list{display:flex;flex-direction:column;gap:12px;max-width:1180px}
+.rv-card{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:start;padding:16px 20px;border:1px solid var(--line);border-left:4px solid #c9ccd2;border-radius:12px;background:#fff}
+.rv-card.red{border-left-color:var(--bad)}.rv-card.amber{border-left-color:#e0a019}
+.rv-title{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:baseline}.rv-title b{font-size:1.05rem}.rv-title span{color:var(--muted);font-size:.9rem}
+.rv-meta{margin:4px 0 8px;color:var(--muted);font-size:.85rem}
+.rv-alerts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.rv-alerts li{padding:6px 10px;border-radius:8px;font-size:.88rem}.rv-alerts li.rojo{background:#fdf1f2;color:var(--bad)}.rv-alerts li.ambar{background:#fff8e6;color:#7a4a00}
+.rv-ok{margin:0;color:var(--ok);font-size:.85rem}.rv-warn{margin:8px 0 0;color:#7a4a00;font-size:.82rem}.rv-sign{margin:8px 0 0;font-size:.88rem}
+.rv-actions{display:flex;flex-direction:column;gap:8px;min-width:170px}.rv-actions button{min-height:40px}
+.rv-dialog{width:min(560px,96vw)}.rv-form{display:flex;flex-direction:column}
+.rv-options{border:0;padding:0;margin:0 0 16px;display:grid;gap:8px}.rv-options legend{font-weight:700;margin-bottom:8px}
+.rv-opt{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.rv-opt small{grid-column:2;color:var(--muted)}.rv-opt:has(input:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.rv-opt.retener b,.rv-opt.rechazar b{color:var(--bad)}.rv-opt.liberar b{color:var(--ok)}
+.rv-reason{display:flex;flex-direction:column;gap:6px;font-weight:600}.rv-reason small{font-weight:400;color:var(--muted)}
+.rv-error{color:var(--bad);min-height:1.2em;margin:8px 0 0}.rv-foot{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
+@media (max-width:720px){.rv-card{grid-template-columns:1fr}.rv-actions{flex-direction:row;flex-wrap:wrap}}

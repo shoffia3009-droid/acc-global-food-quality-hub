@@ -1,5 +1,7 @@
 import {initReceptionAnalytics,refreshReceptionAnalytics} from './reception-analytics-ui.js';
 import {initAlmondDashboard,refreshAlmondDashboard} from './almond-analytics.js?v=20261109-1';
+import {buildInbox,allowedDecisions,needsReason,signDecision,POLICY as REVIEW_POLICY} from './review-inbox.js?v=20261109-1';
+let reviewTab='porFirmar';
 import {openRecordDetail,openWorkbookViewer,openEvidenceViewer,searchByLot,globalSearch,computeDashboard,roleInfo,ROLE_MATRIX,columnChart,mergeAnalyses,openBookViewer} from './quality-hub-views.js?v=20261109-2';
 let receptionAnalysesCache=[];
 import {analysisId} from './reception-analytics.js';
@@ -1447,7 +1449,7 @@ $('#retailPdfBtn')?.addEventListener('click',()=>{try{void exportRetailPdf()}cat
 if($('#retailControls')&&!$('#retailControls').children.length)addRetailControl();if($('#retailForm [name="fechaProceso"]'))$('#retailForm [name="fechaProceso"]').value=today();
 
 let complianceRequested=false;
-function renderAll(){if(!$('#rg063AnalyticsPanel')?.classList.contains('hidden')){try{refreshAlmondDashboard()}catch(e){console.error(e)}}if(currentUser&&!complianceRequested){complianceRequested=true;void loadComplianceCatalog()}setupGlobalSearch();try{renderRoleDashboard()}catch(e){console.error('Dashboard por rol',e);const b=$('#qhdBody');if(b)b.innerHTML=`<div class="qhv-error" role="alert"><b>No se pudo calcular el dashboard</b><p>${esc(e.message)}. Los registros siguen disponibles en «Registros».</p></div>`}renderKpis();renderAttention();renderQualityReminders();$('#usersNavBtn')?.classList.toggle('hidden',String(currentRole)!=='administrador');renderRecords();renderRequirements();renderBlocked();renderLife();renderLifeReports();renderOvInbox();renderLevantamientoHistory();renderGeneratedDocumentsHistory();renderRetailHistory();updateRelease()}
+function renderAll(){try{renderReviewInbox()}catch(e){console.error('Bandeja de revisión',e)}if(!$('#rg063AnalyticsPanel')?.classList.contains('hidden')){try{refreshAlmondDashboard()}catch(e){console.error(e)}}if(currentUser&&!complianceRequested){complianceRequested=true;void loadComplianceCatalog()}setupGlobalSearch();try{renderRoleDashboard()}catch(e){console.error('Dashboard por rol',e);const b=$('#qhdBody');if(b)b.innerHTML=`<div class="qhv-error" role="alert"><b>No se pudo calcular el dashboard</b><p>${esc(e.message)}. Los registros siguen disponibles en «Registros».</p></div>`}renderKpis();renderAttention();renderQualityReminders();$('#usersNavBtn')?.classList.toggle('hidden',String(currentRole)!=='administrador');renderRecords();renderRequirements();renderBlocked();renderLife();renderLifeReports();renderOvInbox();renderLevantamientoHistory();renderGeneratedDocumentsHistory();renderRetailHistory();updateRelease()}
 let qhPeriod='week';
 $('#qhPeriods')?.addEventListener('click',event=>{
  const button=event.target.closest('[data-period]');if(!button)return;
@@ -2857,3 +2859,45 @@ $$('[data-rg-dash]').forEach(b=>b.addEventListener('click',()=>openReceptionDash
 $$('[data-rg-back]').forEach(b=>b.addEventListener('click',()=>$('#rgAnalyticsBack')?.click()));
 // Rayadas = leve + grave cuando se informan por separado (el total no las cuenta dos veces).
 (()=>{const f=$('#rg063Form');if(!f)return;const sync=()=>{const l=f.elements.rayadaLeve?.value,g=f.elements.rayadaGrave?.value;const split=String(l||'').trim()!==''||String(g||'').trim()!=='';const r=f.elements.rayadas;if(!r)return;r.readOnly=split;r.title=split?'Calculado: rayada leve + rayada grave':'';if(split)r.value=String(Math.round(((Number(String(l||0).replace(',','.'))||0)+(Number(String(g||0).replace(',','.'))||0))*100)/100);const out=f.querySelector('[data-rg063-total]');if(out)out.textContent=`${calculateRg063Total(Object.fromEntries(new FormData(f))).toFixed(1).replace('.',',')}%`};f.addEventListener('input',e=>{if(['rayadaLeve','rayadaGrave'].includes(e.target.name))sync()});})();
+
+// ===== 09-11-2026 · Bandeja de revisión y firma (Jefatura de Calidad) =====
+const RV_LABEL={liberar:'Liberar',liberarObs:'Liberar con observación',retener:'Retener',rechazar:'Rechazar',observar:'Observar'};
+function reviewRow(x,{signed=false}={}){const r=x.record||x,alerts=x.alerts||[];const red=alerts.some(a=>a.nivel==='rojo');
+ const ev=enrichWithRemote(r.evidencias,evidenceFor('qualityRecords',r.id)).length;
+ return `<article class="rv-card${red?' red':alerts.length?' amber':''}" data-rv="${esc(r.id)}"><div class="rv-main"><div class="rv-title"><b>${esc(recordTitle(r))}</b>${recordLot(r)?`<span>Lote ${esc(recordLot(r))}</span>`:''}<span class="rec-status">${esc(r.decisionLote?`Decisión: ${r.decisionLote}`:r.estado||'')}</span></div>
+  <p class="rv-meta">${esc([recordKindLabel(r),dmyDate(recordDateIso(r)),recordParty(r),`${ev} evidencia(s)`,r.createdBy&&`creado por ${r.createdBy}`].filter(Boolean).join(' · '))}</p>
+  ${alerts.length?`<ul class="rv-alerts">${alerts.map(a=>`<li class="${a.nivel}" title="${esc(a.regla)}">${esc(a.texto)}</li>`).join('')}</ul>`:'<p class="rv-ok">Sin alertas automáticas</p>'}
+  ${signed&&r.firma?`<p class="rv-sign">Firmado por <b>${esc(r.firma.nombre||r.firma.por)}</b> el ${esc(String(r.firma.fecha).slice(0,16).replace('T',' '))} · ${esc(RV_LABEL[r.firma.decision]||r.firma.decision)} → ${esc(r.firma.estadoNuevo)}${r.firma.motivo?` · «${esc(r.firma.motivo)}»`:''}</p>`:''}
+  ${x.propio?'<p class="rv-warn">Usted creó este registro: idealmente debe verificarlo otra persona.</p>':''}</div>
+  <div class="rv-actions"><button type="button" class="secondary" data-rv-view="${esc(r.id)}">Ver</button>${!signed&&canCurrentUserWrite()?`<button type="button" class="primary" data-rv-sign="${esc(r.id)}">Decidir y firmar</button>`:''}${alerts.some(a=>/laboratorio/.test(a.texto))&&canCurrentUserWrite()?`<button type="button" class="secondary" data-rv-lab="${esc(r.id)}">Muestra enviada</button>`:''}</div></article>`}
+function renderReviewInbox(){
+ const host=$('#reviewList');if(!host)return;
+ const inbox=buildInbox(records,{today:today(),me:currentUser?.email||''});
+ const badge=$('#reviewBadge');if(badge){const n=inbox.porFirmar.length;badge.hidden=!n;badge.textContent=n>99?'99+':String(n)}
+ $('#rvCount1').textContent=inbox.porFirmar.length;$('#rvCount2').textContent=inbox.alertas.length;$('#rvCount3').textContent=inbox.firmados.length;
+ $('#reviewSummary').textContent=`${inbox.porFirmar.length} por firmar · ${inbox.rojos} con alerta roja · reglas: vida útil mínima ${REVIEW_POLICY.vidaMinimaRecepcion} % al recibir y laboratorio a ${REVIEW_POLICY.diasLaboratorio} días del vencimiento.`;
+ $$('[data-rv-tab]').forEach(b=>b.classList.toggle('active',b.dataset.rvTab===reviewTab));
+ const list=reviewTab==='firmados'?inbox.firmados.map(r=>({record:r,alerts:[]})):inbox[reviewTab];
+ host.innerHTML=list.length?list.map(x=>reviewRow(x,{signed:reviewTab==='firmados'})).join(''):`<div class="qhd-empty"><b>${reviewTab==='porFirmar'?'Nada pendiente de firma':reviewTab==='alertas'?'Sin alertas activas':'Sin firmas en los últimos 7 días'}</b><p>${reviewTab==='porFirmar'?'Todos los registros abiertos están revisados.':'Se actualiza solo al llegar nuevos registros.'}</p></div>`;
+ host.querySelectorAll('[data-rv-view]').forEach(b=>b.onclick=()=>void viewOperationalRecord(b.dataset.rvView));
+ host.querySelectorAll('[data-rv-sign]').forEach(b=>b.onclick=()=>openSignDialog(b.dataset.rvSign));
+ host.querySelectorAll('[data-rv-lab]').forEach(b=>b.onclick=()=>void markLabSample(b.dataset.rvLab));
+}
+function openSignDialog(id){
+ const r=records.find(x=>x.id===id);if(!r)return;const opts=allowedDecisions(r);
+ if(!opts.length)return alert('Este registro no admite una decisión desde su estado actual.');
+ const d=document.createElement('dialog');d.className='qhv-dialog rv-dialog';
+ d.innerHTML=`<form method="dialog" class="rv-form"><header class="qhv-head"><div><b>Decidir y firmar</b><small>${esc(recordTitle(r))}${recordLot(r)?' · Lote '+esc(recordLot(r)):''} · estado actual: ${esc(r.estado)}</small></div></header>
+  <div class="qhv-body"><fieldset class="rv-options"><legend>Decisión</legend>${opts.map((o,i)=>`<label class="rv-opt ${o.key}"><input type="radio" name="decision" value="${o.key}" ${i===0?'checked':''}><b>${esc(RV_LABEL[o.key]||o.key)}</b><small>queda «${esc(o.to)}»</small></label>`).join('')}</fieldset>
+  <label class="rv-reason">Motivo <small>(obligatorio para retener, rechazar u observar)</small><textarea name="motivo" rows="3" maxlength="1000" placeholder="Ej.: humedad 6,2 % sobre la tolerancia; se reseca y se vuelve a medir"></textarea></label>
+  <p class="muted">Al firmar quedan registrados su usuario, la fecha y la hora, el estado anterior y el nuevo. El cambio queda en el historial del registro.</p><p class="rv-error" role="alert"></p></div>
+  <footer class="rv-foot"><button type="button" class="secondary" value="cancel" data-qhv-close>Cancelar</button><button type="submit" class="primary" value="ok">Firmar decisión</button></footer></form>`;
+ document.body.appendChild(d);d.showModal();const close=()=>{try{d.close()}catch{}d.remove()};d.querySelector('[data-qhv-close]').onclick=close;
+ d.querySelector('form').onsubmit=async e=>{e.preventDefault();const f=e.target,err=d.querySelector('.rv-error');err.textContent='';
+  try{const next=signDecision(r,{key:f.decision.value,motivo:f.motivo.value,user:currentUser.email,name:currentUser.displayName||currentUser.email});
+   f.querySelector('[type=submit]').disabled=true;await saveRecord(r.type,next);close();renderAll()}
+  catch(ex){err.textContent=ex.message;f.querySelector('[type=submit]').disabled=false}};
+}
+async function markLabSample(id){const r=records.find(x=>x.id===id);if(!r)return;const lab=prompt('Laboratorio al que se envió la muestra (por ejemplo ALS, Analab):','');if(lab===null)return;
+ try{await saveRecord(r.type,{...r,muestraLaboratorio:{fecha:new Date().toISOString(),laboratorio:String(lab).trim().slice(0,120),por:currentUser.email}});renderAll()}catch(e){alert('No se pudo registrar: '+e.message)}}
+$$('[data-rv-tab]').forEach(b=>b.addEventListener('click',()=>{reviewTab=b.dataset.rvTab;renderReviewInbox()}));
