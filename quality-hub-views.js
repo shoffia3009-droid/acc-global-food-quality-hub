@@ -240,12 +240,12 @@ export function mergeAnalyses(imported,records){const out=[...(imported||[])];co
 
 // ---------- Libro de recepciones (una pestaña por recepción, como la planilla RG-CL-001) ----------
 // tabs: [{name, info, load:async()=>({bytes, sheet}), download?:()=>void}]. Cada pestaña se carga al abrirla.
-export function openBookViewer({title,subtitle='',tabs,start=0,note=''}){
+export function openBookViewer({title,subtitle='',tabs,start=0,note='',onDownloadBook=null}){
  const {d}=dialog('qhv-excel qhv-book',`<header class="qhv-head"><div><b>${esc(title)}</b><small>${esc(subtitle)}</small></div><div class="qhv-tools">
   <label class="qhv-search"><span class="sr-only">Ir a lote</span><input type="search" placeholder="Ir a lote…" data-lot></label>
   <label class="qhv-search"><span class="sr-only">Buscar en la hoja</span><input type="search" placeholder="Buscar en la hoja" data-q></label>
   <button type="button" class="secondary" data-zoom="-1" aria-label="Reducir">−</button><span data-zoomv>100%</span><button type="button" class="secondary" data-zoom="1" aria-label="Ampliar">+</button>
-  <button type="button" class="secondary" data-dl>Descargar esta hoja</button><button type="button" class="secondary" data-qhv-close aria-label="Cerrar">${ICON.close}</button></div></header>
+  <button type="button" class="secondary" data-dl>Descargar esta hoja</button>${onDownloadBook?'<button type="button" data-dlbook>Descargar libro completo</button>':''}<button type="button" class="secondary" data-qhv-close aria-label="Cerrar">${ICON.close}</button></div></header>
   ${note?`<p class="qhv-note">${esc(note)}</p>`:''}<p class="qhv-sheetinfo" data-info></p><div class="qhv-body" data-body></div>
   <nav class="qhv-tabs qhv-tabs-bottom" data-tabs aria-label="Pestañas del libro"></nav><footer class="qhv-foot" data-foot></footer>`);
  const body=d.querySelector('[data-body]'),tabsEl=d.querySelector('[data-tabs]'),info=d.querySelector('[data-info]'),q=d.querySelector('[data-q]');
@@ -264,6 +264,10 @@ export function openBookViewer({title,subtitle='',tabs,start=0,note=''}){
  tabsEl.querySelectorAll('button').forEach(b=>b.onclick=()=>show(Number(b.dataset.i)));
  d.querySelector('[data-lot]').oninput=e=>{const v=norm(e.target.value);if(!v)return;const i=tabs.findIndex(t=>norm(t.name).includes(v)||norm(t.info).includes(v));if(i>=0&&i!==cur)show(i)};
  d.querySelector('[data-dl]').onclick=()=>tabs[cur]?.download?.();
+ const bookBtn=d.querySelector('[data-dlbook]');if(bookBtn)bookBtn.onclick=async()=>{const foot=d.querySelector('[data-foot]');bookBtn.disabled=true;const label=bookBtn.textContent;
+  try{const res=await onDownloadBook((i,n)=>{bookBtn.textContent=`Armando libro… ${Math.min(100,Math.round(i*100/Math.max(1,n)))} %`});
+   foot.textContent=`Libro descargado: ${res.sheets} pestaña(s)`+(res.skipped?.length?` · ${res.skipped.length} no se pudieron incluir: ${res.skipped.map(x=>x.name).join(', ')}`:'');foot.classList.toggle('warn',Boolean(res.skipped?.length))}
+  catch(e){foot.textContent='No se pudo armar el libro: '+e.message;foot.classList.add('warn')}finally{bookBtn.disabled=false;bookBtn.textContent=label}};
  d.addEventListener('keydown',e=>{if(e.target.matches('input'))return;if(e.key==='ArrowRight'&&cur<tabs.length-1)show(cur+1);if(e.key==='ArrowLeft'&&cur>0)show(cur-1)});
  if(!tabs.length)body.innerHTML='<div class="qhd-empty"><b>Sin recepciones</b><p>Aún no hay recepciones de este registro.</p></div>';else show(Math.max(0,Math.min(start,tabs.length-1)));
  return d;

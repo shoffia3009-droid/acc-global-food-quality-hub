@@ -17,6 +17,12 @@ await page.click('.qhv-book .qhv-tabs button:has-text("LOTE E2E-3")');await page
 await page.fill('.qhv-book [data-lot]','2283');await page.waitForTimeout(2500);const body=await page.textContent('.qhv-book .qhv-body');ok('Libro · «Ir a lote» abre la pestaña del Excel original importado',(await page.textContent('.qhv-book .qhv-tabs button.active'))==='LOTE 2283'&&body.length>200,body.slice(0,120));
 await page.screenshot({path:process.env.SHOTS+'/libro-01.png'});
 const [dl]=await Promise.all([page.waitForEvent('download'),page.click('.qhv-book [data-dl]')]);ok('Libro · descargar la hoja actual',/historico/.test(dl.suggestedFilename()),dl.suggestedFilename());
+const [bk]=await Promise.all([page.waitForEvent('download',{timeout:60000}),page.click('.qhv-book [data-dlbook]')]);ok('Libro completo · nombre del archivo',/^RG-CL-001_Libro_completo_\d{4}-\d{2}-\d{2}\.xlsx$/.test(bk.suggestedFilename()),bk.suggestedFilename());
+{const {createRequire}=await import('node:module');const XLSX=createRequire(import.meta.url)(process.env.QH_E2E_DEPS+'/node_modules/xlsx');const wb=XLSX.read(await readFile(await bk.path()),{type:'buffer'});
+ ok('Libro completo · un solo Excel con las 4 recepciones, en orden de fecha',wb.SheetNames.join('|')==='LOTE 2283|LOTE E2E-1|LOTE E2E-2|LOTE E2E-3',wb.SheetNames.join(' | '));
+ const txt=n=>Object.keys(wb.Sheets[n]).filter(k=>k[0]!=='!').map(k=>wb.Sheets[n][k].v).join(' ');ok('Libro completo · cada pestaña trae los datos de su recepción',txt('LOTE E2E-2').includes('PROV DOS')&&txt('LOTE E2E-3').includes('PROV TRES'));
+ ok('Libro completo · conserva celdas combinadas del formato oficial',(wb.Sheets['LOTE E2E-1']['!merges']||[]).length>20,(wb.Sheets['LOTE E2E-1']['!merges']||[]).length+' combinadas');
+ ok('Libro completo · informa en pantalla cuántas pestañas',/Libro descargado: 4 pestaña/.test(await page.textContent('.qhv-book [data-foot]')))}
 await page.click('.qhv-book [data-qhv-close]');await page.click('.side button[data-view="recepcion"]');await page.click('[data-reception-section="dashboard"]');await page.waitForTimeout(1200);
 ok('Recepciones → Dashboard · botón del libro visible',await page.isVisible('#rgBookBtn'));
 const rows=await page.locator('#rgAnalyticsRows tr').count();ok('Dashboard RG-CL-001 · incluye recepciones de la app + importadas',rows===4,rows+' filas');
