@@ -114,6 +114,7 @@ async function validRecord(before,data,user,lookup,now){
   requireRule(/^\d{4}-\d{2}-\d{2}$/.test(String(data.fecha||'')),'Missing claim fecha');
   for(const [key,max] of [['proveedor',250],['producto',250],['descripcion',8000]])requireRule(text(data[key],max),'Missing claim '+key);
   if(data.estado==='Cerrado')requireRule(/^\d{4}-\d{2}-\d{2}$/.test(String(data.fechaCierre||'')),'Closing date required');
+  if(data.empresa!==undefined)requireRule(['ACC Global Food','ACC Commerce'].includes(data.empresa),'Invalid claim company');
  }else if(data.type==='despacho')await validDispatch(data,user,lookup,now);
  else await validRetail(data,lookup);
 }
