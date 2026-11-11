@@ -5,7 +5,9 @@ import {buildInbox,allowedDecisions,needsReason,signDecision,POLICY as REVIEW_PO
 let reviewTab='porFirmar';
 import {openRecordDetail,openWorkbookViewer,openEvidenceViewer,searchByLot,globalSearch,computeDashboard,roleInfo,ROLE_MATRIX,columnChart,mergeAnalyses,openBookViewer} from './quality-hub-views.js?v=20261110-1';
 let receptionAnalysesCache=[];
-import {analysisId} from './reception-analytics.js';
+import {analysisId,parseRg001Sheet} from './reception-analytics.js';
+import {readXlsx,XLSX_LITE} from './xlsx-lite.js';
+import {parseRg063Sheet} from './almond-analytics.js?v=20261110-1';
 import {personKey,reviewAuthors} from './review-identity.js';
 import {chileToday, lifeStatus} from './life-engine.js';
 import {mountPools} from './piscinas.js?v=20261014-wa-1';
@@ -1005,8 +1007,28 @@ function confirmRecordIdentity(data){
  const before=String(prev.lote||prev.ovNumero||'').trim(),after=String(data.lote||data.ovNumero||'').trim();
  if(before&&after&&before!==after&&!confirm(`Este formulario está abierto sobre el registro existente del lote/OV "${before}". Guardar ahora lo cambiaría a "${after}" y reemplazaría su contenido.\n\nAceptar: modificar ese registro (queda en auditoría).\nCancelar: no guardar; use “Cambiar sección” para iniciar un registro nuevo.`))throw new Error('Guardado cancelado para no reemplazar el registro del lote '+before+'.');
 }
+// 11-11-2026: el formulario invita a «Adjuntar Excel ya completado». Si lo adjuntado es el LIBRO RG-CL-001 / RG-CL-063
+// (una pestaña por recepción) y el formulario está vacío, no se guarda un registro vacío con el Excel: se leen sus hojas
+// con el mismo importador del dashboard (lotes, fechas, análisis), con su informe y su confirmación.
+async function excelBookIn(form,kind){
+ const files=[...(form.elements.adjuntos?.files||[])].filter(f=>/\.xlsx$/i.test(f.name));if(!files.length||!window.JSZip||(kind==='rg-cl-063'&&!window.XLSX))return null;
+ for(const file of files){try{const buf=await file.arrayBuffer();
+  // RG-CL-001: lector propio (igual que el dashboard); RG-CL-063: SheetJS, igual que su importador.
+  const book=kind==='rg-cl-001'?await readXlsx(buf,window.JSZip):window.XLSX.read(new Uint8Array(buf),{type:'array',cellDates:false});let n=0;const lotes=[];
+  for(const name of book.SheetNames){const p=kind==='rg-cl-001'?parseRg001Sheet(book.Sheets[name],XLSX_LITE,name):parseRg063Sheet(book.Sheets[name],window.XLSX,name);
+   const ok=kind==='rg-cl-001'?p.valid:p.rows?.some(r=>!r.needsFix);if(ok){n++;const l=kind==='rg-cl-001'?p.data.lote:p.rows[0].lote;if(l&&!lotes.includes(l))lotes.push(l)}}
+  if(n)return {file,n,lotes}}catch(e){console.warn('Excel adjunto no legible como libro',e)}}
+ return null}
+const formEmptyLot=(data,kind)=>kind==='rg-cl-001'?!String(data.rg001_recepcion||data.lote||'').trim():!String(data.lote||'').trim();
+function sendToImporter(kind,file){openReceptionDashboard(kind);const input=kind==='rg-cl-001'?$('#rgAnalyticsFile'):$('#rg063File');if(!input)throw new Error('No está el importador en esta versión');
+ if(kind==='rg-cl-063')$('#rg063AnalyticsPanel .rgd-import')?.setAttribute('open','');const dt=new DataTransfer();dt.items.add(file);input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}))}
 async function submitRecord(event,type){
  event.preventDefault();const form=event.target;if(form.dataset.saving)return;
+ if(type==='recepcion'&&['rg-cl-001','rg-cl-063'].includes(form.elements.kind?.value)){const kind=form.elements.kind.value;
+  if(formEmptyLot(formPlain(form),kind)){const book=await excelBookIn(form,kind);
+   if(book){const code=kind==='rg-cl-001'?'RG-CL-001':'RG-CL-063';
+    if(confirm(`El Excel «${book.file.name}» es el libro ${code}: trae ${book.n} recepción(es) con análisis${book.lotes.length?` (lotes ${book.lotes.slice(-6).join(', ')}${book.lotes.length>6?'…':''})`:''}.\n\nSe leerán todas sus hojas en el dashboard y el libro, en vez de guardar un registro vacío con el archivo adjunto. ¿Continuar?`)){
+     try{form.reset();clearRecordId(form);sendToImporter(kind,book.file)}catch(e){alert('No se pudo abrir el importador: '+e.message)}return}}}}
  const buttons=$$('button[type="submit"]',form);form.dataset.saving='true';buttons.forEach(b=>b.disabled=true);
  try{
   const data=stripExportOvFields(formPlain(form));
