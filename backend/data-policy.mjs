@@ -1,4 +1,7 @@
-import {isDeepStrictEqual as same} from 'node:util';
+import {isDeepStrictEqual} from 'node:util';
+import {canonicalData} from './data-codec.mjs';
+// Igualdad de datos que no distingue la cantidad de decimales de una marca de tiempo.
+const same=(a,b)=>isDeepStrictEqual(canonicalData(a),canonicalData(b));
 import {millis} from './data-codec.mjs';
 
 export const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status});};

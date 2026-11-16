@@ -1,6 +1,6 @@
 export function encodeData(value){
  if(value instanceof Date)return {__acsaTimestamp:value.toISOString()};
- if(value&&typeof value.toDate==='function'&&typeof value.seconds==='number')return {__acsaTimestamp:new Date(value.seconds*1000).toISOString().replace('.000Z','.'+String(value.nanoseconds||0).padStart(9,'0')+'Z')};
+ if(value&&typeof value.toDate==='function'&&typeof value.seconds==='number'){const frac=String(value.nanoseconds||0).padStart(9,'0').replace(/0+$/,'').padEnd(3,'0');return {__acsaTimestamp:new Date(value.seconds*1000).toISOString().replace('.000Z','.'+frac+'Z')};}
  if(Array.isArray(value))return value.map(encodeData);
  if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).filter(([,v])=>v!==undefined).map(([k,v])=>[k,encodeData(v)]));
  return value;

@@ -141,7 +141,7 @@ const handleRequest=async(req,res)=>{
       } catch(e){await client.query('ROLLBACK');throw e;} finally{client.release();}
     }
     return send(res,404,{error:'Not found'});
-  } catch(e){ const status=e.status || (e.code?.startsWith('auth/')?401:500); if(status===500) console.error('API failure',{name:e.name,code:e.code,status:e.status}); send(res,status,{error:status===500?'Internal server error':e.message}); }
+  } catch(e){ const status=e.status || (String(e.code||'').startsWith('auth/')?401:500); if(status===500) console.error('API failure',{name:e.name,code:e.code,status:e.status}); send(res,status,{error:status===500?'Internal server error':e.message}); }
 };
 export const handler=(req,res)=>withRuntimeIdentity(req,()=>handleRequest(req,res));
 export default handler;

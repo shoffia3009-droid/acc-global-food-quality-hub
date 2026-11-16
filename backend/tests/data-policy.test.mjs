@@ -17,3 +17,12 @@ test('evidence requires real parent and verified Neon reference',async()=>{const
 test('historical and AQL evidence cannot be silently replaced',async()=>{const evidence={entityCollection:'aqlInspections',entityId:'test',ownerUid:quality.uid,status:'respaldada',storageRef:'neon:00000000-0000-4000-8000-000000000001'};await denied({...evidence,status:'retirada',removeReason:'reason'},evidence,quality,'qualityEvidence','e',async()=>record);});
 test('source original manifests are immutable, owner-bound and size limited',async()=>{const data={sha256:'a'.repeat(64),name:'original.xlsx',size:100,ownerUid:quality.uid},id=quality.uid+'_'+data.sha256;await check(data,null,quality,'receptionOriginals',id);await denied(data,data,quality,'receptionOriginals',id);await denied({...data,size:20971521},null,quality,'receptionOriginals',id);});
 test('reserved prototype keys and deeply nested documents are rejected',async()=>{await denied(JSON.parse('{"constructor":{}}'),null,quality,'borradoresUsuarios',quality.uid);let nested={};for(let i=0;i<42;i++)nested={nested};await denied(nested,null,quality,'borradoresUsuarios',quality.uid);});
+// 16-11-2026: reimportar el libro RG-CL-001 / completar RG-CL-063 reenvía las marcas de tiempo leídas con otra cantidad de decimales.
+test('re-import accepts the same timestamp written with different precision',async()=>{
+ const sha='b'.repeat(64),base={lote:'2733',fecha:'2026-11-13',source:{format:'RG-CL-001',sha256:sha,hoja:'2733'},schemaVersion:1,ownerEmail:quality.email,updatedBy:quality.email};
+ const stored={...base,createdAt:{__acsaTimestamp:'2026-11-10T12:00:00.245Z'}};
+ await check({...base,createdAt:{__acsaTimestamp:'2026-11-10T12:00:00.245000000Z'}},stored,quality,'receptionAnalyses','rg001_2026-11-13_2733_2733');
+ await denied({...base,createdAt:{__acsaTimestamp:'2026-11-10T12:00:00.246000000Z'}},stored,quality,'receptionAnalyses','rg001_2026-11-13_2733_2733');
+ const legacy={...record,createdAt:{__acsaTimestamp:'2026-10-24T13:22:11.456789Z'},auditTrail:[{at:{__acsaTimestamp:'2026-10-24T13:22:11Z'}}]};
+ await check({...legacy,revision:2,createdAt:{__acsaTimestamp:'2026-10-24T13:22:11.456789000Z'},auditTrail:[{at:{__acsaTimestamp:'2026-10-24T13:22:11.000000000Z'}}],observaciones:'completa'},legacy);
+});
