@@ -11,7 +11,7 @@ import {parseRg063Sheet,rg063Rows} from './almond-analytics.js?v=20261116-1';
 import {openDailyMail} from './daily-mail.js?v=20261116-1';
 import {personKey,reviewAuthors} from './review-identity.js';
 import {chileToday, lifeStatus} from './life-engine.js';
-import {mountPools} from './piscinas.js?v=20261116-2';
+import {mountPools} from './piscinas.js?v=20261116-3';
 import {resolveAqlInspection, decideAqlInspection, resolveAqlForLetter, recommendInspectionSwitch} from './aql-engine.js';
 import {enqueue, pending, acknowledge, removeJobs} from './sync-store.js';
 import {buildExpertAnswer} from './ai-expert.js';
