@@ -191,7 +191,7 @@ export function mountPools(host, api) {
     urls = [],
     generation = 0,
     markingReviews = new Set();
-  host.innerHTML = `<div class="pool-hero"><div><p class="eyebrow">PROCESOS · PISCINAS</p><h1>Piscinas</h1><p>Seguimiento diario por etapa, trazabilidad madre-hijas y balance real de ingreso/salida. El historial de cada temporada se conserva.</p><p class="muted"><b>Control Piscinas · versión 2026.09.30</b></p><div class="row"><button class="primary" data-action="new">+ Registrar piscina</button><button class="secondary" data-action="sync">Sincronizar</button></div></div><div class="pool-hero-photo" aria-label="Vista panorámica de piscinas"><div class="pool-photo-placeholder"><b>ACC Global Food · Requínoa</b><span>Portada panorámica de piscinas</span></div></div></div><div class="panel"><div class="row"><span id="poolSync" role="status">Inicie sesión para consultar registros.</span></div></div><div id="poolOverview"></div><div class="panel pool-digital"><h2>Registros digitales</h2><p>Complete los registros dentro de la aplicación. Los Excel originales se mantienen como respaldo sin modificaciones.</p><div class="pool-form-cards">${Object.entries(digitalForms).map(([key,f])=>`<button class="pool-form-card" data-action="digital" data-form="${key}"><b>${f.code}</b><span>${f.title}</span></button>`).join("")}</div></div><div class="panel"><div class="filters"><input id="poolSearch" aria-label="Buscar piscina, productor o lote" placeholder="Piscina, productor o lote"><select id="poolFilter" aria-label="Filtrar ocupación"><option value="">Todas</option><option>Ocupada</option><option>Vacía</option></select><button class="primary" data-action="daily">Revisión diaria</button><button class="secondary" data-action="summary">Resumen diario</button></div><div id="poolList"></div></div><div id="poolDetail"></div><div class="panel"><h2>Archivos originales</h2><p>Respaldo documental: descarga sin modificaciones. El trabajo diario se realiza en los registros digitales de arriba.</p><div id="poolOriginals"></div></div><dialog id="poolDialog"><div class="dialog-head"><b id="poolDialogTitle"></b><button type="button" class="secondary" data-action="close">Cerrar</button></div><form id="poolForm" class="form-grid pool-form"></form></dialog><dialog id="poolPhoto"><div class="dialog-head"><b>Fotografía original</b><button type="button" class="secondary" data-action="closePhoto">Cerrar</button></div><img id="poolPhotoImage" alt="Evidencia del control" style="width:100%;height:calc(100% - 54px);object-fit:contain"></dialog>`;
+  host.innerHTML = `<div class="pool-hero"><div><p class="eyebrow">PROCESOS · PISCINAS</p><h1>Piscinas</h1><p>Seguimiento diario por etapa, trazabilidad madre-hijas y balance real de ingreso/salida. El historial de cada temporada se conserva.</p><p class="muted"><b>Control Piscinas · versión 2026.09.30</b></p><div class="row"><button class="primary" data-action="new">+ Registrar piscina</button><button class="secondary" data-action="sync">Sincronizar</button></div></div><div class="pool-hero-photo" aria-label="Vista panorámica de piscinas"><div class="pool-photo-placeholder"><b>ACC Global Food · Requínoa</b><span>Portada panorámica de piscinas</span></div></div></div><div class="panel"><div class="row"><span id="poolSync" role="status">Inicie sesión para consultar registros.</span></div></div><div id="poolOverview"></div><div id="poolReceptions"></div><div class="panel pool-digital"><h2>Registros digitales</h2><p>Complete los registros dentro de la aplicación. Los Excel originales se mantienen como respaldo sin modificaciones.</p><div class="pool-form-cards">${Object.entries(digitalForms).map(([key,f])=>`<button class="pool-form-card" data-action="digital" data-form="${key}"><b>${f.code}</b><span>${f.title}</span></button>`).join("")}</div></div><div class="panel"><div class="filters"><input id="poolSearch" aria-label="Buscar piscina, productor o lote" placeholder="Piscina, productor o lote"><select id="poolFilter" aria-label="Filtrar ocupación"><option value="">Todas</option><option>Ocupada</option><option>Vacía</option></select><button class="primary" data-action="daily">Revisión diaria</button><button class="secondary" data-action="summary">Resumen diario</button></div><div id="poolList"></div></div><div id="poolDetail"></div><div class="panel"><h2>Archivos originales</h2><p>Respaldo documental: descarga sin modificaciones. El trabajo diario se realiza en los registros digitales de arriba.</p><div id="poolOriginals"></div></div><dialog id="poolDialog"><div class="dialog-head"><b id="poolDialogTitle"></b><button type="button" class="secondary" data-action="close">Cerrar</button></div><form id="poolForm" class="form-grid pool-form"></form></dialog><dialog id="poolPhoto"><div class="dialog-head"><b>Fotografía original</b><button type="button" class="secondary" data-action="closePhoto">Cerrar</button></div><img id="poolPhotoImage" alt="Evidencia del control" style="width:100%;height:calc(100% - 54px);object-fit:contain"></dialog>`;
   const q = (s) => host.querySelector(s),
     message = (s) => (q("#poolSync").textContent = s);
   const createPoolButton = host.querySelector('.pool-hero button[data-action="new"]');
@@ -470,6 +470,7 @@ export function mountPools(host, api) {
           })
           .join("")}</tbody></table></div>`
       : "<p>No hay piscinas que coincidan con el filtro.</p>";
+    renderReceptions();
     if (selected) detail(selected);
     else q("#poolDetail").innerHTML = "";
     api.changed?.();
@@ -477,6 +478,52 @@ export function mountPools(host, api) {
       message(
         `${pending ? pending + " registro(s) pendientes de nube" : "Registros locales al día"} · ${events.reduce((n,e)=>n+(e.files||[]).filter((f)=>f.blob&&!(f.driveFileId||f.storageRef)).length,0)} evidencia(s) pendiente(s) de respaldo.`,
       );
+  }
+
+  // 16-11-2026 · Recepciones de fruta (RG-CL-023a) visibles en la app: tabla ordenada y vista «Ver», sin descargar.
+  const RX_SIZES=[["14/16","c1416"],["16/18","c1618"],["18/20","c1820"],["20/22","c2022"],["22/24","c2224"],["24/26","c2426"],["26/28","c2628"],["28/30","c2830"],["30/32","c3032"],["32/34","c3234"]];
+  const RX_PED=[["Con pedicelo","pedicelo"],["Sin pedicelo","sinPedicelo"],["Pedicelo corto","pediceloCorto"],["Pedicelo deshidratado","pediceloDeshidratado"]];
+  const RX_DEF=[["Dobles","dobles"],["Pudrición","pudricion"],["Daño de insecto","danoInsecto"],["Pitting","pitting"],["Machucón","machucon"],["Cicatriz","cicatriz"],["Russet","russet"],["Golpe de sol","golpeSol"],["Hongos","hongos"],["Hijuelos","hijuelos"],["Sobremadura","sobremadura"],["Herida abierta","heridaAbierta"],["Deshidratadas","deshidratadas"],["Media luna","mediaLuna"]];
+  const rxNum=(v)=>{const n=Number(String(v??"").replace(",","."));return v===""||v==null||!Number.isFinite(n)?null:n};
+  const rxDate=(d)=>{const m=String(d||"").match(/^(\d{4})-(\d{2})-(\d{2})/);return m?`${m[3]}-${m[2]}-${m[1]}`:(d||"—")};
+  const rxFmt=(n)=>n===null?"—":(Math.round(n*10)/10).toLocaleString("es-CL");
+  const receptionEvents=()=>events.filter((e)=>e.kind==="digital"&&e.data?.formKey==="calibre").sort((a,b)=>String(b.data.fecha||b.at).localeCompare(String(a.data.fecha||a.at))||String(b.at).localeCompare(String(a.at)));
+  function rxSummary(d){
+    const sizes=RX_SIZES.map(([l,k])=>[l,rxNum(d[k])]).filter(([,v])=>v!==null);
+    const top=sizes.slice().sort((a,b)=>b[1]-a[1])[0];
+    const defs=RX_DEF.map(([l,k])=>[l,rxNum(d[k])]).filter(([,v])=>v!==null&&v>0);
+    const totalDef=defs.reduce((a,[,v])=>a+v,0);
+    const camion=(String(d.observaciones||"").match(/Cami[oó]n\s*\d+/i)||[""])[0];
+    return {sizes,top,defs,totalDef,camion};
+  }
+  function renderReceptions(){
+    const host=q("#poolReceptions");if(!host)return;
+    const list=receptionEvents();
+    if(!list.length){host.innerHTML="";return}
+    const u=(d)=>d.unidad==="GRS"?" g":" %";
+    host.innerHTML=`<div class="panel"><div class="panel-head"><div><p class="eyebrow">RECEPCIÓN DE FRUTA · RG-CL-023a</p><h2>Recepciones de cerezas</h2><p>Ordenadas por fecha. «Ver» abre la recepción completa: calibre, pedicelo, defectos y observaciones.</p></div></div><div class="rh-wrap"><table class="rh-table"><thead><tr><th>Fecha</th><th>Piscina</th><th>Productor</th><th>Lote</th><th class="num">°Brix</th><th>Calibre principal</th><th class="num">Con pedicelo</th><th class="num">Defectos</th><th class="rh-act"></th></tr></thead><tbody>${list.map((e)=>{const d=e.data,s=rxSummary(d);return `<tr><td class="rh-date">${escape(rxDate(d.fecha||e.at))}</td><td><b>${escape(e.pool||"—")}</b></td><td><b>${escape(d.productor||"—")}</b>${s.camion?`<small>${escape(s.camion)}</small>`:""}</td><td>${escape(d.lote||"—")}</td><td class="num">${rxFmt(rxNum(d.brix))}</td><td>${s.top?`${escape(s.top[0])} <small>${rxFmt(s.top[1])}${u(d)}</small>`:"—"}</td><td class="num">${rxNum(d.pedicelo)===null?"—":rxFmt(rxNum(d.pedicelo))+u(d)}</td><td class="num">${s.defs.length?rxFmt(s.totalDef)+u(d):"0"}</td><td class="rh-act"><button type="button" class="primary" data-rx-view="${escape(e.id)}">Ver</button><button type="button" class="ghost" data-pool="${escape(e.pool||"")}">Piscina</button></td></tr>`}).join("")}</tbody></table></div></div>`;
+    host.querySelectorAll("[data-rx-view]").forEach((b)=>b.onclick=()=>openReception(b.dataset.rxView));
+  }
+  async function openReception(id){
+    const e=events.find((x)=>x.id===id);if(!e)return;const d=e.data||{},s=rxSummary(d),u=d.unidad==="GRS"?"g":"%";
+    let dlg=q("#poolReceptionDialog");
+    if(!dlg){dlg=document.createElement("dialog");dlg.id="poolReceptionDialog";dlg.className="retail-view-dialog";document.body.appendChild(dlg);dlg.addEventListener("click",(ev)=>{if(ev.target===dlg)dlg.close()});dlg.addEventListener("close",()=>{dlg.querySelectorAll("img[data-blob]").forEach((i)=>URL.revokeObjectURL(i.src));dlg.innerHTML=""})}
+    const field=(l,v)=>`<div><small>${escape(l)}</small><b>${escape(v||"—")}</b></div>`;
+    const max=Math.max(1,...s.sizes.map(([,v])=>v));
+    const bars=s.sizes.length?`<div class="rx-bars">${s.sizes.map(([l,v])=>`<div class="rx-bar"><span>${escape(l)}</span><i style="width:${(v/max*100).toFixed(1)}%"></i><b>${rxFmt(v)} ${u}</b></div>`).join("")}</div>`:'<p class="rv-empty">Sin datos de calibre</p>';
+    const ped=RX_PED.map(([l,k])=>[l,rxNum(d[k])]).filter(([,v])=>v!==null);
+    const table=(rows)=>rows.length?`<div class="rv-table-wrap"><table class="rv-table"><tbody>${rows.map(([l,v])=>`<tr><td>${escape(l)}</td><td class="num"><b>${rxFmt(v)} ${u}</b></td></tr>`).join("")}</tbody></table></div>`:'<p class="rv-empty">Sin registro</p>';
+    const files=(e.files||[]).filter((f)=>f.blob||f.storageRef||f.storagePath||f.driveFileId);
+    dlg.innerHTML=`<div class="rv-head"><div><p class="eyebrow">RG-CL-023a · RECEPCIÓN DE CEREZAS</p><h2>${escape(d.productor||"Recepción")}</h2><p>Lote ${escape(d.lote||"—")} · ${escape(rxDate(d.fecha||e.at))} · Piscina ${escape(e.pool||"—")}</p></div><div class="rv-actions"><button type="button" class="ghost" data-rx="close">Cerrar</button></div></div>
+    <div class="rv-body"><div class="rv-fields">${field("Fecha",rxDate(d.fecha||e.at))}${field("Piscina",e.pool)}${field("Productor",d.productor)}${field("Lote",d.lote)}${field("Unidad",d.unidad==="GRS"?"Gramos":"Porcentaje")}${field("Registrado por",d.responsable||e.by)}${field("Camión",s.camion)}${field("Estado en nube",e.synced?"Confirmado":"Pendiente")}</div>
+    <div class="rv-kpis"><div><b>${rxFmt(rxNum(d.brix))}</b><small>°Brix</small></div><div><b>${s.top?escape(s.top[0]):"—"}</b><small>Calibre principal</small></div><div><b>${s.top?rxFmt(s.top[1])+" "+u:"—"}</b><small>En calibre principal</small></div><div><b>${rxNum(d.pedicelo)===null?"—":rxFmt(rxNum(d.pedicelo))+" "+u}</b><small>Con pedicelo</small></div><div><b>${rxFmt(s.totalDef)} ${u}</b><small>Defectos (suma)</small></div><div><b>${s.defs.length}</b><small>Tipos de defecto</small></div></div>
+    <div class="rx-cols"><div><h3>Calibre</h3>${bars}</div><div><h3>Pedicelo</h3>${table(ped)}<h3>Defectos</h3>${table(s.defs.sort((a,b)=>b[1]-a[1]))}</div></div>
+    ${d.observaciones?`<h3>Observaciones</h3><p class="rv-obs">${escape(d.observaciones)}</p>`:""}
+    ${files.length?`<h3>Fotografías</h3><div class="rv-grid">${files.map((f,i)=>`<button type="button" class="rv-thumb" data-i="${i}"><span class="rv-loading">Cargando…</span></button>`).join("")}</div>`:""}</div>`;
+    dlg.querySelector('[data-rx="close"]').onclick=()=>dlg.close();
+    dlg.showModal();
+    const thumbs=[...dlg.querySelectorAll(".rv-thumb")];
+    for(const btn of thumbs){const f=files[Number(btn.dataset.i)];let blob=f.blob||null;if(!blob&&api.download){try{blob=await api.download(f.storageRef||f.storagePath)}catch{}}if(!dlg.open)return;if(!blob){btn.innerHTML='<span class="rv-loading">No disponible</span>';continue}const url=URL.createObjectURL(blob);btn.innerHTML=`<img data-blob src="${url}" alt="">`;btn.onclick=()=>{const z=document.createElement("div");z.className="rv-zoom";z.innerHTML=`<img src="${url}" alt="">`;z.onclick=()=>z.remove();dlg.appendChild(z)}}
   }
   async function detail(p) {
     urls.forEach(URL.revokeObjectURL);
