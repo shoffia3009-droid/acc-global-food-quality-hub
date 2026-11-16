@@ -45,7 +45,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: ¿Este cambio toca el servidor?
+        id: cambios
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] || git diff --name-only "$BEFORE" "$GITHUB_SHA" | grep -q '^backend/'; then echo "servidor=si" >> "$GITHUB_OUTPUT"; else echo "servidor=no" >> "$GITHUB_OUTPUT"; echo "Solo cambió la app: el servidor no necesita publicarse."; fi
       - name: Esperar la publicación de Vercel y comparar versiones
+        if: steps.cambios.outputs.servidor == 'si'
         env:
           SHA: ${{ github.sha }}
           API: https://acsa-quality-hub-backend.vercel.app

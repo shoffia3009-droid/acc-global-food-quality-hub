@@ -41,6 +41,16 @@ const field = (label, name, type = "text", extra = "") =>
   `<label>${label}<input name="${name}" type="${type}" ${extra}></label>`;
 const select = (label, name, options) =>
   `<label>${label}<select name="${name}"><option value="">Sin registro</option>${options.map((x) => `<option>${escape(x)}</option>`).join("")}</select></label>`;
+// 16-11-2026: en los registros digitales se muestran los campos en el orden de la planilla y sin los vacíos.
+const eventEntries = (e) => {
+  const spec = e.kind === "digital" ? digitalForms[e.data?.formKey] : null;
+  if (!spec) return Object.entries(e.data || {});
+  const order = ["formCode", ...spec.fields.map((f) => f[1]), "observaciones", "responsable"];
+  const filled = ([, v]) => !(v === "" || v == null);
+  const known = order.filter((k) => Object.hasOwn(e.data, k)).map((k) => [k, e.data[k]]);
+  const rest = Object.entries(e.data).filter(([k]) => !order.includes(k));
+  return [...known, ...rest].filter(filled);
+};
 const val = (v) => (v === "" || v == null ? "Sin registro" : escape(v));
 const PROCESS_STAGES = [
   "Fruta fresca",
@@ -122,8 +132,8 @@ const digitalForms = {
   pedicelo:{code:"RG-CL-073",title:"Control de pedicelo",fields:[["Con pedicelo (%)","pedicelo","number"],["Sin pedicelo (%)","sinPedicelo","number"],["Pedicelo corto (%)","pediceloCorto","number"],["Nota","nota","text"]]},
   calidad:{code:"RG-CL-095",title:"Análisis de calidad piscinas",fields:[["Deshidratada (%)","deshidratada","number"],["Partida (%)","partida","number"],["Blanda (%)","blanda","number"],["Trozo (%)","trozo","number"],["Pudrición (%)","pudricion","number"],["Aplastadas (%)","aplastadas","number"],["Machucada (%)","machucada","number"],["Doble (%)","doble","number"],["Buena (%)","buena","number"],["Defectos (%)","defectos","number"],["Total","total","number"]]},
   recepcion:{code:"RG-CL-023",title:"Recepción cerezas · calidad",fields:[["Productor","productor","text"],["Lote","lote","text"],["Tamaño de lote","tamanoLote","number"],["Temperatura (°C)","temperatura","number"],["°Brix","brix","number"],["Variación de color (%)","variacionColor","number"],["Daño mecánico (%)","danoMecanico","number"],["Sobremadurez (%)","sobremadurez","number"],["Daño de insecto (%)","danoInsecto","number"],["Botritis (%)","botritis","number"],["Cicatriz / Russet (%)","russet","number"],["Partidas o trozos (%)","partidas","number"],["Hongos (%)","hongos","number"],["Machucón (%)","machucon","number"]]},
-  // 16-11-2026: igual a la planilla RG-CL-023a versión 3 (datos, calibre, pedicelo y defectos), con la fecha de recepción.
-  calibre:{code:"RG-CL-023a",title:"Recepción cerezas · calibre, pedicelo y defectos",fields:[["Fecha de recepción","fecha","date"],["Productor","productor","text"],["Lote","lote","text"],["Unidad","unidad","select","GRS|%"],["°Brix","brix","number"],["14/16","c1416","number"],["16/18","c1618","number"],["18/20","c1820","number"],["20/22","c2022","number"],["22/24","c2224","number"],["24/26","c2426","number"],["26/28","c2628","number"],["28/30","c2830","number"],["30/32","c3032","number"],["32/34","c3234","number"],["Con pedicelo","pedicelo","number"],["Sin pedicelo","sinPedicelo","number"],["Pedicelo corto","pediceloCorto","number"],["Pedicelo deshidratado","pediceloDeshidratado","number"],["Dobles","dobles","number"],["Pudrición","pudricion","number"],["Daño de insecto","danoInsecto","number"],["Pitting","pitting","number"],["Machucón","machucon","number"],["Cicatriz","cicatriz","number"],["Russet","russet","number"],["Golpe de sol","golpeSol","number"],["Hongos","hongos","number"],["Hijuelos","hijuelos","number"],["Sobremadura","sobremadura","number"],["Herida abierta","heridaAbierta","number"],["Deshidratadas","deshidratadas","number"],["Media luna","mediaLuna","number"],["Observaciones","observaciones","text"]]}
+  // 16-11-2026: igual a la planilla RG-CL-023a versión 3 (datos, calibre, pedicelo y defectos). La fecha y las observaciones las pone el formulario común.
+  calibre:{code:"RG-CL-023a",title:"Recepción cerezas · calibre, pedicelo y defectos",fields:[["Productor","productor","text"],["Lote","lote","text"],["Unidad","unidad","select","GRS|%"],["°Brix","brix","number"],["14/16","c1416","number"],["16/18","c1618","number"],["18/20","c1820","number"],["20/22","c2022","number"],["22/24","c2224","number"],["24/26","c2426","number"],["26/28","c2628","number"],["28/30","c2830","number"],["30/32","c3032","number"],["32/34","c3234","number"],["Con pedicelo","pedicelo","number"],["Sin pedicelo","sinPedicelo","number"],["Pedicelo corto","pediceloCorto","number"],["Pedicelo deshidratado","pediceloDeshidratado","number"],["Dobles","dobles","number"],["Pudrición","pudricion","number"],["Daño de insecto","danoInsecto","number"],["Pitting","pitting","number"],["Machucón","machucon","number"],["Cicatriz","cicatriz","number"],["Russet","russet","number"],["Golpe de sol","golpeSol","number"],["Hongos","hongos","number"],["Hijuelos","hijuelos","number"],["Sobremadura","sobremadura","number"],["Herida abierta","heridaAbierta","number"],["Deshidratadas","deshidratadas","number"],["Media luna","mediaLuna","number"]]}
 };
 
 const measurement = [
@@ -487,9 +497,7 @@ export function mountPools(host, api) {
         .reverse()
         .map(
           (e) =>
-            `<article class="pool-event"><b>${{ pool: "Alta de piscina", load: "Ingreso de carga", control: "Control", photo: "Evidencia fotográfica", digital: "Registro digital", output: "Salida / proceso", close: "Cierre de carga" }[e.kind] || "Registro"}</b> · ${escape(e.data.fecha || e.at.slice(0, 10))}${e.kind === "control" && e.load && events.some((x) => x.kind === "close" && x.load === e.load && x.at < e.at) ? '<p class="bad">⚠ Control registrado después del cierre de esta carga (probablemente desde un equipo sin actualizar). Revíselo.</p>' : ""}<p>${escape(e.by)} · ${e.synced ? "Datos confirmados en nube" : "Guardado en este equipo; pendiente de nube"}</p>${e.load ? `<small>Carga: ${escape(e.load)}</small>` : ""}<dl>${Object.entries(
-              e.data,
-            )
+            `<article class="pool-event"><b>${{ pool: "Alta de piscina", load: "Ingreso de carga", control: "Control", photo: "Evidencia fotográfica", digital: "Registro digital", output: "Salida / proceso", close: "Cierre de carga" }[e.kind] || "Registro"}</b> · ${escape(e.data.fecha || e.at.slice(0, 10))}${e.kind === "control" && e.load && events.some((x) => x.kind === "close" && x.load === e.load && x.at < e.at) ? '<p class="bad">⚠ Control registrado después del cierre de esta carga (probablemente desde un equipo sin actualizar). Revíselo.</p>' : ""}<p>${escape(e.by)} · ${e.synced ? "Datos confirmados en nube" : "Guardado en este equipo; pendiente de nube"}</p>${e.load ? `<small>Carga: ${escape(e.load)}</small>` : ""}<dl>${eventEntries(e)
               .filter(([k]) => !["fecha","formKey","formTitle"].includes(k))
               .map(
                 ([k, v]) =>
