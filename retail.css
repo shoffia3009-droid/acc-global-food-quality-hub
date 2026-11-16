@@ -111,3 +111,12 @@
 #piscinas [data-pool-pane="resumen"] .pool-kpis strong{display:block;font-size:26px;color:#1b1d21}
 #piscinas [data-pool-pane="resumen"] .pool-kpis span{color:#70757d;font-size:12px}
 @media(max-width:900px){#piscinas [data-pool-pane="resumen"] .pool-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* 16-11-2026 · Despachos: pestañas y lista */
+#dispatchFlow[data-tab="registros"]>:not(.pagehead):not(.qh-tabs):not(#dispatchListPanel){display:none!important}
+#dispatchFlow:not([data-tab="registros"]) #dispatchListPanel{display:none}
+#dispatchListPanel .qs-tools input{min-width:240px}
+#dispatchListPanel .qs-kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
+.qs-note.ok{background:#e9f8ec;color:#236b32}.qs-note.bad{background:#fff0f0;color:#9c2e2e}
+.dl-more{display:flex;justify-content:center;padding:12px}
+@media(max-width:900px){#dispatchListPanel .qs-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#dispatchListPanel .qs-tools input{min-width:0;flex:1}}

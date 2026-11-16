@@ -10,7 +10,7 @@
   <script src="assets/nch44-data.js"></script>
 <link rel="stylesheet" href="piscinas.css?v=20261004-home-piscinas-5">
 <link rel="stylesheet" href="portada.css?v=20261014-sin-zoom-3">
-<link rel="stylesheet" href="retail.css?v=20261116-4">
+<link rel="stylesheet" href="retail.css?v=20261116-5">
 </head>
 <body>
 <div id="loginView" class="screen center approved-login">
@@ -335,6 +335,8 @@
         </div>
         <div id="dispatchFlow" class="hidden">
         <div class="pagehead"><div><p id="despEyebrow" class="eyebrow red">DESPACHOS NACIONALES</p><h1 id="despTitle">Despachos Nacionales</h1><p id="despSubtitle">Control por ítems → liberación.</p></div><div class="row"><button type="button" id="changeDispatchKind" class="secondary">Cambiar tipo</button><span class="autosave">● Autoguardado</span></div></div>
+        <nav class="qh-tabs" role="tablist" aria-label="Secciones de Despachos"><button type="button" role="tab" class="active" data-dispatch-tab="registros">Despachos registrados <span id="dispatchTabCount"></span></button><button type="button" role="tab" data-dispatch-tab="form">Nuevo / editar despacho</button></nav>
+        <div class="panel qs-panel" id="dispatchListPanel"><div class="qs-head"><div><p class="eyebrow">REGISTROS</p><h2>Despachos registrados</h2><p>Ordenados por fecha. «Ver» muestra el despacho completo; «Editar» abre el control de calidad.</p></div><div class="qs-tools"><input id="dispatchSearch" placeholder="Cliente, factura, producto o lote" aria-label="Buscar despacho"><select id="dispatchMonth" aria-label="Mes"><option value="">Todos los meses</option></select><button type="button" class="secondary" id="dispatchImportBtn">Cargar desde Pakit</button><input type="file" id="dispatchImportFile" accept=".json,application/json" hidden aria-label="Archivo de despachos Pakit"><button type="button" class="primary" id="dispatchNew">+ Nuevo despacho</button></div></div><p id="dispatchImportStatus" class="qs-note" hidden></p><div class="qs-kpis" id="dispatchKpis"></div><div id="dispatchList"></div></div>
         <div id="nationalOnly">
           <div class="toolbar-card outlook-card" id="outlookCard" hidden><div><b>Correo Outlook · Microsoft 365</b><p id="outlookConnState" class="inline-status">Comprobando conexión…</p></div><div class="row"><button type="button" id="outlookConnect" class="secondary">Conectar Outlook</button><button type="button" id="outlookSync" class="secondary" hidden>Revisar correo ahora</button></div></div>
           <div class="toolbar-card" style="flex-direction:column;align-items:stretch"><div><b>OV desde correo</b><p>Órdenes de venta recibidas por el correo automático (últimos 30 días). Al usarla se cargan N° de OV, cliente e ítems; confirme cada dato antes de guardar.</p></div><div id="ovInbox" class="ov-inbox"></div></div>
@@ -539,5 +541,5 @@
 <script src="assets/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
   <script src="portada.js?v=20261014-marrasquinos-hero-1"></script>
-  <script type="module" src="app.js?v=20261116-9"></script>
+  <script type="module" src="app.js?v=20261116-10"></script>
 </body></html>
