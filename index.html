@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>ACC Global Food · Quality Hub</title>
-  <link rel="stylesheet" href="styles.css?v=20261110-4">
+  <link rel="stylesheet" href="styles.css?v=20261116-1">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   
   <script src="assets/nch44-data.js"></script>
@@ -265,7 +265,7 @@
         </div>
         <div id="rgAnalyticsPanel" class="rgd hidden">
           <nav class="rgd-switch" aria-label="Registro"><button type="button" data-rg-dash="rg-cl-001" class="active">Nuez con cáscara · RG-CL-001</button><button type="button" data-rg-dash="rg-cl-063" class="">Almendra sin cáscara · RG-CL-063</button></nav>
-          <div class="pagehead rgd-head"><div><p class="eyebrow red">RECEPCIONES · DASHBOARD</p><h1>RG-CL-001 · Nuez con cáscara</h1><p id="rgAnalyticsCount">Cargando lotes…</p></div><div class="row"><button type="button" class="primary" id="rgBookBtn">Ver libro RG-CL-001 (todas las recepciones)</button><button type="button" class="secondary" id="rgAnalyticsBack">← Volver a Recepciones</button><button type="button" class="secondary" id="rgAnalyticsRefresh">Actualizar</button></div></div>
+          <div class="pagehead rgd-head"><div><p class="eyebrow red">RECEPCIONES · DASHBOARD</p><h1>RG-CL-001 · Nuez con cáscara</h1><p id="rgAnalyticsCount">Cargando lotes…</p></div><div class="row"><button type="button" class="primary" id="rgBookBtn">Ver libro RG-CL-001 (todas las recepciones)</button><button type="button" class="primary dm-open" data-daily-mail="rg-cl-001">✉ Correo del día</button><button type="button" class="secondary" id="rgAnalyticsBack">← Volver a Recepciones</button><button type="button" class="secondary" id="rgAnalyticsRefresh">Actualizar</button></div></div>
           <div class="rgd-filters panel">
             <label>Lote o productor<input id="rgAnalyticsLote" type="search" placeholder="Ej. 2283 o San Francisco"></label>
             <label>Variedad<select id="rgAnalyticsVariedad"><option value="">Todas</option></select></label>
@@ -279,6 +279,7 @@
             <small class="muted">Promedio aritmético entre análisis (cada hoja: camión, calibre o submuestra cuenta una vez), sin ponderación por kilos. Los datos vacíos no cuentan. Un valor sin «%» entre 0 y 1 es ambiguo y no se promedia (queda como alerta).</small>
             <div id="rgAnalyticsReport"></div>
           </details>
+          <details class="panel rgd-import app-errors" id="appErrors001"><summary><b>Registro de errores</b> <span class="muted" data-app-errors-count="RG-CL-001">Errores de importación y envíos rechazados de RG-CL-001</span></summary><p class="muted">Cada importación o envío que el servidor no aceptó queda aquí con su hoja, lote y motivo, para revisarlo después.</p><div data-app-errors="RG-CL-001"><p class="muted">Sin errores registrados.</p></div><button type="button" class="secondary" data-app-errors-refresh>Actualizar</button></details>
           <div id="rgAnalyticsHeadline" class="rgd-headline" aria-live="polite"></div>
           <div id="rgAnalyticsKpis" class="rgd-kpis"></div>
           <div class="rgd-grid">
@@ -294,7 +295,7 @@
         </div>
         <div id="rg063AnalyticsPanel" class="rgd hidden">
           <nav class="rgd-switch" aria-label="Registro"><button type="button" data-rg-dash="rg-cl-001" class="">Nuez con cáscara · RG-CL-001</button><button type="button" data-rg-dash="rg-cl-063" class="active">Almendra sin cáscara · RG-CL-063</button></nav>
-          <div class="pagehead rgd-head"><div><p class="eyebrow red">RECEPCIONES · DASHBOARD</p><h1>RG-CL-063 · Almendra sin cáscara</h1><p id="rg063Count">Cargando…</p></div><div class="row"><button type="button" class="primary" id="rg063BookBtn">Ver libro RG-CL-063</button><button type="button" class="secondary" data-rg-back>← Volver a Recepciones</button></div></div>
+          <div class="pagehead rgd-head"><div><p class="eyebrow red">RECEPCIONES · DASHBOARD</p><h1>RG-CL-063 · Almendra sin cáscara</h1><p id="rg063Count">Cargando…</p></div><div class="row"><button type="button" class="primary" id="rg063BookBtn">Ver libro RG-CL-063</button><button type="button" class="primary dm-open" data-daily-mail="rg-cl-063">✉ Correo del día</button><button type="button" class="secondary" data-rg-back>← Volver a Recepciones</button></div></div>
           <div class="rgd-filters panel">
             <label>Lote<input id="rg063Lote" type="search" placeholder="Ej. 2283"></label>
             <label>Productor<input id="rg063Productor" type="search" placeholder="Nombre"></label>
@@ -304,7 +305,8 @@
             <label>Hasta<input id="rg063To" type="date"></label>
             <button type="button" class="secondary" id="rg063Clear">Limpiar</button>
           </div>
-          <details class="panel rgd-import"><summary>Importar Excel RG-CL-063</summary><p class="muted">Se reconocen las columnas por su título (LOTE, CALIBRE, RAYADA LEVE, RAYADA GRAVE, UNIDADES POR ONZA, UNIDADES EN 100 G, defectos…). Las recepciones que ya existen (mismo lote y fecha) no se duplican.</p><label class="secondary rgd-file">Elegir archivo Excel<input id="rg063File" type="file" accept=".xlsx,.xlsm,.xls" hidden></label><div id="rg063Status" class="rgd-status" aria-live="polite"></div><div id="rg063Report"></div></details>
+          <details class="panel rgd-import"><summary>Importar Excel RG-CL-063</summary><p class="muted">Se reconocen las columnas por su título (LOTE, CALIBRE, RAYADA LEVE, RAYADA GRAVE, UNIDADES POR ONZA, UNIDADES EN 100 G, defectos…). Las recepciones que ya existen (mismo lote y fecha) no se duplican.</p><label class="secondary rgd-file">Elegir archivo Excel<input id="rg063File" type="file" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label><div id="rg063Status" class="rgd-status" aria-live="polite"></div><div id="rg063Report"></div></details>
+          <details class="panel rgd-import app-errors" id="appErrors063"><summary><b>Registro de errores</b> <span class="muted" data-app-errors-count="RG-CL-063">Errores de importación y envíos rechazados de RG-CL-063</span></summary><p class="muted">Cada importación o envío que el servidor no aceptó queda aquí con su hoja, lote y motivo, para revisarlo después.</p><div data-app-errors="RG-CL-063"><p class="muted">Sin errores registrados.</p></div><button type="button" class="secondary" data-app-errors-refresh>Actualizar</button></details>
           <div id="rg063Headline" class="rgd-headline" aria-live="polite"></div>
           <div id="rg063Kpis" class="rgd-kpis"></div>
           <div class="rgd-grid">
@@ -531,5 +533,5 @@
 <script src="assets/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
   <script src="portada.js?v=20261014-marrasquinos-hero-1"></script>
-  <script type="module" src="app.js?v=20261110-4"></script>
+  <script type="module" src="app.js?v=20261116-1"></script>
 </body></html>

@@ -85,7 +85,7 @@ const handleRequest=async(req,res)=>{
       const pathname=new URL(req.url,'http://localhost').pathname;let name;try{name=decodeURIComponent(pathname==='/'?'index.html':pathname.slice(1));}catch{return send(res,400,{error:'Invalid path'});}
       if(Object.hasOwn(previewFiles,name)){const extension=name.split('.').at(-1),types={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',svg:'image/svg+xml',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',woff2:'font/woff2',json:'application/json',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};res.writeHead(200,{'content-type':types[extension]||'application/octet-stream','cache-control':'no-store','x-content-type-options':'nosniff'});res.end(Buffer.from(previewFiles[name],'base64'));return;}
     }
-    if(req.url==='/health' && req.method==='GET') return send(res,200,{ok:true});
+    if(req.url==='/health' && req.method==='GET') return send(res,200,{ok:true,version:String(process.env.VERCEL_GIT_COMMIT_SHA||'').slice(0,40)});
     // Puente de correo (script de Google → servidor): autenticado con su propia clave, sin sesión de usuario.
     if(await handleMailApi({req,res,url:new URL(req.url,'http://localhost'),pool,body,send}))return;
     // Outlook: la vuelta desde Microsoft y la revisión programada no traen token de la app (state firmado / clave de cron).

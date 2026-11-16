@@ -1,3 +1,4 @@
+import {readXlsx,XLSX_LITE} from './xlsx-lite.js';
 // Dashboard RG-CL-063 · Almendra sin cáscara (09-11-2026).
 // Indicadores clave definidos por la Jefatura de Calidad: rayada leve, rayada grave, unidades por onza,
 // unidades en 100 g y calibre. Humedad contra la tolerancia 5–6 % impresa en la planilla RG-CL-063 (celda Q6).
@@ -92,9 +93,12 @@ export function parseRg063Sheet(ws,XLSX,sheetName=''){
  const fecha=parseDate(fechaCell);const mercado=(()=>{for(let r=range.s.r;r<hr;r++)for(let c=range.s.c;c<=range.e.c;c++){const t=norm(cellText(ws,XLSX,r,c));if(t==='x'){const left=norm(cellText(ws,XLSX,r,c-1)+cellText(ws,XLSX,r,c-2)+cellText(ws,XLSX,r,c-3));if(/export/.test(left))return 'exportacion';if(/nacional/.test(left))return 'nacional'}}return ''})();
  // Datos de la hoja completa (10-11-2026): verificación de pesaje (16 lecturas HORA / PESO / PESO), observación y firmas.
  const extra=sheetExtras(ws,XLSX,range,hr);
+ let unitCol=-1;for(let c=range.s.c;c<=Math.min(range.e.c,60)&&unitCol<0;c++)if(norm(cellText(ws,XLSX,hr,c))==='unidad')unitCol=c;
  const rows=[];
  for(let r=hr+2;r<=Math.min(range.e.r,hr+40);r++){
   const first=norm(cellText(ws,XLSX,r,range.s.c));if(/verificacion|observacion|realizado/.test(first))break;
+  // 16-11-2026: en la planilla real cada recepción tiene una 2.ª fila «%» (los mismos defectos en porcentaje); no es otra recepción.
+  if(unitCol>=0&&cellText(ws,XLSX,r,unitCol)==='%')continue;
   const rec={};for(const [key,c] of Object.entries(cols))rec[key]=cellValue(ws,XLSX,r,c,key);
   // Fila de recepción: lote, humedad o unidades informados, o algún defecto > 0 (los ceros de la plantilla vacía no cuentan).
   const hasData=['lote','humedadPepa','unidadesOnza','unidades100g'].some(k=>rec[k]!=null&&rec[k]!=='')||[...RG063_DEFECTS.map(([k])=>k),'rayadaLeve','rayadaGrave'].some(k=>typeof rec[k]==='number'&&rec[k]>0);if(!hasData)continue;
@@ -149,8 +153,10 @@ export function refreshAlmondDashboard(){if(!api)return;rows=api.records().filte
 async function importFile(file){
  const status=$('rg063Status');status.textContent='Leyendo el Excel…';
  try{
-  const XLSX=window.XLSX;if(!XLSX)throw new Error('No se pudo cargar la biblioteca para leer Excel.');
-  const book=XLSX.read(new Uint8Array(await file.arrayBuffer()),{type:'array',cellDates:false});
+  // 16-11-2026: lector propio (xlsx-lite), igual que la 01. SheetJS 0.18.5 tiene vulnerabilidades conocidas al LEER archivos.
+  if(/\.xls$/i.test(file.name))throw new Error('El archivo es .xls (Excel 97-2003). Ábralo en Excel y guárdelo como .xlsx.');
+  if(!window.JSZip)throw new Error('No se cargó el lector de Excel (JSZip). Recargue la página.');
+  const XLSX=XLSX_LITE;const book=await readXlsx(await file.arrayBuffer(),window.JSZip);
   const found=[],fix=[],empty=[];
   for(const name of book.SheetNames){const p=parseRg063Sheet(book.Sheets[name],XLSX,name);if(!p.rows.length){empty.push(name);continue}for(const r of p.rows)(r.needsFix?fix:found).push({...r,hoja:name})}
   // Hojas resumen (p. ej. «MATRIZ»): repiten lotes que ya tienen su propia pestaña con fecha → no se importan dos veces.
@@ -165,15 +171,19 @@ async function importFile(file){
   status.innerHTML=`<b>${esc(resumen)}</b>`;
   if(!nuevos.length&&!completar.length){renderReport(fix,empty);return}
   if(!confirm(`${resumen}\n\n${nuevos.length?`¿Guardar ${nuevos.length} recepción(es) nuevas de almendra`:'¿Guardar'}${nuevos.length&&completar.length?' y ':''}${completar.length?`completar ${completar.length} recepción(es) ya importadas con los datos que les faltan (no se cambia nada de lo que ya tienen)`:''}?`)){status.textContent='Importación cancelada.';return}
-  let ok=0,okc=0;const fail=[];
-  for(const c of completar){status.textContent=`Completando ${okc+1} de ${completar.length}…`;try{await api.save({...c.prev,...c.add});okc++}catch(e){fail.push(`${c.hoja} (lote ${c.prev.lote}): ${e.message}`)}}
+  let ok=0,okc=0;const fail=[],sent=[];
+  for(const c of completar){status.textContent=`Completando ${okc+1} de ${completar.length}…`;try{const saved=await api.save({...c.prev,...c.add});sent.push({id:saved?.id||c.prev.id,hoja:c.hoja,lote:c.prev.lote});okc++}catch(e){fail.push(`${c.hoja} (lote ${c.prev.lote}): ${e.message}`);void api.logError?.({mensaje:e.message,detalle:e.serverMessage,archivo:file.name,hoja:c.hoja,lote:String(c.prev.lote||'')})}}
   for(const r of nuevos){status.textContent=`Guardando ${ok+fail.length+1} de ${nuevos.length}…`;
    // El servidor guarda los formularios oficiales como borrador («Pendiente»); la condición A / R queda en su propio campo.
-   try{await api.save({...r,hoja:undefined,needsFix:undefined,alertas:undefined,kind:'rg-cl-063',observacion:[r.observacion,...(r.alertas||[])].filter(Boolean).join(' · ')||undefined,importado:{archivo:file.name,hoja:r.hoja,alertas:r.alertas||[]},estado:'Pendiente'});ok++}
-   catch(e){fail.push(`${r.hoja} (lote ${r.lote}): ${e.message}`)}}
-  status.innerHTML=`<b>${ok} recepción(es) nuevas guardadas${okc?` · ${okc} completadas con los datos que faltaban`:''}.</b>${fail.length?` <span class="bad">${fail.length} con error.</span>`:''}`;
+   try{const saved=await api.save({...r,hoja:undefined,needsFix:undefined,alertas:undefined,kind:'rg-cl-063',observacion:[r.observacion,...(r.alertas||[])].filter(Boolean).join(' · ')||undefined,importado:{archivo:file.name,hoja:r.hoja,alertas:r.alertas||[]},estado:'Pendiente'});if(saved?.id)sent.push({id:saved.id,hoja:r.hoja,lote:r.lote});ok++}
+   catch(e){fail.push(`${r.hoja} (lote ${r.lote}): ${e.message}`);void api.logError?.({mensaje:e.message,detalle:e.serverMessage,archivo:file.name,hoja:r.hoja,lote:String(r.lote||'')})}}
+  // 16-11-2026: «guardado» antes podía significar solo «en este equipo». Ahora se espera la respuesta del servidor.
+  let confirmed=sent.length,pend=0;
+  if(sent.length&&api.confirm){status.textContent='Confirmando con el servidor…';const res=await api.confirm(sent.map(x=>x.id));confirmed=0;
+   res.forEach((x,i)=>{const it=sent[i];if(x.estado==='confirmado')confirmed++;else if(x.estado==='rechazado'){fail.push(`${it.hoja} (lote ${it.lote}): ${x.motivo||'el servidor no lo aceptó'}`);void api.logError?.({mensaje:x.motivo||'El servidor no aceptó la recepción',archivo:file.name,hoja:it.hoja,lote:String(it.lote||''),codigo:'rechazado'})}else pend++})}
+  status.innerHTML=`<b>${confirmed} recepción(es) guardadas en el servidor${okc?` (incluye ${okc} completada(s) con datos que faltaban)`:''}.</b>${pend?` <span class="warn">${pend} quedaron en este equipo y se reintentarán solas.</span>`:''}${fail.length?` <span class="bad">${fail.length} con error: revise la lista de abajo.</span>`:''}`;
   renderReport(fix,empty,fail);refreshAlmondDashboard();
- }catch(e){status.innerHTML=`<span class="bad">No se pudo importar: ${esc(e.message)}</span>`}
+ }catch(e){status.innerHTML=`<span class="bad">No se pudo importar: ${esc(e.message)}</span>`;void api.logError?.({mensaje:`No se importó el Excel: ${e.message}`,detalle:e.serverMessage,archivo:file?.name||''})}
 }
 function renderReport(fix,empty,fail=[]){const box=$('rg063Report');box.innerHTML=(fix.length||fail.length)?`<h4>Revise en el Excel</h4><ul>${fix.map(r=>`<li><b>${esc(r.hoja)}</b>: ${esc(r.needsFix)}</li>`).join('')}${fail.map(f=>`<li class="bad">${esc(f)}</li>`).join('')}</ul>`:'';if(empty.length)box.innerHTML+=`<p class="muted">Hojas sin datos de recepción: ${esc(empty.slice(0,20).join(', '))}${empty.length>20?'…':''}</p>`}
 export function initAlmondDashboard(adapter){
@@ -185,3 +195,6 @@ export function initAlmondDashboard(adapter){
  document.querySelectorAll('#rg063Table th[data-sort]').forEach(th=>th.onclick=()=>{const k=th.dataset.sort;sortDir=sortKey===k?-sortDir:-1;sortKey=k;render()});
  $('rg063BookBtn')?.addEventListener('click',()=>api?.openBook?.());
 }
+
+/** Filas del dashboard RG-CL-063 (para el «Correo del día»). */
+export function rg063Rows(){return rows}

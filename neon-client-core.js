@@ -1,3 +1,4 @@
+import {explainServerError} from './server-errors.js';
 export function encodeData(value){
  if(value instanceof Date)return {__acsaTimestamp:value.toISOString()};
  if(value&&typeof value.toDate==='function'&&typeof value.seconds==='number'){const frac=String(value.nanoseconds||0).padStart(9,'0').replace(/0+$/,'').padEnd(3,'0');return {__acsaTimestamp:new Date(value.seconds*1000).toISOString().replace('.000Z','.'+frac+'Z')};}
@@ -12,8 +13,8 @@ export class NeonClient{
  remember(collection,document){this.versions.set(this.key(collection,document.id),document.version);}
  async request(path,options={},binary=false){
   const user=this.identity(),token=await user.getIdToken();
-  const response=await this.fetcher(new URL(path,this.baseUrl),{...options,headers:{authorization:'Bearer '+token,...(this.trustedOidc?{'x-vercel-trusted-oidc-idp-token':token}:{}),...(options.body?{'content-type':'application/json'}:{}),...options.headers},cache:'no-store',redirect:'error'});
-  if(!response.ok){let data={};try{data=await response.json();}catch{}const code=response.status===409?'failed-precondition':response.status===403?'permission-denied':response.status===401?'unauthenticated':response.status===400?'invalid-argument':'unavailable';throw Object.assign(new Error(data.error||'No fue posible completar la operación ('+response.status+').'),{code,status:response.status});}
+  let response;try{response=await this.fetcher(new URL(path,this.baseUrl),{...options,headers:{authorization:'Bearer '+token,...(this.trustedOidc?{'x-vercel-trusted-oidc-idp-token':token}:{}),...(options.body?{'content-type':'application/json'}:{}),...options.headers},cache:'no-store',redirect:'error'});}catch(error){const info=explainServerError('',0);throw Object.assign(new Error(info.texto),{code:'unavailable',status:0,serverMessage:String(error?.message||error),hint:info.hacer,cause:error});}
+  if(!response.ok){let data={};try{data=await response.json();}catch{}const code=response.status===409?'failed-precondition':response.status===403?'permission-denied':response.status===401?'unauthenticated':response.status===400?'invalid-argument':'unavailable';const info=explainServerError(data.error,response.status);throw Object.assign(new Error(info.texto),{code,status:response.status,serverMessage:String(data.error||''),hint:info.hacer});}
   return binary?response:response.json();
  }
  async get(collection,id){const result=await this.request('/api/data/'+encodeURIComponent(collection)+'/'+encodeURIComponent(id));if(result.document)this.remember(collection,result.document);else this.versions.set(this.key(collection,id),0);return result.document;}

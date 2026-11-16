@@ -26,3 +26,13 @@ test('re-import accepts the same timestamp written with different precision',asy
  const legacy={...record,createdAt:{__acsaTimestamp:'2026-10-24T13:22:11.456789Z'},auditTrail:[{at:{__acsaTimestamp:'2026-10-24T13:22:11Z'}}]};
  await check({...legacy,revision:2,createdAt:{__acsaTimestamp:'2026-10-24T13:22:11.456789000Z'},auditTrail:[{at:{__acsaTimestamp:'2026-10-24T13:22:11.000000000Z'}}],observaciones:'completa'},legacy);
 });
+test('error log entries are append-only, bound to the reporter and readable only by Quality',async()=>{
+ const entry={modulo:'Importación RG-CL-001',mensaje:'El servidor no aceptó la hoja',usuario:quality.email,archivo:'libro.xlsx',hoja:'2733',lote:'2733',detalle:'Protected analysis authorship'};
+ const id='err_1794840452519_abc123';
+ await check(entry,null,quality,'appErrors',id);
+ await denied(entry,entry,quality,'appErrors',id);
+ await denied({...entry,usuario:'otra@synthetic.invalid'},null,quality,'appErrors',id);
+ await denied(entry,null,quality,'appErrors','cualquier-id');
+ await denied({...entry,usuario:reader.email},null,reader,'appErrors',id);
+ assert.throws(()=>requireRead('appErrors',reader));requireRead('appErrors',quality);
+});

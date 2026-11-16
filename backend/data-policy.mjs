@@ -29,6 +29,8 @@ export function canReadCollection(collection,user,id){
  if(publicCollections.has(collection))return true;
  if(collection==='borradoresUsuarios')return id===undefined||id===user.uid;
  if(collection==='mailInbox')return writer(user);
+ // Registro de errores de la app (16-11-2026): lo leen Calidad y Administración.
+ if(collection==='appErrors')return writer(user);
  if(collection==='mailProcessing'||collection==='records'||collection.startsWith('records/'))return admin(user);
  if(/^qualityFiles\/[^/]+\/chunks$/.test(collection))return true;
  return false;
@@ -158,6 +160,8 @@ export async function validateDocument({collection,id,before,data,user,lookup,no
   requireRule(changed(before,data).every(k=>['status','removedAt','removedBy','removeReason','lastAuditId'].includes(k))&&['retirada','reemplazada'].includes(data.status)&&text(data.removeReason,1000),'Invalid evidence retirement');return;
  }
  if(collection==='receptionOriginals'){requireRule(!before&&/^[0-9a-f]{64}$/.test(data.sha256)&&text(data.name,240)&&Number.isInteger(data.size)&&data.size>0&&data.size<=20971520&&data.ownerUid===user.uid&&id===user.uid+'_'+data.sha256,'Immutable source manifest required');return;}
+ // Registro de errores: solo se agrega, nunca se edita; queda a nombre de quien lo vio.
+ if(collection==='appErrors'){requireRule(!before&&/^err_\d{13}_[a-z0-9]{6,12}$/.test(id)&&text(data.modulo,60)&&text(data.mensaje,600)&&data.usuario===user.email&&(data.detalle===undefined||typeof data.detalle==='string'&&data.detalle.length<=2000)&&['archivo','hoja','lote','codigo'].every(k=>data[k]===undefined||typeof data[k]==='string'&&data[k].length<=250),'Invalid error log entry');return;}
  if(collection==='receptionImports'){requireRule(!before&&text(data.sha256,64)&&/^[0-9a-f]{64}$/.test(data.sha256),'Immutable import manifest required');return;}
  if(collection==='receptionAnalyses'){requireRule(/^\d{3,8}$/.test(data.lote)&&/^20\d\d-\d\d-\d\d$/.test(data.fecha)&&data.source?.format==='RG-CL-001'&&/^[0-9a-f]{64}$/.test(data.source?.sha256)&&text(data.source?.hoja,100)&&data.schemaVersion===1,'Invalid reception analysis');requireRule(data.updatedBy===user.email,'Analysis actor mismatch',403);if(before)requireRule(data.ownerEmail===before.ownerEmail&&same(data.createdAt,before.createdAt),'Protected analysis authorship',403);else requireRule(data.ownerEmail===user.email,'Analysis author mismatch',403);return;}
  // Catalogs are imported from the reviewed source. No browser may alter grading plans.
