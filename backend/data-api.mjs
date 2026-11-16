@@ -1,5 +1,8 @@
 import {createHash} from 'node:crypto';
-import {isDeepStrictEqual as same} from 'node:util';
+import {isDeepStrictEqual} from 'node:util';
+import {canonicalData} from './data-codec.mjs';
+// Igualdad de datos que no distingue la cantidad de decimales de una marca de tiempo.
+const same=(a,b)=>isDeepStrictEqual(canonicalData(a),canonicalData(b));
 import {resolveServerValues,timestamp} from './data-codec.mjs';
 import {requireRead,validateDocument,fail} from './data-policy.mjs';
 

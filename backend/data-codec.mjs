@@ -23,3 +23,21 @@ export function resolveServerValues(value,now){
  return value;
 }
 export const millis=value=>{if(value&&typeof value==='object'&&typeof value.__acsaTimestamp==='string')return Date.parse(value.__acsaTimestamp);return NaN;};
+
+// 16-11-2026: una misma marca de tiempo puede escribirse de varias formas («…50.245Z», «…50.245000000Z», «…11Z»).
+// El navegador la reconvierte al leerla y la reenvía con otra cantidad de decimales; compararla como texto
+// rechazaba toda reimportación («Protected analysis authorship» / «Protected record field: createdAt»).
+export function canonicalTimestamp(text){
+ const m=/^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d{1,9}))?Z$/.exec(String(text));
+ if(!m)return String(text);
+ const frac=(m[2]||'').padEnd(9,'0').replace(/0+$/,'');
+ return m[1]+(frac?'.'+frac:'')+'Z';
+}
+export function canonicalData(value){
+ if(Array.isArray(value))return value.map(canonicalData);
+ if(value&&typeof value==='object'){
+  if(typeof value.__acsaTimestamp==='string'&&Object.keys(value).length===1)return {__acsaTimestamp:canonicalTimestamp(value.__acsaTimestamp)};
+  return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,canonicalData(v)]));
+ }
+ return value;
+}

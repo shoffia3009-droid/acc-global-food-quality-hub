@@ -2732,7 +2732,7 @@ initReceptionAnalytics({
  save:async(id,data,source)=>{requireWriteAccess();await checkReceptionImportPermission();if(!db||!currentUser)throw Error('Inicia sesión y verifica la conexión Firebase');
   if(!/^\d{3,8}$/.test(data.lote)||!/^20\d\d-\d\d-\d\d$/.test(data.fecha))throw Error(`Lote o fecha no válidos (${data.lote} ${data.fecha})`);
   if(id!==analysisId(data,source?.hoja))throw Error('Identificador de análisis inconsistente');
-  const ref=doc(db,'receptionAnalyses',id),me=currentUser.email;
+  const ref=doc(db,'receptionAnalyses',id),me=String(currentUser.email||'').toLowerCase();
   // Reimportar actualiza los indicadores, pero conserva quién y cuándo lo importó por primera vez.
   const prev=await getDocFromServer(ref);const first=prev.exists()?prev.data():null;
   await setDoc(ref,{...data,source:{...source,format:'RG-CL-001'},ownerEmail:first?.ownerEmail||me,createdAt:first?.createdAt||serverTimestamp(),updatedBy:me,updatedAt:serverTimestamp(),schemaVersion:1});
