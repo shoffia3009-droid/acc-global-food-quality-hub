@@ -371,9 +371,11 @@
 
       <section id="retail" class="view retail-view">
         <div class="retail-hero">
-          <div class="retail-hero-copy"><p class="eyebrow">PROCESOS · RG-CL-058</p><h1>Proceso Retail</h1><p>Control de proceso y producto terminado con registro por hora, conformidad y evidencia fotográfica.</p><div class="row"><button type="button" id="newRetailRecord" class="primary">+ Nuevo registro Retail</button><button type="button" class="secondary" data-go="procesos">Volver a Procesos</button></div></div>
+          <div class="retail-hero-copy"><p class="eyebrow">PROCESOS · RG-CL-058</p><h1>Proceso Retail</h1><p>Control de proceso y producto terminado con registro por hora, conformidad y evidencia fotográfica.</p><div class="row"><button type="button" id="newRetailRecord" class="primary">+ Nuevo registro Retail</button><button type="button" class="secondary" id="retailGoHistory">Ver registros guardados</button><button type="button" class="secondary" data-go="procesos">Volver a Procesos</button></div></div>
           <div class="retail-hero-gallery" aria-label="Productos Retail"><img src="assets/retail/almendras.jpg" alt="Almendras"><img src="assets/retail/nueces.jpg" alt="Nueces con cáscara"><img src="assets/retail/pasas.jpg" alt="Pasas"></div>
         </div>
+
+        <div class="panel" id="retailHistoryPanel"><div class="panel-head"><div><p class="eyebrow">REGISTROS GUARDADOS</p><h2>Historial Retail</h2><p>Ordenados por fecha. «Abrir» muestra el registro completo; «PDF» y «Excel» lo descargan con controles y fotos.</p></div><input id="retailSearch" placeholder="Buscar por producto, lote o cliente"></div><div id="retailHistory" class="records"></div></div>
 
         <div class="panel retail-panel">
           <div class="panel-head"><div><p class="eyebrow">RG-CL-058</p><h2>Registro control proceso y producto terminado Retail</h2><p>Versión 05 · Complete los controles durante la jornada y adjunte las evidencias requeridas.</p></div><span id="retailFormStatus" class="status-pill">Nuevo</span></div>
@@ -427,7 +429,6 @@
           </form>
         </div>
 
-        <div class="panel"><div class="panel-head"><div><h2>Historial Retail</h2><p>Registros guardados en RG-CL-058.</p></div><input id="retailSearch" placeholder="Buscar por producto, lote o cliente"></div><div id="retailHistory" class="records"></div></div>
       </section>
 
       <section id="piscinas" class="view"></section>
@@ -533,5 +534,5 @@
 <script src="assets/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
   <script src="portada.js?v=20261014-marrasquinos-hero-1"></script>
-  <script type="module" src="app.js?v=20261116-5"></script>
+  <script type="module" src="app.js?v=20261116-6"></script>
 </body></html>
