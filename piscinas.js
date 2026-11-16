@@ -45,7 +45,7 @@ const select = (label, name, options) =>
 const eventEntries = (e) => {
   const spec = e.kind === "digital" ? digitalForms[e.data?.formKey] : null;
   if (!spec) return Object.entries(e.data || {});
-  const order = ["formCode", ...spec.fields.map((f) => f[1]), "observaciones", "responsable"];
+  const order = ["formCode", ...spec.fields.filter((f) => f[2] !== "section").map((f) => f[1]), "observaciones", "responsable"];
   const filled = ([, v]) => !(v === "" || v == null);
   const known = order.filter((k) => Object.hasOwn(e.data, k)).map((k) => [k, e.data[k]]);
   const rest = Object.entries(e.data).filter(([k]) => !order.includes(k));
@@ -133,7 +133,9 @@ const digitalForms = {
   calidad:{code:"RG-CL-095",title:"Análisis de calidad piscinas",fields:[["Deshidratada (%)","deshidratada","number"],["Partida (%)","partida","number"],["Blanda (%)","blanda","number"],["Trozo (%)","trozo","number"],["Pudrición (%)","pudricion","number"],["Aplastadas (%)","aplastadas","number"],["Machucada (%)","machucada","number"],["Doble (%)","doble","number"],["Buena (%)","buena","number"],["Defectos (%)","defectos","number"],["Total","total","number"]]},
   recepcion:{code:"RG-CL-023",title:"Recepción cerezas · calidad",fields:[["Productor","productor","text"],["Lote","lote","text"],["Tamaño de lote","tamanoLote","number"],["Temperatura (°C)","temperatura","number"],["°Brix","brix","number"],["Variación de color (%)","variacionColor","number"],["Daño mecánico (%)","danoMecanico","number"],["Sobremadurez (%)","sobremadurez","number"],["Daño de insecto (%)","danoInsecto","number"],["Botritis (%)","botritis","number"],["Cicatriz / Russet (%)","russet","number"],["Partidas o trozos (%)","partidas","number"],["Hongos (%)","hongos","number"],["Machucón (%)","machucon","number"]]},
   // 16-11-2026: igual a la planilla RG-CL-023a versión 3 (datos, calibre, pedicelo y defectos). La fecha y las observaciones las pone el formulario común.
-  calibre:{code:"RG-CL-023a",title:"Recepción cerezas · calibre, pedicelo y defectos",fields:[["Productor","productor","text"],["Lote","lote","text"],["Unidad","unidad","select","GRS|%"],["°Brix","brix","number"],["14/16","c1416","number"],["16/18","c1618","number"],["18/20","c1820","number"],["20/22","c2022","number"],["22/24","c2224","number"],["24/26","c2426","number"],["26/28","c2628","number"],["28/30","c2830","number"],["30/32","c3032","number"],["32/34","c3234","number"],["Con pedicelo","pedicelo","number"],["Sin pedicelo","sinPedicelo","number"],["Pedicelo corto","pediceloCorto","number"],["Pedicelo deshidratado","pediceloDeshidratado","number"],["Dobles","dobles","number"],["Pudrición","pudricion","number"],["Daño de insecto","danoInsecto","number"],["Pitting","pitting","number"],["Machucón","machucon","number"],["Cicatriz","cicatriz","number"],["Russet","russet","number"],["Golpe de sol","golpeSol","number"],["Hongos","hongos","number"],["Hijuelos","hijuelos","number"],["Sobremadura","sobremadura","number"],["Herida abierta","heridaAbierta","number"],["Deshidratadas","deshidratadas","number"],["Media luna","mediaLuna","number"]]}
+  calibre:{code:"RG-CL-023a",title:"Recepción cerezas · calibre, pedicelo y defectos",fields:[["Datos de la recepción","","section"],["Productor","productor","text"],["Kilos","kilos","number"],["Lote","lote","text"],["Guía","guia","text"],["Unidad","unidad","select","%|GRS"],["°Brix","brix","number"],["Calibre (%)","","section"],["14/16","c1416","number"],["16/18","c1618","number"],["18/20","c1820","number"],["20/22","c2022","number"],["22/24","c2224","number"],["24/26","c2426","number"],["26/28","c2628","number"],["28/30","c2830","number"],["30/32","c3032","number"],["32/34","c3234","number"],["Sobre 34","c34","number"],["Pedicelo (%)","","section"],["Con pedicelo","pedicelo","number"],["Sin pedicelo","sinPedicelo","number"],["Pedicelo corto","pediceloCorto","number"],["Pedicelo deshidratado","pediceloDeshidratado","number"],["Defectos (%)","","section"],["Dobles","dobles","number"],["Pudrición","pudricion","number"],["Daño de insecto","danoInsecto","number"],["Pitting","pitting","number"],["Machucón","machucon","number"],["Cicatriz","cicatriz","number"],["Russet","russet","number"],["Golpe de sol","golpeSol","number"],["Deformes","deformes","number"],["Falta de color","faltaColor","number"],["Picada de pájaro","picadaPajaro","number"],["Sobremadura","sobremadura","number"],["Herida abierta / blanda","heridaAbierta","number"],["Deshidratadas","deshidratadas","number"],["Hijuelos","hijuelos","number"],["Hongos","hongos","number"],["Media luna","mediaLuna","number"]]},
+  // 16-11-2026: igual a la hoja «ANÁLISIS X PISCINA» de la planilla de Calidad (recepción vs revisión).
+  revision:{code:"Revisión piscina",title:"Análisis por piscina · calibre, pedicelo, color y defectos",fields:[["Datos","","section"],["Kilos","kilos","number"],["Calibre (%)","","section"],["Inmaduro","rInmo","number"],["16/18","r1618","number"],["18/20","r1820","number"],["20/22","r2022","number"],["22/24","r2224","number"],["24/26","r2426","number"],["26/28","r2628","number"],["28/30","r2830","number"],["30/32","r3032","number"],["32/34","r3234","number"],["34/36","r3436","number"],["Pedicelo (%)","","section"],["Con pedicelo","rPedicelo","number"],["Sin pedicelo","rSinPedicelo","number"],["Pedicelo corto","rPediceloCorto","number"],["Pedicelo deshidratado","rPediceloDeshidratado","number"],["Pedicelo suelto","rPediceloSuelto","number"],["Color (%)","","section"],["Canela 1","canela1","number"],["Canela 2","canela2","number"],["Canela 3","canela3","number"],["Canela 4","canela4","number"],["Amarillo 1","amarillo1","number"],["Amarillo 2","amarillo2","number"],["Fuera de color","fueraColor","number"],["Defectos (%)","","section"],["Cicatriz","rCicatriz","number"],["Mancha leve","manchaLeve","number"],["Mancha grave","manchaGrave","number"],["Russet","rRusset","number"],["Golpe de sol","rGolpeSol","number"],["Dobles","rDobles","number"],["Deformes","rDeformes","number"],["Textura suave","texturaSuave","number"],["Partida","rPartida","number"],["Herida abierta","rHeridaAbierta","number"],["Deshidratadas","rDeshidratadas","number"],["Hijuelo","rHijuelo","number"],["Hongo","rHongo","number"],["Pudrición","rPudricion","number"],["Trozo","rTrozo","number"],["Media luna","rMediaLuna","number"],["Machucón","rMachucon","number"],["Fruta con químico","frutaQuimico","number"],["Pitting","rPitting","number"],["Picadura de pájaro","rPicadaPajaro","number"],["Sobremadura","rSobremadura","number"],["Mancha roja","manchaRoja","number"],["Daño de insecto","rDanoInsecto","number"],["Burbuja","burbuja","number"],["Brix","rBrix","number"]]}
 };
 
 const measurement = [
@@ -185,13 +187,13 @@ export function mountPools(host, api) {
     loading = false,
     syncing = false,
     filter = "",
-    state = "",
+    state = "mov",
     retryTimer = null,
     retryAttempt = 0,
     urls = [],
     generation = 0,
     markingReviews = new Set();
-  host.innerHTML = `<div class="pool-hero"><div><p class="eyebrow">PROCESOS · PISCINAS</p><h1>Piscinas</h1><p>Seguimiento diario por etapa, trazabilidad madre-hijas y balance real de ingreso/salida. El historial de cada temporada se conserva.</p><p class="muted"><b>Control Piscinas · versión 2026.09.30</b></p><div class="row"><button class="primary" data-action="new">+ Registrar piscina</button><button class="secondary" data-action="sync">Sincronizar</button></div></div><div class="pool-hero-photo" aria-label="Vista panorámica de piscinas"><div class="pool-photo-placeholder"><b>ACC Global Food · Requínoa</b><span>Portada panorámica de piscinas</span></div></div></div><div class="panel"><div class="row"><span id="poolSync" role="status">Inicie sesión para consultar registros.</span></div></div><div id="poolOverview"></div><div id="poolReceptions"></div><div class="panel pool-digital"><h2>Registros digitales</h2><p>Complete los registros dentro de la aplicación. Los Excel originales se mantienen como respaldo sin modificaciones.</p><div class="pool-form-cards">${Object.entries(digitalForms).map(([key,f])=>`<button class="pool-form-card" data-action="digital" data-form="${key}"><b>${f.code}</b><span>${f.title}</span></button>`).join("")}</div></div><div class="panel"><div class="filters"><input id="poolSearch" aria-label="Buscar piscina, productor o lote" placeholder="Piscina, productor o lote"><select id="poolFilter" aria-label="Filtrar ocupación"><option value="">Todas</option><option>Ocupada</option><option>Vacía</option></select><button class="primary" data-action="daily">Revisión diaria</button><button class="secondary" data-action="summary">Resumen diario</button></div><div id="poolList"></div></div><div id="poolDetail"></div><div class="panel"><h2>Archivos originales</h2><p>Respaldo documental: descarga sin modificaciones. El trabajo diario se realiza en los registros digitales de arriba.</p><div id="poolOriginals"></div></div><dialog id="poolDialog"><div class="dialog-head"><b id="poolDialogTitle"></b><button type="button" class="secondary" data-action="close">Cerrar</button></div><form id="poolForm" class="form-grid pool-form"></form></dialog><dialog id="poolPhoto"><div class="dialog-head"><b>Fotografía original</b><button type="button" class="secondary" data-action="closePhoto">Cerrar</button></div><img id="poolPhotoImage" alt="Evidencia del control" style="width:100%;height:calc(100% - 54px);object-fit:contain"></dialog>`;
+  host.innerHTML = `<div class="pool-hero"><div><p class="eyebrow">PROCESOS · PISCINAS</p><h1>Piscinas</h1><p>Seguimiento diario por etapa, trazabilidad madre-hijas y balance real de ingreso/salida. El historial de cada temporada se conserva.</p><p class="muted"><b>Control Piscinas · versión 2026.09.30</b></p><div class="row"><button class="primary" data-action="new">+ Registrar piscina</button><button class="secondary" data-action="sync">Sincronizar</button></div></div><div class="pool-hero-photo" aria-label="Vista panorámica de piscinas"><div class="pool-photo-placeholder"><b>ACC Global Food · Requínoa</b><span>Portada panorámica de piscinas</span></div></div></div><nav class="qh-tabs" role="tablist" aria-label="Secciones de Piscinas"><button type="button" role="tab" class="active" data-pool-tab="resumen">Resumen</button><button type="button" role="tab" data-pool-tab="recepciones">Recepciones <span id="poolTabRx"></span></button><button type="button" role="tab" data-pool-tab="analisis">Análisis por piscina <span id="poolTabRv"></span></button><button type="button" role="tab" data-pool-tab="comparativo">Recepción vs revisión</button><button type="button" role="tab" data-pool-tab="piscinas">Piscinas <span id="poolTabActive"></span></button><button type="button" role="tab" data-pool-tab="registros">Registros y archivos</button><span class="qh-tabs-status" id="poolSync" role="status">Inicie sesión para consultar registros.</span></nav><div class="qh-pane active" data-pool-pane="resumen"><div id="poolOverview"></div></div><div class="qh-pane" data-pool-pane="recepciones"><div id="poolReceptions"></div></div><div class="qh-pane" data-pool-pane="analisis"><div id="poolAnalysis"></div></div><div class="qh-pane" data-pool-pane="comparativo"><div id="poolCompare"></div></div><div class="qh-pane" data-pool-pane="registros-a"><div class="panel pool-digital"><h2>Registros digitales</h2><p>Complete los registros dentro de la aplicación. Los Excel originales se mantienen como respaldo sin modificaciones.</p><div class="pool-form-cards">${Object.entries(digitalForms).map(([key,f])=>`<button class="pool-form-card" data-action="digital" data-form="${key}"><b>${f.code}</b><span>${f.title}</span></button>`).join("")}</div></div></div><div class="qh-pane" data-pool-pane="piscinas"><div class="panel"><div class="filters"><input id="poolSearch" aria-label="Buscar piscina, productor o lote" placeholder="Piscina, productor o lote"><select id="poolFilter" aria-label="Filtrar ocupación"><option value="mov">Con fruta o movimiento</option><option value="">Todas (1–100)</option><option>Ocupada</option><option>Vacía</option></select><button class="primary" data-action="daily">Revisión diaria</button><button class="secondary" data-action="summary">Resumen diario</button></div><div id="poolList"></div></div><div id="poolDetail"></div></div><div class="qh-pane" data-pool-pane="registros-b"><div class="panel"><h2>Archivos originales</h2><p>Respaldo documental: descarga sin modificaciones. El trabajo diario se realiza en los registros digitales de arriba.</p><div id="poolOriginals"></div></div></div><dialog id="poolDialog"><div class="dialog-head"><b id="poolDialogTitle"></b><button type="button" class="secondary" data-action="close">Cerrar</button></div><form id="poolForm" class="form-grid pool-form"></form></dialog><dialog id="poolPhoto"><div class="dialog-head"><b>Fotografía original</b><button type="button" class="secondary" data-action="closePhoto">Cerrar</button></div><img id="poolPhotoImage" alt="Evidencia del control" style="width:100%;height:calc(100% - 54px);object-fit:contain"></dialog>`;
   const q = (s) => host.querySelector(s),
     message = (s) => (q("#poolSync").textContent = s);
   const createPoolButton = host.querySelector('.pool-hero button[data-action="new"]');
@@ -202,7 +204,7 @@ export function mountPools(host, api) {
   const technicalDailyButton = host.querySelector('.filters button[data-action="daily"]');
   if (technicalDailyButton) technicalDailyButton.textContent = "Control técnico diario";
   q("#poolOverview").insertAdjacentHTML(
-    "beforebegin",
+    "afterend",
     `<section id="poolDailyReview" class="panel pool-daily-master" aria-labelledby="poolDailyTitle">
       <div class="pool-daily-head"><div><p class="eyebrow">REVISIÓN DIARIA</p><h2 id="poolDailyTitle">Revisión diaria de piscinas</h2><p>Registre la condición real de cada piscina durante la revisión diaria. Una piscina puede tener más de una condición; este registro no reemplaza los controles técnicos.</p></div>
         <span id="poolDailyReviewStats" class="pool-daily-stats" role="status" aria-live="polite"></span></div>
@@ -445,7 +447,7 @@ export function mountPools(host, api) {
       return { p, c: controls[0], action, repeated };
     }).filter((x) => x.action && x.repeated > 1);
     q("#poolOverview").innerHTML = `<div class="pool-kpis">${[
-      [activeIds.length, "Piscinas activas"],
+      [new Set([...activeIds, ...events.filter((e) => e.kind === "digital" && e.data?.formKey === "calibre").map((e) => String(e.pool || ""))].filter(Boolean)).size, "Piscinas con fruta"],
       [reviewProgress.reviewed, "Revisadas hoy"],
       [reviewProgress.pending, "Pendientes hoy"],
       [followups.length, "Seguimientos repetidos"],
@@ -454,23 +456,26 @@ export function mountPools(host, api) {
     ${followups.length ? `<div class="panel"><h3>Seguimientos que se repiten</h3>${followups.map(({p,c,action,repeated}) => `<p><button class="secondary" data-pool="${escape(p)}">Piscina ${escape(p)}</button> · ${escape(action)} · ${repeated} día(s) registrado(s)${c?.data.estadoFruta ? ` · ${escape(c.data.estadoFruta)}` : ""}</p>`).join("")}</div>` : ""}
     ${stageCounts().length ? `<div class="panel"><h3>Activas por etapa</h3><div class="pool-kpis">${stageCounts().map(([stage,count]) => `<div><strong>${count}</strong><span>${escape(stage)}</span></div>`).join("")}</div></div>` : ""}
     ${activeIds.some((p)=>attentionFor(p).length) ? `<div class="panel"><h3>Atención y seguimiento</h3>${activeIds.flatMap((p)=>attentionFor(p).map((a)=>`<p><button class="secondary" data-pool="${escape(p)}">Piscina ${escape(p)}</button> · ${escape(a.text)}</p>`)).join("")}</div>` : ""}`;
+    const rxOf = (p) => events.filter((e) => e.pool === p && e.kind === "digital" && e.data?.formKey === "calibre");
     const matches = ids.filter((p) => {
-      const occupied = activeLoads(p).length ? "Ocupada" : "Vacía";
+      const occupied = activeLoads(p).length || rxOf(p).length ? "Ocupada" : "Vacía";
       return (
-        (!state || occupied === state) &&
+        (state === "mov" ? rows(p).length > 0 : !state || occupied === state) &&
         JSON.stringify(rows(p)).toLowerCase().includes(filter.toLowerCase())
       );
     });
     q("#poolList").innerHTML = matches.length
-      ? `<div class="pool-table"><table><thead><tr><th>Piscina</th><th>Ocupación</th><th>Productor / lote</th><th>Kilos de ingreso</th><th>Último control</th><th>Etapa actual</th><th>Días en etapa</th><th>Acción</th><th>Atención</th><th>Evidencia</th></tr></thead><tbody>${matches
+      ? `<div class="pool-table rh-wrap"><table class="rh-table"><thead><tr><th>Piscina</th><th>Ocupación</th><th>Productor / lote</th><th class="num">Kilos de ingreso</th><th>Último control</th><th>Etapa actual</th><th>Días en etapa</th><th>Acción</th><th>Atención</th><th>Evidencia</th></tr></thead><tbody>${matches
           .map((p) => {
             const current = activeLoads(p),
               c = latestControl(p);
-            return `<tr><td><button class="secondary" data-pool="${escape(p)}">${escape(p)}</button></td><td>${current.length ? "Ocupada" : "Vacía"}${current.length > 1 ? " · Revisar cargas simultáneas" : ""}</td><td>${current.map((x) => escape(x.data.productor) + " / " + escape(x.data.lote)).join("<br>") || "—"}</td><td>${current.length ? current.map((x) => escape(x.data.kilos)).join(" + ") : "—"}</td><td>${c ? escape(c.data.fecha) : "Sin registro"}</td><td>${val(c?.data.estadoFruta)}</td><td>${c?.data.fechaEtapa ? daysBetween(c.data.fechaEtapa) : "—"}</td><td>${val(c?.data.accionSeguimiento)}</td><td>${attentionFor(p).map((a)=>escape(a.text)).join("<br>") || "—"}</td><td><button class="pool-photo-quick" data-photo-pool="${escape(p)}">Agregar / tomar foto</button></td></tr>`;
+            return `<tr><td><button class="secondary" data-pool="${escape(p)}">${escape(p)}</button></td><td>${current.length ? '<span class="retail-badge ok">Ocupada</span>' : rxOf(p).length ? `<span class="retail-badge ok">Con fruta</span><small>${rxOf(p).length} recepción(es)</small>` : '<span class="retail-badge neutral">Vacía</span>'}${current.length > 1 ? " · Revisar cargas simultáneas" : ""}</td><td>${current.map((x) => escape(x.data.productor) + " / " + escape(x.data.lote)).join("<br>") || (() => { const g = new Map(); for (const x of rxOf(p)) { const k = x.data.productor || "—"; g.set(k, [...(g.get(k) || []), x.data.lote || "—"]); } return [...g].map(([pr, ls]) => `<b>${escape(pr)}</b><small>Lote ${ls.map(escape).join(" · ")}</small>`).join(""); })() || "—"}</td><td class="num">${current.length ? current.map((x) => escape(x.data.kilos)).join(" + ") : (() => { const k = rxOf(p).reduce((a, x) => a + (Number(x.data.kilos) || 0), 0); return k ? Math.round(k).toLocaleString("es-CL") + " kg" : "—"; })()}</td><td>${c ? escape(c.data.fecha) : "Sin registro"}</td><td>${val(c?.data.estadoFruta)}</td><td>${c?.data.fechaEtapa ? daysBetween(c.data.fechaEtapa) : "—"}</td><td>${val(c?.data.accionSeguimiento)}</td><td>${attentionFor(p).map((a)=>escape(a.text)).join("<br>") || "—"}</td><td><button class="pool-photo-quick" data-photo-pool="${escape(p)}">Agregar / tomar foto</button></td></tr>`;
           })
           .join("")}</tbody></table></div>`
-      : "<p>No hay piscinas que coincidan con el filtro.</p>";
+      : (state === "mov" ? "<p class=\"muted\">Ninguna piscina tiene fruta o movimiento registrado. Elija «Todas (1–100)» para ver el maestro completo.</p>" : "<p>No hay piscinas que coincidan con el filtro.</p>");
     renderReceptions();
+    { const rxN = events.filter((e) => e.kind === "digital" && e.data?.formKey === "calibre").length, act = ids.filter((p) => activeLoads(p).length || rxOf(p).length).length;
+      const a = q("#poolTabRx"), b = q("#poolTabActive"); if (a) a.textContent = rxN ? String(rxN) : ""; if (b) b.textContent = act ? String(act) : ""; }
     if (selected) detail(selected);
     else q("#poolDetail").innerHTML = "";
     api.changed?.();
@@ -480,50 +485,144 @@ export function mountPools(host, api) {
       );
   }
 
-  // 16-11-2026 · Recepciones de fruta (RG-CL-023a) visibles en la app: tabla ordenada y vista «Ver», sin descargar.
-  const RX_SIZES=[["14/16","c1416"],["16/18","c1618"],["18/20","c1820"],["20/22","c2022"],["22/24","c2224"],["24/26","c2426"],["26/28","c2628"],["28/30","c2830"],["30/32","c3032"],["32/34","c3234"]];
+  // 16-11-2026 · Recepción vs revisión de piscinas (planilla de Calidad «RECEPCIÓN VS REVISIÓN PISCINAS») dentro de la app.
+  const RX_SIZES=[["14/16","c1416"],["16/18","c1618"],["18/20","c1820"],["20/22","c2022"],["22/24","c2224"],["24/26","c2426"],["26/28","c2628"],["28/30","c2830"],["30/32","c3032"],["32/34","c3234"],["Sobre 34","c34"]];
   const RX_PED=[["Con pedicelo","pedicelo"],["Sin pedicelo","sinPedicelo"],["Pedicelo corto","pediceloCorto"],["Pedicelo deshidratado","pediceloDeshidratado"]];
-  const RX_DEF=[["Dobles","dobles"],["Pudrición","pudricion"],["Daño de insecto","danoInsecto"],["Pitting","pitting"],["Machucón","machucon"],["Cicatriz","cicatriz"],["Russet","russet"],["Golpe de sol","golpeSol"],["Hongos","hongos"],["Hijuelos","hijuelos"],["Sobremadura","sobremadura"],["Herida abierta","heridaAbierta"],["Deshidratadas","deshidratadas"],["Media luna","mediaLuna"]];
+  const RX_DEF=[["Dobles","dobles"],["Pudrición","pudricion"],["Daño de insecto","danoInsecto"],["Pitting","pitting"],["Machucón","machucon"],["Cicatriz","cicatriz"],["Russet","russet"],["Golpe de sol","golpeSol"],["Deformes","deformes"],["Falta de color","faltaColor"],["Picada de pájaro","picadaPajaro"],["Sobremadura","sobremadura"],["Herida abierta / blanda","heridaAbierta"],["Deshidratadas","deshidratadas"],["Hijuelos","hijuelos"],["Hongos","hongos"],["Media luna","mediaLuna"]];
+  const RV_SIZES=[["Inmaduro","rInmo"],["16/18","r1618"],["18/20","r1820"],["20/22","r2022"],["22/24","r2224"],["24/26","r2426"],["26/28","r2628"],["28/30","r2830"],["30/32","r3032"],["32/34","r3234"],["34/36","r3436"]];
+  const RV_PED=[["Con pedicelo","rPedicelo"],["Sin pedicelo","rSinPedicelo"],["Pedicelo corto","rPediceloCorto"],["Pedicelo deshidratado","rPediceloDeshidratado"],["Pedicelo suelto","rPediceloSuelto"]];
+  const RV_COLOR=[["Canela 1","canela1"],["Canela 2","canela2"],["Canela 3","canela3"],["Canela 4","canela4"],["Amarillo 1","amarillo1"],["Amarillo 2","amarillo2"],["Fuera de color","fueraColor"]];
+  const RV_DEF=[["Cicatriz","rCicatriz"],["Mancha leve","manchaLeve"],["Mancha grave","manchaGrave"],["Russet","rRusset"],["Golpe de sol","rGolpeSol"],["Dobles","rDobles"],["Deformes","rDeformes"],["Textura suave","texturaSuave"],["Partida","rPartida"],["Herida abierta","rHeridaAbierta"],["Deshidratadas","rDeshidratadas"],["Hijuelo","rHijuelo"],["Hongo","rHongo"],["Pudrición","rPudricion"],["Trozo","rTrozo"],["Media luna","rMediaLuna"],["Machucón","rMachucon"],["Fruta con químico","frutaQuimico"],["Pitting","rPitting"],["Picadura de pájaro","rPicadaPajaro"],["Sobremadura","rSobremadura"],["Mancha roja","manchaRoja"],["Daño de insecto","rDanoInsecto"],["Burbuja","burbuja"]];
+  const CMP=[["°Brix","brix","rBrix","brix"],...[["16/18","c1618","r1618"],["18/20","c1820","r1820"],["20/22","c2022","r2022"],["22/24","c2224","r2224"],["24/26","c2426","r2426"],["26/28","c2628","r2628"],["28/30","c2830","r2830"],["30/32","c3032","r3032"],["32/34","c3234","r3234"]].map((x)=>[...x,"cal"]),["Con pedicelo","pedicelo","rPedicelo","ped"],["Sin pedicelo","sinPedicelo","rSinPedicelo","ped"],["Pedicelo corto","pediceloCorto","rPediceloCorto","ped"],["Pedicelo deshidratado","pediceloDeshidratado","rPediceloDeshidratado","ped"],...[["Dobles","dobles","rDobles"],["Pudrición","pudricion","rPudricion"],["Daño de insecto","danoInsecto","rDanoInsecto"],["Pitting","pitting","rPitting"],["Machucón","machucon","rMachucon"],["Cicatriz","cicatriz","rCicatriz"],["Russet","russet","rRusset"],["Golpe de sol","golpeSol","rGolpeSol"],["Deformes","deformes","rDeformes"],["Picada de pájaro","picadaPajaro","rPicadaPajaro"],["Sobremadura","sobremadura","rSobremadura"],["Herida abierta","heridaAbierta","rHeridaAbierta"],["Deshidratadas","deshidratadas","rDeshidratadas"],["Hijuelos","hijuelos","rHijuelo"],["Hongos","hongos","rHongo"],["Media luna","mediaLuna","rMediaLuna"]].map((x)=>[...x,"def"])];
   const rxNum=(v)=>{const n=Number(String(v??"").replace(",","."));return v===""||v==null||!Number.isFinite(n)?null:n};
   const rxDate=(d)=>{const m=String(d||"").match(/^(\d{4})-(\d{2})-(\d{2})/);return m?`${m[3]}-${m[2]}-${m[1]}`:(d||"—")};
-  const rxFmt=(n)=>n===null?"—":(Math.round(n*10)/10).toLocaleString("es-CL");
-  const receptionEvents=()=>events.filter((e)=>e.kind==="digital"&&e.data?.formKey==="calibre").sort((a,b)=>String(b.data.fecha||b.at).localeCompare(String(a.data.fecha||a.at))||String(b.at).localeCompare(String(a.at)));
+  const rxFmt=(n,dec=1)=>n===null||n===undefined?"—":(Math.round(n*10**dec)/10**dec).toLocaleString("es-CL");
+  const rxKg=(n)=>n===null?"—":Math.round(n).toLocaleString("es-CL");
+  const isRx=(e)=>e.kind==="digital"&&e.data?.formKey==="calibre";
+  const isRv=(e)=>e.kind==="digital"&&e.data?.formKey==="revision";
+  const byDate=(a,b)=>String(a.data.fecha||a.at).localeCompare(String(b.data.fecha||b.at))||String(a.at).localeCompare(String(b.at));
+  const receptionEvents=()=>events.filter(isRx).sort(byDate);
+  const revisionEvents=()=>events.filter(isRv).sort(byDate);
+  const sumOf=(d,list)=>{const v=list.map(([,k])=>rxNum(d[k])).filter((x)=>x!==null);return v.length?v.reduce((a,b)=>a+b,0):null};
   function rxSummary(d){
-    const sizes=RX_SIZES.map(([l,k])=>[l,rxNum(d[k])]).filter(([,v])=>v!==null);
+    const sizes=RX_SIZES.map(([l,k])=>[l,rxNum(d[k])]).filter(([,v])=>v!==null&&v>0);
     const top=sizes.slice().sort((a,b)=>b[1]-a[1])[0];
     const defs=RX_DEF.map(([l,k])=>[l,rxNum(d[k])]).filter(([,v])=>v!==null&&v>0);
     const totalDef=defs.reduce((a,[,v])=>a+v,0);
     const camion=(String(d.observaciones||"").match(/Cami[oó]n\s*\d+/i)||[""])[0];
     return {sizes,top,defs,totalDef,camion};
   }
+  // Promedio ponderado por kilos (si falta kilos en alguna recepción, se usa promedio simple y se indica).
+  const ZERO_FILL=new Set([...RX_SIZES,...RX_PED,...RX_DEF,...RV_SIZES,...RV_PED,...RV_COLOR,...RV_DEF].map(([,k])=>k));
+  function weighted(list,key){
+    // Como en la planilla: en calibre, pedicelo, color y defectos una celda vacía vale 0 si la fila tiene datos de ese análisis.
+    const rowsK=list.map((e)=>[rxNum(e.data[key])??(ZERO_FILL.has(key)&&list.some(()=>true)?0:null),rxNum(e.data.kilos)]).filter(([v])=>v!==null);
+    if(ZERO_FILL.has(key)&&!hasData(list,key))return null;
+    if(!rowsK.length)return null;
+    if(rowsK.every(([,k])=>k&&k>0)){const t=rowsK.reduce((a,[,k])=>a+k,0);return rowsK.reduce((a,[v,k])=>a+v*k,0)/t}
+    return rowsK.reduce((a,[v])=>a+v,0)/rowsK.length;
+  }
+  const hasData=(list,key)=>list.some((e)=>rxNum(e.data[key])!==null);
+  let qhUnit="pct";
+  function sheetTable(list,{groups,num,kind}){
+    // groups: [[title,[[label,key]...]],...] — sólo columnas con datos para que la tabla sea legible.
+    const g=groups.map(([t,cols])=>[t,cols.filter(([,k])=>hasData(list,k))]).filter(([,c])=>c.length);
+    const kg=qhUnit==="kg";
+    const cell=(e,k)=>{const v=rxNum(e.data[k]);if(v===null)return "—";if(!kg)return rxFmt(v);const kil=rxNum(e.data.kilos);return kil?rxKg(v*kil/100):"—"};
+    const totalKilos=list.reduce((a,e)=>a+(rxNum(e.data.kilos)||0),0);
+    const tot=(k)=>{const w=weighted(list,k);if(w===null)return "—";return kg?(totalKilos?rxKg(w*totalKilos/100):"—"):rxFmt(w)};
+    const fixed=kind==="rx"?[["N°"],["Fecha"],["Productor"],["Kilos",1],["Lote"],["Guía"],["Piscina"],["°Brix",1]]:[["N°"],["Fecha"],["Piscina"],["Kilos",1]];
+    const fixedRow=(e,i)=>kind==="rx"?[i+1,escape(rxDate(e.data.fecha||e.at)),`<b>${escape(e.data.productor||"—")}</b>${rxSummary(e.data).camion?`<small>${escape(rxSummary(e.data).camion)}</small>`:""}`,rxKg(rxNum(e.data.kilos)),escape(e.data.lote||"—"),escape(e.data.guia||"—"),`<b>${escape(e.pool||"—")}</b>`,rxFmt(rxNum(e.data.brix))]:[i+1,escape(rxDate(e.data.fecha||e.at)),`<b>${escape(e.pool||"—")}</b>`,rxKg(rxNum(e.data.kilos))];
+    const totalRow=kind==="rx"?["",`<b>Total</b>`,`<small>${list.length} recepción(es)</small>`,`<b>${rxKg(totalKilos||null)}</b>`,"","","",`<b>${rxFmt(weighted(list,"brix"))}</b>`]:["","<b>Total</b>","",`<b>${rxKg(totalKilos||null)}</b>`];
+    const view=kind==="rx"?"data-rx-view":"data-rv-view";
+    return `<div class="qs-wrap"><table class="qs-table"><thead><tr><th colspan="${fixed.length}" class="qs-group">Datos</th>${g.map(([t,c])=>`<th colspan="${c.length+(t.startsWith("Defectos")?1:0)}" class="qs-group">${escape(t)} ${kg?"(kg)":"(%)"}</th>`).join("")}<th class="qs-group"></th></tr><tr>${fixed.map(([l,n],i)=>`<th class="${n?"num":""} ${i<3?"qs-sticky qs-s"+i:""}">${escape(l)}</th>`).join("")}${g.map(([t,c])=>c.map(([l])=>`<th class="num">${escape(l)}</th>`).join("")+(t.startsWith("Defectos")?'<th class="num qs-strong">Total</th>':"")).join("")}<th></th></tr></thead><tbody>${list.map((e,i)=>`<tr>${fixedRow(e,i).map((v,j)=>`<td class="${j===3||(kind==="rx"&&j===7)?"num":""} ${j<3?"qs-sticky qs-s"+j:""}">${v}</td>`).join("")}${g.map(([t,c])=>c.map(([,k])=>`<td class="num">${cell(e,k)}</td>`).join("")+(t.startsWith("Defectos")?`<td class="num qs-strong">${(()=>{const sdef=sumOf(e.data,c);if(sdef===null)return "—";if(!kg)return rxFmt(sdef);const kil=rxNum(e.data.kilos);return kil?rxKg(sdef*kil/100):"—"})()}</td>`:"")).join("")}<td class="qs-act"><button type="button" class="primary" ${view}="${escape(e.id)}">Ver</button></td></tr>`).join("")}</tbody><tfoot><tr>${totalRow.map((v,j)=>`<td class="${j===3||(kind==="rx"&&j===7)?"num":""} ${j<3?"qs-sticky qs-s"+j:""}">${v}</td>`).join("")}${g.map(([t,c])=>c.map(([,k])=>`<td class="num">${tot(k)}</td>`).join("")+(t.startsWith("Defectos")?`<td class="num qs-strong">${(()=>{const w=c.map(([,k])=>weighted(list,k)).filter((x)=>x!==null);if(!w.length)return "—";const v=w.reduce((a,b)=>a+b,0);return kg?(totalKilos?rxKg(v*totalKilos/100):"—"):rxFmt(v)})()}</td>`:"")).join("")}<td></td></tr></tfoot></table></div>`;
+  }
+  function unitToggle(){return `<div class="qs-unit" role="group" aria-label="Unidad"><button type="button" data-qh-unit="pct" class="${qhUnit==="pct"?"active":""}">%</button><button type="button" data-qh-unit="kg" class="${qhUnit==="kg"?"active":""}">Kilos</button></div>`}
   function renderReceptions(){
-    const host=q("#poolReceptions");if(!host)return;
-    const list=receptionEvents();
-    if(!list.length){host.innerHTML="";return}
-    const u=(d)=>d.unidad==="GRS"?" g":" %";
-    host.innerHTML=`<div class="panel"><div class="panel-head"><div><p class="eyebrow">RECEPCIÓN DE FRUTA · RG-CL-023a</p><h2>Recepciones de cerezas</h2><p>Ordenadas por fecha. «Ver» abre la recepción completa: calibre, pedicelo, defectos y observaciones.</p></div></div><div class="rh-wrap"><table class="rh-table"><thead><tr><th>Fecha</th><th>Piscina</th><th>Productor</th><th>Lote</th><th class="num">°Brix</th><th>Calibre principal</th><th class="num">Con pedicelo</th><th class="num">Defectos</th><th class="rh-act"></th></tr></thead><tbody>${list.map((e)=>{const d=e.data,s=rxSummary(d);return `<tr><td class="rh-date">${escape(rxDate(d.fecha||e.at))}</td><td><b>${escape(e.pool||"—")}</b></td><td><b>${escape(d.productor||"—")}</b>${s.camion?`<small>${escape(s.camion)}</small>`:""}</td><td>${escape(d.lote||"—")}</td><td class="num">${rxFmt(rxNum(d.brix))}</td><td>${s.top?`${escape(s.top[0])} <small>${rxFmt(s.top[1])}${u(d)}</small>`:"—"}</td><td class="num">${rxNum(d.pedicelo)===null?"—":rxFmt(rxNum(d.pedicelo))+u(d)}</td><td class="num">${s.defs.length?rxFmt(s.totalDef)+u(d):"0"}</td><td class="rh-act"><button type="button" class="primary" data-rx-view="${escape(e.id)}">Ver</button><button type="button" class="ghost" data-pool="${escape(e.pool||"")}">Piscina</button></td></tr>`}).join("")}</tbody></table></div></div>`;
+    const rx=receptionEvents(),rv=revisionEvents();
+    const hostR=q("#poolReceptions"),hostA=q("#poolAnalysis"),hostC=q("#poolCompare");
+    const kilos=rx.reduce((a,e)=>a+(rxNum(e.data.kilos)||0),0),missingK=rx.filter((e)=>rxNum(e.data.kilos)===null).length;
+    if(hostR)hostR.innerHTML=`<div class="panel qs-panel"><div class="qs-head"><div><p class="eyebrow">CALIDAD · RECEPCIONES</p><h2>Recepciones de cerezas</h2><p>Una fila por recepción, como la hoja «RECEPCIONES» de la planilla. El total pondera por kilos.</p></div><div class="qs-tools">${unitToggle()}<button type="button" class="secondary" data-action="digital" data-form="calibre">+ Nueva recepción</button><button type="button" class="primary" data-qh-export>Descargar Excel</button></div></div>
+      <div class="qs-kpis"><div><b>${rx.length}</b><small>Recepciones</small></div><div><b>${kilos?rxKg(kilos):"—"}</b><small>Kilos recibidos</small></div><div><b>${rxFmt(weighted(rx,"brix"))}</b><small>°Brix promedio</small></div><div><b>${(()=>{const w=weighted(rx,"pedicelo");return w===null?"—":rxFmt(w)+" %"})()}</b><small>Con pedicelo</small></div><div><b>${(()=>{const w=RX_DEF.map(([,k])=>weighted(rx,k)).filter((x)=>x!==null);return w.length?rxFmt(w.reduce((a,b)=>a+b,0))+" %":"—"})()}</b><small>Defectos (total)</small></div><div><b>${new Set(rx.map((e)=>e.pool).filter(Boolean)).size}</b><small>Piscinas con fruta</small></div></div>
+      ${missingK?`<p class="qs-note">${missingK} recepción(es) sin kilos: el total usa promedio simple hasta completar los kilos.</p>`:""}
+      ${rx.length?sheetTable(rx,{kind:"rx",groups:[["Calibre",RX_SIZES],["Pedicelo",RX_PED],["Defectos",RX_DEF]]}):'<p class="muted">Aún no hay recepciones registradas.</p>'}</div>`;
+    if(hostA)hostA.innerHTML=`<div class="panel qs-panel"><div class="qs-head"><div><p class="eyebrow">CALIDAD · REVISIÓN</p><h2>Análisis por piscina</h2><p>Una fila por revisión de piscina, como la hoja «ANÁLISIS X PISCINA»: calibre, pedicelo, color y defectos.</p></div><div class="qs-tools">${unitToggle()}<button type="button" class="primary" data-action="digital" data-form="revision">+ Nueva revisión</button></div></div>
+      ${rv.length?sheetTable(rv,{kind:"rv",groups:[["Calibre",RV_SIZES],["Pedicelo",RV_PED],["Color",RV_COLOR],["Defectos",RV_DEF]]}):'<div class="qs-empty"><b>Aún no hay revisiones de piscina.</b><span>Cuando se revise una piscina, regístrela con «+ Nueva revisión». Aquí quedará la tabla y en «Recepción vs revisión» se comparará con lo recibido.</span></div>'}</div>`;
+    if(hostC){
+      const pools=[...new Set([...rx,...rv].map((e)=>e.pool).filter(Boolean))].sort((a,b)=>Number(a)-Number(b));
+      hostC.innerHTML=`<div class="panel qs-panel"><div class="qs-head"><div><p class="eyebrow">CALIDAD · RECEPCIÓN VS REVISIÓN</p><h2>Recepción vs revisión por piscina</h2><p>Lo recibido (promedio ponderado por kilos de las recepciones de la piscina) comparado con la última revisión. Se marcan diferencias de 5 puntos o más.</p></div></div>
+      ${pools.length?pools.map((p)=>{const r=rx.filter((e)=>e.pool===p),v=rv.filter((e)=>e.pool===p),last=v[v.length-1];const kin=r.reduce((a,e)=>a+(rxNum(e.data.kilos)||0),0);
+        const rowsC=CMP.map(([l,a,b,grp])=>{const z=grp!=="brix";let x=weighted(r,a),y=last?rxNum(last.data[b]):null;if(z&&x===null&&y!==null&&r.length)x=0;if(z&&y===null&&x!==null&&last)y=0;if(x===null&&y===null)return "";const d=x!==null&&y!==null?y-x:null;const flag=d!==null&&grp!=="brix"&&Math.abs(d)>=5;return `<tr class="${flag?"qs-flag":""}"><td>${escape(l)}</td><td class="num">${rxFmt(x)}${x!==null&&grp!=="brix"?" %":""}</td><td class="num">${rxFmt(y)}${y!==null&&grp!=="brix"?" %":""}</td><td class="num"><b>${d===null?"—":(d>0?"+":"")+rxFmt(d)}</b></td></tr>`}).join("");
+        return `<article class="qs-cmp"><header><h3>Piscina ${escape(p)}</h3><span>${r.length} recepción(es) · ${kin?rxKg(kin)+" kg recibidos":"kilos por completar"}</span><span>${last?"Revisión "+escape(rxDate(last.data.fecha||last.at))+(rxNum(last.data.kilos)?" · "+rxKg(rxNum(last.data.kilos))+" kg":""):'<em>Sin revisión registrada</em>'}</span><button type="button" class="ghost" data-pool="${escape(p)}">Ver piscina</button></header><div class="qs-wrap"><table class="qs-table qs-cmp-table"><thead><tr><th>Indicador</th><th class="num">Recepción</th><th class="num">Revisión</th><th class="num">Diferencia</th></tr></thead><tbody>${rowsC}</tbody></table></div></article>`}).join(""):'<p class="muted">Sin recepciones ni revisiones registradas.</p>'}</div>`;
+    }
+    const a=q("#poolTabRv");if(a)a.textContent=rv.length?String(rv.length):"";
     host.querySelectorAll("[data-rx-view]").forEach((b)=>b.onclick=()=>openReception(b.dataset.rxView));
+    host.querySelectorAll("[data-rv-view]").forEach((b)=>b.onclick=()=>openReception(b.dataset.rvView));
+    host.querySelectorAll("[data-qh-unit]").forEach((b)=>b.onclick=()=>{qhUnit=b.dataset.qhUnit;renderReceptions()});
+    host.querySelectorAll("[data-qh-export]").forEach((b)=>b.onclick=()=>exportQualitySheet());
   }
   async function openReception(id){
-    const e=events.find((x)=>x.id===id);if(!e)return;const d=e.data||{},s=rxSummary(d),u=d.unidad==="GRS"?"g":"%";
+    const e=events.find((x)=>x.id===id);if(!e)return;const d=e.data||{},isR=isRv(e),u=d.unidad==="GRS"?"g":"%";
     let dlg=q("#poolReceptionDialog");
     if(!dlg){dlg=document.createElement("dialog");dlg.id="poolReceptionDialog";dlg.className="retail-view-dialog";document.body.appendChild(dlg);dlg.addEventListener("click",(ev)=>{if(ev.target===dlg)dlg.close()});dlg.addEventListener("close",()=>{dlg.querySelectorAll("img[data-blob]").forEach((i)=>URL.revokeObjectURL(i.src));dlg.innerHTML=""})}
     const field=(l,v)=>`<div><small>${escape(l)}</small><b>${escape(v||"—")}</b></div>`;
-    const max=Math.max(1,...s.sizes.map(([,v])=>v));
-    const bars=s.sizes.length?`<div class="rx-bars">${s.sizes.map(([l,v])=>`<div class="rx-bar"><span>${escape(l)}</span><i style="width:${(v/max*100).toFixed(1)}%"></i><b>${rxFmt(v)} ${u}</b></div>`).join("")}</div>`:'<p class="rv-empty">Sin datos de calibre</p>';
-    const ped=RX_PED.map(([l,k])=>[l,rxNum(d[k])]).filter(([,v])=>v!==null);
-    const table=(rows)=>rows.length?`<div class="rv-table-wrap"><table class="rv-table"><tbody>${rows.map(([l,v])=>`<tr><td>${escape(l)}</td><td class="num"><b>${rxFmt(v)} ${u}</b></td></tr>`).join("")}</tbody></table></div>`:'<p class="rv-empty">Sin registro</p>';
+    const sizesL=isR?RV_SIZES:RX_SIZES,pedL=isR?RV_PED:RX_PED,defL=isR?RV_DEF:RX_DEF;
+    const sizes=sizesL.map(([l,k])=>[l,rxNum(d[k])]).filter(([,v])=>v!==null&&v>0),max=Math.max(1,...sizes.map(([,v])=>v)),top=sizes.slice().sort((a,b)=>b[1]-a[1])[0];
+    const kil=rxNum(d.kilos),kgOf=(v)=>kil?` <small>${rxKg(v*kil/100)} kg</small>`:"";
+    const bars=sizes.length?`<div class="rx-bars">${sizes.map(([l,v])=>`<div class="rx-bar"><span>${escape(l)}</span><i style="width:${(v/max*100).toFixed(1)}%"></i><b>${rxFmt(v)} ${u}</b></div>`).join("")}</div>`:'<p class="rv-empty">Sin datos de calibre</p>';
+    const list=(L)=>L.map(([l,k])=>[l,rxNum(d[k])]).filter(([,v])=>v!==null&&v>0).sort((a,b)=>b[1]-a[1]);
+    const table=(rows)=>rows.length?`<div class="rv-table-wrap"><table class="rv-table"><tbody>${rows.map(([l,v])=>`<tr><td>${escape(l)}</td><td class="num"><b>${rxFmt(v)} ${u}</b>${kgOf(v)}</td></tr>`).join("")}</tbody></table></div>`:'<p class="rv-empty">Sin registro</p>';
+    const defs=list(defL),totalDef=defs.reduce((a,[,v])=>a+v,0),camion=(String(d.observaciones||"").match(/Cami[oó]n\s*\d+/i)||[""])[0];
     const files=(e.files||[]).filter((f)=>f.blob||f.storageRef||f.storagePath||f.driveFileId);
-    dlg.innerHTML=`<div class="rv-head"><div><p class="eyebrow">RG-CL-023a · RECEPCIÓN DE CEREZAS</p><h2>${escape(d.productor||"Recepción")}</h2><p>Lote ${escape(d.lote||"—")} · ${escape(rxDate(d.fecha||e.at))} · Piscina ${escape(e.pool||"—")}</p></div><div class="rv-actions"><button type="button" class="ghost" data-rx="close">Cerrar</button></div></div>
-    <div class="rv-body"><div class="rv-fields">${field("Fecha",rxDate(d.fecha||e.at))}${field("Piscina",e.pool)}${field("Productor",d.productor)}${field("Lote",d.lote)}${field("Unidad",d.unidad==="GRS"?"Gramos":"Porcentaje")}${field("Registrado por",d.responsable||e.by)}${field("Camión",s.camion)}${field("Estado en nube",e.synced?"Confirmado":"Pendiente")}</div>
-    <div class="rv-kpis"><div><b>${rxFmt(rxNum(d.brix))}</b><small>°Brix</small></div><div><b>${s.top?escape(s.top[0]):"—"}</b><small>Calibre principal</small></div><div><b>${s.top?rxFmt(s.top[1])+" "+u:"—"}</b><small>En calibre principal</small></div><div><b>${rxNum(d.pedicelo)===null?"—":rxFmt(rxNum(d.pedicelo))+" "+u}</b><small>Con pedicelo</small></div><div><b>${rxFmt(s.totalDef)} ${u}</b><small>Defectos (suma)</small></div><div><b>${s.defs.length}</b><small>Tipos de defecto</small></div></div>
-    <div class="rx-cols"><div><h3>Calibre</h3>${bars}</div><div><h3>Pedicelo</h3>${table(ped)}<h3>Defectos</h3>${table(s.defs.sort((a,b)=>b[1]-a[1]))}</div></div>
+    const fields=isR?`${field("Fecha",rxDate(d.fecha||e.at))}${field("Piscina",e.pool)}${field("Kilos",kil?rxKg(kil)+" kg":"")}${field("Registrado por",d.responsable||e.by)}`:`${field("Fecha",rxDate(d.fecha||e.at))}${field("Piscina",e.pool)}${field("Productor",d.productor)}${field("Kilos",kil?rxKg(kil)+" kg":"")}${field("Lote",d.lote)}${field("Guía",d.guia)}${field("Camión",camion)}${field("Registrado por",d.responsable||e.by)}`;
+    dlg.innerHTML=`<div class="rv-head"><div><p class="eyebrow">${isR?"ANÁLISIS POR PISCINA · REVISIÓN":"RG-CL-023a · RECEPCIÓN DE CEREZAS"}</p><h2>${isR?"Piscina "+escape(e.pool||"—"):escape(d.productor||"Recepción")}</h2><p>${isR?"":"Lote "+escape(d.lote||"—")+" · "}${escape(rxDate(d.fecha||e.at))}${isR?"":" · Piscina "+escape(e.pool||"—")}</p></div><div class="rv-actions"><button type="button" class="ghost" data-rx="close">Cerrar</button></div></div>
+    <div class="rv-body"><div class="rv-fields">${fields}</div>
+    <div class="rv-kpis"><div><b>${rxFmt(rxNum(isR?d.rBrix:d.brix))}</b><small>°Brix</small></div><div><b>${top?escape(top[0]):"—"}</b><small>Calibre principal</small></div><div><b>${top?rxFmt(top[1])+" "+u:"—"}</b><small>En calibre principal</small></div><div><b>${rxNum(d[isR?"rPedicelo":"pedicelo"])===null?"—":rxFmt(rxNum(d[isR?"rPedicelo":"pedicelo"]))+" "+u}</b><small>Con pedicelo</small></div><div><b>${rxFmt(totalDef)} ${u}</b><small>Defectos (total)</small></div><div><b>${kil?rxKg(totalDef*kil/100):"—"}</b><small>Kilos con defecto</small></div></div>
+    <div class="rx-cols"><div><h3>Calibre</h3>${bars}${isR?`<h3>Color</h3>${table(list(RV_COLOR))}`:""}</div><div><h3>Pedicelo</h3>${table(list(pedL))}<h3>Defectos</h3>${table(defs)}</div></div>
     ${d.observaciones?`<h3>Observaciones</h3><p class="rv-obs">${escape(d.observaciones)}</p>`:""}
     ${files.length?`<h3>Fotografías</h3><div class="rv-grid">${files.map((f,i)=>`<button type="button" class="rv-thumb" data-i="${i}"><span class="rv-loading">Cargando…</span></button>`).join("")}</div>`:""}</div>`;
     dlg.querySelector('[data-rx="close"]').onclick=()=>dlg.close();
     dlg.showModal();
-    const thumbs=[...dlg.querySelectorAll(".rv-thumb")];
-    for(const btn of thumbs){const f=files[Number(btn.dataset.i)];let blob=f.blob||null;if(!blob&&api.download){try{blob=await api.download(f.storageRef||f.storagePath)}catch{}}if(!dlg.open)return;if(!blob){btn.innerHTML='<span class="rv-loading">No disponible</span>';continue}const url=URL.createObjectURL(blob);btn.innerHTML=`<img data-blob src="${url}" alt="">`;btn.onclick=()=>{const z=document.createElement("div");z.className="rv-zoom";z.innerHTML=`<img src="${url}" alt="">`;z.onclick=()=>z.remove();dlg.appendChild(z)}}
+    for(const btn of [...dlg.querySelectorAll(".rv-thumb")]){const f=files[Number(btn.dataset.i)];let blob=f.blob||null;if(!blob&&api.download){try{blob=await api.download(f.storageRef||f.storagePath)}catch{}}if(!dlg.open)return;if(!blob){btn.innerHTML='<span class="rv-loading">No disponible</span>';continue}const url=URL.createObjectURL(blob);btn.innerHTML=`<img data-blob src="${url}" alt="">`;btn.onclick=()=>{const z=document.createElement("div");z.className="rv-zoom";z.innerHTML=`<img src="${url}" alt="">`;z.onclick=()=>z.remove();dlg.appendChild(z)}}
+  }
+  // Excel con el mismo formato de la planilla «CALIDAD - RECEPCIÓN VS REVISIÓN PISCINAS» (fracciones y fórmulas).
+  function exportQualitySheet(){
+    const X=window.XLSX;if(!X){message("No se pudo cargar la biblioteca Excel. Recargue la página.");return}
+    const col=(n)=>X.utils.encode_col(n),pct=(v)=>{const n=rxNum(v);return n===null?null:n/100},dt=(e)=>{const m=String(e.data.fecha||e.at).match(/^(\d{4})-(\d{2})-(\d{2})/);return m?new Date(Date.UTC(+m[1],+m[2]-1,+m[3])):null};
+    const rx=receptionEvents(),rv=revisionEvents();
+    // Hoja 1: RECEPCIONES (A..BY)
+    const s1=[["DATOS"],["N°","FECHA ANALISIS","PRODUCTOR","KILOS","LOTE","GUÍA","PISCINA","BRIX","% 14/16","% 16/18","% 18/20","% 20/22","% 22/24","% 24/26","% 26/28","% 28/30","% 30/32","% 32/34","% <34","VAL 1","CON PEDICELO ","SIN PEDICELO","PEDICELO CORTO","PEDICELO DESHIDRATADO","VAL 2","DOBLES","PUDRICION ","DAÑO DE INSECTO","PITTING","MACHUCON","CICATRIZ","RUSSET","GOLPE DE SOL","DEFORMES ","FALTA DE COLOR","PICADA DE PAJARO","SOBRE MADURA","HERIDA ABIERTA-BLANDA","DESHIDRATADAS","HIJUELOS","HONGO","MEDIA LUNA","TOTAL DEFECTOS (%)","14-16 (KGS)","16-18 (KGS)","18-20 (KGS)","20-22 (KGS)","22-24 (KGS)","24-26 (KGS)","26-28 (KGS)","28-30 (KGS)","30-32(KGS)","32-34(KGS)","<34","C/P (KGS)","S/P (KGS)","P/C (KGS)","P/DH (KGS)","DOBLES (KGS)","PUDRICION (KGS)","DAÑO DE INSECTO (KGS)","PITTING (KGS)","MACHUCON (KGS)","CICATRIZ (KGS)","RUSSET (KGS)","GOLPE DE SOL (KGS)","DEFORMES (KGS)","FALTA DE COLOR (KGS)","SOBRE MADURA (KGS)","HERIDA ABIERTA -BLANDA(KGS)","DESHIDRATADAS (KGS)","HIJUELOS (KGS)","HONGO (KGS)","MEDIA LUNA (KGS)","TOTAL DEFECTOS (KG)","VAL. DEF.","VAL 3"]];
+    const ws1=X.utils.aoa_to_sheet(s1);
+    const defKeys1=["dobles","pudricion","danoInsecto","pitting","machucon","cicatriz","russet","golpeSol","deformes","faltaColor","picadaPajaro","sobremadura","heridaAbierta","deshidratadas","hijuelos","hongos","mediaLuna"];
+    const sizeKeys1=["c1416","c1618","c1820","c2022","c2224","c2426","c2628","c2830","c3032","c3234","c34"],pedKeys1=["pedicelo","sinPedicelo","pediceloCorto","pediceloDeshidratado"];
+    rx.forEach((e,i)=>{const r=i+3,d=e.data,set=(c,v)=>{if(v===null||v===undefined||v==="")return;ws1[col(c)+r]=typeof v==="object"&&v.f?{t:"n",f:v.f}:v instanceof Date?{t:"d",v,z:"dd-mm-yyyy"}:typeof v==="number"?{t:"n",v,z:c>=7&&c<=42?"0.0%":"#,##0"}:{t:"s",v:String(v)}};
+      set(0,i+1);set(1,dt(e));set(2,d.productor||"");set(3,rxNum(d.kilos));set(4,rxNum(d.lote)??d.lote);set(5,rxNum(d.guia)??d.guia);set(6,rxNum(e.pool)??e.pool);set(7,pct(d.brix));
+      sizeKeys1.forEach((k,j)=>set(8+j,pct(d[k])));set(19,{f:`SUM(I${r}:S${r})`});pedKeys1.forEach((k,j)=>set(20+j,pct(d[k])));set(24,{f:`SUM(U${r}:X${r})`});
+      defKeys1.forEach((k,j)=>set(25+j,pct(d[k])));set(42,{f:`SUM(Z${r}:AP${r})`});
+      for(let j=0;j<11;j++)set(43+j,{f:`$D${r}*${col(8+j)}${r}`});for(let j=0;j<4;j++)set(54+j,{f:`$D${r}*${col(20+j)}${r}`});
+      const kgSrc=[25,26,27,28,29,30,31,32,33,34,36,37,38,39,40,41];kgSrc.forEach((c,j)=>set(58+j,{f:`$D${r}*${col(c)}${r}`}));
+      set(74,{f:`SUM(BG${r}:BV${r})`});set(75,{f:`BW${r}/D${r}`});set(76,{f:`IF((BW${r}/D${r})=AQ${r},"OK","REV")`});});
+    ws1["!ref"]=`A1:BY${Math.max(2,rx.length+2)}`;
+    ws1["!merges"]=[["A1:H1","DATOS"],["I1:T1","CALIBRE (%)"],["U1:Y1","PEDICELO (%)"],["Z1:AQ1","DEFECTOS (%)"],["AR1:BB1","CALIBRES (KG)"],["BC1:BF1","PEDICELO (KG)"],["BG1:BY1","DEFECTOS (KGS)"]].map(([rg,t])=>{const R=X.utils.decode_range(rg);ws1[X.utils.encode_cell(R.s)]={t:"s",v:t};return R});
+    ws1["!cols"]=[{wch:5},{wch:12},{wch:30},{wch:9},{wch:8},{wch:9},{wch:8},...Array(70).fill({wch:10})];ws1["!freeze"]={xSplit:3,ySplit:2};
+    // Hoja 2: ANÁLISIS X PISCINA (B..DC)
+    const h2=["","FECHA","KILOS","PISCINA","inmo %","16/18 %","18/20 %","20/22 %","22/24 %","24/26 %","26/28 %","28/30 %","30/32 %","32/34 %","34/36 %","VAL 1","% CON PEDICELO ","% SIN PEDICELO","% PEDICELO CORTO","% PEDICELO DESHIDRATADO","% PEDICELO SUELTO","VAL 2","% CANELA 1","% CANELA 2","% CANELA 3","% CANELA 4","% AMARILLO 1","% AMARRILLO 2 ","% FUERA DE COLOR","VAL 3","% CICATRIZ","% MANCHA LEVE","% MANCHA GRAVE","% RUSSET","% GOLPE DE SOL","% DOBLES","% DEFORMES ","% TEXTURA SUAVE","% PARTIDA","% HERIDA ABIERTA","% DESHIDRATADAS","% HIJUELO","% HONGO","% PUDRICION","% TROZO","% MEDIA LUNA","% MACHUCON","% FRUTA CON QUIMICO","% PITTING","% PICADURA DE PAJARO","% SOBREMADURA","% MANCHA ROJA","% DAÑO DE INSECTO","% BURBUJA","% BRIX","TOTAL DEFECTO (%)"];
+    const kgH=["inmo","16/18","18/20","20/22","22/24","24/26","26/28","28/30","30/32","32/34","34/36","CON PEDICELO ","SIN PEDICELO","PEDICELO CORTO","PEDICELO DESHIDRATADO","PEDICELO SUELTO","CANELA 1","CANELA 2","CANELA 3","CANELA 4","AMARILLO 1","AMARRILLO 2 ","FUERA DE COLOR","CICATRIZ","MANCHA LEVE","MANCHA GRAVE","RUSSET","GOLPE DE SOL","DOBLES","DEFORMES ","TEXTURA SUAVE","PARTIDA","HERIDA ABIERTA","DESHIDRATADAS","HIJUELO","HONGO","PUDRICION","TROZO","MEDIA LUNA","MACHUCON","FUTA CON QUIMICO","PITTING","PICADURA DE PAJARO","SOBREMADURA","MANCHA ROJA","DAÑO DE INSECTO","BURBUJA","BRIX","TOTAL DEFECTOS (KG)","VAL. DEF.","VAL 3"];
+    const ws2=X.utils.aoa_to_sheet([[],[...h2,...kgH]]);
+    const sz2=RV_SIZES.map(([,k])=>k),pd2=RV_PED.map(([,k])=>k),co2=RV_COLOR.map(([,k])=>k),df2=[...RV_DEF.map(([,k])=>k),"rBrix"];
+    rv.forEach((e,i)=>{const r=i+3,d=e.data,set=(c,v)=>{if(v===null||v===undefined||v==="")return;ws2[col(c)+r]=typeof v==="object"&&v.f?{t:"n",f:v.f}:v instanceof Date?{t:"d",v,z:"dd-mm-yyyy"}:typeof v==="number"?{t:"n",v,z:c>=4&&c<=55?"0.0%":"#,##0.00"}:{t:"s",v:String(v)}};
+      set(1,dt(e));set(2,rxNum(d.kilos));set(3,rxNum(e.pool)??e.pool);sz2.forEach((k,j)=>set(4+j,pct(d[k])));set(15,{f:`SUM(F${r}:O${r})`});pd2.forEach((k,j)=>set(16+j,pct(d[k])));set(21,{f:`SUM(Q${r}:U${r})`});co2.forEach((k,j)=>set(22+j,pct(d[k])));set(29,{f:`SUM(W${r}:AC${r})`});df2.forEach((k,j)=>set(30+j,pct(d[k])));set(55,{f:`SUM(AE${r}:BC${r})`});
+      const src=[...Array(11).keys()].map((x)=>4+x).concat([16,17,18,19,20],[22,23,24,25,26,27,28],[...Array(25).keys()].map((x)=>30+x));src.forEach((c,j)=>set(56+j,{f:`$C${r}*${col(c)}${r}`}));
+      set(104,{f:`SUM(CB${r}:CZ${r})`});set(105,{f:`DA${r}/C${r}`});set(106,{f:`IF(DB${r}=BD${r},"OK","REV")`});});
+    ws2["!ref"]=`A1:DC${Math.max(2,rv.length+2)}`;
+    ws2["!merges"]=[["B1:D1","DATOS"],["E1:P1","CALIBRE (%)"],["Q1:U1","PEDICELO (%)"],["W1:AC1","COLOR (%)"],["AE1:BD1","DEFECTOS (%)"],["BE1:BO1","CALIBRES (KG)"],["BP1:BS1","PEDICELO (KG)"],["BU1:BZ1","COLOR (KG)"],["CB1:DC1","DEFECTOS (KG)"]].map(([rg,t])=>{const R=X.utils.decode_range(rg);ws2[X.utils.encode_cell(R.s)]={t:"s",v:t};return R});
+    ws2["!cols"]=[{wch:2},{wch:12},{wch:11},{wch:8},...Array(103).fill({wch:10})];
+    const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws1,"RECEPCIONES");X.utils.book_append_sheet(wb,ws2,"ANALISIS X PISCINA");
+    X.writeFile(wb,`CALIDAD - RECEPCION VS REVISION PISCINAS ${date()}.xlsx`);
+  }
+  function showPoolTab(tab) {
+    host.querySelectorAll("[data-pool-tab]").forEach((b) => { const on = b.dataset.poolTab === tab; b.classList.toggle("active", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
+    host.querySelectorAll("[data-pool-pane]").forEach((p) => p.classList.toggle("active", p.dataset.poolPane.replace(/-[ab]$/, "") === tab));
   }
   async function detail(p) {
     urls.forEach(URL.revokeObjectURL);
@@ -862,10 +961,11 @@ export function mountPools(host, api) {
       if (key === "ppm") html += '<p class="wide muted">RG-CL-072 conserva Inicial / Chequeo / Recambio / Final. Los límites se evalúan según la etapa del proceso; no se aplica un único límite PPM a todas las piscinas.</p>';
       html += `<input type="hidden" name="formKey" value="${escape(key)}"><label>Piscina<select name="numero" required><option value="">Seleccione</option>${MASTER_POOL_IDS.map(p=>`<option ${p===selected?"selected":""}>${escape(p)}</option>`).join("")}</select></label>`;
       html += spec.fields.map(([label,name,type,opts])=>{
+        if(type==="section") return `<h4 class="wide pool-form-section">${escape(label)}</h4>`;
         if(type==="select") return select(label,name,String(opts).split("|"));
         if(type==="date") return field(label,name,"date",`required max="${date()}" value="${date()}"`);
         if(type!=="number") return field(label,name,type,name==="observaciones"?'class="wide"':"");
-        const pct=["pediceloDeshidratado","dobles","pitting","cicatriz","golpeSol","hijuelos","sobremadura","heridaAbierta","deshidratadas","mediaLuna","pedicelo","sinPedicelo","pediceloCorto","deshidratada","partida","blanda","trozo","pudricion","aplastadas","machucada","doble","buena","defectos","variacionColor","danoMecanico","sobremadurez","danoInsecto","botritis","russet","partidas","hongos","machucon"].includes(name);
+        const pct=/^(c\d|r[A-Z0-9]|canela|amarillo|fueraColor|mancha|textura|frutaQuimico|burbuja|deformes|faltaColor|picadaPajaro)/.test(name)||["pediceloDeshidratado","dobles","pitting","cicatriz","golpeSol","hijuelos","sobremadura","heridaAbierta","deshidratadas","mediaLuna","pedicelo","sinPedicelo","pediceloCorto","deshidratada","partida","blanda","trozo","pudricion","aplastadas","machucada","doble","buena","defectos","variacionColor","danoMecanico","sobremadurez","danoInsecto","botritis","russet","partidas","hongos","machucon"].includes(name);
         const brix=["brix","brixS","brixF"].includes(name);
         const ppm=["so2","cal"].includes(name);
         const extra=ppm?'step="0.01"':name==="ph"?'min="0" max="14" step="0.01"':(pct||brix)?'min="0" max="100" step="0.01"':'step="0.01"';
@@ -1095,9 +1195,15 @@ export function mountPools(host, api) {
       openDailyReview(target.dataset.dailyPool);
       return;
     }
+    if (target.dataset.poolTab) {
+      showPoolTab(target.dataset.poolTab);
+      return;
+    }
     if (target.dataset.pool) {
       selected = target.dataset.pool;
-      detail(selected);
+      showPoolTab("piscinas");
+      await detail(selected);
+      q("#poolDetail")?.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
     if (target.dataset.photo) {
@@ -1121,6 +1227,7 @@ export function mountPools(host, api) {
     }
     const action = target.dataset.action;
     if (action === "focus-master") {
+      showPoolTab("resumen");
       q("#poolDailyReview").scrollIntoView({ behavior: "smooth", block: "start" });
       q('#poolDailyGrid input:not(:checked)')?.focus({ preventScroll: true });
     }

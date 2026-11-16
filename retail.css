@@ -44,3 +44,70 @@
 .rx-cols{display:grid;grid-template-columns:1.3fr 1fr;gap:22px}.rx-cols h3:first-child{margin-top:22px}
 .rx-bars{display:grid;gap:8px;border:1px solid #e7e8eb;border-radius:12px;padding:14px}.rx-bar{display:grid;grid-template-columns:56px 1fr 70px;align-items:center;gap:10px;font-size:12px}.rx-bar span{font-weight:700;color:#4b5563}.rx-bar i{display:block;height:12px;border-radius:6px;background:#b51d2a;min-width:2px}.rx-bar b{text-align:right;font-variant-numeric:tabular-nums}
 @media(max-width:800px){.rx-cols{grid-template-columns:1fr}}
+
+/* 16-11-2026 · Pestañas comunes (Retail y Piscinas) y tabla única */
+.qh-tabs{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:16px 0 14px;padding:5px;background:#fff;border:1px solid #e7e8eb;border-radius:14px;position:sticky;top:64px;z-index:15;box-shadow:0 1px 2px #0000000a}
+.qh-tabs button{border:0;background:transparent;padding:10px 16px;border-radius:10px;font-weight:800;font-size:13px;color:#4b5563;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.qh-tabs button:hover{background:#f6f6f4;color:#1b1d21}
+.qh-tabs button.active{background:#1b1d21;color:#fff}
+.qh-tabs button span:empty{display:none}
+.qh-tabs button span{min-width:20px;padding:1px 7px;border-radius:999px;background:#eef0f2;color:#4b5563;font-size:11px;text-align:center}
+.qh-tabs button.active span{background:#ffffff26;color:#fff}
+.qh-tabs-status{margin-left:auto;padding:0 10px;font-size:11px;color:#70757d;max-width:46%;text-align:right}
+.qh-pane{display:none}.qh-pane.active{display:block}
+.qh-pane>.panel+.panel,.qh-pane>section+div,.qh-pane>div+div{margin-top:14px}
+.retail-badge.neutral{background:#f3f4f5;color:#6b7280}
+.rh-table td .retail-badge+small{display:block}
+#piscinas .rh-wrap .rh-table th{color:#70757d;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;padding:10px 12px;border-bottom:1px solid #e7e8eb;background:#f7f8f9;white-space:nowrap}
+#piscinas .rh-wrap .rh-table td{padding:11px 12px;border-bottom:1px solid #eef0f2;font-size:13px;vertical-align:middle}
+#piscinas .rh-wrap .rh-table tbody tr:last-child td{border-bottom:0}
+#piscinas .rh-wrap .rh-table .num{text-align:right}
+#piscinas .rh-wrap .rh-table td small{display:block;color:#70757d;font-size:11px;margin-top:2px}
+#piscinas .rh-wrap .rh-table td>button.secondary{min-width:38px;padding:6px 10px}
+#piscinas .rh-wrap .pool-photo-quick{white-space:nowrap}
+@media(max-width:800px){.qh-tabs{top:56px}.qh-tabs-status{flex-basis:100%;max-width:none;text-align:left;padding:4px 8px}}
+
+/* 16-11-2026 · Recepción vs revisión (planilla de Calidad) */
+.qs-panel{padding:20px 22px}
+.qs-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+.qs-head h2{margin:4px 0 4px;font-size:22px}.qs-head p{margin:0;color:#70757d;font-size:13px;max-width:720px}
+.qs-head .eyebrow{color:#b51d2a}
+.qs-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.qs-unit{display:inline-flex;border:1px solid #d7d9dd;border-radius:10px;overflow:hidden}
+.qs-unit button{border:0;background:#fff;padding:9px 14px;font-weight:800;font-size:12px;color:#4b5563;cursor:pointer}
+.qs-unit button.active{background:#1b1d21;color:#fff}
+.qs-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.qs-kpis div{border:1px solid #e7e8eb;border-radius:12px;padding:12px 14px;background:#fff}
+.qs-kpis b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.qs-kpis small{color:#70757d;font-size:11px}
+.qs-note{margin:0 0 12px;padding:9px 12px;border-radius:10px;background:#fff8e8;color:#8a6200;font-size:12px}
+.qs-wrap{overflow:auto;border:1px solid #e7e8eb;border-radius:12px;max-height:70vh}
+.qs-table{border-collapse:separate;border-spacing:0;width:100%;font-size:12px}
+#piscinas .qs-table th,#piscinas .qs-table td,.qs-table th,.qs-table td{padding:8px 10px;border-bottom:1px solid #eef0f2;white-space:nowrap;text-align:left;font-size:12px;color:#1b1d21;background:#fff}
+#piscinas .qs-table thead th,.qs-table thead th{position:sticky;top:0;z-index:2;background:#f7f8f9;color:#70757d;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.3px}
+#piscinas .qs-table thead tr:nth-child(2) th,.qs-table thead tr:nth-child(2) th{top:31px}
+#piscinas .qs-table th.qs-group,.qs-table th.qs-group{background:#1b1d21;color:#fff;text-align:center;border-left:2px solid #fff;font-size:10px;letter-spacing:.8px}
+#piscinas .qs-table .num,.qs-table .num{text-align:right;font-variant-numeric:tabular-nums}
+.qs-table td small{display:block;color:#70757d;font-size:10.5px}
+#piscinas .qs-table .qs-strong,.qs-table .qs-strong{font-weight:800;background:#fbf7f7}
+#piscinas .qs-table tfoot td,.qs-table tfoot td{position:sticky;bottom:0;background:#f3f4f5;font-weight:800;border-top:2px solid #d7d9dd;border-bottom:0;z-index:1}
+#piscinas .qs-table tbody tr:hover td,.qs-table tbody tr:hover td{background:#fbfbfa}
+#piscinas .qs-table .qs-sticky,.qs-table .qs-sticky{position:sticky;z-index:1}
+#piscinas .qs-table thead .qs-sticky,.qs-table thead .qs-sticky{z-index:3}
+.qs-table .qs-s0{left:0;min-width:42px}.qs-table .qs-s1{left:42px;min-width:92px}.qs-table .qs-s2{left:134px;min-width:190px;box-shadow:2px 0 0 #e7e8eb}
+.qs-act button{padding:6px 12px;font-size:12px}
+.qs-empty{display:flex;flex-direction:column;gap:6px;padding:28px;border:1px dashed #d9dce1;border-radius:12px;text-align:center;color:#70757d}.qs-empty b{color:#1b1d21;font-size:15px}
+.qs-cmp{border:1px solid #e7e8eb;border-radius:14px;padding:14px;margin-top:14px}
+.qs-cmp header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+.qs-cmp header h3{margin:0;font-size:17px}.qs-cmp header span{font-size:12px;color:#70757d}.qs-cmp header button{margin-left:auto}
+.qs-cmp .qs-wrap{max-height:none}
+.qs-cmp-table{max-width:760px}
+#piscinas .qs-table tr.qs-flag td,.qs-table tr.qs-flag td{background:#fff3f3}
+#piscinas .qs-table tr.qs-flag td:last-child b{color:#b4232e}
+.pool-form-section{grid-column:1/-1;margin:16px 0 2px;padding-top:12px;border-top:1px solid #e7e8eb;font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:#b51d2a}
+.pool-form-section:first-of-type{border-top:0;padding-top:0;margin-top:4px}
+@media(max-width:900px){.qs-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#piscinas [data-pool-pane="resumen"] .pool-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:14px}
+#piscinas [data-pool-pane="resumen"] .pool-kpis>div{background:#fff;color:#1b1d21;border:1px solid #e7e8eb;border-radius:14px;padding:14px 16px;box-shadow:none;min-height:0}
+#piscinas [data-pool-pane="resumen"] .pool-kpis strong{display:block;font-size:26px;color:#1b1d21}
+#piscinas [data-pool-pane="resumen"] .pool-kpis span{color:#70757d;font-size:12px}
+@media(max-width:900px){#piscinas [data-pool-pane="resumen"] .pool-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
