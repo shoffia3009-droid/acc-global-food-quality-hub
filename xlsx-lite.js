@@ -40,7 +40,7 @@ export async function readXlsx(buffer,JSZip){
    const a=m[1],body=m[2]||'';const ref=attr(a,'r');if(!ref)continue;const rc=ref.match(/^([A-Z]{1,3})(\d{1,7})$/);if(!rc)continue;
    const r=Number(rc[2]),c=colToNum(rc[1]);if(r>LIMITS.maxRow||c>LIMITS.maxCol)continue;
    if(++count>LIMITS.cellsPerSheet)throw Error(`La hoja «${sh.name}» tiene demasiadas celdas`);
-   const t=attr(a,'t')||'n',s=Number(attr(a,'s')||0),z=xfs[s]??'General';const vm=body.match(/<v>([\s\S]*?)<\/v>/);const raw=vm?decodeXml(vm[1]):null;const hasF=/<f\b/.test(body);
+   const t=attr(a,'t')||'n',s=Number(attr(a,'s')||0),z=xfs[s]??'General';const vm=body.match(/<v(?:\s[^>]*)?>([\s\S]*?)<\/v>/);const raw=vm?decodeXml(vm[1]):null;const hasF=/<f\b/.test(body);
    let cell=null;
    if(t==='s'){if(raw!==null){const i=Number(raw);cell={t:'s',v:Number.isInteger(i)&&i>=0&&i<sst.length?sst[i]:''}}}
    else if(t==='inlineStr'){const is=body.match(/<is>([\s\S]*?)<\/is>/);cell={t:'s',v:is?richText(is[1]):''}}
@@ -48,15 +48,16 @@ export async function readXlsx(buffer,JSZip){
    else if(t==='b'){if(raw!==null)cell={t:'b',v:raw==='1'}}
    else if(t==='e'){cell={t:'e',v:raw??'#ERROR',w:raw??'#ERROR'}}
    else if(raw!==null&&raw!==''){const n=Number(raw);if(Number.isFinite(n))cell={t:'n',v:n,z}}
+   if(cell&&cell.t==='n')cell.w=/%/.test(z)?String(+(cell.v*100).toPrecision(12))+'%':String(+cell.v.toPrecision(12));
    if(cell){if(hasF)cell.f=true;if(cell.t==='n'&&isDateFormat(z)&&n1904ok(cell.v)){cell.d=true;if(date1904)cell.v+=1462}ws[ref]=cell;if(r>maxR)maxR=r;if(c>maxC)maxC=c}
   }
-  ws['!dims']={rows:maxR,cols:maxC};ws['!date1904']=date1904;Sheets[sh.name]=ws;SheetNames.push(sh.name)}
+  ws['!dims']={rows:maxR,cols:maxC};if(maxR&&maxC)ws['!ref']='A1:'+COL(maxC)+maxR;ws['!date1904']=date1904;Sheets[sh.name]=ws;SheetNames.push(sh.name)}
  return {SheetNames,Sheets};
 }
 const n1904ok=v=>v>=0&&v<2958466;
 const COL=n=>{let s='';while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s};
 /** Adaptador con la parte de la API de SheetJS que usa parseRg001Sheet. */
 export const XLSX_LITE={
- utils:{sheet_to_json(ws){const {rows=0,cols=0}=ws['!dims']||{};const out=[];for(let r=1;r<=rows;r++){const row=new Array(cols).fill(null);for(let c=1;c<=cols;c++){const cell=ws[COL(c)+r];if(!cell)continue;row[c-1]=cell.t==='e'?null:cell.v}out.push(row)}return out}},
+ utils:{decode_range(ref){const [a,b=a]=String(ref).split(':');const p=x=>{const m=/^([A-Z]{1,3})(\d+)$/.exec(x);return {c:colToNum(m[1])-1,r:Number(m[2])-1}};return {s:p(a),e:p(b)}},  encode_cell({r,c}){return COL(c+1)+(r+1)},sheet_to_json(ws){const {rows=0,cols=0}=ws['!dims']||{};const out=[];for(let r=1;r<=rows;r++){const row=new Array(cols).fill(null);for(let c=1;c<=cols;c++){const cell=ws[COL(c)+r];if(!cell)continue;row[c-1]=cell.t==='e'?null:cell.v}out.push(row)}return out}},
  SSF:{parse_date_code(v){const d=new Date(Date.UTC(1899,11,30)+Math.floor(v)*86400000);return {y:d.getUTCFullYear(),m:d.getUTCMonth()+1,d:d.getUTCDate()}}}
 };

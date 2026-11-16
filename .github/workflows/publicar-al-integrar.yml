@@ -1,0 +1,60 @@
+name: Publicar Quality Hub al integrar a main
+# 16-11-2026: un solo paso. Cada cambio integrado a main publica la app (Firebase Hosting) y comprueba
+# que el servidor (Vercel) quedó en la MISMA versión. Si el servidor queda atrasado, el flujo falla con un aviso claro.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: publicar-quality-hub
+  cancel-in-progress: false
+jobs:
+  app:
+    name: Publicar la app (Firebase Hosting)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Pruebas de la app (sin red ni datos reales)
+        run: |
+          node --check app.js && node --check reception-analytics-ui.js && node --check almond-analytics.js && node --check daily-mail.js && node --check server-errors.js
+          node tests/reception-analytics-test.mjs
+          node tests/xlsx-lite-test.mjs
+          node tests/rg063-lite-test.mjs
+          node tests/daily-mail-test.mjs
+      - name: Requiere la credencial de publicación
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then echo "::error::Falta FIREBASE_SERVICE_ACCOUNT"; exit 1; fi
+      - name: Publicar en Firebase Hosting (sin tocar reglas)
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: recepciones-despachos
+          channelId: live
+          entryPoint: .
+  servidor:
+    name: Comprobar que el servidor quedó en la misma versión
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Esperar la publicación de Vercel y comparar versiones
+        env:
+          SHA: ${{ github.sha }}
+          API: https://acsa-quality-hub-backend.vercel.app
+        run: |
+          for i in $(seq 1 24); do
+            v=$(curl -fsS "$API/health" | sed -n 's/.*"version":"\([0-9a-f]*\)".*/\1/p' || true)
+            echo "Intento $i: servidor en «${v:-sin versión}», esperado «$SHA»"
+            if [ "$v" = "$SHA" ]; then echo "Servidor al día."; exit 0; fi
+            sleep 30
+          done
+          echo "::error title=Servidor atrasado::El servidor de Vercel NO se publicó con este cambio (sigue en «${v:-versión desconocida}»). Revise en Vercel › acsa-quality-hub-backend › Settings › Git que el repositorio esté conectado y la rama de producción sea main, o publíquelo a mano."
+          exit 1

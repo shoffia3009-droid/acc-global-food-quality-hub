@@ -106,12 +106,14 @@ async function sha256Hex(buf){const h=await crypto.subtle.digest('SHA-256',buf);
 async function runImport(items,{retry=false}={}){const status=$('rgAnalyticsStatus');const {meta}=lastImport;
  if(!navigator.onLine){status.textContent='Sin conexión: la importación necesita confirmación del servidor. Conéctese y use «Reintentar».';return}
  // Comprobación previa (solo lectura): si falla, no se envía ningún documento y se informa la causa.
- if(api.preflight){try{status.textContent='Comprobando permisos en el servidor…';await api.preflight()}catch(e){status.textContent=e.message||String(e);console.warn('[IMPORTACIÓN] comprobación previa',e);return}}
+ if(api.preflight){try{status.textContent='Comprobando permisos en el servidor…';await api.preflight()}catch(e){status.textContent=e.message||String(e);console.warn('[IMPORTACIÓN] comprobación previa',e);try{void api.logError?.({mensaje:`Importación detenida antes de empezar: ${e.message||e}`,archivo:meta.archivo,codigo:'comprobación previa'})}catch{}return}}
  const res=await importRg001(items,{save:(d,s,id)=>api.save(id,d,{...s,archivo:meta.archivo,sha256:meta.sha256,...(meta.storageRef?{sourceFileRef:meta.storageRef}:{})}),verify:(id)=>api.verify(id,meta.sha256),onProgress:(i,n)=>{status.textContent=`Guardando ${i}/${n}… no cierre la página.`}});
  const byId=new Map(res.map((r,i)=>[r.id,{...r,item:items[i]}]));
  lastImport.results=lastImport.results.map(r=>{const n=byId.get(r.id);return n?{...r,...n,detalleAlertas:r.detalleAlertas}:r});
  const c=k=>lastImport.results.filter(r=>r.estado===k).length;
  meta.verificados=c('verificado');meta.fallidos=c('fallido');meta.sinConfirmar=c('sin confirmar');
+ // 16-11-2026: cada hoja no guardada queda en el registro de errores (hoja, lote, motivo en español).
+ for(const r of lastImport.results)if(['fallido','sin confirmar'].includes(r.estado))try{void api.logError?.({mensaje:`Hoja no guardada (${r.estado}): ${r.motivo||'sin detalle'}`,archivo:meta.archivo,hoja:r.hoja,lote:r.lote||'',codigo:r.estado})}catch{}
  try{await api.logImport({...meta,reintento:retry,detalle:lastImport.results.map(({item,...r})=>r)});meta.logError=''}catch(e){meta.logError=e.message||String(e)}
  const denied=lastImport.results.some(r=>/permission-denied|insufficient permissions/i.test(String(r.motivo||'')));
  status.textContent=(meta.fallidos||meta.sinConfirmar?`Importación INCOMPLETA: ${meta.verificados} verificadas, ${meta.fallidos} no guardadas, ${meta.sinConfirmar} sin confirmar. Revise el informe.`:`Importación completa: ${meta.verificados} análisis guardados y verificados en el servidor.`)+(denied?' El servicio rechazó escrituras aunque el perfil es válido: las reglas publicadas pueden ser una versión anterior. Ejecute «npm run diagnosticar:permisos» antes de reintentar.':'')+(meta.requierenCorreccion?` ${meta.requierenCorreccion} hoja(s) con datos quedaron fuera: corrija el Excel y reimporte (ver informe).`:'');
@@ -149,8 +151,10 @@ export function initReceptionAnalytics(adapter){api=adapter;const input=$('rgAna
  if(!original?.storageRef?.startsWith('neon:'))throw new Error('No se confirmó el respaldo del Excel original.');
  lastImport.meta.storageRef=original.storageRef;
  await runImport([...unique.values()].map(p=>({hoja:p.hoja,data:p.data})));
- }catch(err){status.textContent=`No se importó: ${err.message}. Revise el informe antes de repetir.`;console.error(err)}finally{input.value=''}};
+ }catch(err){status.textContent=`No se importó: ${err.message} Revise el informe antes de repetir.`;console.error(err);try{void api.logError?.({mensaje:`No se importó el libro: ${err.message}`,detalle:err.serverMessage||'',archivo:file?.name||'',codigo:String(err.status||err.code||'')})}catch{}}finally{input.value=''}};
  void refresh();
 }
 export function refreshReceptionAnalytics(){return api?refresh():Promise.resolve()}
 async function refresh(updateStatus=true){if(!api)return;try{rows=(await api.list()).filter(r=>r&&typeof r==='object').map(normRow);fillVariedades();render();{const imp=$('rgAnalyticsImport');if(imp)imp.open=!rows.length}if(updateStatus)$('rgAnalyticsStatus').textContent=`${rows.length} recepciones disponibles en el servidor.`}catch(err){$('rgAnalyticsStatus').textContent=`No se pudieron cargar las recepciones: ${err.message}`}}
+/** Filas del dashboard RG-CL-001 (para el «Correo del día»). */
+export function rg001Rows(){return rows}

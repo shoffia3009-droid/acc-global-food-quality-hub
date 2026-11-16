@@ -1,5 +1,5 @@
-import {initReceptionAnalytics,refreshReceptionAnalytics} from './reception-analytics-ui.js';
-import {initAlmondDashboard,refreshAlmondDashboard} from './almond-analytics.js?v=20261110-1';
+import {initReceptionAnalytics,refreshReceptionAnalytics,rg001Rows} from './reception-analytics-ui.js';
+import {initAlmondDashboard,refreshAlmondDashboard} from './almond-analytics.js?v=20261116-1';
 import {initReclamos,render as renderReclamos} from './reclamos-ui.js?v=20261110-3';
 import {buildInbox,allowedDecisions,needsReason,signDecision,POLICY as REVIEW_POLICY} from './review-inbox.js?v=20261109-1';
 let reviewTab='porFirmar';
@@ -7,7 +7,8 @@ import {openRecordDetail,openWorkbookViewer,openEvidenceViewer,searchByLot,globa
 let receptionAnalysesCache=[];
 import {analysisId,parseRg001Sheet} from './reception-analytics.js';
 import {readXlsx,XLSX_LITE} from './xlsx-lite.js';
-import {parseRg063Sheet} from './almond-analytics.js?v=20261110-1';
+import {parseRg063Sheet,rg063Rows} from './almond-analytics.js?v=20261116-1';
+import {openDailyMail} from './daily-mail.js?v=20261116-1';
 import {personKey,reviewAuthors} from './review-identity.js';
 import {chileToday, lifeStatus} from './life-engine.js';
 import {mountPools} from './piscinas.js?v=20261014-wa-1';
@@ -137,6 +138,7 @@ setInterval(()=>{if(currentUser)updateHeaderInfo()},60000);
 async function showApp(u){
  currentUser=u;$('#pendingView').classList.add('hidden');$('#loginView').classList.add('hidden');$('#appView').classList.remove('hidden');loginDiagnostic('ACCESS GRANTED',{email:u?.email||'unknown',role:currentRole||'none',enteredApplication:true});
  try{loadUserData(u.uid)}catch(error){console.error('Carga de datos locales al ingresar',error)}
+ syncDailyMailAccess(u);
  $('#userEmail').textContent=u?.email||'';
  try{updateHeaderInfo()}catch(error){console.error('Cabecera',error)}
  try{setFirebaseState('● Aplicación abierta','ok')}catch(error){console.error('Preparación visual de la aplicación',error)}
@@ -408,7 +410,7 @@ function evidenceMetaOnly(e){if(!e||typeof e!=='object')return e;const o={...e};
 // 23-10-2026: envíos que Firebase rechazó (permiso, conflicto de versión). Se conservan en la cola local y se informan al usuario.
 const rejectedJobs=new Map();
 const COLLECTION_LABELS={qualityRecords:'Registro',qualityAudit:'Auditoría',qualityEvidence:'Evidencia',qualityRequirements:'FT / requisito',vidaUtilLevantamientos:'Levantamiento vida útil',documentosGenerados:'Documento generado',aqlInspections:'Inspección AQL'};
-function rejectedSummary(){return [...rejectedJobs.values()].map(r=>`${COLLECTION_LABELS[r.collection]||r.collection} ${r.label||r.id}: ${r.code}`).join(' · ')}
+function rejectedSummary(){return [...rejectedJobs.values()].map(r=>`${COLLECTION_LABELS[r.collection]||r.collection} ${r.label||r.id}: ${r.message||r.code}`).join(' · ')}
 function scheduleSyncRetry(){
  if(syncRetryTimer||!currentUser)return;
  const delay=Math.min(60000,2000*(2**Math.min(syncRetryAttempt++,5)));
@@ -484,10 +486,10 @@ async function flushPending(){
     if(row)void syncLifeMedia(row);
     try{local.set('acsa_life_levantamientos',lifeLevantamientos)}catch(error){console.warn(error)}
    }
-  }catch(error){failure=failure||error;if(['permission-denied','failed-precondition','invalid-argument'].includes(error?.code))rejectedJobs.set(job.key,{collection:job.collection,id:job.id,label:job.payload?.lote||job.payload?.ovNumero||job.payload?.producto||job.payload?.cliente||'',code:error.code,at:new Date().toISOString()})}
+  }catch(error){failure=failure||error;if(['permission-denied','failed-precondition','invalid-argument'].includes(error?.code))rejectedJobs.set(job.key,{collection:job.collection,id:job.id,label:job.payload?.lote||job.payload?.ovNumero||job.payload?.producto||job.payload?.cliente||'',code:error.code,message:String(error.message||''),detalle:String(error.serverMessage||''),at:new Date().toISOString()});void logAppError({modulo:'Sincronización · '+(COLLECTION_LABELS[job.collection]||job.collection),mensaje:error.message,detalle:error.serverMessage,lote:String(job.payload?.lote||job.payload?.ovNumero||''),codigo:String(error.status||error.code||'')})}
   });
  }
- if(failure){const conflict=failure.code==='permission-denied'?'Posible conflicto de versión o validación de seguridad. Recargue los datos antes de volver a editar.':`Firebase: ${failure.code||failure.message}.`;pendingStatus(`Guardado en este equipo. ${conflict} Reintento automático programado.`);scheduleSyncRetry()}else{clearSyncRetry();pendingStatus()}})().finally(()=>{flushing=null;renderRecords();renderLevantamientoHistory();renderAqlHistory()});
+ if(failure){const conflict=String(failure.message||failure.code||'No se pudo sincronizar.');pendingStatus(`Guardado en este equipo. ${conflict} Reintento automático programado.`);scheduleSyncRetry()}else{clearSyncRetry();pendingStatus()}})().finally(()=>{flushing=null;renderRecords();renderLevantamientoHistory();renderAqlHistory()});
  return flushing;
 }
 async function syncCloud(){
@@ -1011,11 +1013,11 @@ function confirmRecordIdentity(data){
 // (una pestaña por recepción) y el formulario está vacío, no se guarda un registro vacío con el Excel: se leen sus hojas
 // con el mismo importador del dashboard (lotes, fechas, análisis), con su informe y su confirmación.
 async function excelBookIn(form,kind){
- const files=[...(form.elements.adjuntos?.files||[])].filter(f=>/\.xlsx$/i.test(f.name));if(!files.length||!window.JSZip||(kind==='rg-cl-063'&&!window.XLSX))return null;
+ const files=[...(form.elements.adjuntos?.files||[])].filter(f=>/\.xlsx$/i.test(f.name));if(!files.length||!window.JSZip)return null;
  for(const file of files){try{const buf=await file.arrayBuffer();
-  // RG-CL-001: lector propio (igual que el dashboard); RG-CL-063: SheetJS, igual que su importador.
-  const book=kind==='rg-cl-001'?await readXlsx(buf,window.JSZip):window.XLSX.read(new Uint8Array(buf),{type:'array',cellDates:false});let n=0;const lotes=[];
-  for(const name of book.SheetNames){const p=kind==='rg-cl-001'?parseRg001Sheet(book.Sheets[name],XLSX_LITE,name):parseRg063Sheet(book.Sheets[name],window.XLSX,name);
+  // 16-11-2026: los dos libros con el lector propio (xlsx-lite), igual que sus importadores.
+  const book=await readXlsx(buf,window.JSZip);let n=0;const lotes=[];
+  for(const name of book.SheetNames){const p=kind==='rg-cl-001'?parseRg001Sheet(book.Sheets[name],XLSX_LITE,name):parseRg063Sheet(book.Sheets[name],XLSX_LITE,name);
    const ok=kind==='rg-cl-001'?p.valid:p.rows?.some(r=>!r.needsFix);if(ok){n++;const l=kind==='rg-cl-001'?p.data.lote:p.rows[0].lote;if(l&&!lotes.includes(l))lotes.push(l)}}
   if(n)return {file,n,lotes}}catch(e){console.warn('Excel adjunto no legible como libro',e)}}
  return null}
@@ -1589,7 +1591,7 @@ function recordTitle(r){if(r.type==='despacho')return r.items?.[0]?.producto||r.
 function recordParty(r){return r.type==='despacho'?(r.cliente||''):r.type==='retail'?(r.cliente||r.productor||''):(r.proveedor||r.productor||'')}
 function recordLot(r){return String(r.lote||r.rg001_recepcion||r.loteInterno||'')}
 function recordRefs(r){return [r.ovNumero?`OV ${r.ovNumero}`:'',r.documentoFinal||r.factura?`Factura ${r.documentoFinal||r.factura}`:''].filter(Boolean).join(' · ')}
-function recordSyncState(r){const rej=currentUser&&rejectedJobs.get(`${currentUser.uid}/qualityRecords/${r.id}`);if(rej)return {k:'rechazado',icon:'⚠',text:`Rechazado por Firebase (${rej.code}) · sigue solo en este equipo`};if(r._pending)return {k:'pendiente',icon:'⏳',text:'Pendiente de sincronización · aún no está en Firebase'};return {k:'ok',icon:'✓',text:'Confirmado en el servidor'}}
+function recordSyncState(r){const rej=currentUser&&rejectedJobs.get(`${currentUser.uid}/qualityRecords/${r.id}`);if(rej)return {k:'rechazado',icon:'⚠',text:`No guardado en el servidor: ${rej.message||rej.code} · sigue solo en este equipo`};if(r._pending)return {k:'pendiente',icon:'⏳',text:'Pendiente de sincronización · aún no está en Firebase'};return {k:'ok',icon:'✓',text:'Confirmado en el servidor'}}
 function recordSearchText(r){const iso=recordDateIso(r);return [recordTitle(r),recordParty(r),recordLot(r),recordRefs(r),r.producto,r.productoVariedad,r.proveedor,r.productor,r.cliente,r.variedad,r.ovNumero,r.documentoFinal,r.factura,r.estado,recordKindLabel(r),iso,dmyDate(iso),...(r.items||[]).flatMap(i=>[i.producto,i.lote])].filter(Boolean).join(' ').toLowerCase()}
 let draftRecordIds=new Set();
 async function refreshDraftIds(){if(!currentUser)return new Set();try{const jobs=await pending(currentUser.uid);return new Set(jobs.filter(j=>j.collection==='qualityRecords'&&j.payload?._atomicAudit?.action==='creación').map(j=>String(j.id)).filter(id=>{const r=records.find(x=>String(x.id)===id);return r&&!r.createdAtServer}))}catch{return new Set()}}
@@ -2721,6 +2723,37 @@ async function checkReceptionImportPermission(){
  if(!recordsOk)stop(`Causa: el servidor no reconoce a ${tokenEmail} como usuario autorizado aunque el perfil parece correcto. Ejecute «npm run diagnosticar:permisos» en un PC con Firebase CLI para comparar perfil y reglas publicadas.`);
  receptionImportPreflight={uid,email};
 }
+// 16-11-2026 · Registro propio de errores (colección appErrors en el servidor). Vercel gratuito guarda sus registros solo 1 hora;
+// aquí queda cada importación o envío rechazado con módulo, archivo, hoja, lote y motivo. Nunca interrumpe el trabajo.
+async function logAppError(entry){
+ try{
+  if(!currentUser||!db||!canCurrentUserWrite())return;
+  const id=`err_${Date.now()}_${Math.random().toString(36).slice(2,10).padEnd(6,'0')}`;
+  const cut=(v,n)=>v===undefined||v===null||v===''?undefined:String(v).slice(0,n);
+  const data={modulo:cut(entry.modulo,60)||'App',mensaje:cut(entry.mensaje,600)||'Error sin detalle',usuario:String(currentUser.email||'').toLowerCase(),
+   detalle:cut(entry.detalle,2000),archivo:cut(entry.archivo,250),hoja:cut(entry.hoja,250),lote:cut(entry.lote,250),codigo:cut(entry.codigo,250),
+   at:serverTimestamp(),pagina:cut(location.hash||location.pathname,250)};
+  for(const k of Object.keys(data))if(data[k]===undefined)delete data[k];
+  delete data.pagina;
+  await setDoc(doc(db,'appErrors',id),data);
+  void refreshErrorLog();
+ }catch(e){console.warn('No se pudo registrar el error',e)}
+}
+window.ACSA_LOG_ERROR=logAppError;
+async function refreshErrorLog(){
+ const hosts=[...document.querySelectorAll('[data-app-errors]')];if(!hosts.length||!currentUser||!db||!canCurrentUserWrite())return;
+ let list=[];try{list=(await getDocs(collection(db,'appErrors'))).docs.map(d=>({id:d.id,...d.data()}))}catch(e){hosts.forEach(h=>h.innerHTML=`<p class="muted">No se pudo leer el registro: ${esc(e.message)}</p>`);return}
+ list.sort((a,b)=>b.id.localeCompare(a.id));
+ const when=id=>{const ms=Number(String(id).split('_')[1]);if(!ms)return '';const d=new Date(ms);return d.toLocaleDateString('es-CL')+' '+d.toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'})};
+ for(const host of hosts){const code=host.dataset.appErrors;
+  const rows=list.filter(e=>String(e.modulo||'').includes(code)||String(e.modulo||'').startsWith('Sincronización')).slice(0,40);
+  const count=document.querySelector(`[data-app-errors-count="${code}"]`);
+  if(count)count.textContent=rows.length?`${rows.length} error(es) registrado(s) · el último ${when(rows[0].id)}`:`Sin errores registrados en ${code}`;
+  host.innerHTML=rows.length?`<div class="rgd-scroll"><table class="rgd-table app-errors-table"><thead><tr><th>Fecha</th><th>Módulo</th><th>Archivo · hoja</th><th>Lote</th><th>Qué pasó</th><th>Usuario</th></tr></thead><tbody>${rows.map(e=>`<tr><td>${esc(when(e.id))}</td><td>${esc(e.modulo||'')}</td><td>${esc([e.archivo,e.hoja&&`hoja «${e.hoja}»`].filter(Boolean).join(' · ')||'—')}</td><td>${esc(e.lote||'—')}</td><td title="${esc(e.detalle||'')}">${esc(e.mensaje||'')}</td><td>${esc(e.usuario||'')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Sin errores registrados.</p>';
+ }
+}
+document.querySelectorAll('[data-app-errors-refresh]').forEach(b=>b.addEventListener('click',()=>void refreshErrorLog()));
+document.querySelectorAll('details.app-errors').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)void refreshErrorLog()}));
 // Dashboard de recepción RG-CL-001. Colección independiente para no alterar los registros originales.
 initReceptionAnalytics({
  openBook:a=>void openReceptionBook('rg-cl-001',a?.source?.format==='app'?a.recordId:null,a),
@@ -2740,6 +2773,7 @@ initReceptionAnalytics({
  // Lee desde el servidor (no la caché local) para confirmar que el lote quedó guardado con este archivo.
  verify:async(id,sha256)=>{const snap=await getDocFromServer(doc(db,'receptionAnalyses',id));if(!snap.exists())return 'no existe en el servidor';const d=snap.data();return d.source?.sha256===sha256?true:'el servidor tiene datos de otro archivo'},
  backupOriginal:async(file,sha256)=>{requireWriteAccess();const id=currentUser.uid+'_'+sha256,ref=doc(db,'receptionOriginals',id);if(!(await getDoc(ref)).exists())await setDoc(ref,{sha256,name:file.name,size:file.size,ownerUid:currentUser.uid});/* 09-11-2026: el servidor exige ownerUid; sin él se rechazaba el respaldo y no se importaba ninguna recepción. */const storageRef=await uploadNeonFile('importaciones/'+id,file,{parentCollection:'receptionOriginals',parentId:id,name:file.name});return {storageRef};},
+ logError:e=>logAppError({modulo:'Importación RG-CL-001',...e}),
  logImport:async(meta)=>{requireWriteAccess();const id=`imp_${Date.now()}_${meta.sha256.slice(0,12)}`;
   const detalle=(meta.detalle||[]).slice(0,300).map(r=>({hoja:String(r.hoja||'').slice(0,60),lote:String(r.lote||''),fecha:String(r.fecha||''),estado:String(r.estado||''),motivo:String(r.motivo||'').slice(0,200)}));
   await setDoc(doc(db,'receptionImports',id),{formato:'RG-CL-001',archivo:meta.archivo,sha256:meta.sha256,tamano:Number(meta.tamano)||0,hojas:meta.hojas,unicas:meta.unicas,verificados:meta.verificados,fallidos:meta.fallidos,sinConfirmar:meta.sinConfirmar,omitidas:meta.omitidas,requierenCorreccion:Number(meta.requierenCorreccion)||0,repetidas:meta.repetidas,reintento:Boolean(meta.reintento),sourceFileRef:meta.storageRef||'',detalle,importedBy:currentUser.email,at:serverTimestamp()});
@@ -2852,7 +2886,8 @@ function importedFor(r){const lot=String(r?.rg001_recepcion||r?.lote||'');return
 const originalFileCache=new Map();
 async function originalBytes(ref){if(!originalFileCache.has(ref))originalFileCache.set(ref,downloadNeonFile(ref).then(b=>b.arrayBuffer()).then(a=>new Uint8Array(a)).catch(e=>{originalFileCache.delete(ref);throw e}));return originalFileCache.get(ref)}
 async function ensureAnalysesLoaded(){if(receptionAnalysesCache.length||!currentUser||!db)return;try{const snap=await getDocs(collection(db,'receptionAnalyses'));receptionAnalysesCache=snap.docs.map(x=>x.data())}catch(e){console.warn('Análisis importados',e)}}
-async function openReceptionBook(kind,startRecordId=null,startLot=null){
+// 16-11-2026: las pestañas del libro se arman en una función propia; las usan el visor y el «Correo del día».
+async function receptionBookTabs(kind){
  const code=kind==='rg-cl-063'?'RG-CL-063':'RG-CL-001';
  if(kind==='rg-cl-001')await ensureAnalysesLoaded();
  const lotOf=r=>String(kind==='rg-cl-001'?(r.rg001_recepcion||r.lote||''):(r.lote||''));
@@ -2861,11 +2896,25 @@ async function openReceptionBook(kind,startRecordId=null,startLot=null){
  const imported=kind==='rg-cl-001'?receptionAnalysesCache.filter(a=>a?.source?.sourceFileRef&&a.source.hoja&&!appLots.has(String(a.lote)+'|'+a.fecha)):[];
  const tabs=[...app.map(({r,iso,lot})=>({sort:iso,id:r.id,name:lot?`LOTE ${lot}`:`Sin lote · ${dmyDate(iso)}`,info:[`Ingresada en la app`,dmyDate(iso),recordParty(r),r.variedad,r.estado,kind==='rg-cl-001'&&!(calculateRg001(r).kernelWeight>0)?'⚠ Registro incompleto: faltan los resultados del análisis (pesos de pepa)':''].filter(Boolean).join(' · '),
    book:{name:lot?`LOTE ${lot}`:`Sin lote ${iso||''}`.trim(),load:async()=>({bytes:(await buildReceptionExcel(r)).bytes})},
-   load:async()=>({bytes:(await buildReceptionExcel(r)).bytes,sheet:null}),download:()=>downloadReceptionExcel(r).catch(e=>alert('No se pudo descargar: '+e.message))})),
+   load:async()=>({bytes:(await buildReceptionExcel(r)).bytes,sheet:null}),download:()=>downloadReceptionExcel(r).catch(e=>alert('No se pudo descargar: '+e.message)),lot,iso})),
   ...imported.map(a=>({sort:a.fecha||'',id:null,name:a.source.hoja,info:[`Importada de «${a.source.archivo||'Excel'}»`,dmyDate(a.fecha||''),a.productor,a.variedad].filter(Boolean).join(' · '),
    book:{name:a.source.hoja,sheet:a.source.hoja,key:'orig:'+(typeof a.source.sourceFileRef==='string'?a.source.sourceFileRef:JSON.stringify(a.source.sourceFileRef)),load:async()=>({bytes:await originalBytes(a.source.sourceFileRef),sheet:a.source.hoja})},
-   load:async()=>({bytes:await originalBytes(a.source.sourceFileRef),sheet:a.source.hoja}),download:async()=>{try{downloadBlob(new Blob([await originalBytes(a.source.sourceFileRef)],{type:XLSX_MIME}),a.source.archivo||`${code}.xlsx`)}catch(e){alert('No se pudo descargar: '+e.message)}}}))]
+   load:async()=>({bytes:await originalBytes(a.source.sourceFileRef),sheet:a.source.hoja}),download:async()=>{try{downloadBlob(new Blob([await originalBytes(a.source.sourceFileRef)],{type:XLSX_MIME}),a.source.archivo||`${code}.xlsx`)}catch(e){alert('No se pudo descargar: '+e.message)}},lot:String(a.lote||''),iso:a.fecha||''}))]
   .sort((x,y)=>String(x.sort).localeCompare(String(y.sort)));
+ return tabs;
+}
+async function downloadReceptionBook(kind,{onlyDate='',lots=null}={}){
+ const code=kind==='rg-cl-063'?'RG-CL-063':'RG-CL-001';
+ let tabs=await receptionBookTabs(kind);
+ if(onlyDate)tabs=tabs.filter(t=>t.iso===onlyDate&&(!lots||lots.includes(String(t.lot))));
+ if(!tabs.length)throw new Error(onlyDate?'No hay pestañas de esos lotes en el libro.':'El libro está vacío.');
+ const {buildBook}=await import('./workbook-merge.js?v=20261110-1');const res=await buildBook(window.JSZip,tabs.map(t=>t.book));
+ const name=onlyDate?`${code} RECEPCION ${kind==='rg-cl-063'?'ALMENDRAS':'NCC SECA'} ${dmyDate(onlyDate)}.xlsx`:`${code}_Libro_completo_${new Date().toISOString().slice(0,10)}.xlsx`;
+ downloadBlob(new Blob([res.bytes],{type:XLSX_MIME}),name);return res;
+}
+async function openReceptionBook(kind,startRecordId=null,startLot=null){
+ const code=kind==='rg-cl-063'?'RG-CL-063':'RG-CL-001';
+ const tabs=await receptionBookTabs(kind);
  const byLot=startLot?tabs.findIndex(t=>t.name===startLot.hoja||t.name===`LOTE ${startLot.lote}`||(t.info||'').includes(startLot.lote)):-1;
  const start=startRecordId?Math.max(0,tabs.findIndex(t=>t.id===startRecordId)):byLot>=0?byLot:tabs.length-1;
  return openBookViewer({title:`Libro ${code} · ${kind==='rg-cl-063'?'Almendra sin cáscara':'Nuez con cáscara seca'}`,subtitle:`${tabs.length} recepción(es), ordenadas por fecha`,tabs,start,
@@ -2874,6 +2923,13 @@ async function openReceptionBook(kind,startRecordId=null,startLot=null){
    downloadBlob(new Blob([res.bytes],{type:XLSX_MIME}),`${code}_Libro_completo_${new Date().toISOString().slice(0,10)}.xlsx`);return res}});
 }
 $('#rgBookBtn')?.addEventListener('click',()=>void openReceptionBook('rg-cl-001'));
+// 16-11-2026 · Correo del día (RECEPCION NCC / RECEPCION DE ALMENDRAS)
+// Solo para la jefa de Calidad (cparraguez): el botón no aparece a otros usuarios y no se abre aunque se fuerce.
+const DAILY_MAIL_USERS=['cparraguez@acc-globalfood.com'];
+function canDailyMail(u=currentUser){return DAILY_MAIL_USERS.includes(String(u?.email||'').toLowerCase())}
+function syncDailyMailAccess(u){document.querySelectorAll('[data-daily-mail]').forEach(b=>{b.hidden=!canDailyMail(u)})}
+syncDailyMailAccess(null);
+$$('[data-daily-mail]').forEach(b=>b.addEventListener('click',()=>{if(!canDailyMail())return;const kind=b.dataset.dailyMail;openDailyMail({kind,rows:kind==='rg-cl-063'?rg063Rows:rg001Rows,downloadBook:opts=>downloadReceptionBook(kind,opts)})}));
 
 // ===== 09-11-2026 · Asistente con DeepSeek vía servidor (la clave nunca llega al navegador) =====
 async function askDeepSeek(question,history){
@@ -2886,7 +2942,9 @@ async function askDeepSeek(question,history){
 }
 
 // ===== 09-11-2026 · Dashboard RG-CL-063 (almendra) =====
-initAlmondDashboard({records:()=>records,save:data=>saveRecord('recepcion',data),openRecord:id=>void viewOperationalRecord(id),openBook:()=>void openReceptionBook('rg-cl-063')});
+initAlmondDashboard({records:()=>records,save:data=>saveRecord('recepcion',data),logError:e=>logAppError({modulo:'Importación RG-CL-063',...e}),
+ // 16-11-2026: espera la respuesta del servidor y dice qué quedó guardado de verdad (antes «guardado» podía ser solo en este equipo).
+ confirm:async ids=>{try{await Promise.race([flushPending(),new Promise(r=>setTimeout(r,20000))])}catch{}return ids.map(id=>{const rej=currentUser&&rejectedJobs.get(`${currentUser.uid}/qualityRecords/${id}`);const r=records.find(x=>String(x.id)===String(id));return {id,estado:rej?'rechazado':r&&!r._pending?'confirmado':'pendiente',motivo:rej?.message||''}})},openRecord:id=>void viewOperationalRecord(id),openBook:()=>void openReceptionBook('rg-cl-063')});
 $$('[data-rg-dash]').forEach(b=>b.addEventListener('click',()=>openReceptionDashboard(b.dataset.rgDash)));
 $$('[data-rg-back]').forEach(b=>b.addEventListener('click',()=>$('#rgAnalyticsBack')?.click()));
 // Rayadas = leve + grave cuando se informan por separado (el total no las cuenta dos veces).

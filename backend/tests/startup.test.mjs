@@ -14,7 +14,7 @@ test('real SDKs start HTTP handler without contacting Firebase or database', asy
   try {
     const health = await fetch(base + '/health');
     assert.equal(health.status, 200);
-    assert.deepEqual(await health.json(), {ok:true});
+    const body=await health.json();assert.equal(body.ok,true);assert.equal(typeof body.version,'string');assert.deepEqual(Object.keys(body).sort(),['ok','version']);
     const records = await fetch(base + '/api/records?module=recepciones');
     assert.equal(records.status, 401);
     const preflight = await fetch(base + '/api/records', {method:'OPTIONS',headers:{
