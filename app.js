@@ -138,6 +138,7 @@ setInterval(()=>{if(currentUser)updateHeaderInfo()},60000);
 async function showApp(u){
  currentUser=u;$('#pendingView').classList.add('hidden');$('#loginView').classList.add('hidden');$('#appView').classList.remove('hidden');loginDiagnostic('ACCESS GRANTED',{email:u?.email||'unknown',role:currentRole||'none',enteredApplication:true});
  try{loadUserData(u.uid)}catch(error){console.error('Carga de datos locales al ingresar',error)}
+ syncDailyMailAccess(u);
  $('#userEmail').textContent=u?.email||'';
  try{updateHeaderInfo()}catch(error){console.error('Cabecera',error)}
  try{setFirebaseState('● Aplicación abierta','ok')}catch(error){console.error('Preparación visual de la aplicación',error)}
@@ -2923,7 +2924,12 @@ async function openReceptionBook(kind,startRecordId=null,startLot=null){
 }
 $('#rgBookBtn')?.addEventListener('click',()=>void openReceptionBook('rg-cl-001'));
 // 16-11-2026 · Correo del día (RECEPCION NCC / RECEPCION DE ALMENDRAS)
-$$('[data-daily-mail]').forEach(b=>b.addEventListener('click',()=>{const kind=b.dataset.dailyMail;openDailyMail({kind,rows:kind==='rg-cl-063'?rg063Rows:rg001Rows,downloadBook:opts=>downloadReceptionBook(kind,opts)})}));
+// Solo para la jefa de Calidad (cparraguez): el botón no aparece a otros usuarios y no se abre aunque se fuerce.
+const DAILY_MAIL_USERS=['cparraguez@acc-globalfood.com'];
+function canDailyMail(u=currentUser){return DAILY_MAIL_USERS.includes(String(u?.email||'').toLowerCase())}
+function syncDailyMailAccess(u){document.querySelectorAll('[data-daily-mail]').forEach(b=>{b.hidden=!canDailyMail(u)})}
+syncDailyMailAccess(null);
+$$('[data-daily-mail]').forEach(b=>b.addEventListener('click',()=>{if(!canDailyMail())return;const kind=b.dataset.dailyMail;openDailyMail({kind,rows:kind==='rg-cl-063'?rg063Rows:rg001Rows,downloadBook:opts=>downloadReceptionBook(kind,opts)})}));
 
 // ===== 09-11-2026 · Asistente con DeepSeek vía servidor (la clave nunca llega al navegador) =====
 async function askDeepSeek(question,history){
