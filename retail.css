@@ -146,3 +146,18 @@
 .qh-season{display:inline-flex;align-items:center;gap:8px;margin-left:auto;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#70757d}
 .qh-season select{font-size:13px;font-weight:700;text-transform:none;letter-spacing:0;padding:7px 10px;border-radius:10px;border:1px solid #d7d9dd;background:#fff;color:#1b1d21}
 .qh-season+.qh-tabs-status{margin-left:12px}
+.qd-compare{margin-top:22px;padding-top:18px;border-top:2px solid #1b1d21}
+.qd-compare .qs-head h2{font-size:20px}
+.qd-seasons{display:flex;gap:14px;flex-wrap:wrap;margin:0}
+.qd-grid-2{grid-template-columns:1fr 1fr}
+.qd-wide{border:1px solid #e7e8eb;border-radius:14px;padding:14px 16px;margin-top:16px}
+.qd-wide h3{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:#4b5563}
+.qd-dot{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;vertical-align:middle}
+.qd-gbars{display:grid;gap:10px}
+.qd-gbar{display:grid;grid-template-columns:110px 1fr;gap:10px;align-items:center;font-size:12px}
+.qd-gbar>span{font-weight:700;color:#4b5563}
+.qd-gbar p{display:grid;grid-template-columns:1fr 58px;align-items:center;gap:8px;margin:2px 0}
+.qd-gbar p i{display:block;height:9px;border-radius:5px;min-width:2px}
+.qd-gbar p em{font-style:normal;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+@media(max-width:1000px){.qd-grid-2{grid-template-columns:1fr}}
+.qd-ind{margin-bottom:16px}.qd-ind .rh-table{table-layout:fixed}.qd-ind .rh-table th:first-child,.qd-ind .rh-table td:first-child{width:220px}
