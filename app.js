@@ -3,7 +3,7 @@ import {initAlmondDashboard,refreshAlmondDashboard} from './almond-analytics.js?
 import {initReclamos,render as renderReclamos} from './reclamos-ui.js?v=20261110-3';
 import {buildInbox,allowedDecisions,needsReason,signDecision,POLICY as REVIEW_POLICY} from './review-inbox.js?v=20261109-1';
 let reviewTab='porFirmar';
-import {openRecordDetail,openWorkbookViewer,openEvidenceViewer,searchByLot,globalSearch,computeDashboard,roleInfo,ROLE_MATRIX,columnChart,mergeAnalyses,openBookViewer} from './quality-hub-views.js?v=20261110-1';
+import {openRecordDetail,openWorkbookViewer,openEvidenceViewer,searchByLot,globalSearch,computeDashboard,roleInfo,ROLE_MATRIX,columnChart,mergeAnalyses,openBookViewer} from './quality-hub-views.js?v=20261117-1';
 let receptionAnalysesCache=[];
 import {analysisId,parseRg001Sheet} from './reception-analytics.js';
 import {readXlsx,XLSX_LITE} from './xlsx-lite.js';
