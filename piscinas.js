@@ -457,7 +457,8 @@ export function mountPools(host, api) {
     ${stageCounts().length ? `<div class="panel"><h3>Activas por etapa</h3><div class="pool-kpis">${stageCounts().map(([stage,count]) => `<div><strong>${count}</strong><span>${escape(stage)}</span></div>`).join("")}</div></div>` : ""}
     ${activeIds.some((p)=>attentionFor(p).length) ? `<div class="panel"><h3>Atención y seguimiento</h3>${activeIds.flatMap((p)=>attentionFor(p).map((a)=>`<p><button class="secondary" data-pool="${escape(p)}">Piscina ${escape(p)}</button> · ${escape(a.text)}</p>`)).join("")}</div>` : ""}`;
     const seasonNow = (() => { const [y, m] = date().split("-").map(Number); return m >= 7 ? y : y - 1; })(), sameSeason = (d) => { const m = String(d || "").match(/^(\d{4})-(\d{2})/); return m ? (Number(m[2]) >= 7 ? Number(m[1]) : Number(m[1]) - 1) === seasonNow : true; };
-    const rxOf = (p) => events.filter((e) => e.pool === p && e.kind === "digital" && e.data?.formKey === "calibre" && sameSeason(e.data.fecha || String(e.at || "").slice(0, 10)));
+    const replaced = new Set(events.map((e) => e.data?.reemplaza).filter(Boolean));
+    const rxOf = (p) => events.filter((e) => !replaced.has(e.id) && e.pool === p && e.kind === "digital" && e.data?.formKey === "calibre" && sameSeason(e.data.fecha || String(e.at || "").slice(0, 10)));
     const matches = ids.filter((p) => {
       const occupied = activeLoads(p).length || rxOf(p).length ? "Ocupada" : "Vacía";
       return (
@@ -507,11 +508,15 @@ export function mountPools(host, api) {
   const seasonOf=(d)=>{const m=String(d||"").match(/^(\d{4})-(\d{2})/);if(!m)return "";const y=Number(m[1]),mo=Number(m[2]);return mo>=7?`${y}-${y+1}`:`${y-1}-${y}`};
   const currentSeason=()=>seasonOf(date());
   let qhSeason="";
+  let editPrefill=null;
   const evDate=(e)=>e.data?.fecha||String(e.at||"").slice(0,10);
   const inSeason=(e)=>!qhSeason||qhSeason==="todas"||seasonOf(evDate(e))===qhSeason;
   const seasonsAvailable=()=>[...new Set([currentSeason(),...events.filter((e)=>isRx(e)||isRv(e)).map((e)=>seasonOf(evDate(e))).filter(Boolean)])].sort().reverse();
-  const receptionEvents=()=>events.filter(isRx).filter(inSeason).sort(byDate);
-  const revisionEvents=()=>events.filter(isRv).filter(inSeason).sort(byDate);
+  // 17-11-2026 · Corrección: los eventos son de solo agregar; una corrección es un evento nuevo con data.reemplaza = id anterior.
+  const replacedIds=()=>new Set(events.map((e)=>e.data?.reemplaza).filter(Boolean));
+  const current=(list)=>{const r=replacedIds();return list.filter((e)=>!r.has(e.id))};
+  const receptionEvents=()=>current(events.filter(isRx)).filter(inSeason).sort(byDate);
+  const revisionEvents=()=>current(events.filter(isRv)).filter(inSeason).sort(byDate);
   function renderSeasonSelect(){const sel=q("#poolSeason");if(!sel)return;if(!qhSeason)qhSeason=currentSeason();const opts=seasonsAvailable();sel.innerHTML=opts.map((x)=>`<option value="${x}" ${x===qhSeason?"selected":""}>Temporada ${x}${x===currentSeason()?" (actual)":""}</option>`).join("")+`<option value="todas" ${qhSeason==="todas"?"selected":""}>Todas las temporadas</option>`;sel.onchange=()=>{qhSeason=sel.value;renderReceptions()}}
   const sumOf=(d,list)=>{const v=list.map(([,k])=>rxNum(d[k])).filter((x)=>x!==null);return v.length?v.reduce((a,b)=>a+b,0):null};
   function rxSummary(d){
@@ -545,7 +550,7 @@ export function mountPools(host, api) {
     const fixedRow=(e,i)=>kind==="rx"?[i+1,escape(rxDate(e.data.fecha||e.at)),`<b>${escape(e.data.productor||"—")}</b>${rxSummary(e.data).camion?`<small>${escape(rxSummary(e.data).camion)}</small>`:""}`,rxKg(rxNum(e.data.kilos)),escape(e.data.lote||"—"),escape(e.data.guia||"—"),`<b>${e.pool?escape(e.pool):"Sin piscina"}</b>`,rxFmt(rxNum(e.data.brix))]:[i+1,escape(rxDate(e.data.fecha||e.at)),`<b>${escape(e.pool||"—")}</b>`,rxKg(rxNum(e.data.kilos))];
     const totalRow=kind==="rx"?["",`<b>Total</b>`,`<small>${list.length} recepción(es)</small>`,`<b>${rxKg(totalKilos||null)}</b>`,"","","",`<b>${rxFmt(weighted(list,"brix"))}</b>`]:["","<b>Total</b>","",`<b>${rxKg(totalKilos||null)}</b>`];
     const view=kind==="rx"?"data-rx-view":"data-rv-view";
-    return `<div class="qs-wrap"><table class="qs-table"><thead><tr><th colspan="${fixed.length}" class="qs-group">Datos</th>${g.map(([t,c])=>`<th colspan="${c.length+(t.startsWith("Defectos")?1:0)}" class="qs-group">${escape(t)} ${kg?"(kg)":"(%)"}</th>`).join("")}<th class="qs-group"></th></tr><tr>${fixed.map(([l,n],i)=>`<th class="${n?"num":""} ${i<3?"qs-sticky qs-s"+i:""}">${escape(l)}</th>`).join("")}${g.map(([t,c])=>c.map(([l])=>`<th class="num">${escape(l)}</th>`).join("")+(t.startsWith("Defectos")?'<th class="num qs-strong">Total</th>':"")).join("")}<th></th></tr></thead><tbody>${list.map((e,i)=>`<tr>${fixedRow(e,i).map((v,j)=>`<td class="${j===3||(kind==="rx"&&j===7)?"num":""} ${j<3?"qs-sticky qs-s"+j:""}">${v}</td>`).join("")}${g.map(([t,c])=>c.map(([,k])=>`<td class="num">${cell(e,k)}</td>`).join("")+(t.startsWith("Defectos")?`<td class="num qs-strong">${(()=>{const sdef=sumOf(e.data,c);if(sdef===null)return "—";if(!kg)return rxFmt(sdef);const kil=rxNum(e.data.kilos);return kil?rxKg(sdef*kil/100):"—"})()}</td>`:"")).join("")}<td class="qs-act"><button type="button" class="primary" ${view}="${escape(e.id)}">Ver</button></td></tr>`).join("")}</tbody><tfoot><tr>${totalRow.map((v,j)=>`<td class="${j===3||(kind==="rx"&&j===7)?"num":""} ${j<3?"qs-sticky qs-s"+j:""}">${v}</td>`).join("")}${g.map(([t,c])=>c.map(([,k])=>`<td class="num">${tot(k)}</td>`).join("")+(t.startsWith("Defectos")?`<td class="num qs-strong">${(()=>{const w=c.map(([,k])=>weighted(list,k)).filter((x)=>x!==null);if(!w.length)return "—";const v=w.reduce((a,b)=>a+b,0);return kg?(totalKilos?rxKg(v*totalKilos/100):"—"):rxFmt(v)})()}</td>`:"")).join("")}<td></td></tr></tfoot></table></div>`;
+    return `<div class="qs-wrap"><table class="qs-table"><thead><tr><th colspan="${fixed.length}" class="qs-group">Datos</th>${g.map(([t,c])=>`<th colspan="${c.length+(t.startsWith("Defectos")?1:0)}" class="qs-group">${escape(t)} ${kg?"(kg)":"(%)"}</th>`).join("")}<th class="qs-group"></th></tr><tr>${fixed.map(([l,n],i)=>`<th class="${n?"num":""} ${i<3?"qs-sticky qs-s"+i:""}">${escape(l)}</th>`).join("")}${g.map(([t,c])=>c.map(([l])=>`<th class="num">${escape(l)}</th>`).join("")+(t.startsWith("Defectos")?'<th class="num qs-strong">Total</th>':"")).join("")}<th></th></tr></thead><tbody>${list.map((e,i)=>`<tr>${fixedRow(e,i).map((v,j)=>`<td class="${j===3||(kind==="rx"&&j===7)?"num":""} ${j<3?"qs-sticky qs-s"+j:""}">${v}</td>`).join("")}${g.map(([t,c])=>c.map(([,k])=>`<td class="num">${cell(e,k)}</td>`).join("")+(t.startsWith("Defectos")?`<td class="num qs-strong">${(()=>{const sdef=sumOf(e.data,c);if(sdef===null)return "—";if(!kg)return rxFmt(sdef);const kil=rxNum(e.data.kilos);return kil?rxKg(sdef*kil/100):"—"})()}</td>`:"")).join("")}<td class="qs-act"><button type="button" class="primary" ${view}="${escape(e.id)}">Ver</button>${e.data.reemplaza?'<small>Corregida</small>':""}</td></tr>`).join("")}</tbody><tfoot><tr>${totalRow.map((v,j)=>`<td class="${j===3||(kind==="rx"&&j===7)?"num":""} ${j<3?"qs-sticky qs-s"+j:""}">${v}</td>`).join("")}${g.map(([t,c])=>c.map(([,k])=>`<td class="num">${tot(k)}</td>`).join("")+(t.startsWith("Defectos")?`<td class="num qs-strong">${(()=>{const w=c.map(([,k])=>weighted(list,k)).filter((x)=>x!==null);if(!w.length)return "—";const v=w.reduce((a,b)=>a+b,0);return kg?(totalKilos?rxKg(v*totalKilos/100):"—"):rxFmt(v)})()}</td>`:"")).join("")}<td></td></tr></tfoot></table></div>`;
   }
   function unitToggle(){return `<div class="qs-unit" role="group" aria-label="Unidad"><button type="button" data-qh-unit="pct" class="${qhUnit==="pct"?"active":""}">%</button><button type="button" data-qh-unit="kg" class="${qhUnit==="kg"?"active":""}">Kilos</button></div>`}
   function renderReceptions(){
@@ -598,7 +603,7 @@ export function mountPools(host, api) {
     <div class="qd-grid"><section><h3>Calibre</h3>${bars(sizes)}</section><section><h3>Pedicelo</h3>${stack(ped,["#1f7a3a","#b4232e","#d99a1e","#8a6d3b"])}<h3>Color</h3>${stack(col,["#e0353f","#7a1020"])}</section><section><h3>Defectos principales</h3>${bars(defs.slice(0,7),"qd-def")}</section></div>
     ${byProd.length>1||!dashProd?`<h3 class="qd-h">Por productor</h3><div class="rh-wrap"><table class="rh-table"><thead><tr><th>Productor</th><th class="num">Recepciones</th><th class="num">Kilos</th><th class="num">°Brix</th><th class="num">Con pedicelo</th><th>Calibre principal</th><th class="num">Rojo caoba</th><th class="num">Defectos</th></tr></thead><tbody>${byProd.map((r)=>`<tr><td><b>${escape(r.pr)}</b></td><td class="num">${r.n}</td><td class="num">${r.kg?rxKg(r.kg):"—"}</td><td class="num">${rxFmt(r.brix)}</td><td class="num">${pc(r.ped)}</td><td>${r.sz?escape(r.sz[0])+` <small>${rxFmt(r.sz[1])} %</small>`:"—"}</td><td class="num">${pc(r.caoba)}</td><td class="num">${rxFmt(r.df)} %</td></tr>`).join("")}</tbody></table></div>`:""}</div>`;
     // Comparativo por temporada (todas las temporadas con recepciones, independiente del selector).
-    const allRx=events.filter(isRx).filter((e)=>!dashProd||String(e.data.productor||"").trim().toUpperCase()===dashProd);
+    const allRx=current(events.filter(isRx)).filter((e)=>!dashProd||String(e.data.productor||"").trim().toUpperCase()===dashProd);
     const seasons=[...new Set(allRx.map((e)=>seasonOf(evDate(e))).filter(Boolean))].sort();
     if(seasons.length){
       const SC=["#1b1d21","#b51d2a","#9aa0a6","#d99a1e"],sc=(i)=>SC[(seasons.length-1-i)%SC.length];
@@ -667,13 +672,14 @@ export function mountPools(host, api) {
     const defs=list(defL),totalDef=defs.reduce((a,[,v])=>a+v,0),camion=(String(d.observaciones||"").match(/Cami[oó]n\s*\d+/i)||[""])[0];
     const files=(e.files||[]).filter((f)=>f.blob||f.storageRef||f.storagePath||f.driveFileId);
     const fields=isR?`${field("Fecha",rxDate(d.fecha||e.at))}${field("Piscina",e.pool)}${field("Kilos",kil?rxKg(kil)+" kg":"")}${field("Registrado por",d.responsable||e.by)}`:`${field("Fecha",rxDate(d.fecha||e.at))}${field("Piscina",e.pool)}${field("Productor",d.productor)}${field("Kilos",kil?rxKg(kil)+" kg":"")}${field("Lote",d.lote)}${field("Guía",d.guia)}${field("Camión",camion)}${field("Registrado por",d.responsable||e.by)}`;
-    dlg.innerHTML=`<div class="rv-head"><div><p class="eyebrow">${isR?"ANÁLISIS POR PISCINA · REVISIÓN":"RG-CL-023a · RECEPCIÓN DE CEREZAS"}</p><h2>${isR?"Piscina "+escape(e.pool||"—"):escape(d.productor||"Recepción")}</h2><p>${isR?"":"Lote "+escape(d.lote||"—")+" · "}${escape(rxDate(d.fecha||e.at))}${isR?"":" · Piscina "+escape(e.pool||"—")}</p></div><div class="rv-actions"><button type="button" class="ghost" data-rx="close">Cerrar</button></div></div>
+    dlg.innerHTML=`<div class="rv-head"><div><p class="eyebrow">${isR?"ANÁLISIS POR PISCINA · REVISIÓN":"RG-CL-023a · RECEPCIÓN DE CEREZAS"}</p><h2>${isR?"Piscina "+escape(e.pool||"—"):escape(d.productor||"Recepción")}</h2><p>${isR?"":"Lote "+escape(d.lote||"—")+" · "}${escape(rxDate(d.fecha||e.at))}${isR?"":" · Piscina "+escape(e.pool||"—")}</p></div><div class="rv-actions">${api.user()?.uid===owner?'<button type="button" class="secondary" data-rx="edit">Editar</button>':""}<button type="button" class="ghost" data-rx="close">Cerrar</button></div></div>
     <div class="rv-body"><div class="rv-fields">${fields}</div>
     <div class="rv-kpis"><div><b>${rxFmt(rxNum(isR?d.rBrix:d.brix))}</b><small>°Brix</small></div><div><b>${top?escape(top[0]):"—"}</b><small>Calibre principal</small></div><div><b>${top?rxFmt(top[1])+" "+u:"—"}</b><small>En calibre principal</small></div><div><b>${rxNum(d[isR?"rPedicelo":"pedicelo"])===null?"—":rxFmt(rxNum(d[isR?"rPedicelo":"pedicelo"]))+" "+u}</b><small>Con pedicelo</small></div><div><b>${rxFmt(totalDef)} ${u}</b><small>Defectos (total)</small></div><div><b>${kil?rxKg(totalDef*kil/100):"—"}</b><small>Kilos con defecto</small></div></div>
     <div class="rx-cols"><div><h3>Calibre</h3>${bars}<h3>Color</h3>${table(list(isR?RV_COLOR:RX_COLOR))}</div><div><h3>Pedicelo</h3>${table(list(pedL))}<h3>Defectos</h3>${table(defs)}</div></div>
     ${d.observaciones?`<h3>Observaciones</h3><p class="rv-obs">${escape(d.observaciones)}</p>`:""}
     ${files.length?`<h3>Fotografías</h3><div class="rv-grid">${files.map((f,i)=>`<button type="button" class="rv-thumb" data-i="${i}"><span class="rv-loading">Cargando…</span></button>`).join("")}</div>`:""}</div>`;
     dlg.querySelector('[data-rx="close"]').onclick=()=>dlg.close();
+    dlg.querySelector('[data-rx="edit"]')?.addEventListener('click',()=>{dlg.close();editPrefill={ev:e,pool:e.pool};dialog("digital",e.data.formKey)});
     dlg.showModal();
     for(const btn of [...dlg.querySelectorAll(".rv-thumb")]){const f=files[Number(btn.dataset.i)];let blob=f.blob||null;if(!blob&&api.download){try{blob=await api.download(f.storageRef||f.storagePath)}catch{}}if(!dlg.open)return;if(!blob){btn.innerHTML='<span class="rv-loading">No disponible</span>';continue}const url=URL.createObjectURL(blob);btn.innerHTML=`<img data-blob src="${url}" alt="">`;btn.onclick=()=>{const z=document.createElement("div");z.className="rv-zoom";z.innerHTML=`<img src="${url}" alt="">`;z.onclick=()=>z.remove();dlg.appendChild(z)}}
   }
@@ -1144,6 +1150,14 @@ export function mountPools(host, api) {
         f.elements.productor.value = r?.proveedor || "";
         f.elements.lote.value = r?.lote || "";
       };
+    f.dataset.editId = "";
+    if (kind === "digital" && editPrefill) {
+      const { ev, pool: pp } = editPrefill; editPrefill = null;
+      f.dataset.editId = ev.id;
+      if (f.elements.numero) f.elements.numero.value = pp || "";
+      for (const [k, v] of Object.entries(ev.data || {})) { const el = f.elements[k]; if (el && typeof v !== "object" && el.type !== "file") el.value = v; }
+      const h = f.querySelector("h2,h3"); if (h) h.textContent = "Corregir: " + h.textContent;
+    }
     q("#poolDialog").showModal();
   }
   q("#poolForm").onsubmit = async (e) => {
@@ -1226,7 +1240,7 @@ export function mountPools(host, api) {
         return;
       }
       if (kind === "digital") {
-        pool=String(data.numero); delete data.numero; data.formKey=f.dataset.formKey; data.formCode=digitalForms[f.dataset.formKey]?.code||""; data.formTitle=digitalForms[f.dataset.formKey]?.title||"";
+        pool=String(data.numero); delete data.numero; if(f.dataset.editId){data.reemplaza=f.dataset.editId;data.corregidoEl=new Date().toISOString();} data.formKey=f.dataset.formKey; data.formCode=digitalForms[f.dataset.formKey]?.code||""; data.formTitle=digitalForms[f.dataset.formKey]?.title||"";
         for(const [name,value] of Object.entries(data)){
           if(value==="" || !f.elements[name] || f.elements[name].type!=="number") continue;
           const n=Number(value), min=f.elements[name].min!==""?Number(f.elements[name].min):null, max=f.elements[name].max!==""?Number(f.elements[name].max):null;
