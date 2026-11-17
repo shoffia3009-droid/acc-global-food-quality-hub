@@ -143,3 +143,6 @@
 .qd-legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
 @media(max-width:1000px){.qd .qd-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.qd-grid{grid-template-columns:1fr}}
 .qd-legend+h3,.qd-grid .rv-empty+h3{margin-top:18px!important}
+.qh-season{display:inline-flex;align-items:center;gap:8px;margin-left:auto;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#70757d}
+.qh-season select{font-size:13px;font-weight:700;text-transform:none;letter-spacing:0;padding:7px 10px;border-radius:10px;border:1px solid #d7d9dd;background:#fff;color:#1b1d21}
+.qh-season+.qh-tabs-status{margin-left:12px}
