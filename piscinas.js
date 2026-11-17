@@ -542,7 +542,7 @@ export function mountPools(host, api) {
     const totalKilos=list.reduce((a,e)=>a+(rxNum(e.data.kilos)||0),0);
     const tot=(k)=>{const w=weighted(list,k);if(w===null)return "—";return kg?(totalKilos?rxKg(w*totalKilos/100):"—"):rxFmt(w)};
     const fixed=kind==="rx"?[["N°"],["Fecha"],["Productor"],["Kilos",1],["Lote"],["Guía"],["Piscina"],["°Brix",1]]:[["N°"],["Fecha"],["Piscina"],["Kilos",1]];
-    const fixedRow=(e,i)=>kind==="rx"?[i+1,escape(rxDate(e.data.fecha||e.at)),`<b>${escape(e.data.productor||"—")}</b>${rxSummary(e.data).camion?`<small>${escape(rxSummary(e.data).camion)}</small>`:""}`,rxKg(rxNum(e.data.kilos)),escape(e.data.lote||"—"),escape(e.data.guia||"—"),`<b>${escape(e.pool||"—")}</b>`,rxFmt(rxNum(e.data.brix))]:[i+1,escape(rxDate(e.data.fecha||e.at)),`<b>${escape(e.pool||"—")}</b>`,rxKg(rxNum(e.data.kilos))];
+    const fixedRow=(e,i)=>kind==="rx"?[i+1,escape(rxDate(e.data.fecha||e.at)),`<b>${escape(e.data.productor||"—")}</b>${rxSummary(e.data).camion?`<small>${escape(rxSummary(e.data).camion)}</small>`:""}`,rxKg(rxNum(e.data.kilos)),escape(e.data.lote||"—"),escape(e.data.guia||"—"),`<b>${e.pool?escape(e.pool):"Sin piscina"}</b>`,rxFmt(rxNum(e.data.brix))]:[i+1,escape(rxDate(e.data.fecha||e.at)),`<b>${escape(e.pool||"—")}</b>`,rxKg(rxNum(e.data.kilos))];
     const totalRow=kind==="rx"?["",`<b>Total</b>`,`<small>${list.length} recepción(es)</small>`,`<b>${rxKg(totalKilos||null)}</b>`,"","","",`<b>${rxFmt(weighted(list,"brix"))}</b>`]:["","<b>Total</b>","",`<b>${rxKg(totalKilos||null)}</b>`];
     const view=kind==="rx"?"data-rx-view":"data-rv-view";
     return `<div class="qs-wrap"><table class="qs-table"><thead><tr><th colspan="${fixed.length}" class="qs-group">Datos</th>${g.map(([t,c])=>`<th colspan="${c.length+(t.startsWith("Defectos")?1:0)}" class="qs-group">${escape(t)} ${kg?"(kg)":"(%)"}</th>`).join("")}<th class="qs-group"></th></tr><tr>${fixed.map(([l,n],i)=>`<th class="${n?"num":""} ${i<3?"qs-sticky qs-s"+i:""}">${escape(l)}</th>`).join("")}${g.map(([t,c])=>c.map(([l])=>`<th class="num">${escape(l)}</th>`).join("")+(t.startsWith("Defectos")?'<th class="num qs-strong">Total</th>':"")).join("")}<th></th></tr></thead><tbody>${list.map((e,i)=>`<tr>${fixedRow(e,i).map((v,j)=>`<td class="${j===3||(kind==="rx"&&j===7)?"num":""} ${j<3?"qs-sticky qs-s"+j:""}">${v}</td>`).join("")}${g.map(([t,c])=>c.map(([,k])=>`<td class="num">${cell(e,k)}</td>`).join("")+(t.startsWith("Defectos")?`<td class="num qs-strong">${(()=>{const sdef=sumOf(e.data,c);if(sdef===null)return "—";if(!kg)return rxFmt(sdef);const kil=rxNum(e.data.kilos);return kil?rxKg(sdef*kil/100):"—"})()}</td>`:"")).join("")}<td class="qs-act"><button type="button" class="primary" ${view}="${escape(e.id)}">Ver</button></td></tr>`).join("")}</tbody><tfoot><tr>${totalRow.map((v,j)=>`<td class="${j===3||(kind==="rx"&&j===7)?"num":""} ${j<3?"qs-sticky qs-s"+j:""}">${v}</td>`).join("")}${g.map(([t,c])=>c.map(([,k])=>`<td class="num">${tot(k)}</td>`).join("")+(t.startsWith("Defectos")?`<td class="num qs-strong">${(()=>{const w=c.map(([,k])=>weighted(list,k)).filter((x)=>x!==null);if(!w.length)return "—";const v=w.reduce((a,b)=>a+b,0);return kg?(totalKilos?rxKg(v*totalKilos/100):"—"):rxFmt(v)})()}</td>`:"")).join("")}<td></td></tr></tfoot></table></div>`;
@@ -638,20 +638,20 @@ export function mountPools(host, api) {
     // Planilla: porcentajes como fracción (0,448) o como número (44,8); °Brix como 0,144 o 14,4.
     const pctVal=(v)=>{if(v===""||v==null)return "";const n=Number(String(v).replace("%","").replace(",","."));if(!Number.isFinite(n))return "";return String(Math.round((n<=1.5?n*100:n)*100)/100)};
     const existing=new Set(events.filter(isRx).map((e)=>[e.pool,e.data.fecha,String(e.data.productor||"").toUpperCase(),e.data.lote||"",e.data.brix||""].join("|")));
-    let ok=0,skip=0,errors=[];
+    let ok=0,skip=0,noPool=0,errors=[];
     for(const r of rows.slice(hi+1)){
       const get=(k)=>map[k]>=0?r[map[k]]:"";const productor=String(get("productor")).trim();if(!productor)continue;
       const pool=String(Number(String(get("piscina")).trim().split(/\s|,|\//)[0])||"");
-      if(!MASTER_POOL_SET.has(pool)){errors.push(`${productor}: falta la piscina (1–100)`);continue}
+      const rawPool=String(get("piscina")).trim();if(rawPool&&!MASTER_POOL_SET.has(pool)){errors.push(`${productor}: piscina «${rawPool}» fuera de 1–100`);continue}const poolOk=MASTER_POOL_SET.has(pool)?pool:"";if(!poolOk)noPool++;
       const data={formKey:"calibre",formCode:digitalForms.calibre.code,formTitle:digitalForms.calibre.title,fecha:fmtDate(get("fecha"))||date(),productor,unidad:"%",responsable:user.displayName||user.email||""};
       for(const k of Object.keys(map)){if(["fecha","productor","piscina"].includes(k))continue;const v=get(k);if(v===""||v==null)continue;data[k]=PCT.has(k)?pctVal(v):String(v).trim()}
       if(data.kilos)data.kilos=String(Number(String(data.kilos).replace(/\./g,"").replace(",","."))||data.kilos);
-      const key=[pool,data.fecha,productor.toUpperCase(),data.lote||"",data.brix||""].join("|");
+      const key=[poolOk,data.fecha,productor.toUpperCase(),data.lote||"",data.brix||""].join("|");
       if(existing.has(key)){skip++;continue}
-      try{await save("digital",pool,data,[],activeLoads(pool)[0]?.id||"");existing.add(key);ok++}catch(e){errors.push(`${productor}: ${e.message}`)}
+      try{await save("digital",poolOk,data,[],poolOk?(activeLoads(poolOk)[0]?.id||""):"");existing.add(key);ok++}catch(e){errors.push(`${productor}: ${e.message}`)}
     }
     render();if(api.changed)try{api.changed()}catch{}
-    say(`Planilla cargada: ${ok} recepción(es) nueva(s)${skip?` · ${skip} ya existían`:""}${errors.length?` · ${errors.length} sin cargar (${errors.slice(0,3).join(" | ")})`:""}.`,errors.length?"bad":"ok");
+    say(`Planilla cargada: ${ok} recepción(es) nueva(s)${noPool?` (${noPool} sin piscina en la planilla: quedan como «Sin piscina»)`:""}${skip?` · ${skip} ya existían`:""}${errors.length?` · ${errors.length} sin cargar (${errors.slice(0,3).join(" | ")})`:""}.`,errors.length?"bad":"ok");
   }
   async function openReception(id){
     const e=events.find((x)=>x.id===id);if(!e)return;const d=e.data||{},isR=isRv(e),u=d.unidad==="GRS"?"g":"%";
