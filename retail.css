@@ -120,3 +120,26 @@
 .qs-note.ok{background:#e9f8ec;color:#236b32}.qs-note.bad{background:#fff0f0;color:#9c2e2e}
 .dl-more{display:flex;justify-content:center;padding:12px}
 @media(max-width:900px){#dispatchListPanel .qs-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#dispatchListPanel .qs-tools input{min-width:0;flex:1}}
+
+/* 17-11-2026 · Panel de calidad de recepciones */
+.qd .qd-kpis{grid-template-columns:repeat(7,minmax(0,1fr))}
+.qd .qd-kpis .qd-hl{border-color:#1b1d21;box-shadow:inset 0 3px 0 #b51d2a}
+.qd-grid{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:16px;margin-top:6px}
+.qd-grid section{border:1px solid #e7e8eb;border-radius:14px;padding:14px 16px;background:#fff;min-width:0}
+.qd-grid h3,.qd-h{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:#4b5563}
+.qd-grid section h3+*+h3{margin-top:18px}
+.qd-h{margin:18px 0 10px}
+.qd-bars{display:grid;gap:7px}
+.qd-bar{display:grid;grid-template-columns:96px 1fr 58px;align-items:center;gap:10px;font-size:12px}
+.qd-bar span{color:#4b5563;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qd-bar i{display:block;height:12px;background:#f1f2f4;border-radius:6px;overflow:hidden}
+.qd-bar i b{display:block;height:100%;background:#1b1d21;border-radius:6px}
+.qd-def .qd-bar i b{background:#b51d2a}
+.qd-bar em{font-style:normal;text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.qd-stack{display:flex;height:22px;border-radius:8px;overflow:hidden;background:#f1f2f4}
+.qd-stack span{display:block;min-width:2px}
+.qd-legend{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:5px;font-size:12px}
+.qd-legend li{display:flex;align-items:center;gap:8px;color:#4b5563}.qd-legend li b{margin-left:auto;color:#1b1d21;font-variant-numeric:tabular-nums}
+.qd-legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+@media(max-width:1000px){.qd .qd-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.qd-grid{grid-template-columns:1fr}}
+.qd-legend+h3,.qd-grid .rv-empty+h3{margin-top:18px!important}
