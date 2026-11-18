@@ -161,3 +161,40 @@
 .qd-gbar p em{font-style:normal;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
 @media(max-width:1000px){.qd-grid-2{grid-template-columns:1fr}}
 .qd-ind{margin-bottom:16px}.qd-ind .rh-table{table-layout:fixed}.qd-ind .rh-table th:first-child,.qd-ind .rh-table td:first-child{width:220px}
+/* Tablero visual de despachos (18-11-2026) */
+.dd{margin:0 0 16px}
+.dd-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.dd-k{position:relative;border:1px solid #e7e8eb;border-radius:14px;padding:14px 16px;background:#fff;box-shadow:0 1px 2px rgba(16,24,40,.04);overflow:hidden;min-width:0}
+.dd-k small{display:block;color:#70757d;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.dd-k b{display:block;font-size:26px;line-height:1.15;margin:4px 0 2px;font-variant-numeric:tabular-nums;color:#1b1d21}
+.dd-k span{display:block;color:#70757d;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dd-hl{background:#1b1d21;border-color:#1b1d21}.dd-hl small,.dd-hl span{color:#c9ccd1}.dd-hl b{color:#fff}
+.dd-hl::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:#b51d2a}
+.dd-r{display:flex;align-items:center;gap:12px}.dd-ring{width:52px;height:52px;flex:none}
+.dd-grid{display:grid;grid-template-columns:1.35fr 1fr .9fr;gap:12px}
+.dd-c{border:1px solid #e7e8eb;border-radius:14px;padding:14px 16px;background:#fff;min-width:0;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.dd-c h3{margin:0 0 12px;font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:#4b5563;display:flex;gap:8px;align-items:baseline}
+.dd-c h3 em{font-style:normal;font-weight:500;text-transform:none;letter-spacing:0;color:#9aa0a8}
+.dd-scroll{overflow-x:auto}.dd-xl{display:grid;margin-top:4px}.dd-xl span{font-size:10px;color:#70757d;text-align:center;white-space:nowrap}.dd-cols rect{transition:opacity .15s}.dd-cols rect:hover{opacity:.75}
+.dd-bars{display:grid;gap:9px}
+.dd-bar{display:grid;grid-template-columns:minmax(0,1.1fr) 1fr 64px;align-items:center;gap:10px;font-size:12px}
+.dd-bar span{font-weight:700;color:#1b1d21;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dd-bar i{display:block;height:10px;border-radius:6px;background:#f1f2f4;overflow:hidden}
+.dd-bar i b{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#1b1d21,#4a4e57)}
+.dd-bar:first-child i b{background:linear-gradient(90deg,#8f1520,#b51d2a)}
+.dd-bar em{font-style:normal;text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.dd-donut{display:flex;align-items:center;gap:14px}.dd-donut svg{width:118px;height:118px;flex:none}
+.dd-dn{font-size:22px;font-weight:800;fill:#1b1d21}.dd-dl{font-size:9px;fill:#70757d}
+.dd-donut ul{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:12px;flex:1}
+.dd-donut li{display:flex;align-items:center;gap:8px;color:#4b5563}.dd-donut li i{width:10px;height:10px;border-radius:3px}.dd-donut li b{margin-left:auto;color:#1b1d21}
+.dd-cam{min-width:36px;padding-left:8px!important;padding-right:8px!important}
+@media(max-width:1100px){.dd-grid{grid-template-columns:1fr 1fr}.dd-days{grid-column:1/-1}}
+@media(max-width:760px){.dd-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.dd-kpis .dd-hl{grid-column:1/-1}.dd-grid{grid-template-columns:1fr}.dd-k b{font-size:22px}}
+/* Tablero de Piscinas: más visual */
+.qd .qs-kpis div,.qd .qd-kpis div{box-shadow:0 1px 2px rgba(16,24,40,.04);border-radius:14px;position:relative;overflow:hidden}
+.qd .qd-kpis div b{font-size:24px}
+.qd .qd-kpis .qd-hl{background:#1b1d21;color:#fff}.qd .qd-kpis .qd-hl b{color:#fff}.qd .qd-kpis .qd-hl small{color:#c9ccd1}
+.qd-grid section{box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.qd-bar i{height:10px}.qd-bar i b{background:linear-gradient(90deg,#1b1d21,#4a4e57)}
+.qd-def .qd-bar i b{background:linear-gradient(90deg,#8f1520,#d0434f)}
+.qd-stack{height:26px;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.04)}
