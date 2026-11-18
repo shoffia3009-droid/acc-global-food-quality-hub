@@ -724,7 +724,7 @@ function waParseChat(text){
   const body=m[9]||'',files=(body.match(/[\w\-. ]+\.(?:jpe?g|png|webp|heic)/gi)||[]).map(s=>s.trim().replace(/^.*?(?=(IMG|PHOTO|\d{8}|[\w-]+\.))/,''));
   return {t:new Date(y,mon-1,day,h,+m[5],+(m[6]||0)),fecha:`${y}-${String(mon).padStart(2,'0')}-${String(day).padStart(2,'0')}`,files,text:body.replace(/<[^>]*>|\(archivo adjunto\)|[\w\-. ]+\.(?:jpe?g|png|webp|heic)/gi,' ').replace(/\s+/g,' ').trim()}});
 }
-function waScore(r,txt){let s=0;const t=' '+txt.toLowerCase()+' ';for(const w of String(r.cliente||'').toLowerCase().split(/[^a-záéíóúñ0-9]+/))if(w.length>=4&&!/^(spa|ltda|limitada|sociedad|comercial|alimentos|chile)$/.test(w)&&t.includes(w))s+=3;for(const n of String(r.documento||'').match(/\d{3,}/g)||[])if(t.includes(n))s+=6;for(const i of r.items||[])for(const n of String(i.lote||'').match(/\d{3,}/g)||[])if(new RegExp('\\b'+n+'\\b').test(t))s+=2;return s}
+function waScore(r,txt){let s=0;const t=' '+txt.toLowerCase()+' ';for(const w of String(r.cliente||'').toLowerCase().split(/[^a-záéíóúñ0-9]+/))if(w.length>=4&&!/^(spa|ltda|limitada|sociedad|comercial|alimentos|chile)$/.test(w)&&t.includes(w))s+=3;for(const n of String(r.documento||'').match(/\d{3,}/g)||[])if(t.includes(n))s+=6;if(r.pakitNumero&&new RegExp('(despacho|pakit|n[°º]|#)\\s*'+r.pakitNumero+'\\b','i').test(t))s+=8;for(const i of r.items||[])for(const n of String(i.lote||'').match(/\d{3,}/g)||[])if(new RegExp('\\b'+n+'\\b').test(t))s+=2;return s}
 async function importWhatsappDispatchPhotos(file){
  requireWriteAccess();if(!window.JSZip)throw new Error('No se pudo abrir el .zip.');
  const zip=await window.JSZip.loadAsync(file),names=Object.keys(zip.files),chatName=names.find(n=>/\.txt$/i.test(n));
