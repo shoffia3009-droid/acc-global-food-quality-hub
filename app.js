@@ -715,7 +715,8 @@ async function addDispatchPhotos(id,files){
 }
 function renderDispatchList(){
  const host=$('#dispatchList');if(!host)return;const kind=dispatchKind||'nacional';
- const all=records.filter(r=>r.type==='despacho'&&(r.kind||'nacional')===kind&&r.eliminado!==true);
+ const seenPk=new Map();for(const r of records){if(r.type==='despacho'&&r.pakitId&&r.eliminado!==true){const p=seenPk.get(String(r.pakitId));const score=x=>((x.evidencias||[]).length?2:0)+(x.estado&&x.estado!=='Pendiente'?4:0);if(!p||score(r)>score(p)||(score(r)===score(p)&&String(r.createdAt||'')<String(p.createdAt||'')))seenPk.set(String(r.pakitId),r)}}
+ const all=records.filter(r=>r.type==='despacho'&&(r.kind||'nacional')===kind&&r.eliminado!==true&&(!r.pakitId||seenPk.get(String(r.pakitId))===r));
  const months=[...new Set(all.map(r=>String(r.fecha||'').slice(0,7)).filter(Boolean))].sort().reverse();
  const q=dispatchListQuery.trim().toLowerCase();
  const rows=all.filter(r=>(!dispatchListMonth||String(r.fecha||'').startsWith(dispatchListMonth))&&(!q||`${r.cliente||''} ${r.documento||''} ${r.ovNumero||''} ${(r.items||[]).map(i=>`${i.producto} ${i.lote}`).join(' ')} ${r.pakitNumero||''} ${r.facturaComercial||''}`.toLowerCase().includes(q))).sort((x,y)=>String(y.fecha||'').localeCompare(String(x.fecha||''))||Number(y.pakitNumero||0)-Number(x.pakitNumero||0));
@@ -792,7 +793,9 @@ async function importWhatsappDispatchPhotos(file){
    if(!metas.length)continue;await saveRecord('despacho',{...r,_pending:undefined},null,{evidencias:[...(r.evidencias||[]),...metas],auditReason:'Fotos adjuntadas desde WhatsApp DESPACHOS CALIDAD'});ok++}
   say(`Listo: ${nf} foto(s) adjuntadas a ${ok} despacho(s).${skipped.length?' No se modificaron por estar Despachados: '+skipped.join('; '):''}`);btn.disabled=false;renderDispatchList()};
 }
-async function importPakitDispatches(file){
+let pakitImportRunning=false;
+async function importPakitDispatches(file){if(pakitImportRunning)return alert('Ya hay una carga desde Pakit en curso. Espere a que termine.');pakitImportRunning=true;try{return await importPakitDispatchesRun(file)}finally{pakitImportRunning=false}}
+async function importPakitDispatchesRun(file){
  const box=$('#dispatchImportStatus');const say=(t,c='')=>{if(box){box.hidden=false;box.className='qs-note '+c;box.textContent=t}};
  let data;try{data=JSON.parse(await file.text())}catch{return say('El archivo no es un JSON válido de Pakit.','bad')}
  const list=Array.isArray(data?.despachos)?data.despachos:[];if(!list.length)return say('El archivo no trae despachos.','bad');
