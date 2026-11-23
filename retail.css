@@ -206,3 +206,31 @@
  .workspace>header .header-right,#appView .qh-userbar{position:static!important;width:100%;max-width:100%;justify-content:flex-start;box-shadow:none}
  .workspace>header .qh-gsearch{flex:1 1 100%;min-width:0}
 }
+/* Despachos en el teléfono: tarjetas en vez de tabla (23-11-2026) */
+@media(max-width:760px){
+ #dispatchListPanel{padding:14px!important}
+ #dispatchListPanel .qs-head{flex-direction:column;align-items:stretch;gap:12px}
+ #dispatchListPanel .qs-head h2{font-size:20px}
+ #dispatchListPanel .qs-head>div>p:not(.eyebrow){display:none}
+ #dispatchListPanel .qs-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+ #dispatchListPanel .qs-tools>input,#dispatchListPanel .qs-tools>select{grid-column:1/-1;width:100%;min-width:0;height:44px;font-size:16px}
+ #dispatchListPanel .qs-tools>button{width:100%;min-height:44px;padding:8px 10px;font-size:13px;white-space:normal;line-height:1.2}
+ #dispatchListPanel .qs-tools>#dispatchNew{grid-column:1/-1;order:-1;font-size:15px}
+ #dispatchList .rh-wrap{overflow:visible;border:0;background:none;box-shadow:none}
+ .dl-table,.dl-table tbody{display:block;width:100%;min-width:0!important}
+ .dl-table thead{display:none}
+ .dl-table tr{display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-areas:"date date st" "cli cli cli" "doc doc doc" "prod prod prod" "kg ph org" "act act act";gap:6px 10px;margin:0 0 10px;padding:14px;border:1px solid #e7e8eb;border-radius:14px;background:#fff;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+ .dl-table td{display:block;padding:0!important;border:0!important;min-width:0;text-align:left!important;white-space:normal!important;background:none!important}
+ .dl-table td[data-l]::before{content:attr(data-l);display:block;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#9aa0a8;margin-bottom:1px}
+ .dl-table .rh-date{grid-area:date;font-size:12px;font-weight:800;color:#70757d;align-self:center}
+ .dl-table .dl-st{grid-area:st;justify-self:end;align-self:center}
+ .dl-table .dl-cli{grid-area:cli;font-size:16px;line-height:1.25}.dl-table .dl-cli b{display:block;overflow-wrap:anywhere}
+ .dl-table .dl-doc{grid-area:doc;overflow-wrap:anywhere}.dl-table .dl-prod{grid-area:prod;overflow-wrap:anywhere}
+ .dl-table .dl-kg{grid-area:kg;font-weight:800}.dl-table .dl-ph{grid-area:ph}.dl-table .dl-org{grid-area:org}
+ .dl-table small{display:block;color:#70757d;font-size:11px}
+ .dl-table .rh-act{grid-area:act;display:flex!important;gap:8px;margin-top:6px;padding-top:10px!important;border-top:1px solid #f0f1f3!important}
+ .dl-table .rh-act button{flex:1;min-height:42px;margin:0!important}
+ .dl-table .rh-act .dd-cam{flex:0 0 52px;font-size:18px}
+ .dl-more button{width:100%;min-height:44px}
+}
+@media(max-width:760px){.dl-table .rh-act .ghost{border:1px solid #d7d9dd!important;border-radius:10px;background:#fff!important}}
