@@ -234,3 +234,13 @@
  .dl-more button{width:100%;min-height:44px}
 }
 @media(max-width:760px){.dl-table .rh-act .ghost{border:1px solid #d7d9dd!important;border-radius:10px;background:#fff!important}}
+/* Piscinas: alerta de primer análisis a 15 días de la última recepción */
+.pool-fa h3 small{font-weight:500;color:#70757d;text-transform:none;letter-spacing:0;margin-left:6px}
+.pool-fa-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.pool-fa-item{display:grid;gap:2px;text-align:left;border:1px solid #e7e8eb;border-left:5px solid #2f7d4f;border-radius:12px;background:#fff;padding:10px 12px;cursor:pointer;font:inherit;color:#1b1d21}
+.pool-fa-item>b{font-size:14px;color:#1b1d21}.pool-fa-item small{color:#70757d;font-size:11px}
+.pool-fa-st{font-weight:800;font-size:13px;color:#2f7d4f}
+.pool-fa-item.soon{border-left-color:#e08a00;background:#fff9ef}.pool-fa-item.soon .pool-fa-st{color:#b86e00}
+.pool-fa-item.late{border-left-color:#b51d2a;background:#fff4f4}.pool-fa-item.late .pool-fa-st{color:#b51d2a}
+.pool-fa-banner{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 14px;padding:12px 14px;border:1px solid #f0d9b5;border-radius:14px;background:#fffaf1}
+.pool-fa-banner>b{flex:1 1 100%;font-size:13px}
