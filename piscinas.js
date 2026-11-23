@@ -406,6 +406,7 @@ export function mountPools(host, api) {
     }
     return out;
   };
+  let faBannerData = [];
   function render() {
     const ids = poolIds(),
       busy = ids.filter((p) => activeLoads(p).length),
@@ -446,13 +447,42 @@ export function mountPools(host, api) {
       }
       return { p, c: controls[0], action, repeated };
     }).filter((x) => x.action && x.repeated > 1);
+    // Alerta de primer análisis: 15 días desde la última recepción echada a la piscina (temporada actual).
+    const fa = (() => {
+      const [cy, cm] = today.split("-").map(Number), seasonY = cm >= 7 ? cy : cy - 1;
+      const inS = (d) => { const m = String(d || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m && (Number(m[2]) >= 7 ? Number(m[1]) : Number(m[1]) - 1) === seasonY; };
+      const repl = new Set(events.map((e) => e.data?.reemplaza).filter(Boolean));
+      const dOf = (e) => String(e.data?.fecha || e.at || "").slice(0, 10);
+      const out = [];
+      for (const p of MASTER_POOL_IDS) {
+        const ev = events.filter((e) => !repl.has(e.id) && String(e.pool) === String(p) && e.kind === "digital");
+        const rx = ev.filter((e) => ["calibre", "recepcion"].includes(e.data?.formKey) && inS(dOf(e))).map(dOf).sort();
+        if (!rx.length) continue;
+        const last = rx[rx.length - 1];
+        const analysed = ev.some((e) => ["calidad", "revision"].includes(e.data?.formKey) && dOf(e) >= last);
+        if (analysed) continue;
+        const due = new Date(last + "T12:00:00"); due.setDate(due.getDate() + 15);
+        const dueS = due.toISOString().slice(0, 10), left = Math.round((due - new Date(today + "T12:00:00")) / 864e5);
+        out.push({ p, last, dueS, left });
+      }
+      return out.sort((a, b) => a.left - b.left);
+    })();
+    const faFmt = (d) => d.split("-").reverse().join("-");
+    faBannerData = fa;
+    const faHtml = fa.length ? `<div class="panel pool-fa"><h3>Primer análisis de cereza sulfitada <small>15 días desde la última recepción</small></h3><div class="pool-fa-list">${fa.map(({p,last,dueS,left}) => {
+      const cls = left < 0 ? "late" : left <= 2 ? "soon" : "ok";
+      const txt = left < 0 ? `Atrasado ${-left} día(s)` : left === 0 ? "Corresponde hoy" : `Faltan ${left} día(s)`;
+      return `<button type="button" class="pool-fa-item ${cls}" data-pool="${escape(p)}"><b>Piscina ${escape(p)}</b><span class="pool-fa-st">${txt}</span><small>Última recepción ${faFmt(last)} · análisis ${faFmt(dueS)}</small></button>`;
+    }).join("")}</div></div>` : "";
     q("#poolOverview").innerHTML = `<div class="pool-kpis">${[
       [new Set([...activeIds, ...events.filter((e) => { if (!(e.kind === "digital" && e.data?.formKey === "calibre")) return false; const m = String(e.data.fecha || "").match(/^(\d{4})-(\d{2})/); const [y, mo] = date().split("-").map(Number); return !m || (Number(m[2]) >= 7 ? +m[1] : +m[1] - 1) === (mo >= 7 ? y : y - 1); }).map((e) => String(e.pool || ""))].filter(Boolean)).size, "Piscinas con fruta"],
+      [fa.filter((x) => x.left <= 0).length, "Primer análisis vencido / hoy"],
       [reviewProgress.reviewed, "Revisadas hoy"],
       [reviewProgress.pending, "Pendientes hoy"],
       [followups.length, "Seguimientos repetidos"],
       [activeIds.filter((p)=>attentionFor(p).some((x)=>x.type==="procedure")).length, "Revisar por procedimiento"],
     ].map(([n, t]) => `<div><strong>${n}</strong><span>${t}</span></div>`).join("")}</div>
+    ${faHtml}
     ${followups.length ? `<div class="panel"><h3>Seguimientos que se repiten</h3>${followups.map(({p,c,action,repeated}) => `<p><button class="secondary" data-pool="${escape(p)}">Piscina ${escape(p)}</button> · ${escape(action)} · ${repeated} día(s) registrado(s)${c?.data.estadoFruta ? ` · ${escape(c.data.estadoFruta)}` : ""}</p>`).join("")}</div>` : ""}
     ${stageCounts().length ? `<div class="panel"><h3>Activas por etapa</h3><div class="pool-kpis">${stageCounts().map(([stage,count]) => `<div><strong>${count}</strong><span>${escape(stage)}</span></div>`).join("")}</div></div>` : ""}
     ${activeIds.some((p)=>attentionFor(p).length) ? `<div class="panel"><h3>Atención y seguimiento</h3>${activeIds.flatMap((p)=>attentionFor(p).map((a)=>`<p><button class="secondary" data-pool="${escape(p)}">Piscina ${escape(p)}</button> · ${escape(a.text)}</p>`)).join("")}</div>` : ""}`;
@@ -563,6 +593,7 @@ export function mountPools(host, api) {
       <div class="qs-kpis"><div><b>${rx.length}</b><small>Recepciones</small></div><div><b>${kilos?rxKg(kilos):"—"}</b><small>Kilos recibidos</small></div><div><b>${rxFmt(weighted(rx,"brix"))}</b><small>°Brix promedio</small></div><div><b>${(()=>{const w=weighted(rx,"pedicelo");return w===null?"—":rxFmt(w)+" %"})()}</b><small>Con pedicelo</small></div><div><b>${(()=>{const w=RX_DEF.map(([,k])=>weighted(rx,k)).filter((x)=>x!==null);return w.length?rxFmt(w.reduce((a,b)=>a+b,0))+" %":"—"})()}</b><small>Defectos (total)</small></div><div><b>${new Set(rx.map((e)=>e.pool).filter(Boolean)).size}</b><small>Piscinas con fruta</small></div></div>
       ${missingK?`<p class="qs-note">${missingK} recepción(es) sin kilos: el total usa promedio simple hasta completar los kilos.</p>`:""}
       ${rx.length?sheetTable(rx,{kind:"rx",groups:[["Calibre",RX_SIZES],["Pedicelo",RX_PED],["Defectos",RX_DEF]]}):'<p class="muted">Aún no hay recepciones registradas.</p>'}</div>`;
+    if(hostR){const late=faBannerData.filter((x)=>x.left<=2);if(late.length)hostR.insertAdjacentHTML('afterbegin',`<div class="pool-fa-banner"><b>⏱ Primer análisis de cereza sulfitada</b>${late.map(({p,left,dueS})=>`<button type="button" class="pool-fa-item ${left<0?'late':'soon'}" data-pool="${escape(p)}"><b>Piscina ${escape(p)}</b><span class="pool-fa-st">${left<0?`Atrasado ${-left} día(s)`:left===0?'Corresponde hoy':`Faltan ${left} día(s)`}</span><small>Fecha ${dueS.split('-').reverse().join('-')}</small></button>`).join('')}</div>`)}
     if(hostA)hostA.innerHTML=`<div class="panel qs-panel"><div class="qs-head"><div><p class="eyebrow">CALIDAD · REVISIÓN</p><h2>Análisis por piscina</h2><p>Una fila por revisión de piscina, como la hoja «ANÁLISIS X PISCINA»: calibre, pedicelo, color y defectos.</p></div><div class="qs-tools">${unitToggle()}<button type="button" class="primary" data-action="digital" data-form="revision">+ Nueva revisión</button></div></div>
       ${rv.length?sheetTable(rv,{kind:"rv",groups:[["Calibre",RV_SIZES],["Pedicelo",RV_PED],["Color",RV_COLOR],["Defectos",RV_DEF]]}):'<div class="qs-empty"><b>Aún no hay revisiones de piscina.</b><span>Cuando se revise una piscina, regístrela con «+ Nueva revisión». Aquí quedará la tabla y en «Recepción vs revisión» se comparará con lo recibido.</span></div>'}</div>`;
     if(hostC){
