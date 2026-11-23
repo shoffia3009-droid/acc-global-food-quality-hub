@@ -19,11 +19,13 @@ import {askQualityAi,aiErrorMessage,aiErrorDetail,renderMarkdownSafe} from './ai
 import {evaluateAuthAccess,isAuthCacheFresh} from './auth-access.js';
 import {buildRg063Workbook,buildRg001OriginalWorkbook,calculateRg063Total,calculateRg001,renderRg001Form,renderRg063Form,updateRg001Results,RG063_DEFECTS} from './reception-records.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
-import { getAuth, initializeAuth, inMemoryPersistence, browserPopupRedirectResolver, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, sendEmailVerification, sendPasswordResetEmail, signOut, GoogleAuthProvider, signInWithPopup, reauthenticateWithPopup, OAuthProvider, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
+import { getAuth, initializeAuth, inMemoryPersistence, browserPopupRedirectResolver, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, sendEmailVerification, sendPasswordResetEmail, signOut, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, reauthenticateWithPopup, OAuthProvider, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
 import { getFirestore, collection, doc, setDoc, getDoc, getDocs, getDocFromServer, runTransaction, serverTimestamp, onSnapshot, writeBatch, Timestamp, uploadNeonFile, downloadNeonFile } from './neon-store.js';
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app-check.js';
 
-const cfg = window.ACSA_FIREBASE_CONFIG || {};
+const cfg = {...(window.ACSA_FIREBASE_CONFIG || {})};
+// En teléfonos el ingreso con Google/Microsoft usa redirección; debe ocurrir en el mismo dominio de la app para que el navegador no bloquee el almacenamiento.
+if(/\.web\.app$/.test(location.hostname)&&/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent))cfg.authDomain=location.hostname;
 const NCH = window.NCH44_DATA || null;
 const AQL_CATALOG_VERSION='NCH44-ISO2859-1-v2-20261008';
 const AQL_LETTERS=['A','B','C','D','E','F','G','H','J','K','L','M','N','P','Q','R','S'];
@@ -212,7 +214,7 @@ function authErrorMessage(error){
   'auth/account-exists-with-different-credential':'Esta cuenta ya existe con otro método de acceso. Usa el proveedor vinculado a tu cuenta o contacta al administrador.',
   'auth/unauthorized-domain':'Este dominio no está autorizado en Firebase Authentication. Contacta al administrador.',
   'auth/popup-blocked':'El navegador bloqueó la ventana de Google. Permite las ventanas emergentes para este sitio.',
-  'auth/popup-closed-by-user':'Se cerró la ventana de Google antes de completar el acceso.',
+  'auth/popup-closed-by-user':'Se cerró la ventana de acceso antes de completar el ingreso.','auth/cancelled-popup-request':'Se abrió otra ventana de acceso; intente una sola vez.',
   'permission-denied':'No se pudo consultar tu autorización. Contacta a Calidad o al administrador.',
   'unavailable':'Firebase no está disponible en este momento. Revisa tu conexión e inténtalo de nuevo.'
  };
@@ -371,11 +373,14 @@ $('#pendingRefreshBtn')?.addEventListener('click',async()=>{
  }
 });
 
+// Teléfonos/tabletas: el navegador cierra las ventanas emergentes de Google/Microsoft; se usa redirección en la misma pestaña.
+function isTouchLogin(){return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&matchMedia('(pointer:coarse)').matches)}
+if(auth)getRedirectResult(auth).then(c=>{if(c?.user)loginDiagnostic('AUTH OK',{email:c.user.email||'unknown',method:'redirect'})}).catch(error=>{console.error('Ingreso por redirección',error);const m=$('#loginMsg');if(m)m.textContent=`No fue posible completar el ingreso: ${authErrorMessage(error)} (${error.code||'sin código'})`});
 $('#googleLoginBtn')?.addEventListener('click',async e=>{
  e.preventDefault();e.stopPropagation();const msg=$('#loginMsg');msg.textContent='';
  if(!auth){msg.textContent='Firebase no está disponible. Recarga la página e inténtalo de nuevo.';return}
  loginDiagnostic('AUTH METHOD',{method:'google'});
- try{const credential=await signInWithPopup(auth,new GoogleAuthProvider());loginDiagnostic('AUTH OK',{email:credential.user.email||'unknown',method:'google'});loginDiagnostic('AUTH USER EMAIL',{email:credential.user.email||'unknown'});loginDiagnostic('EMAIL VERIFIED',{email:credential.user.email||'unknown',emailVerified:Boolean(credential.user.emailVerified)})}
+ try{if(isTouchLogin()){msg.textContent='Abriendo Google…';await signInWithRedirect(auth,new GoogleAuthProvider());return}const credential=await signInWithPopup(auth,new GoogleAuthProvider());loginDiagnostic('AUTH OK',{email:credential.user.email||'unknown',method:'google'});loginDiagnostic('AUTH USER EMAIL',{email:credential.user.email||'unknown'});loginDiagnostic('EMAIL VERIFIED',{email:credential.user.email||'unknown',emailVerified:Boolean(credential.user.emailVerified)})}
  catch(error){console.error('Inicio con Google',error);loginDiagnostic('AUTH FAIL',{method:'google',code:error.code||'unknown'});const offlineHint=!navigator.onLine||error.code==='auth/network-request-failed'?' Google requiere Internet para autenticar una cuenta nueva; sin conexión debe restaurarse una sesión iniciada previamente en este navegador.':'';msg.textContent=`No fue posible ingresar con Google: ${authErrorMessage(error)}${offlineHint}`}
 });
 // 23-10-2026: acceso con cuentas Microsoft 365 / Outlook (requiere habilitar el proveedor Microsoft en Firebase Authentication).
@@ -383,7 +388,7 @@ $('#microsoftLoginBtn')?.addEventListener('click',async e=>{
  e.preventDefault();e.stopPropagation();const msg=$('#loginMsg');msg.textContent='';
  if(!auth){msg.textContent='Firebase no está disponible. Recarga la página e inténtalo de nuevo.';return}
  loginDiagnostic('AUTH METHOD',{method:'microsoft'});
- try{const provider=new OAuthProvider('microsoft.com');provider.setCustomParameters({prompt:'select_account'});const credential=await signInWithPopup(auth,provider);loginDiagnostic('AUTH OK',{email:credential.user.email||'unknown',method:'microsoft'})}
+ try{const provider=new OAuthProvider('microsoft.com');provider.setCustomParameters({prompt:'select_account'});if(isTouchLogin()){msg.textContent='Abriendo Microsoft…';await signInWithRedirect(auth,provider);return}const credential=await signInWithPopup(auth,provider);loginDiagnostic('AUTH OK',{email:credential.user.email||'unknown',method:'microsoft'})}
  catch(error){console.error('Inicio con Microsoft',error);loginDiagnostic('AUTH FAIL',{method:'microsoft',code:error.code||'unknown'});msg.textContent=`No fue posible ingresar con Microsoft: ${error.code==='auth/operation-not-allowed'?'el proveedor Microsoft no está habilitado en Firebase Authentication. Contacta al administrador.':authErrorMessage(error)}`}
 });
 if(!featureOn('solicitudPerfil')){document.querySelector('#registerBox .register-role')?.remove();const h=document.getElementById('registerHelp');if(h)h.textContent='Ingresarás de inmediato con perfil Consulta (solo lectura). Para registrar o modificar, un Administrador asigna el perfil Control de Calidad.'}
