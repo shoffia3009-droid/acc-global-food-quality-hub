@@ -244,3 +244,10 @@
 .pool-fa-item.late{border-left-color:#b51d2a;background:#fff4f4}.pool-fa-item.late .pool-fa-st{color:#b51d2a}
 .pool-fa-banner{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 14px;padding:12px 14px;border:1px solid #f0d9b5;border-radius:14px;background:#fffaf1}
 .pool-fa-banner>b{flex:1 1 100%;font-size:13px}
+/* RG-CL-048 · NSC (25-11-2026) */
+#nscPanel .nsc-import{border-left:4px solid #e8731a;margin-bottom:16px}
+#nscPanel .nsc-import h3{margin:0 0 4px}
+#nscPanel .nsc-group{border:1px solid #e5e5e5;border-radius:10px;padding:12px 14px;margin:14px 0}
+#nscPanel .nsc-group legend{font-weight:700;padding:0 6px;color:#111}
+#nscPanel .nsc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+#nscPanel .nsc-grid label{display:flex;flex-direction:column;gap:4px;font-size:.85rem}

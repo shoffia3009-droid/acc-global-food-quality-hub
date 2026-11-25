@@ -18,6 +18,7 @@ import {buildExpertAnswer} from './ai-expert.js';
 import {askQualityAi,aiErrorMessage,aiErrorDetail,renderMarkdownSafe} from './ai-llm.js';
 import {evaluateAuthAccess,isAuthCacheFresh} from './auth-access.js';
 import {buildRg063Workbook,buildRg001OriginalWorkbook,calculateRg063Total,calculateRg001,renderRg001Form,renderRg063Form,updateRg001Results,RG063_DEFECTS} from './reception-records.js';
+import {renderNscForm,parseNscSheet,nscNormalize,nscKey,NSC_KIND} from './nsc-analytics.js?v=20261125-1';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
 import { getAuth, initializeAuth, inMemoryPersistence, browserPopupRedirectResolver, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, sendEmailVerification, sendPasswordResetEmail, signOut, GoogleAuthProvider, signInWithPopup, signInWithRedirect, linkWithCredential, getRedirectResult, reauthenticateWithPopup, OAuthProvider, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
 import { getFirestore, collection, doc, setDoc, getDoc, getDocs, getDocFromServer, runTransaction, serverTimestamp, onSnapshot, writeBatch, Timestamp, uploadNeonFile, downloadNeonFile } from './neon-store.js';
@@ -619,7 +620,7 @@ function openReceptionSelector(){
  $('#receptionFlow')?.classList.add('hidden');
  $('#receptionMaterialForm')?.classList.add('hidden');
  $('#receptionRecordSelector')?.classList.add('hidden');
- $('#rg001Panel')?.classList.add('hidden');$('#rg063Panel')?.classList.add('hidden');
+ $('#rg001Panel')?.classList.add('hidden');$('#rg063Panel')?.classList.add('hidden');$('#nscPanel')?.classList.add('hidden');
  $('#rgAnalyticsPanel')?.classList.add('hidden');$('#rg063AnalyticsPanel')?.classList.add('hidden');
 }
 // Dashboard RG-CL-001: pantalla propia dentro de Recepciones; no reemplaza ni tapa los formularios.
@@ -639,13 +640,13 @@ function setReceptionSection(section){
  $('#receptionFlow')?.classList.remove('hidden');
  $('#receptionMaterialForm')?.classList.toggle('hidden',section!=='materiales');
  $('#receptionRecordSelector')?.classList.toggle('hidden',section!=='materia');
- $('#rg001Panel')?.classList.add('hidden');$('#rg063Panel')?.classList.add('hidden');
+ $('#rg001Panel')?.classList.add('hidden');$('#rg063Panel')?.classList.add('hidden');$('#nscPanel')?.classList.add('hidden');
  $('#recepTitle').textContent=section==='materia'?'Recepción de Materia Prima':'Recepción de Materiales e Insumos';
  if(section==='materiales'){$('#recepcionForm').elements.kind.value='materiales';}
  receptionRecordKind='';
 }
 function setReceptionRecordKind(kind){
- const normalized=kind==='rg-cl-001'?'rg-cl-001':'rg-cl-063';
+ const normalized=['rg-cl-001',NSC_KIND].includes(kind)?kind:'rg-cl-063';
  receptionRecordKind=normalized;
  $('#rgAnalyticsPanel')?.classList.add('hidden');$('#rg063AnalyticsPanel')?.classList.add('hidden');
  $('#receptionSelector')?.classList.add('hidden');
@@ -654,7 +655,8 @@ function setReceptionRecordKind(kind){
  $('#receptionRecordSelector')?.classList.add('hidden');
  $('#rg001Panel')?.classList.toggle('hidden',normalized!=='rg-cl-001');
  $('#rg063Panel')?.classList.toggle('hidden',normalized!=='rg-cl-063');
- $('#recepTitle').textContent=normalized==='rg-cl-001'?'RG-CL-001 · Nuez con Cáscara Seca':'RG-CL-063 · Almendra sin Cáscara';
+ $('#nscPanel')?.classList.toggle('hidden',normalized!==NSC_KIND);
+ $('#recepTitle').textContent=normalized==='rg-cl-001'?'RG-CL-001 · Nuez con Cáscara Seca':normalized===NSC_KIND?'RG-CL-048 · Nuez sin Cáscara Mecánica':'RG-CL-063 · Almendra sin Cáscara';
 }
 $('#changeReceptionSection')?.addEventListener('click',openReceptionSelector);
 $('#rgAnalyticsBack')?.addEventListener('click',openReceptionSelector);
@@ -662,6 +664,8 @@ $$('[data-reception-section]').forEach(button=>button.addEventListener('click',(
 $$('[data-reception-record-kind]').forEach(button=>button.addEventListener('click',()=>setReceptionRecordKind(button.dataset.receptionRecordKind)));
 $('#rg001Panel').innerHTML=renderRg001Form();
 $('#rg063Panel').innerHTML=renderRg063Form();
+$('#nscPanel').innerHTML=renderNscForm();
+$('#nscFile').addEventListener('change',e=>{const f=e.target.files?.[0];e.target.value='';if(f)void importNscFile(f)});
 $('#rg001Form').addEventListener('input',()=>updateRg001Results($('#rg001Form')));
 $('#rg001Form').addEventListener('change',()=>updateRg001Results($('#rg001Form')));
 $('#rg063Form').addEventListener('input',()=>{
@@ -671,7 +675,7 @@ $('#rg063Form').addEventListener('change',()=>{
  $('#rg063Form [data-rg063-total]').textContent=`${calculateRg063Total(formPlain($('#rg063Form'))).toFixed(1).replace('.',',')}%`;
 });
 function activeReceptionForm(){
- return receptionRecordKind==='rg-cl-001'?$('#rg001Form'):receptionRecordKind==='rg-cl-063'?$('#rg063Form'):$('#recepcionForm');
+ return receptionRecordKind==='rg-cl-001'?$('#rg001Form'):receptionRecordKind==='rg-cl-063'?$('#rg063Form'):receptionRecordKind===NSC_KIND?$('#nscForm'):$('#recepcionForm');
 }
 function stripExportOvFields(data={}){if(data?.kind==='exportacion'){delete data.ovNumero;delete data.ovFecha;}return data}
 function openDispatchSelector(){dispatchKind=null;clearRecordId($('#despachoForm'));$('#dispatchSelector')?.classList.remove('hidden');$('#dispatchFlow')?.classList.add('hidden')}
@@ -865,10 +869,11 @@ function autoSave(form,key,extra=()=>({})){let t;const save=()=>{const d=stripEx
 autoSave($('#recepcionForm'),'draft_recepcion');autoSave($('#despachoForm'),'draft_despacho',()=>({items:itemData(),controlPesos:weightData()}));
 autoSave($('#rg001Form'),'draft_recepcion_rg001');
 autoSave($('#rg063Form'),'draft_recepcion_rg063');
+autoSave($('#nscForm'),'draft_recepcion_nsc');
 function newestDraft(localDraft,cloudDraft){if(!localDraft)return cloudDraft;if(!cloudDraft)return localDraft;return String(cloudDraft.savedAt||'')>String(localDraft.savedAt||'')?cloudDraft:localDraft}
 async function restoreDrafts(){
  let cloud={};if(cloudReady&&currentUser&&db){try{const snap=await getDoc(doc(db,'borradoresUsuarios',currentUser.uid));if(snap.exists())cloud=snap.data()||{}}catch(e){console.error('Restore cloud draft',e)}}
- const receptionDrafts=[['draft_recepcion',null,$('#recepcionForm')],['draft_recepcion_rg001','rg-cl-001',$('#rg001Form')],['draft_recepcion_rg063','rg-cl-063',$('#rg063Form')]]
+ const receptionDrafts=[['draft_recepcion',null,$('#recepcionForm')],['draft_recepcion_rg001','rg-cl-001',$('#rg001Form')],['draft_recepcion_rg063','rg-cl-063',$('#rg063Form')],['draft_recepcion_nsc',NSC_KIND,$('#nscForm')]]
   .map(([key,kind,form])=>({key,kind,form,draft:newestDraft(local.get(key,null),cloud[key])})).filter(item=>item.draft)
   .sort((a,b)=>String(a.draft.savedAt||'').localeCompare(String(b.draft.savedAt||'')));
  for(const item of receptionDrafts){local.set(item.key,item.draft);fillForm(item.form,item.draft);if(item.kind==='rg-cl-001')updateRg001Results(item.form);if(item.kind==='rg-cl-063')$('#rg063Form [data-rg063-total]').textContent=`${calculateRg063Total(item.draft).toFixed(1).replace('.',',')}%`}
@@ -1125,6 +1130,7 @@ function validateReceptionDraft(data){
   if(percentage&&n>100)throw new Error('El porcentaje no puede superar 100 en '+field);
   data[field]=n;
  }
+ if(data.kind===NSC_KIND){Object.assign(data,nscNormalize(data));return}
  if(!['rg-cl-001','rg-cl-063'].includes(data.kind))validateReception(data);
 }
 function validateReception(data){
@@ -1189,6 +1195,35 @@ function confirmRecordIdentity(data){
 // 11-11-2026: el formulario invita a «Adjuntar Excel ya completado». Si lo adjuntado es el LIBRO RG-CL-001 / RG-CL-063
 // (una pestaña por recepción) y el formulario está vacío, no se guarda un registro vacío con el Excel: se leen sus hojas
 // con el mismo importador del dashboard (lotes, fechas, análisis), con su informe y su confirmación.
+// 25-11-2026 · RG-CL-048 (NSC): importa el libro Excel; una hoja = una recepción. Las hojas sin lote se identifican
+// con el lote que indique Calidad o, si se deja vacío, con «S/L <pestaña>». La condición R se conserva como Rechazado.
+async function importNscFile(file){
+ const status=$('#nscImportStatus');const say=t=>{if(status)status.textContent=t};
+ try{
+  if(!window.JSZip)throw new Error('No se cargó el lector de Excel. Abra la app con conexión.');
+  say('Leyendo '+file.name+'…');
+  const book=await readXlsx(await file.arrayBuffer(),window.JSZip);
+  const found=[],skipped=[];
+  for(const name of book.SheetNames){const p=parseNscSheet(book.Sheets[name],XLSX_LITE,name);if(p.record)found.push(p.record);else skipped.push(`${name}: ${p.skipped}`)}
+  if(!found.length)throw new Error('El archivo no tiene hojas RG-CL-048 con resultados.'+(skipped.length?'\n'+skipped.join('\n'):''));
+  for(const r of found){if(r.lote)continue;
+   const v=prompt(`Hoja «${r.hoja}» (${r.producto||'NSC'}, ${r.fecha||'sin fecha'}) no tiene N° de lote.\n\nEscriba el lote, o deje vacío para identificarla como «S/L ${r.hoja}».`,'');
+   if(v===null)return say('Importación cancelada.');
+   r.lote=String(v).trim()||`S/L ${r.hoja}`;r.alertas=(r.alertas||[]).filter(a=>!/Sin N° de lote/.test(a));if(!String(v).trim())r.alertas.push('Sin N° de lote en la planilla: identificada por la pestaña')}
+  const existing=new Set(records.filter(x=>x.kind===NSC_KIND&&x.estado!=='Anulado').map(nscKey));
+  const nuevos=found.filter(r=>!existing.has(nscKey(r))),repetidos=found.length-nuevos.length;
+  const resumen=nuevos.map(r=>`• ${r.hoja} · lote ${r.lote} · ${r.producto||''}${r.condicion==='R'?' · RECHAZADO':''}`).join('\n');
+  if(!nuevos.length)return say(`Las ${found.length} hojas ya estaban importadas. No se duplicó nada.`);
+  if(!confirm(`Se crearán ${nuevos.length} recepción(es) RG-CL-048${repetidos?` (${repetidos} ya existían y se omiten)`:''}:\n\n${resumen}\n\n¿Continuar?`))return say('Importación cancelada.');
+  let ok=0;const fails=[];
+  for(const r of nuevos){say(`Guardando ${ok+1} de ${nuevos.length}…`);
+   try{const data=nscNormalize({...r,proveedor:r.productor||'',estado:'Pendiente',origenImportacion:file.name.slice(0,200),alertas:(r.alertas||[]).slice(0,20)});await saveRecord('recepcion',{...data,type:'recepcion'});ok++}
+   catch(e){fails.push(`${r.hoja}: ${e.message}`)}}
+  say(`${ok} recepción(es) RG-CL-048 guardadas${repetidos?` · ${repetidos} ya existían`:''}${fails.length?` · ${fails.length} con error`:''}.`);
+  if(fails.length)alert('No se guardaron:\n'+fails.join('\n'));
+  renderAll();
+ }catch(e){say('');alert('No se pudo importar el Excel RG-CL-048: '+e.message)}
+}
 async function excelBookIn(form,kind){
  const files=[...(form.elements.adjuntos?.files||[])].filter(f=>/\.xlsx$/i.test(f.name));if(!files.length||!window.JSZip)return null;
  for(const file of files){try{const buf=await file.arrayBuffer();
@@ -1222,11 +1257,11 @@ async function submitRecord(event,type){
     }
     data.producto='Nuez con Cáscara Seca';data.lote=data.rg001_recepcion||'';
    }
-   if(data.kind==='rg-cl-063')data.proveedor=data.productor||data.proveedor||'';
+   if(data.kind==='rg-cl-063'||data.kind===NSC_KIND)data.proveedor=data.productor||data.proveedor||'';
    // AUD-A01 (22-10-2026): solo los formularios oficiales RG-CL-001/063 quedan como borrador Pendiente
    // (así lo exigen las reglas). Las recepciones generales respetan el estado elegido por Calidad,
    // que Firestore valida con receptionTransitionAllowed().
-   if(['rg-cl-001','rg-cl-063'].includes(data.kind)||!data.estado)data.estado='Pendiente';
+   if(['rg-cl-001','rg-cl-063',NSC_KIND].includes(data.kind)||!data.estado)data.estado='Pendiente';
    validateReceptionDraft(data);
   }
   if(type==='despacho'){
@@ -1242,7 +1277,7 @@ async function submitRecord(event,type){
   confirmRecordIdentity(data);
   const rec=await saveRecord(type,data,form);
   // A committed local record survives a failed or delayed cloud draft cleanup.
-  void clearDraft(type==='recepcion'?(data.kind==='rg-cl-001'?'draft_recepcion_rg001':data.kind==='rg-cl-063'?'draft_recepcion_rg063':'draft_recepcion'):`draft_${type}`);
+  void clearDraft(type==='recepcion'?(data.kind==='rg-cl-001'?'draft_recepcion_rg001':data.kind==='rg-cl-063'?'draft_recepcion_rg063':data.kind===NSC_KIND?'draft_recepcion_nsc':'draft_recepcion'):`draft_${type}`);
   alert(saveNotice(rec,type==='despacho'?'Despacho':'Recepción'));
   // AUD-C01: form.reset() no limpia inputs ocultos; sin esto el siguiente registro nuevo sobrescribía al anterior.
   const kind=data.kind;form.reset();clearRecordId(form);
@@ -1255,6 +1290,7 @@ async function submitRecord(event,type){
 $('#recepcionForm').onsubmit=e=>submitRecord(e,'recepcion');
 $('#rg001Form').noValidate=true;$('#rg001Form').onsubmit=e=>submitRecord(e,'recepcion');
 $('#rg063Form').noValidate=true;$('#rg063Form').onsubmit=e=>submitRecord(e,'recepcion');
+$('#nscForm').noValidate=true;$('#nscForm').onsubmit=e=>submitRecord(e,'recepcion');
 $('#despachoForm').onsubmit=e=>submitRecord(e,'despacho');
 $$('#despachoForm input[type="file"][name^="fotos"]').forEach(inp=>inp.addEventListener('change',()=>{const el=$(`[data-photo-for="${inp.name}"]`);if(el)el.textContent=inp.files.length?`${inp.files.length} foto(s) seleccionada(s)`:'Sin fotos'}));
 

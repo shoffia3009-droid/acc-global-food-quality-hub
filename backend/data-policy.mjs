@@ -110,7 +110,7 @@ async function validRecord(before,data,user,lookup,now){
  const metadata=new Set(['revision','updatedAtServer','updatedBy','lastAuditId','revisionEvidencia','historialRevisionEvidencia','evidenciasRetiradas','conformado','anuladoPor','anuladoAt','motivoAnulacion','fechaAnulacion','observaciones']);
  if(before&&changed(before,data).every(k=>metadata.has(k)))return;
  if(data.type==='recepcion'){
-  if(['rg-cl-001','rg-cl-063'].includes(data.kind)){requireRule(['Pendiente','Anulado'].includes(data.estado),'Official forms are saved as drafts');return;}
+  if(['rg-cl-001','rg-cl-063','rg-cl-048'].includes(data.kind)){requireRule(['Pendiente','Anulado'].includes(data.estado),'Official forms are saved as drafts');return;}
   requireRule(['fruta','materiales'].includes(data.kind),'Invalid reception kind');
   for(const [key,max] of [['fecha',20],['proveedor',250],['producto',250],['lote',160],['fechaElaboracion',20],['fechaVencimiento',20]])requireRule(text(data[key],max),'Missing reception '+key);
   for(const key of ['cantidadEsperada','cantidadRecibida'])if(data[key]!==undefined&&data[key]!=='')requireRule(number(data[key])&&data[key]>=0,'Invalid reception quantity');
