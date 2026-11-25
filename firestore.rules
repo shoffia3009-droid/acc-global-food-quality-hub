@@ -432,7 +432,7 @@ service cloud.firestore {
       // Los formularios oficiales pueden guardarse incompletos como Pendiente.
       // Autenticación, rol, propietario, revisión y auditoría se validan en qualityRecords.
       return (
-        request.resource.data.kind in ['rg-cl-001','rg-cl-063']
+        request.resource.data.kind in ['rg-cl-001','rg-cl-063','rg-cl-048']
         // 23-10-2026 (h4): también 'Anulado'. Antes un RG-CL-001/063 de prueba NO se podía anular nunca
         // (quedaba rechazado en la cola). La anulación sigue exigiendo Administradora y motivo
         // (validStateTransition + validAnulationMetadata) y no se permite al crear (validCreateState).
