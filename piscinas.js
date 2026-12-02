@@ -547,7 +547,7 @@ export function mountPools(host, api) {
   const current=(list)=>{const r=replacedIds();return list.filter((e)=>!r.has(e.id))};
   const receptionEvents=()=>current(events.filter(isRx)).filter(inSeason).sort(byDate);
   const revisionEvents=()=>current(events.filter(isRv)).filter(inSeason).sort(byDate);
-  function renderSeasonSelect(){const sel=q("#poolSeason");if(!sel)return;if(!qhSeason)qhSeason=currentSeason();const opts=seasonsAvailable();sel.innerHTML=opts.map((x)=>`<option value="${x}" ${x===qhSeason?"selected":""}>Temporada ${x}${x===currentSeason()?" (actual)":""}</option>`).join("")+`<option value="todas" ${qhSeason==="todas"?"selected":""}>Todas las temporadas</option>`;sel.onchange=()=>{qhSeason=sel.value;renderReceptions()}}
+  function renderSeasonSelect(){const sel=q("#poolSeason");if(!sel)return;qhSeason=currentSeason();const lab=sel.closest(".qh-season");if(lab)lab.hidden=true;return;const opts=seasonsAvailable();sel.innerHTML=opts.map((x)=>`<option value="${x}" ${x===qhSeason?"selected":""}>Temporada ${x}${x===currentSeason()?" (actual)":""}</option>`).join("")+`<option value="todas" ${qhSeason==="todas"?"selected":""}>Todas las temporadas</option>`;sel.onchange=()=>{qhSeason=sel.value;renderReceptions()}}
   const sumOf=(d,list)=>{const v=list.map(([,k])=>rxNum(d[k])).filter((x)=>x!==null);return v.length?v.reduce((a,b)=>a+b,0):null};
   function rxSummary(d){
     const sizes=RX_SIZES.map(([l,k])=>[l,rxNum(d[k])]).filter(([,v])=>v!==null&&v>0);
@@ -612,46 +612,60 @@ export function mountPools(host, api) {
 
   // 17-11-2026 · Cargar recepciones desde la planilla de Calidad (hoja RECEPCIONES, mismo formato que «Descargar Excel»).
 
-  // 17-11-2026 · Panel de calidad de recepciones: calibre, pedicelo, color y defectos (ponderado por kilos).
+  // 02-12-2026 · Panel de calidad de recepciones (rediseño): solo temporada actual, sin color (no se registra en la planilla).
   let dashPeriod="temporada",dashProd="";
   function renderQualityDashboard(){
-    const hostD=q("#poolDashboard");if(!hostD)return;const all=receptionEvents();
+    const hostD=q("#poolDashboard");if(!hostD)return;
+    const season=currentSeason();
+    const all=current(events.filter(isRx)).filter((e)=>seasonOf(evDate(e))===season).sort(byDate);
     if(!all.length){hostD.innerHTML="";return}
     const today=date(),from=dashPeriod==="hoy"?today:dashPeriod==="7d"?new Date(Date.now()-6*864e5).toISOString().slice(0,10):"";
-    const prods=[...new Set(all.map((e)=>String(e.data.productor||"").trim().toUpperCase()).filter(Boolean))].sort();
-    const list=all.filter((e)=>(!from||String(e.data.fecha||"")>=from)&&(!dashProd||String(e.data.productor||"").trim().toUpperCase()===dashProd));
-    const w=(k)=>weighted(list,k),pc=(v)=>v===null?"—":rxFmt(v)+" %";
-    const kilos=list.reduce((a,e)=>a+(rxNum(e.data.kilos)||0),0);
-    const sizes=RX_SIZES.map(([l,k])=>[l,w(k)]).filter(([,v])=>v!==null&&v>0),top=sizes.slice().sort((a,b)=>b[1]-a[1])[0];
-    const ped=RX_PED.map(([l,k])=>[l,w(k)]).filter(([,v])=>v!==null);
-    const col=RX_COLOR.map(([l,k])=>[l,w(k)]).filter(([,v])=>v!==null&&v>0);
+    const up=(e)=>String(e.data.productor||"").trim().toUpperCase();
+    const prods=[...new Set(all.map(up).filter(Boolean))].sort();
+    if(dashProd&&!prods.includes(dashProd))dashProd="";
+    const list=all.filter((e)=>(!from||String(e.data.fecha||"")>=from)&&(!dashProd||up(e)===dashProd));
+    const w=(k)=>weighted(list,k),pc=(v)=>v===null||v===undefined?"—":rxFmt(v)+"<small>%</small>";
+    const kg=(e)=>rxNum(e.data.kilos)||0,f1=(v)=>v===null||v===undefined?"—":v.toLocaleString("es-CL",{minimumFractionDigits:1,maximumFractionDigits:1});
+    const kilos=list.reduce((a,e)=>a+kg(e),0);
+    const sizes=RX_SIZES.map(([l,k])=>[l,w(k)||0]);
+    const top=sizes.filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1])[0];
+    const ped=RX_PED.map(([l,k])=>[l,w(k)]).filter(([,v])=>v!==null&&v>0);
     const defs=RX_DEF.map(([l,k])=>[l,w(k)]).filter(([,v])=>v!==null&&v>0).sort((a,b)=>b[1]-a[1]),totalDef=defs.reduce((a,[,v])=>a+v,0);
-    const bars=(rows,cls="")=>{const mx=Math.max(1,...rows.map(([,v])=>v));return rows.length?`<div class="qd-bars ${cls}">${rows.map(([l,v])=>`<div class="qd-bar"><span>${escape(l)}</span><i><b style="width:${(v/mx*100).toFixed(1)}%"></b></i><em>${rxFmt(v)} %</em></div>`).join("")}</div>`:'<p class="rv-empty">Sin datos en el período</p>'};
-    const stack=(rows,colors)=>{const t=rows.reduce((a,[,v])=>a+v,0)||1;return rows.length?`<div class="qd-stack">${rows.map(([l,v],i)=>`<span style="flex:${v/t};background:${colors[i%colors.length]}" title="${escape(l)}: ${rxFmt(v)} %"></span>`).join("")}</div><ul class="qd-legend">${rows.map(([l,v],i)=>`<li><i style="background:${colors[i%colors.length]}"></i>${escape(l)} <b>${rxFmt(v)} %</b></li>`).join("")}</ul>`:'<p class="rv-empty">Sin datos en el período</p>'};
-    const byProd=[...new Set(list.map((e)=>String(e.data.productor||"").trim().toUpperCase()))].map((pr)=>{const L=list.filter((e)=>String(e.data.productor||"").trim().toUpperCase()===pr),wk=(k)=>weighted(L,k),sz=RX_SIZES.map(([l,k])=>[l,wk(k)]).filter(([,v])=>v).sort((a,b)=>b[1]-a[1])[0],df=RX_DEF.map(([,k])=>wk(k)).filter((v)=>v!==null).reduce((a,b)=>a+b,0);return {pr,n:L.length,kg:L.reduce((a,e)=>a+(rxNum(e.data.kilos)||0),0),brix:wk("brix"),ped:wk("pedicelo"),sz,df,caoba:wk("colorRojoCaoba")}}).sort((a,b)=>b.n-a.n);
-    hostD.innerHTML=`<div class="panel qs-panel qd"><div class="qs-head"><div><p class="eyebrow">PANEL DE CALIDAD · RECEPCIÓN DE CEREZAS</p><h2>Indicadores de recepción</h2><p>Calibre, pedicelo, color y defectos de las recepciones RG-CL-023a, ponderados por kilos cuando están informados.</p></div><div class="qs-tools"><select data-qd-period aria-label="Período"><option value="temporada" ${dashPeriod==="temporada"?"selected":""}>${qhSeason==="todas"?"Todas las temporadas":"Temporada "+escape(qhSeason)}</option><option value="7d" ${dashPeriod==="7d"?"selected":""}>Últimos 7 días</option><option value="hoy" ${dashPeriod==="hoy"?"selected":""}>Hoy</option></select><select data-qd-prod aria-label="Productor"><option value="">Todos los productores</option>${prods.map((p)=>`<option ${p===dashProd?"selected":""}>${escape(p)}</option>`).join("")}</select></div></div>
-    <div class="qs-kpis qd-kpis"><div><b>${list.length}</b><small>Recepciones</small></div><div><b>${kilos?rxKg(kilos):"—"}</b><small>Kilos</small></div><div><b>${rxFmt(w("brix"))}</b><small>°Brix promedio</small></div><div class="qd-hl"><b>${pc(w("pedicelo"))}</b><small>Con pedicelo</small></div><div class="qd-hl"><b>${top?escape(top[0]):"—"}</b><small>Calibre principal${top?" · "+rxFmt(top[1])+" %":""}</small></div><div class="qd-hl"><b>${pc(w("colorRojoCaoba"))}</b><small>Color rojo caoba</small></div><div><b>${defs.length?rxFmt(totalDef)+" %":"—"}</b><small>Defectos (total)</small></div></div>
-    <div class="qd-grid"><section><h3>Calibre</h3>${bars(sizes)}</section><section><h3>Pedicelo</h3>${stack(ped,["#1f7a3a","#b4232e","#d99a1e","#8a6d3b"])}<h3>Color</h3>${stack(col,["#e0353f","#7a1020"])}</section><section><h3>Defectos principales</h3>${bars(defs.slice(0,7),"qd-def")}</section></div>
-    ${byProd.length>1||!dashProd?`<h3 class="qd-h">Por productor</h3><div class="rh-wrap"><table class="rh-table"><thead><tr><th>Productor</th><th class="num">Recepciones</th><th class="num">Kilos</th><th class="num">°Brix</th><th class="num">Con pedicelo</th><th>Calibre principal</th><th class="num">Rojo caoba</th><th class="num">Defectos</th></tr></thead><tbody>${byProd.map((r)=>`<tr><td><b>${escape(r.pr)}</b></td><td class="num">${r.n}</td><td class="num">${r.kg?rxKg(r.kg):"—"}</td><td class="num">${rxFmt(r.brix)}</td><td class="num">${pc(r.ped)}</td><td>${r.sz?escape(r.sz[0])+` <small>${rxFmt(r.sz[1])} %</small>`:"—"}</td><td class="num">${pc(r.caoba)}</td><td class="num">${rxFmt(r.df)} %</td></tr>`).join("")}</tbody></table></div>`:""}</div>`;
-    // Comparativo por temporada (todas las temporadas con recepciones, independiente del selector).
-    const allRx=current(events.filter(isRx)).filter((e)=>!dashProd||String(e.data.productor||"").trim().toUpperCase()===dashProd);
-    const seasons=[...new Set(allRx.map((e)=>seasonOf(evDate(e))).filter(Boolean))].sort();
-    if(seasons.length){
-      const SC=["#1b1d21","#b51d2a","#9aa0a6","#d99a1e"],sc=(i)=>SC[(seasons.length-1-i)%SC.length];
-      const per=seasons.map((se)=>{const L=allRx.filter((e)=>seasonOf(evDate(e))===se),wk=(k)=>weighted(L,k);const sz=RX_SIZES.map(([l,k])=>[l,wk(k)]);const top=sz.filter(([,v])=>v).sort((a,b)=>b[1]-a[1])[0];const df=RX_DEF.map(([,k])=>wk(k)).filter((v)=>v!==null);return {se,L,n:L.length,kg:L.reduce((a,e)=>a+(rxNum(e.data.kilos)||0),0),brix:wk("brix"),ped:wk("pedicelo"),sin:wk("sinPedicelo"),caoba:wk("colorRojoCaoba"),def:df.length?df.reduce((a,b)=>a+b,0):null,sz,top,defs:RX_DEF.map(([l,k])=>[l,wk(k)])}});
-      const row=(label,f,fmt)=>`<tr><td>${label}</td>${per.map((x)=>`<td class="num">${fmt(f(x))}</td>`).join("")}</tr>`;
-      const f1=(v)=>v===null||v===undefined?"—":rxFmt(v),fp=(v)=>v===null||v===undefined?"—":rxFmt(v)+" %";
-      const sizeRows=RX_SIZES.filter(([,k],i)=>per.some((x)=>x.sz[i][1])).map(([l],i0)=>{const i=RX_SIZES.findIndex(([ll])=>ll===l);return [l,per.map((x)=>x.sz[i][1]||0)]});
-      const mx=Math.max(1,...sizeRows.flatMap(([,v])=>v));
-      const defRows=RX_DEF.map(([l],i)=>[l,per.map((x)=>x.defs[i][1]||0)]).filter(([,v])=>v.some(Boolean)).sort((a,b)=>Math.max(...b[1])-Math.max(...a[1])).slice(0,7);
-      const mxd=Math.max(1,...defRows.flatMap(([,v])=>v));
-      const grouped=(rows,m)=>`<div class="qd-gbars">${rows.map(([l,vals])=>`<div class="qd-gbar"><span>${escape(l)}</span><div>${vals.map((v,i)=>`<p><i style="width:${(v/m*100).toFixed(1)}%;background:${sc(i)}"></i><em>${v?rxFmt(v)+" %":"—"}</em></p>`).join("")}</div></div>`).join("")}</div>`;
-      hostD.querySelector(".qd").insertAdjacentHTML("beforeend",`<div class="qd-compare"><div class="qs-head"><div><p class="eyebrow">COMPARATIVO</p><h2>Comparación entre temporadas</h2><p>Mismos indicadores para cada temporada (julio a junio)${dashProd?" · "+escape(dashProd):""}.</p></div><ul class="qd-legend qd-seasons">${per.map((x,i)=>`<li><i style="background:${sc(i)}"></i>Temporada ${escape(x.se)}</li>`).join("")}</ul></div>
-      <section class="qd-wide qd-ind"><h3>Indicadores</h3><div class="rh-wrap"><table class="rh-table"><thead><tr><th>Indicador</th>${per.map((x,i)=>`<th class="num"><i class="qd-dot" style="background:${sc(i)}"></i>${escape(x.se)}</th>`).join("")}</tr></thead><tbody>${row("Recepciones",(x)=>x.n,(v)=>v)}${row("Kilos",(x)=>x.kg||null,(v)=>v?rxKg(v):"—")}${row("°Brix promedio",(x)=>x.brix,f1)}${row("Con pedicelo",(x)=>x.ped,fp)}${row("Sin pedicelo",(x)=>x.sin,fp)}${row("Calibre principal",(x)=>x.top,(t)=>t?`${escape(t[0])} <small>${rxFmt(t[1])} %</small>`:"—")}${row("Rojo caoba",(x)=>x.caoba,fp)}${row("Defectos (total)",(x)=>x.def,fp)}</tbody></table></div></section>
-      <div class="qd-grid qd-grid-2"><section><h3>Calibre por temporada</h3>${sizeRows.length?grouped(sizeRows,mx):'<p class="rv-empty">Sin datos</p>'}</section>
-      <section><h3>Defectos principales por temporada</h3>${defRows.length?grouped(defRows,mxd):'<p class="rv-empty">Sin datos</p>'}</section></div></div>`);
-    }
-    hostD.querySelector("[data-qd-period]").onchange=(e)=>{dashPeriod=e.target.value;renderQualityDashboard()};
+    const camiones=list.filter((e)=>kg(e)>0).length;
+    const days=[...new Set(list.map((e)=>e.data.fecha).filter(Boolean))].sort();
+    const perDay=days.map((d)=>[d,list.filter((e)=>e.data.fecha===d).reduce((a,e)=>a+kg(e),0)]);
+    const last=days[days.length-1];
+    const periodLbl=dashPeriod==="hoy"?"Hoy":dashPeriod==="7d"?"Últimos 7 días":"Temporada "+season;
+    const empty='<p class="qx-empty">Sin datos en el período</p>';
+    const cols=(rows,unit="%")=>{const mx=Math.max(1,...rows.map(([,v])=>v));const tp=rows.reduce((m,r,i)=>r[1]>rows[m][1]?i:m,0);return `<div class="qx-cols" style="--n:${rows.length}">${rows.map(([l,v],i)=>`<div class="qx-col${i===tp&&v>0?" top":""}" title="${escape(l)}: ${rxFmt(v)} ${unit}"><em>${v>0?rxFmt(v):""}</em><i style="height:${(v/mx*100).toFixed(1)}%"></i><span>${escape(l)}</span></div>`).join("")}</div>`};
+    const hbars=(rows)=>{const mx=Math.max(1,...rows.map(([,v])=>v));return rows.length?`<div class="qx-hbars">${rows.map(([l,v],i)=>`<div class="qx-hbar${i===0?" top":""}"><span>${escape(l)}</span><i><b style="width:${(v/mx*100).toFixed(1)}%"></b></i><em>${rxFmt(v)} %</em></div>`).join("")}</div>`:empty};
+    const PEDC=["#f2b705","#17191b","#8a8f96","#d6d8dc"];
+    const pedT=ped.reduce((a,[,v])=>a+v,0)||1;
+    const pedHtml=ped.length?`<div class="qx-ring" style="background:conic-gradient(${(()=>{let acc=0;return ped.map(([,v],i)=>{const s=acc;acc+=v/pedT*100;return `${PEDC[i%4]} ${s.toFixed(2)}% ${acc.toFixed(2)}%`}).join(",")})()})"><div><b>${rxFmt(w("pedicelo"))}<small>%</small></b><span>con pedicelo</span></div></div><ul class="qx-legend">${ped.map(([l,v],i)=>`<li><i style="background:${PEDC[i%4]}"></i>${escape(l)}<b>${rxFmt(v)} %</b></li>`).join("")}</ul>`:empty;
+    const byProd=prods.filter((p)=>!dashProd||p===dashProd).map((pr)=>{const L=list.filter((e)=>up(e)===pr);if(!L.length)return null;const wk=(k)=>weighted(L,k),sz=RX_SIZES.map(([l,k])=>[l,wk(k)]).filter(([,v])=>v).sort((a,b)=>b[1]-a[1])[0],df=RX_DEF.map(([,k])=>wk(k)).filter((v)=>v!==null).reduce((a,b)=>a+b,0);return {pr,n:L.length,kg:L.reduce((a,e)=>a+kg(e),0),brix:wk("brix"),ped:wk("pedicelo"),sz,df}}).filter(Boolean).sort((a,b)=>b.kg-a.kg||b.n-a.n);
+    const mxKg=Math.max(1,...byProd.map((r)=>r.kg));
+    const mxDay=Math.max(1,...perDay.map(([,v])=>v));
+    hostD.innerHTML=`<div class="qx">
+    <header class="qx-hero">
+      <div class="qx-title"><p>PANEL DE CALIDAD · RECEPCIÓN DE CEREZAS</p><h2>Indicadores de recepción</h2><span>${escape(periodLbl)}${dashProd?" · "+escape(dashProd):""}${last?" · último análisis "+escape(rxDate(last)):""}</span></div>
+      <div class="qx-tools"><div class="qx-seg" role="group" aria-label="Período">${[["temporada","Temporada"],["7d","7 días"],["hoy","Hoy"]].map(([v,l])=>`<button type="button" data-qd-period="${v}" class="${dashPeriod===v?"on":""}" aria-pressed="${dashPeriod===v}">${l}</button>`).join("")}</div><select data-qd-prod aria-label="Productor"><option value="">Todos los productores</option>${prods.map((p)=>`<option ${p===dashProd?"selected":""}>${escape(p)}</option>`).join("")}</select></div>
+      <div class="qx-kpis">
+        <div class="qx-main"><small>Kilos recibidos</small><b>${kilos?rxKg(kilos):"—"}</b><span>${list.length} análisis · ${camiones} con kilos</span></div>
+        <div><small>°Brix promedio</small><b>${f1(w("brix"))}</b></div>
+        <div><small>Con pedicelo</small><b>${pc(w("pedicelo"))}</b></div>
+        <div><small>Calibre principal</small><b>${top?escape(top[0]):"—"}</b><span>${top?rxFmt(top[1])+" % de la fruta":""}</span></div>
+        <div class="qx-alert"><small>Defectos (total)</small><b>${defs.length?pc(totalDef):"—"}</b><span>${defs[0]?"Principal: "+escape(defs[0][0]):""}</span></div>
+      </div>
+    </header>
+    ${list.length?`<div class="qx-grid">
+      <section class="qx-card qx-span2"><h3>Curva de calibre <small>% ponderado por kilos</small></h3>${cols(sizes)}</section>
+      <section class="qx-card"><h3>Pedicelo</h3>${pedHtml}</section>
+      <section class="qx-card qx-span2"><h3>Defectos principales <small>% sobre la fruta analizada</small></h3>${hbars(defs.slice(0,8))}</section>
+      <section class="qx-card"><h3>Kilos por día</h3>${perDay.length>1?`<div class="qx-days">${perDay.map(([d,v])=>`<div title="${escape(rxDate(d))}: ${rxKg(v)} kg"><i style="height:${(v/mxDay*100).toFixed(1)}%"></i><span>${escape(rxDate(d).slice(0,2))}</span></div>`).join("")}</div>`:perDay.length?`<p class="qx-big">${rxKg(perDay[0][1])} kg<small>${escape(rxDate(perDay[0][0]))}</small></p>`:empty}</section>
+    </div>
+    ${byProd.length?`<section class="qx-card qx-prod"><h3>Por productor <small>ordenado por kilos</small></h3><div class="rh-wrap"><table class="qx-table"><thead><tr><th>Productor</th><th class="num">Análisis</th><th>Kilos</th><th class="num">°Brix</th><th class="num">Con pedicelo</th><th>Calibre principal</th><th class="num">Defectos <small>vs prom.</small></th></tr></thead><tbody>${byProd.map((r)=>`<tr><td><b>${escape(r.pr)}</b></td><td class="num">${r.n}</td><td><div class="qx-kgcell"><i><b style="width:${(r.kg/mxKg*100).toFixed(1)}%"></b></i><span>${r.kg?rxKg(r.kg):"—"}</span></div></td><td class="num">${f1(r.brix)}</td><td class="num">${r.ped===null?"—":rxFmt(r.ped)+" %"}</td><td>${r.sz?escape(r.sz[0])+` <small>${rxFmt(r.sz[1])} %</small>`:"—"}</td><td class="num"><span class="qx-pill${r.df>=totalDef+5?" hi":r.df<=totalDef-5?"":" mid"}" title="Promedio del período: ${rxFmt(totalDef)} %">${rxFmt(r.df)} %</span></td></tr>`).join("")}</tbody></table></div></section>`:""}`:`<div class="qx-card">${empty}</div>`}
+    </div>`;
+    hostD.querySelectorAll("[data-qd-period]").forEach((b)=>b.onclick=()=>{dashPeriod=b.dataset.qdPeriod;renderQualityDashboard()});
     hostD.querySelector("[data-qd-prod]").onchange=(e)=>{dashProd=e.target.value;renderQualityDashboard()};
   }
   async function importQualitySheet(file){
