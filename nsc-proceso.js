@@ -1,19 +1,29 @@
 // 02-12-2026 · Proceso NSC en vivo (RG-CL-048 · Registro calidad nueces sin cáscara mecánica).
 // Cada análisis (cada 20–30 min) se guarda como evento propio y aparece en todos los equipos sin recargar.
 // Carga por foto: Gemini (Firebase AI Logic, plan gratuito) lee la ficha; la persona revisa y confirma.
-// Eventos solo se agregan (colección nscEventos); una corrección o anulación referencia al evento anterior.
+// Eventos solo se agregan (colección nscEventos); editar o anular crea un evento nuevo que referencia al anterior.
 
 export const NSC_PRES = [
-  ['halves', 'Halves (mitades)', 'Halves'],
-  ['trozoGrande', 'Trozo grande', 'T. grande'],
-  ['trozoMediano', 'Trozo mediano', 'T. mediano'],
-  ['trozo6a9', 'Trozo 6 a 9 mm', '6–9 mm'],
-  ['trozo3a6', 'Trozo 3 a 6 mm', '3–6 mm'],
-  ['impurezas', 'Impurezas', 'Impurezas'],
-  ['cascaraPepa', 'Cáscara + pepa', 'Cásc.+pepa'],
-  ['bombones', 'Mitades unidas (bombones)', 'Bombones'],
-  ['materiaExtrana', 'Materia extraña', 'M. extraña']
+  ['halves', 'Halves (mitades)', 'Halves'], ['trozoGrande', 'Trozo grande', 'T. grande'], ['trozoMediano', 'Trozo mediano', 'T. mediano'],
+  ['trozo6a9', 'Trozo 6 a 9 mm', '6–9 mm'], ['trozo3a6', 'Trozo 3 a 6 mm', '3–6 mm'], ['impurezas', 'Impurezas', 'Impurezas'],
+  ['cascaraPepa', 'Cáscara + pepa', 'Cásc.+pepa'], ['bombones', 'Mitades unidas (bombones)', 'Bombones'], ['materiaExtrana', 'Materia extraña', 'M. extraña']
 ];
+export const NSC_COLOR = [
+  ['extraLight', 'Extra Light', 'E. Light'], ['light', 'Light', 'Light'], ['lightAmbar', 'Light ámbar', 'L. ámbar'], ['ambar', 'Ámbar', 'Ámbar'],
+  ['amarillaI', 'Amarilla I', 'Am. I'], ['amarillaII', 'Amarilla II', 'Am. II'], ['amarillaIII', 'Amarilla III', 'Am. III']
+];
+export const NSC_DEF = [
+  ['hongoActivo', 'Hongo activo', 'H. activo'], ['hongoInactivo', 'Hongo inactivo', 'H. inactivo'], ['resecaLeve', 'Reseca leve', 'Res. leve'],
+  ['resecaGrave', 'Reseca grave', 'Res. grave'], ['danoInsecto', 'Daño de insecto', 'D. insecto'], ['manchaNaranja', 'Mancha naranja', 'M. naranja'],
+  ['mancha', 'Mancha', 'Mancha'], ['rancia', 'Rancia / cristalina', 'Rancia'], ['danoMecanico', 'Daño mecánico', 'D. mecánico'], ['otros', 'Otros', 'Otros']
+];
+export const NSC_GROUPS = [
+  { id: 'pres', title: 'Presentación', tot: 'totalG', items: NSC_PRES },
+  { id: 'color', title: 'Color', tot: 'colorTotalG', items: NSC_COLOR },
+  { id: 'def', title: 'Defectos internos', tot: 'defTotalG', items: NSC_DEF }
+];
+const ALL_KEYS = NSC_GROUPS.flatMap((g) => g.items.map(([k]) => k));
+const BASE_FIELDS = ['hora', 'linea', 'calidad', 'humedad', 'mariposasKg', 'selladora', 'condicion', ...NSC_GROUPS.map((g) => g.tot)];
 
 // Definiciones impresas en el formato RG-CL-048 (versión 3, 28-05-2024).
 export const NSC_NORMA = [
@@ -36,18 +46,24 @@ export const nscNum = (v) => {
 const fmt = (n, d = 1) => n === null || n === undefined || !Number.isFinite(n) ? '—' : n.toLocaleString('es-CL', { minimumFractionDigits: d, maximumFractionDigits: d });
 const procKey = (v) => String(v ?? '').replace(/[^\dA-Za-z-]/g, '');
 const hhmm = (v) => { const m = String(v ?? '').trim().match(/^(\d{1,2})[:.,h ]?(\d{2})$/); return m ? `${m[1].padStart(2, '0')}:${m[2]}` : String(v ?? '').trim(); };
+const avg = (xs) => { const v = xs.filter((x) => x !== null && x !== undefined && Number.isFinite(x)); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+const sumOf = (o, items) => { let s = 0, any = false; for (const [k] of items) if (o[k] !== null && o[k] !== undefined) { s += o[k]; any = true; } return any ? s : null; };
 
-/** Calcula los % de presentación desde los gramos (si la ficha no los trae) y el total en gramos. */
+/** Normaliza un análisis: números, % calculados desde gramos por grupo (si la ficha no los trae). */
 export function nscAnalysis(a) {
-  const g = {}, p = {};
-  for (const [k] of NSC_PRES) { g[k] = nscNum(a.g?.[k]); p[k] = nscNum(a.p?.[k]); }
-  const sum = NSC_PRES.reduce((s, [k]) => s + (g[k] || 0), 0);
-  const total = nscNum(a.totalG) || sum || null;
-  if (total) for (const [k] of NSC_PRES) if (p[k] === null && g[k] !== null) p[k] = Math.round(g[k] / total * 1000) / 10;
-  return { ...a, hora: hhmm(a.hora), g, p, totalG: total, humedad: nscNum(a.humedad), mariposasKg: nscNum(a.mariposasKg) };
+  const g = {}, p = {}, tot = {};
+  for (const grp of NSC_GROUPS) {
+    for (const [k] of grp.items) { g[k] = nscNum(a.g?.[k]); p[k] = nscNum(a.p?.[k]); }
+    const total = nscNum(a[grp.tot]) || sumOf(g, grp.items) || null;
+    tot[grp.tot] = total;
+    if (total) for (const [k] of grp.items) if (p[k] === null && g[k] !== null) p[k] = Math.round(g[k] / total * 1000) / 10;
+  }
+  return { ...a, ...tot, hora: hhmm(a.hora), g, p, humedad: nscNum(a.humedad), mariposasKg: nscNum(a.mariposasKg), condicion: String(a.condicion || '').trim().toUpperCase().slice(0, 1) };
 }
+export const nscDefTotal = (a) => sumOf(a.p, NSC_DEF);
+const colorTop = (a) => NSC_COLOR.map(([k, l]) => [l, a.p[k]]).filter(([, v]) => v).sort((x, y) => y[1] - x[1])[0];
 
-/** Estado vigente: aplica anulaciones y reemplazos sobre la lista de eventos. */
+/** Estado vigente: aplica anulaciones y reemplazos (ediciones) sobre la lista de eventos. */
 export function nscState(events) {
   const dead = new Set(events.map((e) => e.reemplaza).filter(Boolean));
   const live = events.filter((e) => !dead.has(e.id) && e.kind !== 'anulacion');
@@ -62,8 +78,8 @@ export function nscState(events) {
     if (!procs.has(k)) procs.set(k, { proceso: k, at: e.at });
     const p = procs.get(k);
     p.analisis ||= []; p.pesajes ||= [];
-    if (e.kind === 'analisis') p.analisis.push({ ...nscAnalysis(e.data), id: e.id, at: e.at, by: e.by });
-    if (e.kind === 'pesaje') p.pesajes.push({ hora: hhmm(e.data.hora), peso: nscNum(e.data.peso), id: e.id, at: e.at, by: e.by });
+    if (e.kind === 'analisis') p.analisis.push({ ...nscAnalysis(e.data), raw: e.data, id: e.id, at: e.at, by: e.by, editado: !!e.reemplaza });
+    if (e.kind === 'pesaje') p.pesajes.push({ hora: hhmm(e.data.hora), peso: nscNum(e.data.peso), fecha: e.data.fecha, id: e.id, at: e.at, by: e.by });
     if (String(e.at) > String(p.last || '')) p.last = e.at;
   }
   for (const p of procs.values()) {
@@ -74,81 +90,85 @@ export function nscState(events) {
   return [...procs.values()].sort((a, b) => String(b.last || b.at).localeCompare(String(a.last || a.at)));
 }
 
-const avg = (xs) => { const v = xs.filter((x) => x !== null && x !== undefined && Number.isFinite(x)); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
-
+const keysJson = (items) => '{' + items.map(([k]) => `"${k}":null`).join(',') + '}';
 export const OCR_PROMPT = `Eres un digitador experto del Departamento de Calidad de ACC Global Food (Chile).
-La imagen es el formato RG-CL-048 «Registro calidad nueces sin cáscara mecánica», llenado a mano. Puede venir girado.
-Extrae SOLO lo que está escrito. No inventes ni completes datos. Si una celda está vacía, tachada o ilegible usa null.
+La imagen es el formato RG-CL-048 «Registro calidad nueces sin cáscara mecánica», llenado a mano. Suele venir girado 90°.
+Extrae SOLO lo que está escrito. No inventes ni completes datos. Si una celda está vacía, tachada o ilegible usa null. Escribe los números tal como aparecen (coma decimal permitida).
 Encabezado: productor, fecha (AAAA-MM-DD), lote, variedad, producto, n° de proceso (ej. «32.540» → "32540"), cliente, mercado (nacional, exportacion o servicio según la X).
-Tabla de análisis: cada análisis ocupa DOS filas: la fila «Gr» (gramos) y la fila «%». Devuelve un objeto por análisis con:
-calidad (ej. "Halves EL/L 40/60"), humedad (% pepa), hora ("HH:MM"), linea (ej. "4/3"), mariposasKg, g y p con las claves
-halves, trozoGrande, trozoMediano, trozo6a9, trozo3a6, impurezas, cascaraPepa, bombones, materiaExtrana, y totalG (total en gramos de la fila Gr).
-selladora: texto de la columna «Condición» (ej. "Gocopack 1").
-Verificación de pesaje: lista de {hora, peso} (peso en gramos, «10.080» → 10080).
+Tabla: cada análisis ocupa DOS filas: la fila «Gr» (gramos) y la fila «%». Columnas de izquierda a derecha:
+CALIDAD, HUMEDAD PEPA (%), HORA, LÍNEA, N° MARIPOSAS/KG, UNIDADES,
+PRESENTACIÓN: HALVES, LARGE PIECES (trozo grande), MEDIUM PIECES (trozo mediano), TROZO 6 A 9, TROZO 3 A 6, IMPUREZAS, CÁSCARA + PEPA, MITADES UNIDAS (BOMBONES), MATERIA EXTRAÑA, TOTAL;
+COLOR: EXTRA LIGHT, LIGHT, LIGHT AMBAR, AMBAR, AMARILLA I, AMARILLA II, AMARILLA III, TOTAL;
+DEFECTOS INTERNOS: HONGO ACTIVO, HONGO INACTIVO, RESECA LEVE, RESECA GRAVE, DAÑO DE INSECTO, MANCHA NARANJA, MANCHA, RANCIA/CRISTALINA, DAÑO MECÁNICO, OTROS, TOTAL;
+CONDICIÓN (A aprobado / R rechazado, o el nombre de la selladora, ej. «Gocopack 1»).
+Por análisis devuelve: calidad, humedad, hora ("HH:MM"), linea (ej. "4/3"), mariposasKg, condicion ("A" o "R" o null), selladora (texto si la columna condición trae una selladora),
+totalG (total presentación fila Gr), colorTotalG (total color fila Gr), defTotalG (total defectos fila Gr),
+g (gramos) y p (%) con todas las claves de presentación, color y defectos.
+Verificación de pesaje (abajo): lista de {hora, peso} (peso en gramos, «10.080» → 10080).
 Observaciones: texto libre. realizadoPor: nombre escrito abajo.
-Responde SOLO JSON con la forma:
+Responde SOLO JSON:
 {"encabezado":{"productor":null,"fecha":null,"lote":null,"variedad":null,"producto":null,"proceso":null,"cliente":null,"mercado":null},
- "analisis":[{"calidad":null,"humedad":null,"hora":null,"linea":null,"mariposasKg":null,"selladora":null,"totalG":null,
-   "g":{"halves":null,"trozoGrande":null,"trozoMediano":null,"trozo6a9":null,"trozo3a6":null,"impurezas":null,"cascaraPepa":null,"bombones":null,"materiaExtrana":null},
-   "p":{"halves":null,"trozoGrande":null,"trozoMediano":null,"trozo6a9":null,"trozo3a6":null,"impurezas":null,"cascaraPepa":null,"bombones":null,"materiaExtrana":null}}],
+ "analisis":[{"calidad":null,"humedad":null,"hora":null,"linea":null,"mariposasKg":null,"condicion":null,"selladora":null,"totalG":null,"colorTotalG":null,"defTotalG":null,
+   "g":${keysJson([...NSC_PRES, ...NSC_COLOR, ...NSC_DEF])},"p":${keysJson([...NSC_PRES, ...NSC_COLOR, ...NSC_DEF])}}],
  "pesajes":[{"hora":null,"peso":null}],"observaciones":null,"realizadoPor":null}`;
 
-const OCR_MODELS = ['gemini-flash-latest', 'gemini-3-flash-preview', 'gemini-flash-lite-latest'];
+// Orden: mejor lectura primero; si un modelo está saturado («high demand») se pasa al siguiente sin esperar.
+const OCR_MODELS = ['gemini-flash-latest', 'gemini-3-flash-preview', 'gemini-3.1-flash-lite-preview', 'gemini-flash-lite-latest'];
 
 async function fileToPart(file) {
-  // Reduce la foto (máx. 2000 px) para que viaje rápido desde la tablet.
+  // Reduce la foto (máx. 2400 px) para que viaje rápido desde la tablet sin perder la letra.
   const bmp = await createImageBitmap(file);
-  const s = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+  const s = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
   const c = document.createElement('canvas'); c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
   c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-  const data = c.toDataURL('image/jpeg', 0.85).split(',')[1];
-  return { inlineData: { mimeType: 'image/jpeg', data } };
+  return { inlineData: { mimeType: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.88).split(',')[1] } };
 }
 
-export async function nscOcr(file, { getApp, onStatus = () => {} } = {}) {
+export async function nscOcr(file, { getApp, onStatus = () => {}, signal } = {}) {
   const [{ getAI, getGenerativeModel, GoogleAIBackend }, part] = await Promise.all([import('https://www.gstatic.com/firebasejs/12.19.0/firebase-ai.js'), fileToPart(file)]);
   const ai = getAI(getApp(), { backend: new GoogleAIBackend() });
-  let last;
-  for (const model of OCR_MODELS) {
-    for (let i = 0; i < 2; i++) {
-      try {
-        onStatus(`Leyendo la ficha… (${model})`);
-        const m = getGenerativeModel(ai, { model, generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 8192 } });
-        const r = await Promise.race([m.generateContent([OCR_PROMPT, part]), new Promise((_, j) => setTimeout(() => j(new Error('La lectura tardó demasiado')), 90000))]);
-        const txt = r.response.text().replace(/^```(json)?|```$/g, '').trim();
-        const out = JSON.parse(txt);
-        if (!Array.isArray(out.analisis)) throw new Error('La respuesta no trae análisis');
-        return out;
-      } catch (e) {
-        last = e;
-        if (/40[34]|no longer|not found/i.test(String(e.message))) break;
-        await new Promise((r) => setTimeout(r, 1500));
-      }
+  const tried = [];
+  for (const [i, model] of OCR_MODELS.entries()) {
+    if (signal?.aborted) throw new Error('Lectura cancelada');
+    try {
+      onStatus(i ? `Gemini está ocupado, probando otro modelo (${i + 1} de ${OCR_MODELS.length})…` : 'Leyendo la ficha con Gemini…');
+      const m = getGenerativeModel(ai, { model, generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 16384 } });
+      const r = await Promise.race([m.generateContent([OCR_PROMPT, part]), new Promise((_, j) => setTimeout(() => j(new Error('tardó más de 60 s')), 60000))]);
+      const out = JSON.parse(r.response.text().replace(/^```(json)?|```$/g, '').trim());
+      if (!Array.isArray(out.analisis)) throw new Error('la respuesta no trae análisis');
+      out._model = model;
+      return out;
+    } catch (e) {
+      tried.push(`${model}: ${/high demand|overloaded|50[03]/i.test(String(e.message)) ? 'ocupado' : String(e.message).slice(0, 80)}`);
     }
   }
-  throw new Error('No se pudo leer la ficha: ' + String(last?.message || last).slice(0, 180));
+  throw new Error('Gemini no pudo leer la ficha ahora (' + tried.join(' · ') + '). Intenta de nuevo en unos minutos.');
 }
 
 /* ───────────────────────── Interfaz ───────────────────────── */
 export function mountNsc(host, api) {
   let events = [], sel = '', lastPull = 0, busy = false, err = '';
+  const open = new Set();
   const q = (s) => host.querySelector(s);
-  const uid = () => api.user()?.uid;
   const who = () => api.user()?.displayName || api.user()?.email || '';
   const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '_' + Math.random().toString(36).slice(2));
+  const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Santiago' });
+  const nowHM = () => new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Santiago' });
   async function push(kind, proceso, data, extra = {}) {
     const ev = { id: newId(), at: new Date().toISOString(), by: who(), kind, proceso: procKey(proceso), data, ...extra };
     await api.push(ev.id, ev);
     events.push(ev);
     return ev;
   }
+  const fmtProc = (k) => /^\d{4,}$/.test(k) ? Number(k).toLocaleString('es-CL') : k;
+  const dmy = (d) => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : String(d || ''); };
 
   host.innerHTML = `<div class="nx">
     <div class="nx-hero">
       <div><p class="nx-eye">PROCESOS · RG-CL-048</p><h1>Nuez sin cáscara <em>en vivo</em></h1>
-      <p class="nx-sub">Cada análisis aparece apenas se guarda, en todos los equipos. Carga la ficha con una foto o digítala.</p></div>
+      <p class="nx-sub">Cada análisis aparece apenas se guarda, en todos los equipos. Carga la ficha con una foto o digítala; cualquier análisis se puede editar o anular.</p></div>
       <div class="nx-actions"><span class="nx-live" id="nxLive"><i></i>En vivo</span>
-        <label class="nx-btn nx-primary">📷 Cargar ficha (foto)<input type="file" accept="image/*" capture="environment" id="nxPhoto" hidden></label>
+        <label class="nx-btn nx-primary">📷 Cargar ficha (foto)<input type="file" accept="image/*" id="nxPhoto" hidden></label>
         <button type="button" class="nx-btn" id="nxNewProc">+ Nuevo proceso</button></div>
     </div>
     <div class="nx-procs" id="nxProcs"></div>
@@ -162,7 +182,7 @@ export function mountNsc(host, api) {
     const live = q('#nxLive');
     live.classList.toggle('off', !!err);
     live.innerHTML = err ? `<i></i>Sin conexión` : `<i></i>En vivo${lastPull ? ' · ' + new Date(lastPull).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : ''}`;
-    q('#nxProcs').innerHTML = procs.length ? procs.slice(0, 12).map((p) => {
+    q('#nxProcs').innerHTML = procs.length ? procs.slice(0, 16).map((p) => {
       const h = avg(p.analisis.map((a) => a.p.halves));
       const low = p.minHalves && h !== null && h < nscNum(p.minHalves);
       return `<button type="button" class="nx-proc${p.proceso === sel ? ' on' : ''}" data-proc="${esc(p.proceso)}">
@@ -174,47 +194,68 @@ export function mountNsc(host, api) {
     q('#nxView').innerHTML = p ? viewProc(p) : '';
     bindView(p);
   }
-  const fmtProc = (k) => /^\d{4,}$/.test(k) ? Number(k).toLocaleString('es-CL') : k;
-  const dmy = (d) => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : String(d || ''); };
+
+  const detail = (a) => `<div class="nx-detail">${NSC_GROUPS.map((grp) => `<div><h5>${grp.title}</h5><table><thead><tr><th></th>${grp.items.map(([, , s]) => `<th>${s}</th>`).join('')}<th>Total</th></tr></thead>
+    <tbody><tr><th>g</th>${grp.items.map(([k]) => `<td>${a.g[k] === null ? '' : fmt(a.g[k], a.g[k] % 1 ? 1 : 0)}</td>`).join('')}<td>${a[grp.tot] ? fmt(a[grp.tot], 0) : ''}</td></tr>
+    <tr><th>%</th>${grp.items.map(([k]) => `<td>${a.p[k] === null ? '' : fmt(a.p[k])}</td>`).join('')}<td>${sumOf(a.p, grp.items) === null ? '' : fmt(sumOf(a.p, grp.items))}</td></tr></tbody></table></div>`).join('')}
+    <p class="nx-muted">Registrado por ${esc(a.by || '—')}${a.editado ? ' · editado' : ''}${a.raw?.origen === 'foto' ? ' · cargado desde foto' : ''}</p></div>`;
 
   function viewProc(p) {
-    const A = p.analisis, min = nscNum(p.minHalves);
-    const hv = A.map((a) => a.p.halves), H = avg(hv), last = A[A.length - 1];
+    const A = p.analisis, min = nscNum(p.minHalves), W = api.canWrite();
+    const H = avg(A.map((a) => a.p.halves)), last = A[A.length - 1];
     const tg = avg(A.map((a) => a.p.trozoGrande)), hum = avg(A.map((a) => a.humedad));
+    const defAvg = avg(A.map(nscDefTotal)), claros = avg(A.map((a) => sumOf(a.p, NSC_COLOR) === null ? null : (a.p.extraLight || 0) + (a.p.light || 0)));
     const pesos = p.pesajes.map((x) => x.peso).filter((x) => x), pesoAvg = avg(pesos);
     const under = min !== null ? A.filter((a) => a.p.halves !== null && a.p.halves < min).length : 0;
-    const status = min === null ? '' : H === null ? '' : H >= min ? `<span class="nx-ok">Cumple · mínimo ${fmt(min)} %</span>` : `<span class="nx-bad">Bajo el mínimo de ${fmt(min)} %</span>`;
-    const chart = A.length ? chartHalves(A, min) : '<p class="nx-muted">Sin análisis todavía.</p>';
-    const rows = A.map((a, i) => `<tr class="${min !== null && a.p.halves !== null && a.p.halves < min ? 'low' : ''}">
-      <td><b>${esc(a.hora || '—')}</b>${a.fecha && a.fecha !== p.fecha ? `<small>${esc(dmy(a.fecha))}</small>` : ''}</td><td>${esc(a.linea || '—')}</td><td>${esc(a.calidad || '—')}</td>
-      <td class="n">${fmt(a.humedad)}</td>
-      ${NSC_PRES.map(([k], j) => `<td class="n${j === 0 ? ' hv' : ''}">${a.p[k] === null ? '—' : fmt(a.p[k])}${a.g[k] !== null ? `<small>${fmt(a.g[k], a.g[k] % 1 ? 1 : 0)} g</small>` : ''}</td>`).join('')}
-      <td class="n">${a.totalG === null ? '—' : fmt(a.totalG, 0) + ' g'}</td><td>${esc(a.selladora || '—')}</td>
-      <td class="nx-by">${esc(a.by || '')}${api.canWrite() ? `<button type="button" class="nx-x" data-anular="${esc(a.id)}" title="Anular análisis">✕</button>` : ''}</td></tr>`).join('');
+    const rech = A.filter((a) => a.condicion === 'R').length;
+    const status = min === null || H === null ? '' : H >= min ? `<span class="nx-ok">Cumple · mínimo ${fmt(min)} %</span>` : `<span class="nx-bad">Bajo el mínimo de ${fmt(min)} %</span>`;
+    const CC = ['#f6e7b4', '#ecd28a', '#d9b35c', '#b98a3a', '#8f6a2d', '#6b4f22', '#46341a'];
+    const colorAvg = NSC_COLOR.map(([k, l], i) => [l, avg(A.map((a) => a.p[k])), CC[i]]).filter(([, v]) => v);
+    const defs = NSC_DEF.map(([k, l]) => [l, avg(A.map((a) => a.p[k]))]).filter(([, v]) => v).sort((a, b) => b[1] - a[1]);
+    const ct = colorAvg.reduce((s, [, v]) => s + v, 0) || 1;
+    const rows = A.map((a) => {
+      const low = min !== null && a.p.halves !== null && a.p.halves < min, top = colorTop(a), dt = nscDefTotal(a), isOpen = open.has(a.id);
+      const otrosPres = sumOf(a.p, NSC_PRES.slice(5));
+      return `<tr class="${low ? 'low' : ''}${isOpen ? ' open' : ''}">
+      <td><button type="button" class="nx-tog" data-toggle="${esc(a.id)}" aria-expanded="${isOpen}" title="Ver color y defectos">${isOpen ? '▾' : '▸'}</button><b>${esc(a.hora || '—')}</b>${a.fecha && a.fecha !== p.fecha ? `<small>${esc(dmy(a.fecha))}</small>` : ''}</td>
+      <td>${esc(a.linea || '—')}</td><td>${esc(a.calidad || '—')}</td><td class="n">${fmt(a.humedad)}</td>
+      ${NSC_PRES.slice(0, 5).map(([k], j) => `<td class="n${j === 0 ? ' hv' : ''}">${a.p[k] === null ? '—' : fmt(a.p[k])}${a.g[k] !== null ? `<small>${fmt(a.g[k], a.g[k] % 1 ? 1 : 0)} g</small>` : ''}</td>`).join('')}
+      <td class="n">${otrosPres === null ? '—' : fmt(otrosPres)}</td>
+      <td>${top ? `${esc(top[0])} <small>${fmt(top[1])} %</small>` : '—'}</td>
+      <td class="n">${dt === null ? '—' : fmt(dt) + ' %'}</td>
+      <td class="c">${a.condicion ? `<span class="nx-cond ${a.condicion === 'R' ? 'r' : 'a'}">${esc(a.condicion)}</span>` : '—'}</td>
+      <td>${esc(a.selladora || '—')}</td>
+      <td class="nx-acts">${W ? `<button type="button" class="nx-ic" data-edit="${esc(a.id)}" title="Editar análisis">✎</button><button type="button" class="nx-ic x" data-anular="${esc(a.id)}" title="Anular análisis">✕</button>` : ''}</td></tr>
+      ${isOpen ? `<tr class="nx-drow"><td colspan="16">${detail(a)}</td></tr>` : ''}`;
+    }).join('');
     return `<section class="nx-head">
-      <div class="nx-id"><small>Proceso N°</small><b>${esc(fmtProc(p.proceso))}</b>${api.canWrite() ? '<button type="button" class="nx-link" id="nxEditProc">Editar datos</button>' : ''}</div>
-      <dl class="nx-meta">${[['Producto', p.producto], ['Cliente', p.cliente], ['Productor', p.productor], ['Lote', p.lote], ['Variedad', p.variedad], ['Fecha', dmy(p.fecha)], ['Mercado', ({ nacional: 'Nacional', exportacion: 'Exportación', servicio: 'Servicio' })[p.mercado] || p.mercado]].map(([l, v]) => `<div><dt>${l}</dt><dd>${esc(v || '—')}</dd></div>`).join('')}</dl>
+      <div class="nx-id"><small>Proceso N°</small><b>${esc(fmtProc(p.proceso))}</b>${W ? '<button type="button" class="nx-link" id="nxEditProc">✎ Editar datos</button>' : ''}</div>
+      <dl class="nx-meta">${[['Producto', p.producto], ['Cliente', p.cliente], ['Productor', p.productor], ['Lote', p.lote], ['Variedad', p.variedad], ['Fecha', dmy(p.fecha)], ['Mercado', ({ nacional: 'Nacional', exportacion: 'Exportación', servicio: 'Servicio' })[p.mercado] || p.mercado], ['Mínimo halves', p.minHalves ? p.minHalves + ' %' : '']].map(([l, v]) => `<div><dt>${l}</dt><dd>${esc(v || '—')}</dd></div>`).join('')}</dl>
     </section>
     <section class="nx-kpis">
       <div class="nx-k main"><small>Halves (mariposa) promedio</small><b>${H === null ? '—' : fmt(H)}<i>%</i></b>${status}</div>
-      <div class="nx-k"><small>Último análisis</small><b>${last ? fmt(last.p.halves) + '<i>%</i>' : '—'}</b><span>${last ? 'a las ' + esc(last.hora) + (last.linea ? ' · línea ' + esc(last.linea) : '') : ''}</span></div>
-      <div class="nx-k"><small>Trozo grande promedio</small><b>${tg === null ? '—' : fmt(tg) + '<i>%</i>'}</b><span>Incluye mitades con más de 1/8 faltante</span></div>
-      <div class="nx-k"><small>Humedad pepa</small><b>${hum === null ? '—' : fmt(hum) + '<i>%</i>'}</b></div>
-      <div class="nx-k"><small>Análisis</small><b>${A.length}</b><span>${min !== null ? (under ? `${under} bajo el mínimo` : 'todos sobre el mínimo') : 'Define el mínimo del cliente'}</span></div>
-      <div class="nx-k"><small>Peso caja promedio</small><b>${pesoAvg === null ? '—' : fmt(pesoAvg, 0) + '<i>g</i>'}</b><span>${pesos.length} pesajes</span></div>
+      <div class="nx-k"><small>Último análisis</small><b>${last && last.p.halves !== null ? fmt(last.p.halves) + '<i>%</i>' : '—'}</b><span>${last ? 'a las ' + esc(last.hora) + (last.linea ? ' · línea ' + esc(last.linea) : '') : ''}</span></div>
+      <div class="nx-k"><small>Trozo grande</small><b>${tg === null ? '—' : fmt(tg) + '<i>%</i>'}</b><span>Incluye las 3/4</span></div>
+      <div class="nx-k"><small>Defectos internos</small><b>${defAvg === null ? '—' : fmt(defAvg) + '<i>%</i>'}</b><span>${defs[0] ? 'Principal: ' + esc(defs[0][0]) : ''}</span></div>
+      <div class="nx-k"><small>Extra Light + Light</small><b>${claros === null ? '—' : fmt(claros) + '<i>%</i>'}</b><span>${hum === null ? '' : 'Humedad ' + fmt(hum) + ' %'}</span></div>
+      <div class="nx-k"><small>Análisis</small><b>${A.length}</b><span>${[min !== null ? (under ? `${under} bajo el mínimo` : 'todos sobre el mínimo') : '', rech ? `${rech} rechazado${rech > 1 ? 's' : ''}` : '', pesoAvg ? `caja ${fmt(pesoAvg, 0)} g` : ''].filter(Boolean).join(' · ')}</span></div>
     </section>
     <div class="nx-grid">
-      <section class="nx-card nx-span2"><h3>Halves por análisis <small>% de mitades en la muestra${min !== null ? ' · línea naranja = mínimo del cliente' : ''}</small></h3>${chart}</section>
+      <section class="nx-card nx-span2"><h3>Halves por análisis <small>% de mitades en la muestra${min !== null ? ' · línea naranja = mínimo del cliente' : ''}</small></h3>${A.some((a) => a.p.halves !== null) ? chartHalves(A, min) : '<p class="nx-muted">Sin análisis todavía.</p>'}
+        ${colorAvg.length || defs.length ? `<div class="nx-sub2">
+          <div><h4>Color promedio</h4>${colorAvg.length ? `<div class="nx-stack">${colorAvg.map(([l, v, c]) => `<i style="width:${(v / ct * 100).toFixed(1)}%;background:${c}" title="${esc(l)} ${fmt(v)} %"></i>`).join('')}</div><ul class="nx-leg">${colorAvg.map(([l, v, c]) => `<li><i style="background:${c}"></i>${esc(l)}<b>${fmt(v)} %</b></li>`).join('')}</ul>` : '<p class="nx-muted">Sin datos de color.</p>'}</div>
+          <div><h4>Defectos internos</h4>${defs.length ? `<div class="nx-hb">${defs.slice(0, 6).map(([l, v], i) => `<div class="${i ? '' : 'top'}"><span>${esc(l)}</span><i><b style="width:${(v / defs[0][1] * 100).toFixed(1)}%"></b></i><em>${fmt(v)} %</em></div>`).join('')}</div>` : '<p class="nx-muted">Sin defectos registrados.</p>'}</div>
+        </div>` : ''}</section>
       <section class="nx-card nx-norma"><h3>Norma de presentación <small>RG-CL-048</small></h3>
         <p class="nx-rule"><b>¿Una 3/4 es mitad?</b> No. Solo es mitad si le falta <b>hasta 1/8 (12,5 %)</b> y conserva su forma. Una 3/4 se clasifica como <b>trozo grande</b>.</p>
         <dl>${NSC_NORMA.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}</dl></section>
     </div>
-    <section class="nx-card"><div class="nx-cardhead"><h3>Análisis del proceso <small>% sobre la muestra · gramos debajo</small></h3>
-      ${api.canWrite() ? '<div class="nx-row"><button type="button" class="nx-btn nx-dark" id="nxAddA">+ Análisis</button><button type="button" class="nx-btn" id="nxAddW">+ Pesaje</button></div>' : ''}</div>
-      <div class="nx-tablewrap"><table class="nx-table"><thead><tr><th>Hora</th><th>Línea</th><th>Calidad</th><th class="n">Hum. %</th>${NSC_PRES.map(([, , s], j) => `<th class="n${j === 0 ? ' hv' : ''}">${s}</th>`).join('')}<th class="n">Muestra</th><th>Selladora</th><th></th></tr></thead>
-      <tbody>${rows || `<tr><td colspan="${NSC_PRES.length + 7}" class="nx-muted">Sin análisis. Usa «+ Análisis» o carga la foto de la ficha.</td></tr>`}</tbody></table></div></section>
-    ${p.pesajes.length ? `<section class="nx-card"><h3>Verificación de pesaje <small>gramos por caja</small></h3><div class="nx-pesos">${p.pesajes.map((w) => `<div><small>${esc(w.hora || '—')}</small><b>${fmt(w.peso, 0)} g</b>${api.canWrite() ? `<button type="button" class="nx-x" data-anular="${esc(w.id)}" title="Anular pesaje">✕</button>` : ''}</div>`).join('')}</div></section>` : ''}
-    ${p.observaciones || p.realizadoPor ? `<section class="nx-card nx-obs"><h3>Observaciones</h3><p>${esc(p.observaciones || '—')}</p>${p.realizadoPor ? `<small>Realizado por: ${esc(p.realizadoPor)}</small>` : ''}</section>` : ''}`;
+    <section class="nx-card"><div class="nx-cardhead"><h3>Análisis del proceso <small>% sobre la muestra · ▸ abre color y defectos · ✎ edita</small></h3>
+      ${W ? '<div class="nx-row"><button type="button" class="nx-btn nx-dark" id="nxAddA">+ Análisis</button><button type="button" class="nx-btn" id="nxAddW">+ Pesaje</button></div>' : ''}</div>
+      <div class="nx-tablewrap"><table class="nx-table"><thead><tr><th>Hora</th><th>Línea</th><th>Calidad</th><th class="n">Hum. %</th>${NSC_PRES.slice(0, 5).map(([, , s], j) => `<th class="n${j === 0 ? ' hv' : ''}">${s}</th>`).join('')}<th class="n">Otros pres.</th><th>Color principal</th><th class="n">Defectos</th><th class="c">Cond.</th><th>Selladora</th><th></th></tr></thead>
+      <tbody>${rows || `<tr><td colspan="16" class="nx-muted">Sin análisis. Usa «+ Análisis» o carga la foto de la ficha.</td></tr>`}</tbody></table></div></section>
+    ${p.pesajes.length ? `<section class="nx-card"><h3>Verificación de pesaje <small>gramos por caja</small></h3><div class="nx-pesos">${p.pesajes.map((w) => `<div><small>${esc(w.hora || '—')}</small><b>${fmt(w.peso, 0)} g</b>${W ? `<span><button type="button" class="nx-ic" data-wedit="${esc(w.id)}" title="Editar pesaje">✎</button><button type="button" class="nx-ic x" data-anular="${esc(w.id)}" title="Anular pesaje">✕</button></span>` : ''}</div>`).join('')}</div></section>` : ''}
+    ${p.observaciones ? `<section class="nx-card nx-obs"><h3>Observaciones</h3><p>${esc(p.observaciones)}</p></section>` : ''}`;
   }
 
   function chartHalves(A, min) {
@@ -235,9 +276,13 @@ export function mountNsc(host, api) {
   }
 
   function bindView(p) {
+    if (!p) return;
     q('#nxAddA') && (q('#nxAddA').onclick = () => openAnalysis(p));
     q('#nxAddW') && (q('#nxAddW').onclick = () => openWeigh(p));
     q('#nxEditProc') && (q('#nxEditProc').onclick = () => openProc(p));
+    host.querySelectorAll('[data-toggle]').forEach((b) => b.onclick = () => { const id = b.dataset.toggle; open.has(id) ? open.delete(id) : open.add(id); render(); });
+    host.querySelectorAll('[data-edit]').forEach((b) => b.onclick = () => openAnalysis(p, p.analisis.find((a) => a.id === b.dataset.edit)));
+    host.querySelectorAll('[data-wedit]').forEach((b) => b.onclick = () => openWeigh(p, p.pesajes.find((w) => w.id === b.dataset.wedit)));
     host.querySelectorAll('[data-anular]').forEach((b) => b.onclick = async () => {
       const motivo = prompt('Motivo de la anulación (queda registrado):');
       if (!motivo) return;
@@ -247,17 +292,20 @@ export function mountNsc(host, api) {
 
   /* ── Diálogos ── */
   const dlg = () => q('#nxDialog'), form = () => q('#nxDialogForm');
-  function openDialog(html, onSave) {
-    form().innerHTML = html + `<div class="nx-dfoot"><span class="nx-err" id="nxDErr"></span><button value="cancel" class="nx-btn" formnovalidate>Cancelar</button><button value="ok" class="nx-btn nx-primary" id="nxDOk">Guardar</button></div>`;
+  let ocrCtl = null;
+  dlg().addEventListener('close', () => { ocrCtl?.abort(); ocrCtl = null; });
+  function openDialog(html, onSave, okText = 'Guardar') {
+    form().innerHTML = html + `<div class="nx-dfoot"><span class="nx-err" id="nxDErr"></span><button value="cancel" class="nx-btn" formnovalidate>Cancelar</button><button value="ok" class="nx-btn nx-primary" id="nxDOk">${okText}</button></div>`;
     form().onsubmit = async (ev) => {
       if (ev.submitter?.value !== 'ok') return;
       ev.preventDefault();
       const okBtn = q('#nxDOk'); okBtn.disabled = true;
       try { await onSave(new FormData(form())); dlg().close(); render(); } catch (e) { q('#nxDErr').textContent = e.message || String(e); } finally { okBtn.disabled = false; }
     };
-    dlg().showModal();
+    if (!dlg().open) dlg().showModal();
   }
   const inp = (n, l, v = '', a = '') => `<label>${l}<input name="${n}" value="${esc(v ?? '')}" ${a}></label>`;
+  const val = (v) => v === null || v === undefined ? '' : String(v);
   function procFields(p = {}) {
     return `<div class="nx-dgrid">${inp('proceso', 'N° proceso', p.proceso, 'required inputmode="numeric"')}${inp('fecha', 'Fecha', p.fecha, 'type="date"')}${inp('producto', 'Producto', p.producto)}${inp('cliente', 'Cliente', p.cliente)}
       ${inp('productor', 'Productor', p.productor)}${inp('lote', 'Lote', p.lote)}${inp('variedad', 'Variedad', p.variedad)}
@@ -265,36 +313,52 @@ export function mountNsc(host, api) {
       ${inp('minHalves', 'Mínimo halves del cliente (%)', p.minHalves, 'type="number" step="0.1" min="0" max="100"')}</div>
       <label class="nx-full">Observaciones<textarea name="observaciones" rows="2">${esc(p.observaciones || '')}</textarea></label>`;
   }
-  const procData = (fd) => { const d = {}; for (const k of ['fecha', 'producto', 'cliente', 'productor', 'lote', 'variedad', 'mercado', 'minHalves', 'observaciones']) { const v = String(fd.get(k) ?? '').trim(); if (v) d[k] = v; } return d; };
+  const HEAD_KEYS = ['fecha', 'producto', 'cliente', 'productor', 'lote', 'variedad', 'mercado', 'minHalves', 'observaciones'];
+  const procData = (fd) => { const d = {}; for (const k of HEAD_KEYS) { const v = String(fd.get(k) ?? '').trim(); if (v) d[k] = v; } return d; };
   function openProc(p) {
-    openDialog(`<h2>${p ? 'Datos del proceso' : 'Nuevo proceso NSC'}</h2>${procFields(p || { fecha: new Date().toISOString().slice(0, 10) })}`, async (fd) => {
+    openDialog(`<h2>${p ? 'Editar datos del proceso' : 'Nuevo proceso NSC'}</h2>${procFields(p || { fecha: today() })}`, async (fd) => {
       const k = procKey(fd.get('proceso')); if (!k) throw new Error('Indica el N° de proceso.');
+      if (p && k !== p.proceso) throw new Error('El N° de proceso no se puede cambiar; crea un proceso nuevo.');
       await push('proceso', k, procData(fd)); sel = k;
     });
   }
-  function analysisFields(a = {}) {
-    return `<div class="nx-dgrid">${inp('hora', 'Hora', a.hora || new Date().toTimeString().slice(0, 5), 'required placeholder="HH:MM"')}${inp('linea', 'Línea', a.linea)}${inp('calidad', 'Calidad', a.calidad, 'placeholder="Halves EL/L 40/60"')}
-      ${inp('humedad', 'Humedad pepa %', a.humedad, 'inputmode="decimal"')}${inp('mariposasKg', 'N° mariposas/kg', a.mariposasKg, 'inputmode="decimal"')}${inp('selladora', 'Selladora', a.selladora, 'placeholder="Gocopack 1"')}</div>
-      <table class="nx-dtable"><thead><tr><th></th>${NSC_PRES.map(([, , s]) => `<th>${s}</th>`).join('')}<th>Total</th></tr></thead><tbody>
-      <tr><th>Gramos</th>${NSC_PRES.map(([k]) => `<td><input name="g_${k}" value="${esc(a.g?.[k] ?? '')}" inputmode="decimal"></td>`).join('')}<td><input name="totalG" value="${esc(a.totalG ?? '')}" inputmode="decimal"></td></tr>
-      <tr><th>%</th>${NSC_PRES.map(([k]) => `<td><input name="p_${k}" value="${esc(a.p?.[k] ?? '')}" inputmode="decimal"></td>`).join('')}<td></td></tr></tbody></table>
-      <p class="nx-muted">Si dejas el % vacío se calcula desde los gramos.</p>`;
+  // Bloque editable de un análisis (encabezado + presentación, color y defectos). pre = prefijo de los campos.
+  function analysisBlock(a = {}, pre = '') {
+    const g = a.g || {}, pc = a.p || {};
+    return `<div class="nx-dgrid">${inp(pre + 'hora', 'Hora', hhmm(a.hora), 'placeholder="HH:MM"')}${inp(pre + 'linea', 'Línea', a.linea)}${inp(pre + 'calidad', 'Calidad', a.calidad, 'placeholder="Halves EL/L 40/60"')}
+      ${inp(pre + 'humedad', 'Humedad pepa %', val(a.humedad), 'inputmode="decimal"')}${inp(pre + 'mariposasKg', 'N° mariposas/kg', val(a.mariposasKg), 'inputmode="decimal"')}${inp(pre + 'selladora', 'Selladora', a.selladora, 'placeholder="Gocopack 1"')}
+      <label>Condición<select name="${pre}condicion">${[['', '—'], ['A', 'A · Aprobado'], ['R', 'R · Rechazado']].map(([v, l]) => `<option value="${v}" ${v && String(a.condicion || '').trim().toUpperCase().startsWith(v) ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
+      ${NSC_GROUPS.map((grp) => `<div class="nx-gwrap"><h5>${grp.title}</h5><div class="nx-tablewrap"><table class="nx-dtable"><thead><tr><th></th>${grp.items.map(([, , s]) => `<th>${s}</th>`).join('')}<th>Total</th></tr></thead><tbody>
+        <tr><th>g</th>${grp.items.map(([k]) => `<td><input name="${pre}g_${k}" value="${esc(val(g[k]))}" inputmode="decimal"></td>`).join('')}<td><input name="${pre}${grp.tot}" value="${esc(val(a[grp.tot]))}" inputmode="decimal"></td></tr>
+        <tr><th>%</th>${grp.items.map(([k]) => `<td><input name="${pre}p_${k}" value="${esc(val(pc[k]))}" inputmode="decimal"></td>`).join('')}<td></td></tr></tbody></table></div></div>`).join('')}`;
   }
-  const analysisData = (fd) => {
+  function blockData(fd, pre = '') {
     const d = { g: {}, p: {} };
-    for (const k of ['hora', 'linea', 'calidad', 'humedad', 'mariposasKg', 'selladora', 'totalG']) { const v = String(fd.get(k) ?? '').trim(); if (v) d[k] = v; }
-    for (const [k] of NSC_PRES) { const g = String(fd.get('g_' + k) ?? '').trim(), pc = String(fd.get('p_' + k) ?? '').trim(); if (g) d.g[k] = g; if (pc) d.p[k] = pc; }
-    if (!d.hora) throw new Error('Indica la hora del análisis.');
-    if (!Object.keys(d.g).length && !Object.keys(d.p).length) throw new Error('Ingresa al menos los gramos o el % de halves.');
+    for (const k of BASE_FIELDS) { const v = String(fd.get(pre + k) ?? '').trim(); if (v) d[k] = v; }
+    if (d.hora) d.hora = hhmm(d.hora);
+    for (const k of ALL_KEYS) { const g = String(fd.get(pre + 'g_' + k) ?? '').trim(), pc = String(fd.get(pre + 'p_' + k) ?? '').trim(); if (g) d.g[k] = g; if (pc) d.p[k] = pc; }
     return d;
-  };
-  function openAnalysis(p) {
-    openDialog(`<h2>Nuevo análisis · proceso ${esc(fmtProc(p.proceso))}</h2>${analysisFields({ linea: p.analisis.at(-1)?.linea, calidad: p.analisis.at(-1)?.calidad || p.producto, selladora: p.analisis.at(-1)?.selladora, totalG: p.analisis.at(-1)?.totalG })}`,
-      async (fd) => { await push('analisis', p.proceso, { ...analysisData(fd), fecha: new Date().toISOString().slice(0, 10) }); });
   }
-  function openWeigh(p) {
-    openDialog(`<h2>Verificación de pesaje · proceso ${esc(fmtProc(p.proceso))}</h2><div class="nx-dgrid">${inp('hora', 'Hora', new Date().toTimeString().slice(0, 5), 'required')}${inp('peso', 'Peso (g)', '', 'required inputmode="numeric"')}</div>`,
-      async (fd) => { const peso = nscNum(fd.get('peso')); if (!peso) throw new Error('Indica el peso en gramos.'); await push('pesaje', p.proceso, { hora: String(fd.get('hora')).trim(), peso, fecha: new Date().toISOString().slice(0, 10) }); });
+  function openAnalysis(p, edit) {
+    const prev = p.analisis.at(-1);
+    const base = edit ? edit.raw : { linea: prev?.linea, calidad: prev?.calidad || p.producto, selladora: prev?.selladora, totalG: prev?.raw?.totalG, colorTotalG: prev?.raw?.colorTotalG, defTotalG: prev?.raw?.defTotalG, hora: nowHM() };
+    openDialog(`<h2>${edit ? 'Editar análisis de las ' + esc(edit.hora) : 'Nuevo análisis'} · proceso ${esc(fmtProc(p.proceso))}</h2>${analysisBlock(base)}
+      <p class="nx-muted">Si dejas un % vacío se calcula desde los gramos de su grupo.${edit ? ' La versión anterior queda guardada en el historial.' : ''}</p>`,
+      async (fd) => {
+        const d = blockData(fd);
+        if (!d.hora) throw new Error('Indica la hora del análisis.');
+        if (!Object.keys(d.g).length && !Object.keys(d.p).length) throw new Error('Ingresa al menos los gramos o el % de halves.');
+        d.fecha = edit?.raw?.fecha || today();
+        if (edit?.raw?.origen) d.origen = edit.raw.origen;
+        await push('analisis', p.proceso, d, edit ? { reemplaza: edit.id } : {});
+      }, edit ? 'Guardar cambios' : 'Guardar');
+  }
+  function openWeigh(p, edit) {
+    openDialog(`<h2>${edit ? 'Editar pesaje' : 'Verificación de pesaje'} · proceso ${esc(fmtProc(p.proceso))}</h2><div class="nx-dgrid">${inp('hora', 'Hora', edit?.hora || nowHM(), 'required')}${inp('peso', 'Peso (g)', edit?.peso ?? '', 'required inputmode="numeric"')}</div>`,
+      async (fd) => {
+        const peso = nscNum(fd.get('peso')); if (!peso) throw new Error('Indica el peso en gramos.');
+        await push('pesaje', p.proceso, { hora: hhmm(fd.get('hora')), peso, fecha: edit?.fecha || today() }, edit ? { reemplaza: edit.id } : {});
+      });
   }
 
   /* ── Foto → OCR → revisión ── */
@@ -303,52 +367,49 @@ export function mountNsc(host, api) {
     const file = ev.target.files?.[0]; ev.target.value = '';
     if (!file) return;
     if (!api.canWrite()) return alert('Tu perfil es de consulta.');
-    form().innerHTML = `<h2>Leyendo la ficha</h2><div class="nx-reading"><i></i><span id="nxOcrStatus">Preparando la foto…</span></div><p class="nx-muted">Tarda entre 20 y 60 segundos. Después revisas cada número antes de guardar.</p><div class="nx-dfoot"><button value="cancel" class="nx-btn">Cancelar</button></div>`;
+    form().innerHTML = `<h2>Leyendo la ficha</h2><div class="nx-reading"><i></i><span id="nxOcrStatus">Preparando la foto…</span></div><p class="nx-muted">Suele tardar entre 20 y 60 segundos. Si Gemini está ocupado, la app prueba sola con otro modelo. Después revisas cada número antes de guardar.</p><div class="nx-dfoot"><button value="cancel" class="nx-btn">Cancelar</button></div>`;
     form().onsubmit = null; dlg().showModal();
+    const ctl = ocrCtl = new AbortController();
     let out;
-    try { out = await nscOcr(file, { getApp: api.getApp, onStatus: (t) => { const s = q('#nxOcrStatus'); if (s) s.textContent = t; } }); }
-    catch (e) { form().innerHTML = `<h2>No se pudo leer la ficha</h2><p>${esc(e.message || e)}</p><p class="nx-muted">Prueba con una foto más nítida, de frente y con buena luz, o digita el análisis.</p><div class="nx-dfoot"><button value="cancel" class="nx-btn">Cerrar</button></div>`; return; }
-    reviewOcr(out);
+    try { out = await nscOcr(file, { getApp: api.getApp, signal: ctl.signal, onStatus: (t) => { const s = q('#nxOcrStatus'); if (s) s.textContent = t; } }); }
+    catch (e) { if (ctl.signal.aborted) return; form().innerHTML = `<h2>No se pudo leer la ficha</h2><p>${esc(e.message || e)}</p><p class="nx-muted">Prueba con una foto más nítida, de frente y con buena luz, o digita el análisis.</p><div class="nx-dfoot"><button value="cancel" class="nx-btn">Cerrar</button></div>`; return; }
+    if (!ctl.signal.aborted && dlg().open) reviewOcr(out);
   };
   function reviewOcr(out) {
     const h = out.encabezado || {};
     const known = nscState(events).find((p) => p.proceso === procKey(h.proceso));
     // Fotos repetidas de la misma planilla: un análisis se identifica por su hora dentro del proceso.
-    // Igual hora e iguales gramos/% → ya está (se omite). Igual hora con otros valores → «Corregir» reemplaza al guardado.
-    const same = (x, a) => { const b = nscAnalysis(a); return NSC_PRES.every(([k]) => (x.g[k] ?? null) === (b.g[k] ?? null) && (b.p[k] === null || x.p[k] === b.p[k])); };
-    const match = (a) => known?.analisis.find((x) => x.hora && x.hora === hhmm(a.hora));
+    // Igual hora e iguales gramos → ya está (se omite). Igual hora con otros valores → «Corregir» reemplaza al guardado.
+    const same = (x, a) => { const b = nscAnalysis(a); return ALL_KEYS.every((k) => (x.g[k] ?? null) === (b.g[k] ?? null)); };
     const seen = new Set();
     const A = (out.analisis || []).filter((a) => a && (a.hora || a.g?.halves || a.p?.halves)).filter((a) => { const k = hhmm(a.hora) + '|' + JSON.stringify(a.g || {}); if (seen.has(k)) return false; seen.add(k); return true; });
-    const stat = A.map((a) => { const m = match(a); return !m ? { t: 'nuevo' } : same(m, a) ? { t: 'igual', id: m.id } : { t: 'distinto', id: m.id }; });
-    const exists = (a) => stat[A.indexOf(a)].t !== 'nuevo';
+    const stat = A.map((a) => { const m = known?.analisis.find((x) => x.hora && x.hora === hhmm(a.hora)); return !m ? { t: 'nuevo' } : same(m, a) ? { t: 'igual', id: m.id } : { t: 'distinto', id: m.id }; });
     const nNew = stat.filter((x) => x.t === 'nuevo').length, nSame = stat.filter((x) => x.t === 'igual').length, nDiff = stat.filter((x) => x.t === 'distinto').length;
     const W = (out.pesajes || []).filter((w) => w && (w.hora || w.peso));
-    openDialog(`<h2>Revisa lo que leyó la app</h2><p class="nx-muted">Corrige cualquier número antes de guardar.</p>
+    const head = { ...known, ...Object.fromEntries(Object.entries(h).filter(([, v]) => v !== null && v !== '')), proceso: procKey(h.proceso) || known?.proceso || '' };
+    head.observaciones = known?.observaciones || [out.observaciones, out.realizadoPor ? 'Realizado por: ' + out.realizadoPor : ''].filter(Boolean).join(' · ');
+    openDialog(`<h2>Revisa lo que leyó la app</h2><p class="nx-muted">Corrige cualquier número antes de guardar. Después también puedes editar cada análisis con ✎.${out._model ? ` · Leído con ${esc(out._model)}` : ''}</p>
       ${known ? `<div class="nx-dupsum"><span class="new">${nNew} nuevo${nNew === 1 ? '' : 's'}</span><span class="same">${nSame} ya registrado${nSame === 1 ? '' : 's'} (se omite${nSame === 1 ? '' : 'n'})</span>${nDiff ? `<span class="diff">${nDiff} con la misma hora pero otros valores: marca «Corregir» si la foto nueva es la correcta</span>` : ''}</div>` : ''}
-      <h4>Encabezado</h4>${procFields({ ...known, ...Object.fromEntries(Object.entries(h).filter(([, v]) => v !== null && v !== '')), proceso: procKey(h.proceso) || known?.proceso || '', observaciones: [out.observaciones, out.realizadoPor ? 'Realizado por: ' + out.realizadoPor : ''].filter(Boolean).join(' · ') || known?.observaciones })}
+      <h4>Encabezado</h4>${procFields(head)}
       <h4>Análisis (${A.length})</h4>
-      <div class="nx-tablewrap"><table class="nx-dtable nx-review"><thead><tr><th>✓</th><th>Hora</th><th>Línea</th><th>Calidad</th><th>Hum.</th><th>Sellad.</th><th></th>${NSC_PRES.map(([, , s]) => `<th>${s}</th>`).join('')}<th>Total g</th></tr></thead><tbody>
-      ${A.map((a, i) => { const st = stat[i], dup = st.t === 'igual'; return `<tr class="${st.t === 'igual' ? 'dup' : st.t === 'distinto' ? 'diff' : ''}"><td rowspan="2">${st.t === 'distinto' ? `<label class="nx-fix"><input type="checkbox" name="ok_${i}"> Corregir</label>` : `<input type="checkbox" name="ok_${i}" ${dup ? '' : 'checked'} title="${dup ? 'Ya registrado' : 'Guardar'}">`}${dup ? '<small>ya está</small>' : ''}</td>
-        <td rowspan="2"><input name="a${i}_hora" value="${esc(hhmm(a.hora))}"></td><td rowspan="2"><input name="a${i}_linea" value="${esc(a.linea ?? '')}"></td><td rowspan="2"><input name="a${i}_calidad" value="${esc(a.calidad ?? '')}"></td><td rowspan="2"><input name="a${i}_humedad" value="${esc(a.humedad ?? '')}"></td><td rowspan="2"><input name="a${i}_selladora" value="${esc(a.selladora ?? '')}"></td>
-        <th>g</th>${NSC_PRES.map(([k]) => `<td><input name="a${i}_g_${k}" value="${esc(a.g?.[k] ?? '')}"></td>`).join('')}<td rowspan="2"><input name="a${i}_totalG" value="${esc(a.totalG ?? '')}"></td></tr>
-        <tr class="${dup ? 'dup' : ''}"><th>%</th>${NSC_PRES.map(([k]) => `<td><input name="a${i}_p_${k}" value="${esc(a.p?.[k] ?? '')}"></td>`).join('')}</tr>`; }).join('')}</tbody></table></div>
+      ${A.map((a, i) => { const st = stat[i]; return `<fieldset class="nx-rv ${st.t}"><legend>${st.t === 'distinto' ? `<label class="nx-fix"><input type="checkbox" name="ok_${i}"> Corregir el análisis guardado</label>` : `<label><input type="checkbox" name="ok_${i}" ${st.t === 'igual' ? '' : 'checked'}> ${st.t === 'igual' ? 'Ya registrado (no se guarda de nuevo)' : 'Guardar'}</label>`} <b>${esc(hhmm(a.hora) || 'Sin hora')}</b></legend>${analysisBlock(a, `a${i}_`)}</fieldset>`; }).join('')}
       ${W.length ? `<h4>Pesajes</h4><div class="nx-dgrid">${W.map((w, i) => `<label><span><input type="checkbox" name="wok_${i}" ${known?.pesajes.some((x) => x.hora === hhmm(w.hora)) ? '' : 'checked'}> ${esc(hhmm(w.hora) || 'Pesaje')}</span><input name="w${i}_peso" value="${esc(w.peso ?? '')}"><input type="hidden" name="w${i}_hora" value="${esc(hhmm(w.hora))}"></label>`).join('')}</div>` : ''}`,
       async (fd) => {
         const k = procKey(fd.get('proceso')); if (!k) throw new Error('Indica el N° de proceso.');
-        const head = procData(fd), fecha = head.fecha || new Date().toISOString().slice(0, 10);
-        const prev = known ? Object.fromEntries(['fecha', 'producto', 'cliente', 'productor', 'lote', 'variedad', 'mercado', 'minHalves', 'observaciones'].map((x) => [x, known[x] || ''])) : null;
-        if (!prev || Object.entries(head).some(([x, v]) => String(prev[x] || '') !== v)) await push('proceso', k, head, { origen: 'foto' });
+        const hd = procData(fd), fecha = hd.fecha || today();
+        const prev = known ? Object.fromEntries(HEAD_KEYS.map((x) => [x, known[x] || ''])) : null;
+        if (!prev || Object.entries(hd).some(([x, v]) => String(prev[x] || '') !== v)) await push('proceso', k, hd, { origen: 'foto' });
         let n = 0;
         for (let i = 0; i < A.length; i++) {
           if (!fd.get('ok_' + i)) continue;
-          const d = { g: {}, p: {}, fecha, origen: 'foto' };
-          for (const f of ['hora', 'linea', 'calidad', 'humedad', 'selladora', 'totalG']) { const v = String(fd.get(`a${i}_${f}`) ?? '').trim(); if (v) d[f] = v; }
-          for (const [x] of NSC_PRES) { const g = String(fd.get(`a${i}_g_${x}`) ?? '').trim(), pc = String(fd.get(`a${i}_p_${x}`) ?? '').trim(); if (g) d.g[x] = g; if (pc) d.p[x] = pc; }
+          const d = { ...blockData(fd, `a${i}_`), fecha, origen: 'foto' };
+          if (!d.hora) throw new Error(`Falta la hora en el análisis ${i + 1}.`);
           await push('analisis', k, d, stat[i].t === 'distinto' ? { reemplaza: stat[i].id } : {}); n++;
         }
-        for (let i = 0; i < W.length; i++) { if (!fd.get('wok_' + i)) continue; const peso = nscNum(fd.get(`w${i}_peso`)); if (peso) await push('pesaje', k, { hora: String(fd.get(`w${i}_hora`) || ''), peso, fecha, origen: 'foto' }); }
+        let w = 0;
+        for (let i = 0; i < W.length; i++) { if (!fd.get('wok_' + i)) continue; const peso = nscNum(fd.get(`w${i}_peso`)); if (peso) { await push('pesaje', k, { hora: String(fd.get(`w${i}_hora`) || ''), peso, fecha, origen: 'foto' }); w++; } }
         sel = k;
-        if (!n && !W.some((w, i) => fd.get('wok_' + i))) { if (!nNew && nSame) return; throw new Error('No marcaste ningún análisis para guardar.'); }
+        if (!n && !w && !(nSame && !nNew)) throw new Error('No marcaste ningún análisis para guardar.');
       });
   }
 
