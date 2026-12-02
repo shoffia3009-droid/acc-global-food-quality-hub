@@ -12,6 +12,7 @@ import {openDailyMail} from './daily-mail.js?v=20261116-1';
 import {personKey,reviewAuthors} from './review-identity.js';
 import {chileToday, lifeStatus} from './life-engine.js';
 import {mountPools} from './piscinas.js?v=20261202-2';
+import {mountNsc} from './nsc-proceso.js?v=20261202-1';
 import {resolveAqlInspection, decideAqlInspection, resolveAqlForLetter, recommendInspectionSwitch} from './aql-engine.js';
 import {enqueue, pending, acknowledge, removeJobs} from './sync-store.js';
 import {buildExpertAnswer} from './ai-expert.js';
@@ -74,6 +75,13 @@ const cloud={
  async exists(path){try{await downloadNeonFile(path);return true;}catch{return false;}}
 };
 
+const nscLive=mountNsc($('#nsc'),{
+ user:()=>currentUser,
+ canWrite:()=>canCurrentUserWrite(),
+ getApp:()=>firebaseApp,
+ push:(id,data)=>{requireWriteAccess();return setDoc(doc(db,'nscEventos',id),{...data,createdAtServer:serverTimestamp()})},
+ pull:async()=>{const result=await getDocs(collection(db,'nscEventos'));return result.docs.map(d=>({...d.data(),id:d.id}))}
+});
 const pools=mountPools($('#piscinas'),{
  user:()=>currentUser,
  receptions:()=>records,
@@ -544,7 +552,7 @@ function normalizeQuinoaBoancaName(){
 }
 $('#firebaseStatus').onclick=async()=>{await syncCloud();alert($('#firebaseStatus').title)};
 
-function go(id){if(id==='usuarios')void renderPendingUsers();if(id==='auditoria')void loadAudit();$$('.view').forEach(v=>v.classList.remove('active-view'));$('#'+id)?.classList.add('active-view');const activeKind=id==='despacho'?($('#despachoForm [name=\"kind\"]')?.value||'nacional'):(id==='recepcion'?($('#recepcionForm [name=\"kind\"]')?.value||'materiales'):'');$$('.side button').forEach(b=>{const processGroup=['procesos','piscinas','retail'].includes(id)&&b.dataset.view==='procesos';const sameView=b.dataset.view===id||processGroup;const sameKind=!b.dataset.kind||!activeKind||b.dataset.kind===activeKind;b.classList.toggle('active',sameView&&sameKind)});document.body.classList.remove('menu-open');scrollTo(0,0);renderAll()}
+function go(id){if(id==='usuarios')void renderPendingUsers();if(id==='nsc')nscLive.refresh();if(id==='auditoria')void loadAudit();$$('.view').forEach(v=>v.classList.remove('active-view'));$('#'+id)?.classList.add('active-view');const activeKind=id==='despacho'?($('#despachoForm [name=\"kind\"]')?.value||'nacional'):(id==='recepcion'?($('#recepcionForm [name=\"kind\"]')?.value||'materiales'):'');$$('.side button').forEach(b=>{const processGroup=['procesos','piscinas','retail','nsc'].includes(id)&&b.dataset.view==='procesos';const sameView=b.dataset.view===id||processGroup;const sameKind=!b.dataset.kind||!activeKind||b.dataset.kind===activeKind;b.classList.toggle('active',sameView&&sameKind)});document.body.classList.remove('menu-open');scrollTo(0,0);renderAll()}
 
 // Asistente de Calidad e Inocuidad basado en datos sincronizados
 function qualityAiSnapshot(){

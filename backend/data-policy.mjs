@@ -24,7 +24,7 @@ const transitions={
  // Reclamos a proveedores (RG-CL-114): se abren, se siguen y se cierran con la respuesta del proveedor; un cierre puede reabrirse.
  reclamo:['Abierto>En seguimiento','Abierto>Cerrado','En seguimiento>Abierto','En seguimiento>Cerrado','Cerrado>En seguimiento']
 };
-const publicCollections=new Set(['qualityRecords','qualityRequirements','vidaUtilReportes','vidaUtilLevantamientos','documentosGenerados','aqlInspections','qualityEvidence','piscinasEventos','qualityAudit','systemCatalog','systemStatus','receptionAnalyses','receptionImports','receptionOriginals','qualityFiles']);
+const publicCollections=new Set(['qualityRecords','qualityRequirements','vidaUtilReportes','vidaUtilLevantamientos','documentosGenerados','aqlInspections','qualityEvidence','piscinasEventos','nscEventos','qualityAudit','systemCatalog','systemStatus','receptionAnalyses','receptionImports','receptionOriginals','qualityFiles']);
 export function canReadCollection(collection,user,id){
  if(publicCollections.has(collection))return true;
  if(collection==='borradoresUsuarios')return id===undefined||id===user.uid;
@@ -148,6 +148,8 @@ export async function validateDocument({collection,id,before,data,user,lookup,no
  }
  if(collection==='aqlInspections'){requireRule(!before,'Final AQL inspections are immutable',409);await validAql(data,lookup);return;}
  if(collection==='piscinasEventos'){requireRule(!before&&data.owner===user.uid,'Pool events are append-only and user-owned',403);return;}
+ // Proceso NSC en vivo (RG-CL-048): eventos solo se agregan; correcciones y anulaciones referencian al evento anterior.
+ if(collection==='nscEventos'){requireRule(!before&&data.owner===user.uid&&['proceso','analisis','pesaje','anulacion'].includes(data.kind)&&text(data.proceso,40)&&map(data.data),'NSC events are append-only, user-owned and typed',403);return;}
  if(collection==='qualityEvidence'){
   requireRule(['qualityRecords','qualityRequirements','vidaUtilLevantamientos','aqlInspections','piscinasEventos'].includes(data.entityCollection)&&text(data.entityId,200),'Invalid evidence parent');
   const parent=await lookup(data.entityCollection,data.entityId);requireRule(parent,'Evidence parent does not exist',409);

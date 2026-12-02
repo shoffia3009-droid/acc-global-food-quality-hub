@@ -12,7 +12,7 @@ const hash=x=>createHash('sha256').update(JSON.stringify(stable(x))).digest('hex
 const merge=(a,b)=>{const out={...a};for(const [k,v] of Object.entries(b)){out[k]=object(v)&&object(out[k])&&!Object.keys(v).some(k=>k.startsWith('__acsa'))?merge(out[k],v):v;}return out;};
 const validPart=s=>typeof s==='string'&&s.length>0&&s.length<=500&&!s.includes('/')&&!/[\u0000-\u001f]/.test(s);
 const path=(collection,id)=>collection+'/'+id;
-const writeCollections=new Set(['qualityRecords','qualityRequirements','vidaUtilReportes','vidaUtilLevantamientos','documentosGenerados','aqlInspections','qualityEvidence','piscinasEventos','borradoresUsuarios','receptionAnalyses','receptionImports','receptionOriginals','appErrors']);
+const writeCollections=new Set(['qualityRecords','qualityRequirements','vidaUtilReportes','vidaUtilLevantamientos','documentosGenerados','aqlInspections','qualityEvidence','piscinasEventos','nscEventos','borradoresUsuarios','receptionAnalyses','receptionImports','receptionOriginals','appErrors']);
 const owned=new Set(['qualityRecords','qualityRequirements','vidaUtilReportes','vidaUtilLevantamientos','documentosGenerados','aqlInspections','receptionOriginals']);
 const tracked=new Set(['qualityRecords','qualityEvidence','aqlInspections']);
 
@@ -42,7 +42,7 @@ function metadata(collection,id,before,data,user,now){
   if(collection==='aqlInspections')out.user=user.email;
   out.lastAuditId=id+'__r'+out.revision;
  }
- if(collection==='piscinasEventos'){out.owner=user.uid;out.createdAtServer=timestamp(now);}
+ if(collection==='piscinasEventos'||collection==='nscEventos'){out.owner=user.uid;out.createdAtServer=timestamp(now);}
  if(collection==='qualityEvidence'){
   if(!before){out.id=id;out.ownerUid=user.uid;out.createdBy=user.email;out.createdAtServer=timestamp(now);out.status='respaldada';}
   else{out.removedAt=timestamp(now);out.removedBy=user.email;out.lastAuditId=typeof out.lastAuditId==='string'?out.lastAuditId:id+'__v'+Date.parse(now);}
