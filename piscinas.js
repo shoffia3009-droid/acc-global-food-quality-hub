@@ -547,7 +547,7 @@ export function mountPools(host, api) {
   const current=(list)=>{const r=replacedIds();return list.filter((e)=>!r.has(e.id))};
   const receptionEvents=()=>current(events.filter(isRx)).filter(inSeason).sort(byDate);
   const revisionEvents=()=>current(events.filter(isRv)).filter(inSeason).sort(byDate);
-  function renderSeasonSelect(){const sel=q("#poolSeason");if(!sel)return;qhSeason=currentSeason();const lab=sel.closest(".qh-season");if(lab)lab.hidden=true;return;const opts=seasonsAvailable();sel.innerHTML=opts.map((x)=>`<option value="${x}" ${x===qhSeason?"selected":""}>Temporada ${x}${x===currentSeason()?" (actual)":""}</option>`).join("")+`<option value="todas" ${qhSeason==="todas"?"selected":""}>Todas las temporadas</option>`;sel.onchange=()=>{qhSeason=sel.value;renderReceptions()}}
+  function renderSeasonSelect(){const sel=q("#poolSeason");if(!sel)return;qhSeason=currentSeason();const lab=sel.closest(".qh-season");if(lab){lab.hidden=true;lab.style.display="none"}return;const opts=seasonsAvailable();sel.innerHTML=opts.map((x)=>`<option value="${x}" ${x===qhSeason?"selected":""}>Temporada ${x}${x===currentSeason()?" (actual)":""}</option>`).join("")+`<option value="todas" ${qhSeason==="todas"?"selected":""}>Todas las temporadas</option>`;sel.onchange=()=>{qhSeason=sel.value;renderReceptions()}}
   const sumOf=(d,list)=>{const v=list.map(([,k])=>rxNum(d[k])).filter((x)=>x!==null);return v.length?v.reduce((a,b)=>a+b,0):null};
   function rxSummary(d){
     const sizes=RX_SIZES.map(([l,k])=>[l,rxNum(d[k])]).filter(([,v])=>v!==null&&v>0);
@@ -646,7 +646,7 @@ export function mountPools(host, api) {
     const mxKg=Math.max(1,...byProd.map((r)=>r.kg));
     const mxDay=Math.max(1,...perDay.map(([,v])=>v));
     hostD.innerHTML=`<div class="qx">
-    <header class="qx-hero">
+    <div class="qx-hero" role="banner">
       <div class="qx-title"><p>PANEL DE CALIDAD · RECEPCIÓN DE CEREZAS</p><h2>Indicadores de recepción</h2><span>${escape(periodLbl)}${dashProd?" · "+escape(dashProd):""}${last?" · último análisis "+escape(rxDate(last)):""}</span></div>
       <div class="qx-tools"><div class="qx-seg" role="group" aria-label="Período">${[["temporada","Temporada"],["7d","7 días"],["hoy","Hoy"]].map(([v,l])=>`<button type="button" data-qd-period="${v}" class="${dashPeriod===v?"on":""}" aria-pressed="${dashPeriod===v}">${l}</button>`).join("")}</div><select data-qd-prod aria-label="Productor"><option value="">Todos los productores</option>${prods.map((p)=>`<option ${p===dashProd?"selected":""}>${escape(p)}</option>`).join("")}</select></div>
       <div class="qx-kpis">
@@ -656,7 +656,7 @@ export function mountPools(host, api) {
         <div><small>Calibre principal</small><b>${top?escape(top[0]):"—"}</b><span>${top?rxFmt(top[1])+" % de la fruta":""}</span></div>
         <div class="qx-alert"><small>Defectos (total)</small><b>${defs.length?pc(totalDef):"—"}</b><span>${defs[0]?"Principal: "+escape(defs[0][0]):""}</span></div>
       </div>
-    </header>
+    </div>
     ${list.length?`<div class="qx-grid">
       <section class="qx-card qx-span2"><h3>Curva de calibre <small>% ponderado por kilos</small></h3>${cols(sizes)}</section>
       <section class="qx-card"><h3>Pedicelo</h3>${pedHtml}</section>
