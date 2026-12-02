@@ -79,14 +79,15 @@ const nscLive=mountNsc($('#nsc'),{
  user:()=>currentUser,
  canWrite:()=>canCurrentUserWrite(),
  getApp:()=>firebaseApp,
- push:(id,data)=>{requireWriteAccess();return setDoc(doc(db,'nscEventos',id),{...data,createdAtServer:serverTimestamp()})},
- pull:async()=>{const result=await getDocs(collection(db,'nscEventos'));return result.docs.map(d=>({...d.data(),id:d.id}))}
+ // Se guardan en piscinasEventos (colección ya habilitada en la base, solo agrega) marcados modulo:'nsc'.
+ push:(id,data)=>{requireWriteAccess();return setDoc(doc(db,'piscinasEventos',id),{...data,modulo:'nsc',createdAtServer:serverTimestamp()})},
+ pull:async()=>{const result=await getDocs(collection(db,'piscinasEventos'));return result.docs.map(d=>({...d.data(),id:d.id})).filter(e=>e.modulo==='nsc')}
 });
 const pools=mountPools($('#piscinas'),{
  user:()=>currentUser,
  receptions:()=>records,
  push:(id,data)=>{requireWriteAccess();return setDoc(doc(db,'piscinasEventos',id),{...data,createdAtServer:serverTimestamp()})},
- pull:async()=>{const result=await getDocs(collection(db,'piscinasEventos'));return result.docs.map(d=>({...d.data(),id:d.id}))},
+ pull:async()=>{const result=await getDocs(collection(db,'piscinasEventos'));return result.docs.map(d=>({...d.data(),id:d.id})).filter(e=>e.modulo!=='nsc')},
  changed:()=>{if(currentUser)pendingStatus()},
  upload:(path,blob)=>cloud.upload(path,blob),
  download:(path)=>cloud.blob(path),
