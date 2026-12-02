@@ -196,8 +196,7 @@ export function mountNsc(host, api) {
   }
 
   const detail = (a) => `<div class="nx-detail">${NSC_GROUPS.map((grp) => `<div><h5>${grp.title}</h5><table><thead><tr><th></th>${grp.items.map(([, , s]) => `<th>${s}</th>`).join('')}<th>Total</th></tr></thead>
-    <tbody><tr><th>g</th>${grp.items.map(([k]) => `<td>${a.g[k] === null ? '' : fmt(a.g[k], a.g[k] % 1 ? 1 : 0)}</td>`).join('')}<td>${a[grp.tot] ? fmt(a[grp.tot], 0) : ''}</td></tr>
-    <tr><th>%</th>${grp.items.map(([k]) => `<td>${a.p[k] === null ? '' : fmt(a.p[k])}</td>`).join('')}<td>${sumOf(a.p, grp.items) === null ? '' : fmt(sumOf(a.p, grp.items))}</td></tr></tbody></table></div>`).join('')}
+    <tbody><tr><th>%</th>${grp.items.map(([k]) => `<td>${a.p[k] === null ? '' : fmt(a.p[k])}</td>`).join('')}<td>${sumOf(a.p, grp.items) === null ? '' : fmt(sumOf(a.p, grp.items))}</td></tr></tbody></table></div>`).join('')}
     <p class="nx-muted">Registrado por ${esc(a.by || '—')}${a.editado ? ' · editado' : ''}${a.raw?.origen === 'foto' ? ' · cargado desde foto' : ''}</p></div>`;
 
   function viewProc(p) {
@@ -219,7 +218,7 @@ export function mountNsc(host, api) {
       return `<tr class="${low ? 'low' : ''}${isOpen ? ' open' : ''}">
       <td><button type="button" class="nx-tog" data-toggle="${esc(a.id)}" aria-expanded="${isOpen}" title="Ver color y defectos">${isOpen ? '▾' : '▸'}</button><b>${esc(a.hora || '—')}</b>${a.fecha && a.fecha !== p.fecha ? `<small>${esc(dmy(a.fecha))}</small>` : ''}</td>
       <td>${esc(a.linea || '—')}</td><td>${esc(a.calidad || '—')}</td><td class="n">${fmt(a.humedad)}</td>
-      ${NSC_PRES.slice(0, 5).map(([k], j) => `<td class="n${j === 0 ? ' hv' : ''}">${a.p[k] === null ? '—' : fmt(a.p[k])}${a.g[k] !== null ? `<small>${fmt(a.g[k], a.g[k] % 1 ? 1 : 0)} g</small>` : ''}</td>`).join('')}
+      ${NSC_PRES.slice(0, 5).map(([k], j) => `<td class="n${j === 0 ? ' hv' : ''}">${a.p[k] === null ? '—' : fmt(a.p[k])}</td>`).join('')}
       <td class="n">${otrosPres === null ? '—' : fmt(otrosPres)}</td>
       <td>${top ? `${esc(top[0])} <small>${fmt(top[1])} %</small>` : '—'}</td>
       <td class="n">${dt === null ? '—' : fmt(dt) + ' %'}</td>
@@ -241,7 +240,7 @@ export function mountNsc(host, api) {
       <div class="nx-k"><small>Análisis</small><b>${A.length}</b><span>${[min !== null ? (under ? `${under} bajo el mínimo` : 'todos sobre el mínimo') : '', rech ? `${rech} rechazado${rech > 1 ? 's' : ''}` : '', pesoAvg ? `caja ${fmt(pesoAvg, 0)} g` : ''].filter(Boolean).join(' · ')}</span></div>
     </section>
     <div class="nx-grid">
-      <section class="nx-card nx-span2"><h3>Halves por análisis <small>% de mitades en la muestra${min !== null ? ' · línea naranja = mínimo del cliente' : ''}</small></h3>${A.some((a) => a.p.halves !== null) ? chartHalves(A, min) : '<p class="nx-muted">Sin análisis todavía.</p>'}
+      <section class="nx-card nx-span2"><h3>Halves por análisis <small>% de mitades${min !== null ? ' · línea naranja = mínimo del cliente' : ''}</small></h3>${A.some((a) => a.p.halves !== null) ? chartHalves(A, min) : '<p class="nx-muted">Sin análisis todavía.</p>'}
         ${colorAvg.length || defs.length ? `<div class="nx-sub2">
           <div><h4>Color promedio</h4>${colorAvg.length ? `<div class="nx-stack">${colorAvg.map(([l, v, c]) => `<i style="width:${(v / ct * 100).toFixed(1)}%;background:${c}" title="${esc(l)} ${fmt(v)} %"></i>`).join('')}</div><ul class="nx-leg">${colorAvg.map(([l, v, c]) => `<li><i style="background:${c}"></i>${esc(l)}<b>${fmt(v)} %</b></li>`).join('')}</ul>` : '<p class="nx-muted">Sin datos de color.</p>'}</div>
           <div><h4>Defectos internos</h4>${defs.length ? `<div class="nx-hb">${defs.slice(0, 6).map(([l, v], i) => `<div class="${i ? '' : 'top'}"><span>${esc(l)}</span><i><b style="width:${(v / defs[0][1] * 100).toFixed(1)}%"></b></i><em>${fmt(v)} %</em></div>`).join('')}</div>` : '<p class="nx-muted">Sin defectos registrados.</p>'}</div>
@@ -250,7 +249,7 @@ export function mountNsc(host, api) {
         <p class="nx-rule"><b>¿Una 3/4 es mitad?</b> No. Solo es mitad si le falta <b>hasta 1/8 (12,5 %)</b> y conserva su forma. Una 3/4 se clasifica como <b>trozo grande</b>.</p>
         <dl>${NSC_NORMA.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}</dl></section>
     </div>
-    <section class="nx-card"><div class="nx-cardhead"><h3>Análisis del proceso <small>% sobre la muestra · ▸ abre color y defectos · ✎ edita</small></h3>
+    <section class="nx-card"><div class="nx-cardhead"><h3>Análisis del proceso <small>% · ▸ abre color y defectos · ✎ edita</small></h3>
       ${W ? '<div class="nx-row"><button type="button" class="nx-btn nx-dark" id="nxAddA">+ Análisis</button><button type="button" class="nx-btn" id="nxAddW">+ Pesaje</button></div>' : ''}</div>
       <div class="nx-tablewrap"><table class="nx-table"><thead><tr><th>Hora</th><th>Línea</th><th>Calidad</th><th class="n">Hum. %</th>${NSC_PRES.slice(0, 5).map(([, , s], j) => `<th class="n${j === 0 ? ' hv' : ''}">${s}</th>`).join('')}<th class="n">Otros pres.</th><th>Color principal</th><th class="n">Defectos</th><th class="c">Cond.</th><th>Selladora</th><th></th></tr></thead>
       <tbody>${rows || `<tr><td colspan="16" class="nx-muted">Sin análisis. Usa «+ Análisis» o carga la foto de la ficha.</td></tr>`}</tbody></table></div></section>
