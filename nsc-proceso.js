@@ -70,7 +70,8 @@ export function nscState(events) {
   const procs = new Map();
   for (const e of live.filter((x) => x.kind === 'proceso').sort((a, b) => String(a.at).localeCompare(String(b.at)))) {
     const k = procKey(e.proceso);
-    procs.set(k, { ...(procs.get(k) || {}), ...e.data, proceso: k, headId: e.id, at: e.at });
+    const prev = procs.get(k) || {};
+    procs.set(k, { ...prev, ...e.data, proceso: k, headId: e.id, headIds: [...(prev.headIds || []), e.id], at: e.at });
   }
   for (const e of live) {
     const k = procKey(e.proceso);
@@ -351,7 +352,15 @@ export function mountNsc(host, api) {
   function openProc(p) {
     openDialog(`<h2>${p ? 'Editar datos del proceso' : 'Nuevo proceso NSC'}</h2>${procFields(p || { fecha: today() })}`, async (fd) => {
       const k = procKey(fd.get('proceso')); if (!k) throw new Error('Indica el N° de proceso.');
-      if (p && k !== p.proceso) throw new Error('El N° de proceso no se puede cambiar; crea un proceso nuevo.');
+      if (p && k !== p.proceso) {
+        // Cambiar el N° de proceso: se trasladan sus análisis y pesajes al N° nuevo (cada uno reemplaza al anterior, con historial).
+        if (!confirm(`¿Cambiar el proceso ${fmtProc(p.proceso)} a ${fmtProc(k)}? Se trasladan sus ${p.analisis.length} análisis y ${p.pesajes.length} pesajes.`)) return;
+        await push('proceso', k, procData(fd), { movidoDe: p.proceso });
+        for (const a of p.analisis) await push('analisis', k, a.raw, { reemplaza: a.id });
+        for (const w of p.pesajes) await push('pesaje', k, { hora: w.hora, peso: w.peso, fecha: w.fecha }, { reemplaza: w.id });
+        for (const h of p.headIds || []) await push('anulacion', p.proceso, { motivo: `N° de proceso cambiado a ${k}` }, { reemplaza: h });
+        sel = k; return;
+      }
       await push('proceso', k, procData(fd)); sel = k;
     });
   }
