@@ -303,6 +303,40 @@ export function mountNsc(host, api) {
       try { await onSave(new FormData(form())); dlg().close(); render(); } catch (e) { q('#nxDErr').textContent = e.message || String(e); } finally { okBtn.disabled = false; }
     };
     if (!dlg().open) dlg().showModal();
+    autoPct(form());
+  }
+  // Los % se calculan solos al escribir los gramos (gramos ÷ total del grupo). Un % escrito a mano no se pisa.
+  function autoPct(root) {
+    const groups = new Set([...root.querySelectorAll('[data-g]')].map((i) => i.dataset.g));
+    const f1 = (n) => n.toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const recalc = (gk) => {
+      const gs = [...root.querySelectorAll(`[data-g="${gk}"]`)], tIn = root.querySelector(`[data-t="${gk}"]`);
+      const sum = gs.reduce((a, i) => a + (nscNum(i.value) || 0), 0);
+      const total = nscNum(tIn?.value) || sum;
+      if (tIn) tIn.placeholder = sum ? fmt(sum, sum % 1 ? 1 : 0) : '';
+      let ps = 0, any = false;
+      for (const gi of gs) {
+        const pi = root.querySelector(`[data-p="${gk}"][data-k="${gi.dataset.k}"]`);
+        if (!pi) continue;
+        const gv = nscNum(gi.value);
+        if (pi.dataset.manual !== '1') { pi.value = gv !== null && total ? f1(Math.round(gv / total * 1000) / 10) : ''; pi.classList.toggle('auto', !!pi.value); }
+        const pv = nscNum(pi.value); if (pv !== null) { ps += pv; any = true; }
+      }
+      const o = root.querySelector(`[data-ps="${gk}"]`);
+      if (o) { o.textContent = any ? f1(ps) + ' %' : ''; o.classList.toggle('bad', any && Math.abs(ps - 100) > 1.5); }
+    };
+    for (const gk of groups) {
+      root.querySelectorAll(`[data-p="${gk}"]`).forEach((pi) => {
+        // Un % guardado que coincide con el cálculo sigue siendo automático (se actualiza si cambian los gramos).
+        const gi = root.querySelector(`[data-g="${gk}"][data-k="${pi.dataset.k}"]`), tIn = root.querySelector(`[data-t="${gk}"]`);
+        const tot = nscNum(tIn?.value) || [...root.querySelectorAll(`[data-g="${gk}"]`)].reduce((a, i) => a + (nscNum(i.value) || 0), 0);
+        const calc = nscNum(gi?.value) !== null && tot ? Math.round(nscNum(gi.value) / tot * 1000) / 10 : null;
+        if (pi.value.trim() && (calc === null || Math.abs(nscNum(pi.value) - calc) > 0.15)) pi.dataset.manual = '1';
+        pi.addEventListener('input', () => { pi.dataset.manual = pi.value.trim() ? '1' : '0'; pi.classList.remove('auto'); recalc(gk); });
+      });
+      root.querySelectorAll(`[data-g="${gk}"],[data-t="${gk}"]`).forEach((i) => i.addEventListener('input', () => recalc(gk)));
+      recalc(gk);
+    }
   }
   const inp = (n, l, v = '', a = '') => `<label>${l}<input name="${n}" value="${esc(v ?? '')}" ${a}></label>`;
   const val = (v) => v === null || v === undefined ? '' : String(v);
@@ -329,8 +363,8 @@ export function mountNsc(host, api) {
       ${inp(pre + 'humedad', 'Humedad pepa %', val(a.humedad), 'inputmode="decimal"')}${inp(pre + 'mariposasKg', 'N° mariposas/kg', val(a.mariposasKg), 'inputmode="decimal"')}${inp(pre + 'selladora', 'Selladora', a.selladora, 'placeholder="Gocopack 1"')}
       <label>Condición<select name="${pre}condicion">${[['', '—'], ['A', 'A · Aprobado'], ['R', 'R · Rechazado']].map(([v, l]) => `<option value="${v}" ${v && String(a.condicion || '').trim().toUpperCase().startsWith(v) ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
       ${NSC_GROUPS.map((grp) => `<div class="nx-gwrap"><h5>${grp.title}</h5><div class="nx-tablewrap"><table class="nx-dtable"><thead><tr><th></th>${grp.items.map(([, , s]) => `<th>${s}</th>`).join('')}<th>Total</th></tr></thead><tbody>
-        <tr><th>g</th>${grp.items.map(([k]) => `<td><input name="${pre}g_${k}" value="${esc(val(g[k]))}" inputmode="decimal"></td>`).join('')}<td><input name="${pre}${grp.tot}" value="${esc(val(a[grp.tot]))}" inputmode="decimal"></td></tr>
-        <tr><th>%</th>${grp.items.map(([k]) => `<td><input name="${pre}p_${k}" value="${esc(val(pc[k]))}" inputmode="decimal"></td>`).join('')}<td></td></tr></tbody></table></div></div>`).join('')}`;
+        <tr><th>g</th>${grp.items.map(([k]) => `<td><input name="${pre}g_${k}" data-g="${pre}${grp.id}" data-k="${k}" value="${esc(val(g[k]))}" inputmode="decimal"></td>`).join('')}<td><input name="${pre}${grp.tot}" data-t="${pre}${grp.id}" value="${esc(val(a[grp.tot]))}" inputmode="decimal"></td></tr>
+        <tr class="nx-prow"><th>%</th>${grp.items.map(([k]) => `<td><input name="${pre}p_${k}" data-p="${pre}${grp.id}" data-k="${k}" value="${esc(val(pc[k]))}" inputmode="decimal"></td>`).join('')}<td><output data-ps="${pre}${grp.id}"></output></td></tr></tbody></table></div></div>`).join('')}`;
   }
   function blockData(fd, pre = '') {
     const d = { g: {}, p: {} };
@@ -343,7 +377,7 @@ export function mountNsc(host, api) {
     const prev = p.analisis.at(-1);
     const base = edit ? edit.raw : { linea: prev?.linea, calidad: prev?.calidad || p.producto, selladora: prev?.selladora, totalG: prev?.raw?.totalG, colorTotalG: prev?.raw?.colorTotalG, defTotalG: prev?.raw?.defTotalG, hora: nowHM() };
     openDialog(`<h2>${edit ? 'Editar análisis de las ' + esc(edit.hora) : 'Nuevo análisis'} · proceso ${esc(fmtProc(p.proceso))}</h2>${analysisBlock(base)}
-      <p class="nx-muted">Si dejas un % vacío se calcula desde los gramos de su grupo.${edit ? ' La versión anterior queda guardada en el historial.' : ''}</p>`,
+      <p class="nx-muted">Los % se calculan solos con los gramos (gramos ÷ total). Si escribes un % a mano, se respeta.${edit ? ' La versión anterior queda guardada en el historial.' : ''}</p>`,
       async (fd) => {
         const d = blockData(fd);
         if (!d.hora) throw new Error('Indica la hora del análisis.');
