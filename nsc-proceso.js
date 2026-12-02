@@ -313,14 +313,22 @@ export function mountNsc(host, api) {
   function reviewOcr(out) {
     const h = out.encabezado || {};
     const known = nscState(events).find((p) => p.proceso === procKey(h.proceso));
-    const exists = (a) => known?.analisis.some((x) => x.hora === hhmm(a.hora) && (x.p.halves === nscNum(a.p?.halves) || x.g.halves === nscNum(a.g?.halves)));
-    const A = (out.analisis || []).filter((a) => a && (a.hora || a.g?.halves || a.p?.halves));
+    // Fotos repetidas de la misma planilla: un análisis se identifica por su hora dentro del proceso.
+    // Igual hora e iguales gramos/% → ya está (se omite). Igual hora con otros valores → «Corregir» reemplaza al guardado.
+    const same = (x, a) => { const b = nscAnalysis(a); return NSC_PRES.every(([k]) => (x.g[k] ?? null) === (b.g[k] ?? null) && (b.p[k] === null || x.p[k] === b.p[k])); };
+    const match = (a) => known?.analisis.find((x) => x.hora && x.hora === hhmm(a.hora));
+    const seen = new Set();
+    const A = (out.analisis || []).filter((a) => a && (a.hora || a.g?.halves || a.p?.halves)).filter((a) => { const k = hhmm(a.hora) + '|' + JSON.stringify(a.g || {}); if (seen.has(k)) return false; seen.add(k); return true; });
+    const stat = A.map((a) => { const m = match(a); return !m ? { t: 'nuevo' } : same(m, a) ? { t: 'igual', id: m.id } : { t: 'distinto', id: m.id }; });
+    const exists = (a) => stat[A.indexOf(a)].t !== 'nuevo';
+    const nNew = stat.filter((x) => x.t === 'nuevo').length, nSame = stat.filter((x) => x.t === 'igual').length, nDiff = stat.filter((x) => x.t === 'distinto').length;
     const W = (out.pesajes || []).filter((w) => w && (w.hora || w.peso));
-    openDialog(`<h2>Revisa lo que leyó la app</h2><p class="nx-muted">Corrige cualquier número antes de guardar. Las filas ya registradas en el proceso vienen desmarcadas.</p>
+    openDialog(`<h2>Revisa lo que leyó la app</h2><p class="nx-muted">Corrige cualquier número antes de guardar.</p>
+      ${known ? `<div class="nx-dupsum"><span class="new">${nNew} nuevo${nNew === 1 ? '' : 's'}</span><span class="same">${nSame} ya registrado${nSame === 1 ? '' : 's'} (se omite${nSame === 1 ? '' : 'n'})</span>${nDiff ? `<span class="diff">${nDiff} con la misma hora pero otros valores: marca «Corregir» si la foto nueva es la correcta</span>` : ''}</div>` : ''}
       <h4>Encabezado</h4>${procFields({ ...known, ...Object.fromEntries(Object.entries(h).filter(([, v]) => v !== null && v !== '')), proceso: procKey(h.proceso) || known?.proceso || '', observaciones: [out.observaciones, out.realizadoPor ? 'Realizado por: ' + out.realizadoPor : ''].filter(Boolean).join(' · ') || known?.observaciones })}
       <h4>Análisis (${A.length})</h4>
       <div class="nx-tablewrap"><table class="nx-dtable nx-review"><thead><tr><th>✓</th><th>Hora</th><th>Línea</th><th>Calidad</th><th>Hum.</th><th>Sellad.</th><th></th>${NSC_PRES.map(([, , s]) => `<th>${s}</th>`).join('')}<th>Total g</th></tr></thead><tbody>
-      ${A.map((a, i) => { const dup = exists(a); return `<tr class="${dup ? 'dup' : ''}"><td rowspan="2"><input type="checkbox" name="ok_${i}" ${dup ? '' : 'checked'}></td>
+      ${A.map((a, i) => { const st = stat[i], dup = st.t === 'igual'; return `<tr class="${st.t === 'igual' ? 'dup' : st.t === 'distinto' ? 'diff' : ''}"><td rowspan="2">${st.t === 'distinto' ? `<label class="nx-fix"><input type="checkbox" name="ok_${i}"> Corregir</label>` : `<input type="checkbox" name="ok_${i}" ${dup ? '' : 'checked'} title="${dup ? 'Ya registrado' : 'Guardar'}">`}${dup ? '<small>ya está</small>' : ''}</td>
         <td rowspan="2"><input name="a${i}_hora" value="${esc(hhmm(a.hora))}"></td><td rowspan="2"><input name="a${i}_linea" value="${esc(a.linea ?? '')}"></td><td rowspan="2"><input name="a${i}_calidad" value="${esc(a.calidad ?? '')}"></td><td rowspan="2"><input name="a${i}_humedad" value="${esc(a.humedad ?? '')}"></td><td rowspan="2"><input name="a${i}_selladora" value="${esc(a.selladora ?? '')}"></td>
         <th>g</th>${NSC_PRES.map(([k]) => `<td><input name="a${i}_g_${k}" value="${esc(a.g?.[k] ?? '')}"></td>`).join('')}<td rowspan="2"><input name="a${i}_totalG" value="${esc(a.totalG ?? '')}"></td></tr>
         <tr class="${dup ? 'dup' : ''}"><th>%</th>${NSC_PRES.map(([k]) => `<td><input name="a${i}_p_${k}" value="${esc(a.p?.[k] ?? '')}"></td>`).join('')}</tr>`; }).join('')}</tbody></table></div>
@@ -336,11 +344,11 @@ export function mountNsc(host, api) {
           const d = { g: {}, p: {}, fecha, origen: 'foto' };
           for (const f of ['hora', 'linea', 'calidad', 'humedad', 'selladora', 'totalG']) { const v = String(fd.get(`a${i}_${f}`) ?? '').trim(); if (v) d[f] = v; }
           for (const [x] of NSC_PRES) { const g = String(fd.get(`a${i}_g_${x}`) ?? '').trim(), pc = String(fd.get(`a${i}_p_${x}`) ?? '').trim(); if (g) d.g[x] = g; if (pc) d.p[x] = pc; }
-          await push('analisis', k, d); n++;
+          await push('analisis', k, d, stat[i].t === 'distinto' ? { reemplaza: stat[i].id } : {}); n++;
         }
         for (let i = 0; i < W.length; i++) { if (!fd.get('wok_' + i)) continue; const peso = nscNum(fd.get(`w${i}_peso`)); if (peso) await push('pesaje', k, { hora: String(fd.get(`w${i}_hora`) || ''), peso, fecha, origen: 'foto' }); }
         sel = k;
-        if (!n && !W.length) throw new Error('No marcaste ningún análisis para guardar.');
+        if (!n && !W.some((w, i) => fd.get('wok_' + i))) { if (!nNew && nSame) return; throw new Error('No marcaste ningún análisis para guardar.'); }
       });
   }
 
