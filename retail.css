@@ -437,3 +437,5 @@
 .nx-rv.igual{opacity:.6;background:#f7f7f8}.nx-rv.distinto{border-color:#f2b705;background:#fffaf0}
 .nx-pesos span{display:flex;gap:2px;margin-top:4px}
 @media(max-width:900px){.nx-sub2{grid-template-columns:1fr}}
+.nx-dtable input.auto{background:#fff8e1;color:#7a5a00;font-weight:700;border-color:#f2d27a}
+.nx-dtable output{display:block;text-align:right;font-weight:800;font-size:12px;color:#147a59;padding:6px}.nx-dtable output.bad{color:#b4232e}
