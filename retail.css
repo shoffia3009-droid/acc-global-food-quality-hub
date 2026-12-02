@@ -326,3 +326,4 @@
 @media(max-width:700px){.qx-kgcell i{display:none}.qx-kgcell{min-width:0}.qx-kgcell span{width:auto}}
 .qh-season[hidden]{display:none!important}
 .qx .qx-hero{height:auto;position:relative;top:auto;z-index:auto;border:0}
+.qh-tabs{position:static!important;top:auto!important}
