@@ -540,3 +540,18 @@
 .nx-dialog input[type=range]{width:100%;padding:0}
 .nx-rfull{position:fixed;inset:0;z-index:9999;background:#fff;padding:16px 20px;display:grid;gap:16px;align-content:start;overflow:auto}
 .nx-rfull .nx-btn{justify-self:end}
+/* Medidor deslizable 0–20 mm */
+.nx-medidor{display:grid;gap:10px}
+.nx-medidor .warn,.warn>.nx-medidor .nx-mtrack{opacity:.6}
+.nx-mtrack{position:relative;height:72px;background:#fffdf5;border:1px solid #f0e2b8;border-radius:8px;touch-action:none;cursor:ew-resize;box-sizing:content-box;user-select:none}
+.nx-mtrack .tk{position:absolute;top:0;width:1px;height:12px;background:#17191b}.nx-mtrack .tk.big{height:22px}
+.nx-mtrack .mk{position:absolute;bottom:0;top:28px;width:0;border-left:1.5px dashed #9a6a00}.nx-mtrack .mk span{position:absolute;bottom:2px;left:3px;font-size:11px;font-weight:900;color:#9a6a00;font-style:normal}
+.nx-mfill{position:absolute;left:0;top:30px;height:14px;background:linear-gradient(90deg,#f2b705,#d99f00);border-radius:0 7px 7px 0}
+.nx-mhandle{position:absolute;top:0;bottom:0;width:0;border-left:3px solid #e07a00}.nx-mhandle:after{content:"";position:absolute;top:24px;left:-13px;width:22px;height:22px;border-radius:50%;background:#e07a00;box-shadow:0 2px 6px #0004}
+.nx-mtrack:focus-visible{outline:2px solid var(--a);outline-offset:3px}
+.nx-mout{display:grid;gap:2px}.nx-mout b{font-size:30px;color:var(--ink)}.nx-mout .cat{font-size:16px;font-weight:900;color:#9a6a00}.nx-mout small{font-size:12px;color:var(--mut)}
+.nx-more summary{cursor:pointer;font-weight:800;font-size:13px;color:#4b4f56;padding:6px 0}
+.nx-rfull .nx-medidor{max-width:100%}
+.nx-mtrack{height:84px}.nx-mhandle:after{width:30px;height:30px;left:-17px;top:26px}
+.nx-mout .cat{display:inline-block;width:max-content;background:#17191b;color:#f2b705;padding:4px 12px;border-radius:999px;font-size:17px}
+.nx-medidor .nx-row .nx-btn{min-height:46px;flex:1;justify-content:center;font-size:15px}

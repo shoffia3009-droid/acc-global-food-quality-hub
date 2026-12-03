@@ -294,12 +294,47 @@ export function mountNsc(host, api) {
     return `<svg class="nx-ruler" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="width:${w}px;height:${h}px" aria-label="Regla de ${mm} mm">${t.join('')}<text x="${w}" y="60" text-anchor="end" class="u">cm</text></svg>`;
   }
   const holesSvg = (ppm) => `<div class="nx-holes">${[13, 9, 6, 3].map((d) => { const px = d * ppm; return `<div class="nx-hole"><span style="width:${px.toFixed(2)}px;height:${px.toFixed(2)}px"></span><b>${d} mm</b></div>`; }).join('')}</div>`;
+  let medida = 0; // mm marcados con el deslizador
+  const catPorMedida = (mm) => mm >= 13 ? { n: 'Trozo grande o mitad', d: 'Queda en 13 mm. Si conserva su forma y le falta ≤ 1/8 es mitad; si no (ej. ¾), trozo grande.' }
+    : mm >= 9 ? { n: 'Trozo mediano', d: 'Pasa 13 mm y queda en 9 mm.' } : mm >= 6 ? { n: 'Trozos de 6 a 9', d: 'Pasa 9 mm y queda en 6 mm.' }
+    : mm >= 3 ? { n: 'Trozos de 3 a 6', d: 'Pasa 6 mm y queda en 3 mm.' } : mm > 0 ? { n: 'Harina', d: 'Pasa por 3 mm.' } : null;
+  function medidorHtml(ppm) {
+    const MAX = 20, w = MAX * ppm, c = catPorMedida(medida);
+    const marks = [3, 6, 9, 13].map((m) => `<i class="mk" style="left:${(m * ppm).toFixed(2)}px"><span>${m}</span></i>`).join('');
+    const ticks = Array.from({ length: MAX + 1 }, (_, i) => `<b class="tk${i % 5 ? '' : ' big'}" style="left:${(i * ppm).toFixed(2)}px"></b>`).join('');
+    return `<div class="nx-medidor"><div class="nx-mtrack" id="nxMTrack" style="width:${w.toFixed(2)}px" role="slider" tabindex="0" aria-label="Medida de la pieza en milímetros" aria-valuemin="0" aria-valuemax="${MAX}" aria-valuenow="${medida}">
+        ${ticks}${marks}<div class="nx-mfill" style="width:${(medida * ppm).toFixed(2)}px"></div><div class="nx-mhandle" style="left:${(medida * ppm).toFixed(2)}px"></div></div>
+      <div class="nx-mout"><b>${medida.toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} mm</b>${c ? `<span class="cat">${esc(c.n)}</span><small>${esc(c.d)}</small>` : '<small>Pon la pieza en el 0 y arrastra hasta su borde (de 0 a 20 mm).</small>'}</div>
+      <div class="nx-row"><button type="button" class="nx-btn" data-mstep="-0.5">− 0,5 mm</button><button type="button" class="nx-btn" data-mstep="0.5">+ 0,5 mm</button></div></div>`;
+  }
+  function bindMedidor(root, ppm) {
+    const tr = root.querySelector('#nxMTrack'); if (!tr) return;
+    const box = tr.closest('.nx-medidor');
+    // Se actualiza en el lugar (sin redibujar) para que el arrastre con el dedo no se corte.
+    const upd = () => {
+      const c = catPorMedida(medida), px = (medida * ppm).toFixed(2) + 'px';
+      box.querySelector('.nx-mfill').style.width = px; box.querySelector('.nx-mhandle').style.left = px; tr.setAttribute('aria-valuenow', medida);
+      box.querySelector('.nx-mout').innerHTML = `<b>${medida.toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} mm</b>${c ? `<span class="cat">${esc(c.n)}</span><small>${esc(c.d)}</small>` : '<small>Pon la pieza en el 0 y arrastra hasta su borde (de 0 a 20 mm).</small>'}`;
+    };
+    const setX = (clientX) => { const r = tr.getBoundingClientRect(); medida = Math.max(0, Math.min(20, Math.round(((clientX - r.left) / ppm) * 2) / 2)); upd(); };
+    let drag = false;
+    tr.addEventListener('pointerdown', (e) => { drag = true; try { tr.setPointerCapture(e.pointerId); } catch {} setX(e.clientX); e.preventDefault(); });
+    tr.addEventListener('pointermove', (e) => { if (drag) setX(e.clientX); });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => tr.addEventListener(t, () => { drag = false; }));
+    // Respaldo táctil para navegadores que no entregan eventos de puntero al arrastrar.
+    tr.addEventListener('touchstart', (e) => { if (e.touches[0]) setX(e.touches[0].clientX); }, { passive: true });
+    tr.addEventListener('touchmove', (e) => { if (e.touches[0]) { setX(e.touches[0].clientX); e.preventDefault(); } }, { passive: false });
+    tr.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); medida = Math.min(20, medida + 0.5); upd(); } if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); medida = Math.max(0, medida - 0.5); upd(); } });
+    box.querySelectorAll('[data-mstep]').forEach((b) => b.onclick = () => { medida = Math.max(0, Math.min(20, medida + Number(b.dataset.mstep))); upd(); });
+  }
   function rulerSection() {
     const r = rulerState();
     return `<div class="nx-rule-sec" id="nxRuler"><h3 class="nx-h3">Regla en milímetros ${r.ok ? '<span class="nx-calok">✓ calibrada en este equipo</span>' : `<span class="nx-calno">⚠ ${esc(r.why)}: medidas no confiables</span>`}</h3>
-      <p class="nx-muted">Pon la pieza sobre la pantalla. Si no cabe en el círculo de un harnero, quedaría retenida en ese harnero.</p>
+      <p class="nx-muted">Pon la pieza sobre la pantalla con un borde en el 0 y arrastra la marca naranja hasta el otro borde. La app dice el tamaño y la categoría.</p>
+      <div class="${r.ok ? '' : 'warn'}">${medidorHtml(r.ppm)}</div>
+      <details class="nx-more"><summary>Regla de 10 cm y círculos de harnero</summary><p class="nx-muted">Si la pieza no cabe en el círculo de un harnero, quedaría retenida en ese harnero.</p>
       <div class="nx-rulerwrap${r.ok ? '' : ' warn'}">${rulerSvg(r.ppm, 100)}</div>
-      ${holesSvg(r.ppm)}
+      ${holesSvg(r.ppm)}</details>
       <div class="nx-row"><button type="button" class="nx-btn" data-ruler-full>⤢ Pantalla completa</button><button type="button" class="nx-btn${r.ok ? '' : ' nx-primary'}" data-ruler-cal>${r.ok ? 'Recalibrar' : 'Calibrar este equipo (una vez)'}</button></div></div>`;
   }
   function openCalibration() {
@@ -322,13 +357,15 @@ export function mountNsc(host, api) {
   function openRulerFull() {
     const r = rulerState(), el = document.createElement('div');
     el.className = 'nx-rfull';
-    el.innerHTML = `<button type="button" class="nx-btn" data-close>✕ Cerrar</button>${r.ok ? '' : '<p class="nx-calno">⚠ Equipo sin calibrar: medidas no confiables</p>'}<div class="nx-rulerwrap">${rulerSvg(r.ppm, Math.floor((Math.min(innerWidth, 900) - 40) / r.ppm))}</div>${holesSvg(r.ppm)}`;
+    el.innerHTML = `<button type="button" class="nx-btn" data-close>✕ Cerrar</button>${r.ok ? '' : '<p class="nx-calno">⚠ Equipo sin calibrar: medidas no confiables</p>'}${medidorHtml(r.ppm)}<div class="nx-rulerwrap">${rulerSvg(r.ppm, Math.floor((Math.min(innerWidth, 900) - 40) / r.ppm))}</div>${holesSvg(r.ppm)}`;
     document.body.appendChild(el);
+    bindMedidor(el, r.ppm);
     el.querySelector('[data-close]').onclick = () => { el.remove(); document.exitFullscreen?.().catch(() => {}); };
     el.requestFullscreen?.().catch(() => {});
   }
   function bindNorma() {
     const cb = q('[data-ruler-cal]'); if (cb) cb.onclick = () => { openCalibration(); };
+    bindMedidor(host, rulerState().ppm);
     const fb = q('[data-ruler-full]'); if (fb) fb.onclick = openRulerFull;
     host.querySelectorAll('[data-cq-mitad]').forEach((b) => b.onclick = () => { cq.mitad = b.dataset.cqMitad; if (cq.mitad === 'si') cq.harnero = null; render(); });
     host.querySelectorAll('[data-cq-h]').forEach((b) => b.onclick = () => { cq.harnero = Number(b.dataset.cqH); render(); });
