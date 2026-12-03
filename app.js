@@ -12,7 +12,7 @@ import {openDailyMail} from './daily-mail.js?v=20261116-1';
 import {personKey,reviewAuthors} from './review-identity.js';
 import {chileToday, lifeStatus} from './life-engine.js';
 import {mountPools} from './piscinas.js?v=20261202-2';
-import {mountNsc} from './nsc-proceso.js?v=20261203-7';
+import {mountNsc} from './nsc-proceso.js?v=20261203-8';
 import {resolveAqlInspection, decideAqlInspection, resolveAqlForLetter, recommendInspectionSwitch} from './aql-engine.js';
 import {enqueue, pending, acknowledge, removeJobs} from './sync-store.js';
 import {buildExpertAnswer} from './ai-expert.js';
@@ -2949,7 +2949,12 @@ async function exportFullBackup(){
 }
 $('#backupExportBtn')?.addEventListener('click',()=>exportFullBackup().catch(e=>alert('No se pudo generar el respaldo: '+e.message)));
 
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(error=>console.warn('Inicio sin conexión no disponible:',error));
+if('serviceWorker' in navigator){
+ // Versión nueva publicada: se busca al volver a la pestaña y cada 15 min; si llega, aviso para recargar (no se recarga solo para no perder lo que se está escribiendo).
+ const hadController=!!navigator.serviceWorker.controller;
+ navigator.serviceWorker.register('./sw.js').then(reg=>{const check=()=>reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});setInterval(check,15*60*1000)}).catch(error=>console.warn('Inicio sin conexión no disponible:',error));
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadController||document.getElementById('qhUpdateBar'))return;const bar=document.createElement('div');bar.id='qhUpdateBar';bar.className='qh-update-bar';bar.setAttribute('role','status');bar.innerHTML='<span>Hay una versión nueva de la app.</span><button type="button" class="primary">Actualizar</button>';bar.querySelector('button').onclick=()=>location.reload();document.body.appendChild(bar)});
+}
 
 // Prevalidación de importación: no iniciar 57 escrituras si el perfil no tiene permisos.
 // Este control mejora el diagnóstico; las reglas de Firestore siguen siendo la autoridad.
