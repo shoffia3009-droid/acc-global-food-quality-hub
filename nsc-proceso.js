@@ -261,9 +261,10 @@ export function mountNsc(host, api) {
           <div class="nx-choices nx-sieves">${SIEVES.map(([v, l]) => `<button type="button" data-cq-h="${v}" class="${cq.harnero === v ? 'on' : ''}" aria-pressed="${cq.harnero === v}"><b>${v ? v + ' mm' : '< 3 mm'}</b><small>${l}</small></button>`).join('')}</div>` : ''}
           ${r ? `<div class="nx-result"><small>Categoría según la norma</small><b>${esc(r.cat.nombre)}</b><span>${esc(r.cond)}</span><em>NCh529/2:2015 · cláusula ${r.cat.clausula}</em></div>` : `<p class="nx-muted">${cq.mitad === 'no' ? 'Elige el harnero donde quedó retenida la pieza.' : 'Responde para ver la categoría.'}</p>`}
           ${cq.mitad ? '<button type="button" class="nx-link" data-cq-reset>Nueva consulta</button>' : ''}
-          <p class="nx-note">La app usa el harnero y no una regla en pantalla: el tamaño real de la pantalla cambia según el equipo y su zoom, así que no se pueden garantizar los milímetros.</p>
+          <p class="nx-note">¿Sin harnero a mano? Usa la regla en milímetros de más abajo.</p>
         </div>
       </div>
+      ${rulerSection()}
       <h3 class="nx-h3">Categorías</h3>
       <div class="nx-tablewrap"><table class="nx-ntable"><thead><tr><th>Categoría</th><th>Criterio visual</th><th class="c">Pasa por</th><th class="c">Retenido en</th></tr></thead>
         <tbody>${NSC_CATS.map((c) => `<tr class="${r?.cat === c ? 'hit' : ''}"><td><b>${esc(c.nombre)}</b><small>Cl. ${c.clausula}</small></td><td>${esc(c.visual)}</td><td class="c">${c.pasa ? c.pasa + ' mm' : '—'}</td><td class="c">${c.retiene ? c.retiene + ' mm' : '—'}</td></tr>`).join('')}</tbody></table></div>
@@ -278,7 +279,57 @@ export function mountNsc(host, api) {
       </div>
     </section>`;
   }
+  /* ── Regla en milímetros reales ──
+     El navegador no conoce el tamaño físico de la pantalla. Se calibra UNA vez por equipo con una tarjeta
+     de tamaño estándar (cédula de identidad o tarjeta bancaria: 85,60 mm de largo, norma ISO/IEC 7810 ID-1).
+     La calibración queda guardada en el equipo; si cambia el zoom o la resolución, la app pide recalibrar. */
+  const CAL_KEY = 'acc-nsc-regla-v1', CARD_MM = 85.6;
+  const calSig = () => `${Math.round(devicePixelRatio * 1000)}|${screen.width}x${screen.height}`;
+  const readCal = () => { try { const c = JSON.parse(localStorage.getItem(CAL_KEY) || 'null'); return c && c.pxPerMm > 0 ? c : null; } catch { return null; } };
+  const saveCal = (pxPerMm) => { try { localStorage.setItem(CAL_KEY, JSON.stringify({ pxPerMm, sig: calSig(), at: new Date().toISOString(), by: who() })); } catch {} };
+  function rulerState() { const c = readCal(); if (!c) return { ok: false, ppm: 96 / 25.4, why: 'sin calibrar' }; if (c.sig !== calSig()) return { ok: false, ppm: c.pxPerMm, why: 'cambió el zoom o la pantalla' }; return { ok: true, ppm: c.pxPerMm, at: c.at }; }
+  function rulerSvg(ppm, mm) {
+    const w = Math.round(mm * ppm), h = 64, t = [];
+    for (let i = 0; i <= mm; i++) { const x = (i * ppm).toFixed(2), L = i % 10 === 0 ? 30 : i % 5 === 0 ? 20 : 12; t.push(`<line x1="${x}" x2="${x}" y1="0" y2="${L}"/>`); if (i % 10 === 0) t.push(`<text x="${x}" y="46" text-anchor="${i === 0 ? 'start' : i === mm ? 'end' : 'middle'}">${i / 10}</text>`); }
+    return `<svg class="nx-ruler" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="width:${w}px;height:${h}px" aria-label="Regla de ${mm} mm">${t.join('')}<text x="${w}" y="60" text-anchor="end" class="u">cm</text></svg>`;
+  }
+  const holesSvg = (ppm) => `<div class="nx-holes">${[13, 9, 6, 3].map((d) => { const px = d * ppm; return `<div class="nx-hole"><span style="width:${px.toFixed(2)}px;height:${px.toFixed(2)}px"></span><b>${d} mm</b></div>`; }).join('')}</div>`;
+  function rulerSection() {
+    const r = rulerState();
+    return `<div class="nx-rule-sec" id="nxRuler"><h3 class="nx-h3">Regla en milímetros ${r.ok ? '<span class="nx-calok">✓ calibrada en este equipo</span>' : `<span class="nx-calno">⚠ ${esc(r.why)}: medidas no confiables</span>`}</h3>
+      <p class="nx-muted">Pon la pieza sobre la pantalla. Si no cabe en el círculo de un harnero, quedaría retenida en ese harnero.</p>
+      <div class="nx-rulerwrap${r.ok ? '' : ' warn'}">${rulerSvg(r.ppm, 100)}</div>
+      ${holesSvg(r.ppm)}
+      <div class="nx-row"><button type="button" class="nx-btn" data-ruler-full>⤢ Pantalla completa</button><button type="button" class="nx-btn${r.ok ? '' : ' nx-primary'}" data-ruler-cal>${r.ok ? 'Recalibrar' : 'Calibrar este equipo (una vez)'}</button></div></div>`;
+  }
+  function openCalibration() {
+    const start = rulerState().ppm;
+    openDialog(`<h2>Calibrar la regla de este equipo</h2>
+      <p>Se hace <b>una sola vez</b> por tablet o teléfono. Pon una <b>cédula de identidad o tarjeta bancaria</b> sobre la pantalla, con el borde izquierdo en la línea naranja, y mueve el control hasta que el rectángulo mida exactamente lo mismo que la tarjeta.</p>
+      <div class="nx-calbox"><div class="nx-calcard" id="nxCalCard" style="width:${(CARD_MM * start).toFixed(1)}px;height:${(53.98 * start).toFixed(1)}px"><span>85,6 mm</span></div></div>
+      <label class="nx-full">Ajuste<input type="range" id="nxCalRange" min="${(start * 0.5).toFixed(3)}" max="${(start * 2.2).toFixed(3)}" step="0.005" value="${start.toFixed(3)}"></label>
+      <div class="nx-row"><button type="button" class="nx-btn" data-cal="-1">− más chico</button><button type="button" class="nx-btn" data-cal="1">+ más grande</button></div>
+      <input type="hidden" name="ppm" id="nxCalPpm" value="${start}">
+      <p class="nx-muted">No cambies el zoom del navegador después de calibrar. Si cambia, la app avisa y pide calibrar de nuevo.</p>`, async (fd) => {
+      const v = Number(fd.get('ppm')); if (!(v > 0)) throw new Error('Ajusta el rectángulo primero.');
+      saveCal(v);
+    }, 'Guardar calibración');
+    const rg = q('#nxCalRange'), card = q('#nxCalCard'), hid = q('#nxCalPpm');
+    const set = (v) => { rg.value = v; hid.value = v; card.style.width = (CARD_MM * v).toFixed(1) + 'px'; card.style.height = (53.98 * v).toFixed(1) + 'px'; };
+    rg.oninput = () => set(Number(rg.value));
+    form().querySelectorAll('[data-cal]').forEach((b) => b.onclick = () => set(Math.max(Number(rg.min), Math.min(Number(rg.max), Number(rg.value) + Number(b.dataset.cal) * 0.01))));
+  }
+  function openRulerFull() {
+    const r = rulerState(), el = document.createElement('div');
+    el.className = 'nx-rfull';
+    el.innerHTML = `<button type="button" class="nx-btn" data-close>✕ Cerrar</button>${r.ok ? '' : '<p class="nx-calno">⚠ Equipo sin calibrar: medidas no confiables</p>'}<div class="nx-rulerwrap">${rulerSvg(r.ppm, Math.floor((Math.min(innerWidth, 900) - 40) / r.ppm))}</div>${holesSvg(r.ppm)}`;
+    document.body.appendChild(el);
+    el.querySelector('[data-close]').onclick = () => { el.remove(); document.exitFullscreen?.().catch(() => {}); };
+    el.requestFullscreen?.().catch(() => {});
+  }
   function bindNorma() {
+    const cb = q('[data-ruler-cal]'); if (cb) cb.onclick = () => { openCalibration(); };
+    const fb = q('[data-ruler-full]'); if (fb) fb.onclick = openRulerFull;
     host.querySelectorAll('[data-cq-mitad]').forEach((b) => b.onclick = () => { cq.mitad = b.dataset.cqMitad; if (cq.mitad === 'si') cq.harnero = null; render(); });
     host.querySelectorAll('[data-cq-h]').forEach((b) => b.onclick = () => { cq.harnero = Number(b.dataset.cqH); render(); });
     const rs = q('[data-cq-reset]'); if (rs) rs.onclick = () => { cq.mitad = null; cq.harnero = null; render(); };
@@ -386,6 +437,7 @@ export function mountNsc(host, api) {
   }
 
   host.querySelectorAll('[data-mode]').forEach((b) => b.onclick = () => { mode = b.dataset.mode; render(); });
+  let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (mode === 'norma' && !dlg().open) render(); }, 300); });
   host.addEventListener('click', (e) => { if (e.target.closest('[data-open-norma]')) { mode = 'norma'; render(); host.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
   /* ── Diálogos ── */
   const dlg = () => q('#nxDialog'), form = () => q('#nxDialogForm');

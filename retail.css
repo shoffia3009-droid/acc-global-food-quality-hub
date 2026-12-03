@@ -526,3 +526,17 @@
  .nx-mass .nx-hb>div{grid-template-columns:96px 1fr 70px}}
 .nx-procs[hidden]{display:none}.nx-ntable tr.hit{background:#fff6d8}
 .nx-code{text-transform:none;letter-spacing:.4px}
+/* Regla en milímetros reales */
+.nx-rule-sec{display:grid;gap:10px;border:1px solid var(--line);border-radius:16px;padding:16px}
+.nx-calok{font-size:11px;letter-spacing:0;text-transform:none;color:#147a59;background:#e6f4ec;padding:3px 9px;border-radius:999px}
+.nx-calno{font-size:11px;letter-spacing:0;text-transform:none;color:#b4232e;background:#fde8ea;padding:3px 9px;border-radius:999px;margin:0;width:max-content}
+.nx-rulerwrap{overflow-x:auto;background:#fffdf5;border:1px solid #f0e2b8;border-radius:10px;padding:0 0 4px}
+.nx-rulerwrap.warn{opacity:.55}
+.nx-ruler{display:block;flex:none}.nx-ruler line{stroke:#17191b;stroke-width:1}.nx-ruler text{font-size:12px;font-weight:800;fill:#17191b}.nx-ruler .u{font-size:10px;fill:#6b7078}
+.nx-holes{display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap}
+.nx-hole{display:grid;justify-items:center;gap:4px}.nx-hole span{display:block;border-radius:50%;border:1.5px solid #17191b;background:#f2b70522;box-sizing:border-box}.nx-hole b{font-size:11px}
+.nx-calbox{background:#fff;border:1px dashed #d9dbe0;border-radius:10px;padding:16px 0;overflow:hidden}
+.nx-calcard{border:2px solid #17191b;border-left:4px solid #f2b705;border-radius:8px;background:#f2b70514;display:grid;place-items:center;font-weight:800;color:#6b7078;font-size:12px}
+.nx-dialog input[type=range]{width:100%;padding:0}
+.nx-rfull{position:fixed;inset:0;z-index:9999;background:#fff;padding:16px 20px;display:grid;gap:16px;align-content:start;overflow:auto}
+.nx-rfull .nx-btn{justify-self:end}
