@@ -19,7 +19,7 @@
     <h1>Departamento de Calidad</h1>
     <p>ACC Global Food · Calidad e Inocuidad</p>
     <form id="loginForm">
-      <label>Correo electrónico<input id="email" type="email" placeholder="Correo corporativo o personal" autocomplete="username"></label>
+      <label>Correo o usuario<input id="email" type="text" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="Correo, o usuario de área (ej. nsc)" autocomplete="username"></label>
       <label>Contraseña<input id="password" type="password" placeholder="••••••••" autocomplete="current-password"></label>
       <div class="row"><button id="loginBtn" class="primary" type="submit">Ingresar</button><button id="showRegisterBtn" class="secondary" type="button">Crear cuenta</button></div>
     </form>
@@ -31,7 +31,7 @@
     <div id="registerBox" class="register-box hidden">
       <h2>Crear cuenta</h2>
       <label>Nombre y apellido<input id="registerName" type="text" autocomplete="name"></label>
-      <label>Correo electrónico<input id="registerEmail" type="email" autocomplete="email"></label>
+      <label>Correo o usuario de área<input id="registerEmail" type="text" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="Correo, o usuario sin @ (ej. piscinas)" autocomplete="username"></label>
       <label>Contraseña<input id="registerPassword" type="password" minlength="6" autocomplete="new-password"></label>
       <label>Confirmar contraseña<input id="registerPassword2" type="password" minlength="6" autocomplete="new-password"></label>
       <fieldset class="register-role"><legend>Tipo de cuenta</legend>
@@ -545,5 +545,5 @@
 <script src="assets/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
   <script src="portada.js?v=20261014-marrasquinos-hero-1"></script>
-  <script type="module" src="app.js?v=20261202-10"></script>
+  <script type="module" src="app.js?v=20261203-1"></script>
 </body></html>

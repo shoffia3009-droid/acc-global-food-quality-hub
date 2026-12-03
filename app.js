@@ -229,6 +229,11 @@ function authErrorMessage(error){
  return messages[error?.code]||error?.message||error?.code||'Ocurrió un error inesperado.';
 }
 
+// 03-12-2026 · Usuarios de área sin correo: «nsc» se guarda como nsc@usuarios.acc-globalfood.com
+// (subdominio sin buzón: nadie externo puede recibir enlaces de recuperación). La clave la pone quien crea la cuenta.
+const AREA_USER_DOMAIN='usuarios.acc-globalfood.com';
+const toLoginEmail=v=>{const t=String(v||'').trim().toLowerCase();return !t||t.includes('@')?t:`${t.replace(/[^a-z0-9._-]/g,'')}@${AREA_USER_DOMAIN}`};
+const isAreaUser=e=>String(e||'').toLowerCase().endsWith('@'+AREA_USER_DOMAIN);
 async function ensureDefaultAccess(u){
  if(!db||!u?.uid||!u?.email)throw new Error('No se pudo identificar la cuenta.');
  const ref=doc(db,'usuariosAutorizados',u.email.toLowerCase());
@@ -282,9 +287,9 @@ if(auth)onAuthStateChanged(auth,async u=>{
 
 $('#loginForm')?.addEventListener('submit',async e=>{
  e.preventDefault();
- const msg=$('#loginMsg'),email=$('#email').value.trim(),password=$('#password').value;
+ const msg=$('#loginMsg'),email=toLoginEmail($('#email').value),password=$('#password').value;
  msg.textContent='';
- if(!email){msg.textContent='Ingresa tu correo electrónico.';return}
+ if(!email){msg.textContent='Ingresa tu correo o usuario.';return}
  if(!password){msg.textContent='Ingresa tu contraseña.';return}
  if(!auth){msg.textContent='Firebase no está disponible. Recarga la página e inténtalo de nuevo.';return}
  loginDiagnostic('AUTH METHOD',{method:'email/password',email});
@@ -293,8 +298,9 @@ $('#loginForm')?.addEventListener('submit',async e=>{
 });
 
 $('#resetPasswordBtn')?.addEventListener('click',async()=>{
- const email=$('#email').value.trim(),msg=$('#loginMsg');msg.textContent='';
+ const email=toLoginEmail($('#email').value),msg=$('#loginMsg');msg.textContent='';
  if(!email){msg.textContent='Ingresa tu correo para enviarte el enlace de recuperación.';$('#email').focus();return}
+ if(isAreaUser(email)){msg.textContent='Los usuarios de área no tienen correo: pide a la Administradora de Calidad que restablezca la clave.';return}
  if(!auth){msg.textContent='Firebase no está disponible. Recarga la página e inténtalo de nuevo.';return}
  try{await sendPasswordResetEmail(auth,email);msg.textContent='Si la cuenta puede usar contraseña, recibirás un correo para crearla o restablecerla. Revisa también spam.';loginDiagnostic('PASSWORD RESET REQUESTED',{email})}
  catch(error){console.error('Recuperación de contraseña',error);loginDiagnostic('PASSWORD RESET FAIL',{email,code:error.code||'unknown'});msg.textContent=`No se pudo enviar el correo de recuperación: ${authErrorMessage(error)}`}
@@ -304,7 +310,7 @@ function toggleRegister(show){$('#registerBox')?.classList.toggle('hidden',!show
 $('#showRegisterBtn')?.addEventListener('click',()=>toggleRegister(true));
 $('#cancelRegisterBtn')?.addEventListener('click',()=>toggleRegister(false));
 $('#registerBtn')?.addEventListener('click',async()=>{
- const name=$('#registerName').value.trim(),email=$('#registerEmail').value.trim().toLowerCase(),password=$('#registerPassword').value,password2=$('#registerPassword2').value,msg=$('#registerMsg');
+ const name=$('#registerName').value.trim(),email=toLoginEmail($('#registerEmail').value),password=$('#registerPassword').value,password2=$('#registerPassword2').value,msg=$('#registerMsg');
  msg.textContent='';
  if(!name)return msg.textContent='Ingrese nombre y apellido.';
  if(!email)return msg.textContent='Ingrese un correo electrónico.';
@@ -319,9 +325,9 @@ $('#registerBtn')?.addEventListener('click',async()=>{
    registrationProfileReady=new Promise(resolve=>{releaseProfile=resolve});
    try{
     const cred=await createUserWithEmailAndPassword(auth,email,password);
-    try{await updateProfile(cred.user,{displayName:name});await sendEmailVerification(cred.user)}
+    try{await updateProfile(cred.user,{displayName:name});if(!isAreaUser(email))await sendEmailVerification(cred.user)}
     finally{releaseProfile();registrationProfileReady=null}
-    toggleRegister(false);showPending(cred.user,'Cuenta creada. Te enviamos un correo de verificación. Después de verificarlo, un administrador de Calidad debe habilitar tu acceso.');
+    toggleRegister(false);showPending(cred.user,isAreaUser(email)?'Usuario de área creado. La Administradora de Calidad debe habilitarlo en Usuarios.':'Cuenta creada. Te enviamos un correo de verificación. Después de verificarlo, un administrador de Calidad debe habilitar tu acceso.');
    }finally{releaseProfile();registrationProfileReady=null}
  }catch(e){
    const map={'auth/email-already-in-use':'Ese correo ya tiene una cuenta. Ingresa con tu contraseña para revisar el acceso.','auth/invalid-email':'El correo no es válido.','auth/weak-password':'La contraseña es demasiado débil.','auth/operation-not-allowed':'El registro por correo y contraseña no está habilitado en Firebase Authentication.'};
