@@ -2,25 +2,38 @@ name: Build Release ZIP
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/release-zip.yml']
   workflow_dispatch:
 jobs:
   package:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
       - name: Verify release
         run: |
           npm test
-          grep -q 'qh-v14-home' index.html
-          grep -q 'qh-home-14' index.html
-          grep -q 'DE LA RECEPCIÓN' index.html
-          grep -q 'Cliente / Mercado' index.html
+          grep -Fq 'id="home"' index.html
+          grep -Fq 'id="recepcionForm"' index.html
+          grep -Fq 'id="despachoForm"' index.html
       - name: Package current app
         run: |
-          mkdir -p release
-          rsync -a --exclude='.git' --exclude='.github' --exclude='release' ./ release/ACSA_QUALITY_HUB_V14/
+          mkdir -p release/ACSA_QUALITY_HUB_V14
+          git archive HEAD | tar -x -C release/ACSA_QUALITY_HUB_V14/
           cd release
-          zip -r ACSA_QUALITY_HUB_V14.zip ACSA_QUALITY_HUB_V14
+          zip -qr ACSA_QUALITY_HUB_V14.zip ACSA_QUALITY_HUB_V14
+          unzip -tq ACSA_QUALITY_HUB_V14.zip
       - uses: actions/upload-artifact@v4
         with:
           name: ACSA-QUALITY-HUB-V14
