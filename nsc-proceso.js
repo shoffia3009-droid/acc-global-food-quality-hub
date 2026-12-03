@@ -237,10 +237,7 @@ export function mountNsc(host, api) {
     const cat = NSC_CATS.find((c) => c.nombre !== 'Mitad' && (c.retiene ?? 0) === cq.harnero);
     return cat ? { cat, cond: cq.harnero === 13 ? 'Queda retenido en 13 mm y es más pequeño que una mitad (incluye la pieza ¾).' : sieveTxt(cat).replace(/^./, (x) => x.toUpperCase()) + '.' } : null;
   }
-  // Ilustración simple (no foto) de una mitad intacta, en la misma orientación que la foto de la pieza ¾.
-  const HALF_SVG = `<svg viewBox="0 0 322 340" role="img" aria-label="Ilustración de una mitad intacta"><defs><radialGradient id="nxHg" cx="45%" cy="40%" r="70%"><stop offset="0" stop-color="#e9cf95"/><stop offset=".65" stop-color="#cfa25a"/><stop offset="1" stop-color="#a87632"/></radialGradient></defs>
-    <path fill="url(#nxHg)" stroke="#8a5e24" stroke-width="3" d="M161 52c-16-20-58-26-86-12-30 15-40 46-34 74-14 12-20 34-14 56-8 20-2 46 16 62 6 30 34 52 64 50 22-1 36-12 46-30 4 14 6 30 4 40h8c-2-10 0-26 4-40 10 18 24 29 46 30 30 2 58-20 64-50 18-16 24-42 16-62 6-22 0-44-14-56 6-28-4-59-34-74-28-14-70-8-86 12z"/>
-    <path fill="none" stroke="#8a5e24" stroke-width="3" stroke-linecap="round" opacity=".55" d="M161 60v214M120 92c-18 6-26 22-20 38M206 92c18 6 26 22 20 38M92 170c10-8 26-8 36 2M232 170c-10-8-26-8-36 2M110 236c12 6 26 4 34-6M214 236c-12 6-26 4-34-6M132 132c10 4 16 14 14 24M190 132c-10 4-16 14-14 24"/></svg>`;
+
   function massPct(p) {
     // % en masa del proceso = suma de gramos de la categoría ÷ suma de la muestra (solo análisis con gramos).
     const A = (p?.analisis || []).filter((a) => a.totalG && NSC_PRES.some(([k]) => a.g[k] !== null));
@@ -253,7 +250,7 @@ export function mountNsc(host, api) {
       <header class="nx-nhead"><div><p class="nx-eye2">Nueces sin cáscara partidas mecánicamente · <span class="nx-code">NCh529/2:2015</span></p><h2>Norma de presentación</h2></div></header>
       <div class="nx-ngrid">
         <div class="nx-compare">
-          <figure><div class="nx-fig">${HALF_SVG}</div><figcaption><b>Mitad intacta</b><span>Ilustración. Conserva su forma; puede faltarle hasta 1/8.</span></figcaption></figure>
+          <figure><div class="nx-fig"><img src="assets/nsc/mitad-intacta.jpg" alt="Mitad (mariposa) intacta de nuez" loading="lazy"></div><figcaption><b>Mitad (mariposa)</b><span>Conserva su forma característica; puede faltarle hasta 1/8.</span></figcaption></figure>
           <figure class="tq"><div class="nx-fig"><img src="assets/nsc/pieza-tres-cuartos.jpg" alt="Pieza ¾ de nuez: le falta más de 1/8 de la mitad" width="322" height="340" loading="lazy"></div><figcaption><b>Pieza ¾ → Trozo grande</b><span>Le falta más de 1/8: ya no es mitad. Si queda retenida en 13 mm, es trozo grande.</span></figcaption></figure>
         </div>
         <div class="nx-quick" aria-live="polite">
