@@ -263,7 +263,7 @@ export function mountNsc(host, api) {
       <div class="nx-k"><small>Análisis</small><b>${A.length}</b><span>${[min !== null ? (under ? `${under} bajo el mínimo` : 'todos sobre el mínimo') : '', rech ? `${rech} rechazado${rech > 1 ? 's' : ''}` : '', pesoAvg ? `caja ${fmt(pesoAvg, 0)} g` : ''].filter(Boolean).join(' · ')}</span></div>
     </section>
     <div class="nx-grid">
-      <section class="nx-card nx-span2"><h3>Halves por análisis <small>% de mitades${min !== null ? ' · línea naranja = mínimo del cliente' : ''}</small></h3>${A.some((a) => a.p.halves !== null) ? chartHalves(A, min) : '<p class="nx-muted">Sin análisis todavía.</p>'}
+      <section class="nx-card nx-span2"><h3>Halves por análisis <small>% de mitades${min !== null ? ' · línea naranja = mínimo del cliente' : ''}</small></h3>${A.some((a) => a.p.halves !== null) ? `<div class="nx-chartwrap">${chartHalves(A, min)}</div>` : '<p class="nx-muted">Sin análisis todavía.</p>'}
         ${colorAvg.length || defs.length ? `<div class="nx-sub2">
           <div><h4>Color promedio</h4>${colorAvg.length ? `<div class="nx-stack">${colorAvg.map(([l, v, c]) => `<i style="width:${(v / ct * 100).toFixed(1)}%;background:${c}" title="${esc(l)} ${fmt(v)} %"></i>`).join('')}</div><ul class="nx-leg">${colorAvg.map(([l, v, c]) => `<li><i style="background:${c}"></i>${esc(l)}<b>${fmt(v)} %</b></li>`).join('')}</ul>` : '<p class="nx-muted">Sin datos de color.</p>'}</div>
           <div><h4>Defectos internos</h4>${defs.length ? `<div class="nx-hb">${defs.slice(0, 6).map(([l, v], i) => `<div class="${i ? '' : 'top'}"><span>${esc(l)}</span><i><b style="width:${(v / defs[0][1] * 100).toFixed(1)}%"></b></i><em>${fmt(v)} %</em></div>`).join('')}</div>` : '<p class="nx-muted">Sin defectos registrados.</p>'}</div>
@@ -275,7 +275,12 @@ export function mountNsc(host, api) {
     <section class="nx-card"><div class="nx-cardhead"><h3>Análisis del proceso <small>% · ▸ abre color y defectos · ✎ edita</small></h3>
       ${W ? '<div class="nx-row"><button type="button" class="nx-btn nx-dark" id="nxAddA">+ Análisis</button><button type="button" class="nx-btn" id="nxAddW">+ Pesaje</button></div>' : ''}</div>
       <div class="nx-tablewrap"><table class="nx-table"><thead><tr><th>Hora</th><th>Línea</th><th>Calidad</th><th class="n">Hum. %</th>${NSC_PRES.slice(0, 5).map(([, , s], j) => `<th class="n${j === 0 ? ' hv' : ''}">${s}</th>`).join('')}<th class="n">Otros pres.</th><th>Color principal</th><th class="n">Defectos</th><th class="c">Cond.</th><th>Selladora</th><th></th></tr></thead>
-      <tbody>${rows || `<tr><td colspan="16" class="nx-muted">Sin análisis. Usa «+ Análisis» o carga la foto de la ficha.</td></tr>`}</tbody></table></div></section>
+      <tbody>${rows || `<tr><td colspan="16" class="nx-muted">Sin análisis. Usa «+ Análisis» o carga la foto de la ficha.</td></tr>`}</tbody></table></div>
+      <div class="nx-mlist">${A.slice().reverse().map((a) => { const low = min !== null && a.p.halves !== null && a.p.halves < min, dt = nscDefTotal(a), top = colorTop(a), pend = events.find((e) => e.id === a.id)?._local, isOpen = open.has(a.id);
+        return `<article class="nx-mcard${low ? ' low' : ''}"><header><b>${esc(a.hora || '—')}</b><span>${esc([a.linea && 'Línea ' + a.linea, a.selladora].filter(Boolean).join(' · '))}</span>${pend ? '<span class="nx-pend">● por subir</span>' : ''}${a.condicion ? `<span class="nx-cond ${a.condicion === 'R' ? 'r' : 'a'}">${esc(a.condicion)}</span>` : ''}</header>
+          <div class="nx-mgrid"><div class="hv"><small>Halves</small><b>${a.p.halves === null ? '—' : fmt(a.p.halves) + '<i>%</i>'}</b></div><div><small>T. grande</small><b>${a.p.trozoGrande === null ? '—' : fmt(a.p.trozoGrande) + '<i>%</i>'}</b></div><div><small>Defectos</small><b>${dt === null ? '—' : fmt(dt) + '<i>%</i>'}</b></div><div><small>Color</small><b class="t">${top ? esc(top[0]) : '—'}</b></div></div>
+          ${isOpen ? detail(a) : ''}
+          <footer><button type="button" class="nx-btn" data-toggle="${esc(a.id)}">${isOpen ? 'Ocultar detalle' : 'Ver detalle'}</button>${W ? `<button type="button" class="nx-ic" data-edit="${esc(a.id)}" title="Editar análisis">✎</button><button type="button" class="nx-ic x" data-anular="${esc(a.id)}" title="Anular análisis">✕</button>` : ''}</footer></article>`; }).join('') || '<p class="nx-muted">Sin análisis todavía.</p>'}</div></section>
     ${p.pesajes.length ? `<section class="nx-card"><h3>Verificación de pesaje <small>gramos por caja</small></h3><div class="nx-pesos">${p.pesajes.map((w) => `<div><small>${esc(w.hora || '—')}</small><b>${fmt(w.peso, 0)} g</b>${W ? `<span><button type="button" class="nx-ic" data-wedit="${esc(w.id)}" title="Editar pesaje">✎</button><button type="button" class="nx-ic x" data-anular="${esc(w.id)}" title="Anular pesaje">✕</button></span>` : ''}</div>`).join('')}</div></section>` : ''}
     ${p.observaciones ? `<section class="nx-card nx-obs"><h3>Observaciones</h3><p>${esc(p.observaciones)}</p></section>` : ''}`;
   }
@@ -299,6 +304,7 @@ export function mountNsc(host, api) {
 
   function bindView(p) {
     if (!p) return;
+    const cw = q('.nx-chartwrap'); if (cw) cw.scrollLeft = cw.scrollWidth; // en el teléfono muestra primero lo más reciente
     q('#nxAddA') && (q('#nxAddA').onclick = () => openAnalysis(p));
     q('#nxAddW') && (q('#nxAddW').onclick = () => openWeigh(p));
     q('#nxEditProc') && (q('#nxEditProc').onclick = () => openProc(p));
