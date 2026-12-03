@@ -1,4 +1,4 @@
-// 02-12-2026 · Proceso NSC en vivo (RG-CL-048 · Registro calidad nueces sin cáscara mecánica).
+// 02-12-2026 · Proceso NSC en vivo (registro de calidad de nueces sin cáscara partidas mecánicamente).
 // Cada análisis (cada 20–30 min) se guarda como evento propio y aparece en todos los equipos sin recargar.
 // Carga por foto: Gemini (Firebase AI Logic, plan gratuito) lee la ficha; la persona revisa y confirma.
 // Eventos solo se agregan (colección nscEventos); editar o anular crea un evento nuevo que referencia al anterior.
@@ -25,14 +25,18 @@ export const NSC_GROUPS = [
 const ALL_KEYS = NSC_GROUPS.flatMap((g) => g.items.map(([k]) => k));
 const BASE_FIELDS = ['hora', 'linea', 'calidad', 'humedad', 'mariposasKg', 'selladora', 'condicion', ...NSC_GROUPS.map((g) => g.tot)];
 
-// Definiciones impresas en el formato RG-CL-048 (versión 3, 28-05-2024).
-export const NSC_NORMA = [
-  ['Mitad (halves)', 'Semilla separada en dos partes más o menos iguales e intactas, incluyendo aquellas a las que les falte hasta 12,5 % (1/8) de ésta, siempre y cuando mantenga su forma característica.'],
-  ['Trozo grande', 'Fragmento de semilla que es retenido por un harnero de agujeros de 13 mm y que es más pequeño que una mitad de semilla.'],
-  ['Trozo mediano', 'Fragmento de semilla que pasa por un harnero de agujeros de 13 mm y que es retenido por un harnero de agujeros de 9 mm de diámetro.'],
-  ['Trozos 6 a 9', 'Fragmento de semilla que pasa a través de un harnero de agujeros de 9 mm de diámetro y es retenido por un harnero de agujeros de 6 mm.'],
-  ['Trozos 3 a 6', 'Fragmento de semilla que pasa a través de un harnero de agujeros de 6 mm y es retenido por un harnero de agujeros de 3 mm.']
+// Norma de presentación · NCh529/2:2015 (nueces sin cáscara partidas mecánicamente), cláusulas 3.5 a 3.10.
+// Criterios verificados en el PDF de la norma; textos resumidos (la norma tiene licencia de uso).
+// pasa / retiene: diámetro de agujero del harnero en mm (null = la norma no lo fija).
+export const NSC_CATS = [
+  { key: 'halves', nombre: 'Mitad', clausula: '3.5', visual: 'Semilla partida en dos partes más o menos iguales e intactas. Se acepta que le falte hasta 1/8 (12,5 %) si conserva su forma característica.', pasa: null, retiene: null },
+  { key: 'trozoGrande', nombre: 'Trozo grande', clausula: '3.6', visual: 'Fragmento más pequeño que una mitad. Incluye la pieza ¾: le falta más de 1/8, así que ya no es mitad.', pasa: null, retiene: 13 },
+  { key: 'trozoMediano', nombre: 'Trozo mediano', clausula: '3.7', visual: 'Fragmento mediano.', pasa: 13, retiene: 9 },
+  { key: 'trozo6a9', nombre: 'Trozos de 6 a 9', clausula: '3.8', visual: 'Trozo pequeño.', pasa: 9, retiene: 6 },
+  { key: 'trozo3a6', nombre: 'Trozos de 3 a 6', clausula: '3.9', visual: 'Trozo muy pequeño.', pasa: 6, retiene: 3 },
+  { key: null, nombre: 'Harina', clausula: '3.10', visual: 'Semilla molida.', pasa: 3, retiene: null }
 ];
+
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const nscNum = (v) => {
@@ -185,12 +189,13 @@ export function mountNsc(host, api) {
 
   host.innerHTML = `<div class="nx">
     <div class="nx-hero">
-      <div><p class="nx-eye">PROCESOS · RG-CL-048</p><h1>Nuez sin cáscara <em>en vivo</em></h1>
+      <div><p class="nx-eye">PROCESOS · NUEZ SIN CÁSCARA</p><h1>Nuez sin cáscara <em>en vivo</em></h1>
       <p class="nx-sub">Cada análisis aparece apenas se guarda, en todos los equipos. Carga la ficha con una foto o digítala; cualquier análisis se puede editar o anular.</p></div>
       <div class="nx-actions"><span class="nx-live" id="nxLive"><i></i>En vivo</span>
         <label class="nx-btn nx-primary">📷 Cargar ficha (foto)<input type="file" accept="image/*" id="nxPhoto" hidden></label>
         <button type="button" class="nx-btn" id="nxNewProc">+ Nuevo proceso</button></div>
     </div>
+    <nav class="nx-tabs" role="tablist" aria-label="Secciones"><button type="button" role="tab" data-mode="procesos" class="on" aria-selected="true">Procesos</button><button type="button" role="tab" data-mode="norma" aria-selected="false">Norma de presentación</button></nav>
     <div class="nx-procs" id="nxProcs"></div>
     <div id="nxView"></div>
     <dialog class="nx-dialog" id="nxDialog"><form method="dialog" id="nxDialogForm"></form></dialog>
@@ -211,11 +216,161 @@ export function mountNsc(host, api) {
       return `<button type="button" class="nx-proc${p.proceso === sel ? ' on' : ''}" data-proc="${esc(p.proceso)}">
         <small>Proceso</small><b>${esc(fmtProc(p.proceso))}</b><span>${esc(p.producto || p.analisis[0]?.calidad || '—')}</span>
         <em class="${low ? 'bad' : ''}">${h === null ? 'Sin análisis' : fmt(h) + ' % halves'}</em><u>${p.analisis.length} análisis${p.fecha ? ' · ' + esc(dmy(p.fecha)) : ''}</u></button>`;
-    }).join('') : `<div class="nx-empty"><b>Aún no hay procesos.</b><span>Carga la foto de una ficha RG-CL-048 o crea un proceso nuevo.</span></div>`;
+    }).join('') : `<div class="nx-empty"><b>Aún no hay procesos.</b><span>Carga la foto de una ficha de análisis o crea un proceso nuevo.</span></div>`;
     host.querySelectorAll('[data-proc]').forEach((b) => b.onclick = () => { sel = b.dataset.proc; render(); });
     const p = procs.find((x) => x.proceso === sel);
+    host.querySelectorAll('[data-mode]').forEach((b) => { const on = b.dataset.mode === mode; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+    q('#nxProcs').hidden = mode === 'norma';
+    if (mode === 'norma') { q('#nxView').innerHTML = viewNorma(procs, p); bindNorma(); return; }
     q('#nxView').innerHTML = p ? viewProc(p) : '';
     bindView(p);
+  }
+
+  /* ── Norma de presentación (NCh529/2:2015) ── */
+  let mode = 'procesos';
+  const cq = { mitad: null, harnero: null }; // consulta rápida
+  const SIEVES = [[13, 'Quedó en 13 mm'], [9, 'Pasó 13 · quedó en 9 mm'], [6, 'Pasó 9 · quedó en 6 mm'], [3, 'Pasó 6 · quedó en 3 mm'], [0, 'Pasó por 3 mm']];
+  const sieveTxt = (c) => [c.pasa ? `pasa por ${c.pasa} mm` : '', c.retiene ? `queda retenido en ${c.retiene} mm` : ''].filter(Boolean).join(' y ');
+  function classify() {
+    if (cq.mitad === 'si') return { cat: NSC_CATS[0], cond: 'Le falta como máximo 1/8 (12,5 %) y conserva su forma característica. La norma no fija harnero para la mitad.' };
+    if (cq.mitad !== 'no' || cq.harnero === null) return null;
+    const cat = NSC_CATS.find((c) => c.nombre !== 'Mitad' && (c.retiene ?? 0) === cq.harnero);
+    return cat ? { cat, cond: cq.harnero === 13 ? 'Queda retenido en 13 mm y es más pequeño que una mitad (incluye la pieza ¾).' : sieveTxt(cat).replace(/^./, (x) => x.toUpperCase()) + '.' } : null;
+  }
+
+  function massPct(p) {
+    // % en masa del proceso = suma de gramos de la categoría ÷ suma de la muestra (solo análisis con gramos).
+    const A = (p?.analisis || []).filter((a) => a.totalG && NSC_PRES.some(([k]) => a.g[k] !== null));
+    const tot = A.reduce((s, a) => s + a.totalG, 0);
+    return { n: A.length, rows: NSC_CATS.map((c) => ({ c, v: c.key && tot ? A.reduce((s, a) => s + (a.g[c.key] || 0), 0) / tot * 100 : null })) };
+  }
+  function viewNorma(procs, p) {
+    const r = classify(), min = nscNum(p?.minHalves), mp = massPct(p), half = mp.rows[0].v;
+    return `<section class="nx-card nx-nview">
+      <header class="nx-nhead"><div><p class="nx-eye2">Nueces sin cáscara partidas mecánicamente · <span class="nx-code">NCh529/2:2015</span></p><h2>Norma de presentación</h2></div></header>
+      <div class="nx-ngrid">
+        <div class="nx-compare">
+          <figure><div class="nx-fig"><img src="assets/nsc/mitad-intacta.jpg" alt="Mitad (mariposa) intacta de nuez" loading="lazy"></div><figcaption><b>Mitad (mariposa)</b><span>Conserva su forma característica; puede faltarle hasta 1/8.</span></figcaption></figure>
+          <figure class="tq"><div class="nx-fig"><img src="assets/nsc/pieza-tres-cuartos.jpg" alt="Pieza ¾ de nuez: le falta más de 1/8 de la mitad" width="322" height="340" loading="lazy"></div><figcaption><b>Pieza ¾ → Trozo grande</b><span>Le falta más de 1/8: ya no es mitad. Si queda retenida en 13 mm, es trozo grande.</span></figcaption></figure>
+        </div>
+        <div class="nx-quick" aria-live="polite">
+          <h3>Consulta rápida</h3>
+          <p class="nx-step"><b>1.</b> ¿Es una mitad que conserva su forma y le falta como máximo 1/8?</p>
+          <div class="nx-choices">${[['si', 'Sí, es mitad'], ['no', 'No']].map(([v, l]) => `<button type="button" data-cq-mitad="${v}" class="${cq.mitad === v ? 'on' : ''}" aria-pressed="${cq.mitad === v}">${l}</button>`).join('')}</div>
+          ${cq.mitad === 'no' ? `<p class="nx-step"><b>2.</b> ¿En qué harnero quedó la pieza?</p>
+          <div class="nx-choices nx-sieves">${SIEVES.map(([v, l]) => `<button type="button" data-cq-h="${v}" class="${cq.harnero === v ? 'on' : ''}" aria-pressed="${cq.harnero === v}"><b>${v ? v + ' mm' : '< 3 mm'}</b><small>${l}</small></button>`).join('')}</div>` : ''}
+          ${r ? `<div class="nx-result"><small>Categoría según la norma</small><b>${esc(r.cat.nombre)}</b><span>${esc(r.cond)}</span><em>NCh529/2:2015 · cláusula ${r.cat.clausula}</em></div>` : `<p class="nx-muted">${cq.mitad === 'no' ? 'Elige el harnero donde quedó retenida la pieza.' : 'Responde para ver la categoría.'}</p>`}
+          ${cq.mitad ? '<button type="button" class="nx-link" data-cq-reset>Nueva consulta</button>' : ''}
+          <p class="nx-note">¿Sin harnero a mano? Usa la regla en milímetros de más abajo.</p>
+        </div>
+      </div>
+      ${rulerSection()}
+      <h3 class="nx-h3">Categorías</h3>
+      <div class="nx-tablewrap"><table class="nx-ntable"><thead><tr><th>Categoría</th><th>Criterio visual</th><th class="c">Pasa por</th><th class="c">Retenido en</th></tr></thead>
+        <tbody>${NSC_CATS.map((c) => `<tr class="${r?.cat === c ? 'hit' : ''}"><td><b>${esc(c.nombre)}</b><small>Cl. ${c.clausula}</small></td><td>${esc(c.visual)}</td><td class="c">${c.pasa ? c.pasa + ' mm' : '—'}</td><td class="c">${c.retiene ? c.retiene + ' mm' : '—'}</td></tr>`).join('')}</tbody></table></div>
+      <div class="nx-ngrid2">
+        <div class="nx-mass"><h3 class="nx-h3">% en masa del proceso ${p ? `<select data-norma-proc aria-label="Proceso">${procs.map((x) => `<option value="${esc(x.proceso)}" ${x.proceso === p.proceso ? 'selected' : ''}>Proceso ${esc(fmtProc(x.proceso))}</option>`).join('')}</select>` : ''}</h3>
+          ${p && mp.n ? `<p class="nx-muted">Calculado con los gramos registrados en ${mp.n} análisis (gramos de la categoría ÷ gramos de la muestra).</p>
+          <div class="nx-hb">${mp.rows.map(({ c, v }) => `<div class="${c.key === 'halves' ? 'top' : ''}"><span>${esc(c.nombre)}</span><i><b style="width:${v === null ? 0 : Math.min(100, v).toFixed(1)}%"></b></i><em>${v === null ? (c.key ? '—' : 'no se registra') : fmt(v) + ' %'}</em></div>`).join('')}</div>`
+          : `<p class="nx-muted">${p ? 'Este proceso aún no tiene análisis con gramos registrados.' : 'Aún no hay procesos con análisis.'}</p>`}</div>
+        <div class="nx-client"><h3 class="nx-h3">Requisito del cliente</h3><p class="nx-muted">Dato del cliente, aparte de la clasificación de la norma.</p>
+          ${p ? `<div class="nx-cmin"><small>Mínimo de mitades${p.cliente ? ' · ' + esc(p.cliente) : ''}</small><b>${min === null ? 'Sin definir' : fmt(min) + ' %'}</b>
+            ${min !== null && half !== null ? `<span class="${half >= min ? 'ok' : 'bad'}">Proceso: ${fmt(half)} % de mitades en masa · ${half >= min ? 'cumple' : 'bajo el mínimo'}</span>` : min === null ? '<span>Defínelo en ✎ Editar datos del proceso.</span>' : ''}</div>` : '<p class="nx-muted">Selecciona un proceso.</p>'}</div>
+      </div>
+    </section>`;
+  }
+  /* ── Regla en milímetros reales ──
+     El navegador no conoce el tamaño físico de la pantalla. Se calibra UNA vez por equipo con una tarjeta
+     de tamaño estándar (cédula de identidad o tarjeta bancaria: 85,60 mm de largo, norma ISO/IEC 7810 ID-1).
+     La calibración queda guardada en el equipo; si cambia el zoom o la resolución, la app pide recalibrar. */
+  const CAL_KEY = 'acc-nsc-regla-v1', CARD_MM = 85.6;
+  const calSig = () => `${Math.round(devicePixelRatio * 1000)}|${screen.width}x${screen.height}`;
+  const readCal = () => { try { const c = JSON.parse(localStorage.getItem(CAL_KEY) || 'null'); return c && c.pxPerMm > 0 ? c : null; } catch { return null; } };
+  const saveCal = (pxPerMm) => { try { localStorage.setItem(CAL_KEY, JSON.stringify({ pxPerMm, sig: calSig(), at: new Date().toISOString(), by: who() })); } catch {} };
+  function rulerState() { const c = readCal(); if (!c) return { ok: false, ppm: 96 / 25.4, why: 'sin calibrar' }; if (c.sig !== calSig()) return { ok: false, ppm: c.pxPerMm, why: 'cambió el zoom o la pantalla' }; return { ok: true, ppm: c.pxPerMm, at: c.at }; }
+  function rulerSvg(ppm, mm) {
+    const w = Math.round(mm * ppm), h = 64, t = [];
+    for (let i = 0; i <= mm; i++) { const x = (i * ppm).toFixed(2), L = i % 10 === 0 ? 30 : i % 5 === 0 ? 20 : 12; t.push(`<line x1="${x}" x2="${x}" y1="0" y2="${L}"/>`); if (i % 10 === 0) t.push(`<text x="${x}" y="46" text-anchor="${i === 0 ? 'start' : i === mm ? 'end' : 'middle'}">${i / 10}</text>`); }
+    return `<svg class="nx-ruler" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="width:${w}px;height:${h}px" aria-label="Regla de ${mm} mm">${t.join('')}<text x="${w}" y="60" text-anchor="end" class="u">cm</text></svg>`;
+  }
+  const holesSvg = (ppm) => `<div class="nx-holes">${[13, 9, 6, 3].map((d) => { const px = d * ppm; return `<div class="nx-hole"><span style="width:${px.toFixed(2)}px;height:${px.toFixed(2)}px"></span><b>${d} mm</b></div>`; }).join('')}</div>`;
+  let medida = 0; // mm marcados con el deslizador
+  const catPorMedida = (mm) => mm >= 13 ? { n: 'Trozo grande o mitad', d: 'Queda en 13 mm. Si conserva su forma y le falta ≤ 1/8 es mitad; si no (ej. ¾), trozo grande.' }
+    : mm >= 9 ? { n: 'Trozo mediano', d: 'Pasa 13 mm y queda en 9 mm.' } : mm >= 6 ? { n: 'Trozos de 6 a 9', d: 'Pasa 9 mm y queda en 6 mm.' }
+    : mm >= 3 ? { n: 'Trozos de 3 a 6', d: 'Pasa 6 mm y queda en 3 mm.' } : mm > 0 ? { n: 'Harina', d: 'Pasa por 3 mm.' } : null;
+  function medidorHtml(ppm) {
+    const MAX = 20, w = MAX * ppm, c = catPorMedida(medida);
+    const marks = [3, 6, 9, 13].map((m) => `<i class="mk" style="left:${(m * ppm).toFixed(2)}px"><span>${m}</span></i>`).join('');
+    const ticks = Array.from({ length: MAX + 1 }, (_, i) => `<b class="tk${i % 5 ? '' : ' big'}" style="left:${(i * ppm).toFixed(2)}px"></b>`).join('');
+    return `<div class="nx-medidor"><div class="nx-mtrack" id="nxMTrack" style="width:${w.toFixed(2)}px" role="slider" tabindex="0" aria-label="Medida de la pieza en milímetros" aria-valuemin="0" aria-valuemax="${MAX}" aria-valuenow="${medida}">
+        ${ticks}${marks}<div class="nx-mfill" style="width:${(medida * ppm).toFixed(2)}px"></div><div class="nx-mhandle" style="left:${(medida * ppm).toFixed(2)}px"></div></div>
+      <div class="nx-mout"><b>${medida.toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} mm</b>${c ? `<span class="cat">${esc(c.n)}</span><small>${esc(c.d)}</small>` : '<small>Pon la pieza en el 0 y arrastra hasta su borde (de 0 a 20 mm).</small>'}</div>
+      <div class="nx-row"><button type="button" class="nx-btn" data-mstep="-0.5">− 0,5 mm</button><button type="button" class="nx-btn" data-mstep="0.5">+ 0,5 mm</button></div></div>`;
+  }
+  function bindMedidor(root, ppm) {
+    const tr = root.querySelector('#nxMTrack'); if (!tr) return;
+    const box = tr.closest('.nx-medidor');
+    // Se actualiza en el lugar (sin redibujar) para que el arrastre con el dedo no se corte.
+    const upd = () => {
+      const c = catPorMedida(medida), px = (medida * ppm).toFixed(2) + 'px';
+      box.querySelector('.nx-mfill').style.width = px; box.querySelector('.nx-mhandle').style.left = px; tr.setAttribute('aria-valuenow', medida);
+      box.querySelector('.nx-mout').innerHTML = `<b>${medida.toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} mm</b>${c ? `<span class="cat">${esc(c.n)}</span><small>${esc(c.d)}</small>` : '<small>Pon la pieza en el 0 y arrastra hasta su borde (de 0 a 20 mm).</small>'}`;
+    };
+    const setX = (clientX) => { const r = tr.getBoundingClientRect(); medida = Math.max(0, Math.min(20, Math.round(((clientX - r.left) / ppm) * 2) / 2)); upd(); };
+    let drag = false;
+    tr.addEventListener('pointerdown', (e) => { drag = true; try { tr.setPointerCapture(e.pointerId); } catch {} setX(e.clientX); e.preventDefault(); });
+    tr.addEventListener('pointermove', (e) => { if (drag) setX(e.clientX); });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => tr.addEventListener(t, () => { drag = false; }));
+    // Respaldo táctil para navegadores que no entregan eventos de puntero al arrastrar.
+    tr.addEventListener('touchstart', (e) => { if (e.touches[0]) setX(e.touches[0].clientX); }, { passive: true });
+    tr.addEventListener('touchmove', (e) => { if (e.touches[0]) { setX(e.touches[0].clientX); e.preventDefault(); } }, { passive: false });
+    tr.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); medida = Math.min(20, medida + 0.5); upd(); } if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); medida = Math.max(0, medida - 0.5); upd(); } });
+    box.querySelectorAll('[data-mstep]').forEach((b) => b.onclick = () => { medida = Math.max(0, Math.min(20, medida + Number(b.dataset.mstep))); upd(); });
+  }
+  function rulerSection() {
+    const r = rulerState();
+    return `<div class="nx-rule-sec" id="nxRuler"><h3 class="nx-h3">Regla en milímetros ${r.ok ? '<span class="nx-calok">✓ calibrada en este equipo</span>' : `<span class="nx-calno">⚠ ${esc(r.why)}: medidas no confiables</span>`}</h3>
+      <p class="nx-muted">Pon la pieza sobre la pantalla con un borde en el 0 y arrastra la marca naranja hasta el otro borde. La app dice el tamaño y la categoría.</p>
+      <div class="${r.ok ? '' : 'warn'}">${medidorHtml(r.ppm)}</div>
+      <details class="nx-more"><summary>Regla de 10 cm y círculos de harnero</summary><p class="nx-muted">Si la pieza no cabe en el círculo de un harnero, quedaría retenida en ese harnero.</p>
+      <div class="nx-rulerwrap${r.ok ? '' : ' warn'}">${rulerSvg(r.ppm, 100)}</div>
+      ${holesSvg(r.ppm)}</details>
+      <div class="nx-row"><button type="button" class="nx-btn" data-ruler-full>⤢ Pantalla completa</button><button type="button" class="nx-btn${r.ok ? '' : ' nx-primary'}" data-ruler-cal>${r.ok ? 'Recalibrar' : 'Calibrar este equipo (una vez)'}</button></div></div>`;
+  }
+  function openCalibration() {
+    const start = rulerState().ppm;
+    openDialog(`<h2>Calibrar la regla de este equipo</h2>
+      <p>Se hace <b>una sola vez</b> por tablet o teléfono. Pon una <b>cédula de identidad o tarjeta bancaria</b> sobre la pantalla, con el borde izquierdo en la línea naranja, y mueve el control hasta que el rectángulo mida exactamente lo mismo que la tarjeta.</p>
+      <div class="nx-calbox"><div class="nx-calcard" id="nxCalCard" style="width:${(CARD_MM * start).toFixed(1)}px;height:${(53.98 * start).toFixed(1)}px"><span>85,6 mm</span></div></div>
+      <label class="nx-full">Ajuste<input type="range" id="nxCalRange" min="${(start * 0.5).toFixed(3)}" max="${(start * 2.2).toFixed(3)}" step="0.005" value="${start.toFixed(3)}"></label>
+      <div class="nx-row"><button type="button" class="nx-btn" data-cal="-1">− más chico</button><button type="button" class="nx-btn" data-cal="1">+ más grande</button></div>
+      <input type="hidden" name="ppm" id="nxCalPpm" value="${start}">
+      <p class="nx-muted">No cambies el zoom del navegador después de calibrar. Si cambia, la app avisa y pide calibrar de nuevo.</p>`, async (fd) => {
+      const v = Number(fd.get('ppm')); if (!(v > 0)) throw new Error('Ajusta el rectángulo primero.');
+      saveCal(v);
+    }, 'Guardar calibración');
+    const rg = q('#nxCalRange'), card = q('#nxCalCard'), hid = q('#nxCalPpm');
+    const set = (v) => { rg.value = v; hid.value = v; card.style.width = (CARD_MM * v).toFixed(1) + 'px'; card.style.height = (53.98 * v).toFixed(1) + 'px'; };
+    rg.oninput = () => set(Number(rg.value));
+    form().querySelectorAll('[data-cal]').forEach((b) => b.onclick = () => set(Math.max(Number(rg.min), Math.min(Number(rg.max), Number(rg.value) + Number(b.dataset.cal) * 0.01))));
+  }
+  function openRulerFull() {
+    const r = rulerState(), el = document.createElement('div');
+    el.className = 'nx-rfull';
+    el.innerHTML = `<button type="button" class="nx-btn" data-close>✕ Cerrar</button>${r.ok ? '' : '<p class="nx-calno">⚠ Equipo sin calibrar: medidas no confiables</p>'}${medidorHtml(r.ppm)}<div class="nx-rulerwrap">${rulerSvg(r.ppm, Math.floor((Math.min(innerWidth, 900) - 40) / r.ppm))}</div>${holesSvg(r.ppm)}`;
+    document.body.appendChild(el);
+    bindMedidor(el, r.ppm);
+    el.querySelector('[data-close]').onclick = () => { el.remove(); document.exitFullscreen?.().catch(() => {}); };
+    el.requestFullscreen?.().catch(() => {});
+  }
+  function bindNorma() {
+    const cb = q('[data-ruler-cal]'); if (cb) cb.onclick = () => { openCalibration(); };
+    bindMedidor(host, rulerState().ppm);
+    const fb = q('[data-ruler-full]'); if (fb) fb.onclick = openRulerFull;
+    host.querySelectorAll('[data-cq-mitad]').forEach((b) => b.onclick = () => { cq.mitad = b.dataset.cqMitad; if (cq.mitad === 'si') cq.harnero = null; render(); });
+    host.querySelectorAll('[data-cq-h]').forEach((b) => b.onclick = () => { cq.harnero = Number(b.dataset.cqH); render(); });
+    const rs = q('[data-cq-reset]'); if (rs) rs.onclick = () => { cq.mitad = null; cq.harnero = null; render(); };
+    const ps = q('[data-norma-proc]'); if (ps) ps.onchange = () => { sel = ps.value; render(); };
   }
 
   const detail = (a) => `<div class="nx-detail">${NSC_GROUPS.map((grp) => `<div><h5>${grp.title}</h5><table><thead><tr><th></th>${grp.items.map(([, , s]) => `<th>${s}</th>`).join('')}<th>Total</th></tr></thead>
@@ -268,9 +423,9 @@ export function mountNsc(host, api) {
           <div><h4>Color promedio</h4>${colorAvg.length ? `<div class="nx-stack">${colorAvg.map(([l, v, c]) => `<i style="width:${(v / ct * 100).toFixed(1)}%;background:${c}" title="${esc(l)} ${fmt(v)} %"></i>`).join('')}</div><ul class="nx-leg">${colorAvg.map(([l, v, c]) => `<li><i style="background:${c}"></i>${esc(l)}<b>${fmt(v)} %</b></li>`).join('')}</ul>` : '<p class="nx-muted">Sin datos de color.</p>'}</div>
           <div><h4>Defectos internos</h4>${defs.length ? `<div class="nx-hb">${defs.slice(0, 6).map(([l, v], i) => `<div class="${i ? '' : 'top'}"><span>${esc(l)}</span><i><b style="width:${(v / defs[0][1] * 100).toFixed(1)}%"></b></i><em>${fmt(v)} %</em></div>`).join('')}</div>` : '<p class="nx-muted">Sin defectos registrados.</p>'}</div>
         </div>` : ''}</section>
-      <section class="nx-card nx-norma"><h3>Norma de presentación <small>RG-CL-048</small></h3>
-        <p class="nx-rule"><b>¿Una 3/4 es mitad?</b> No. Solo es mitad si le falta <b>hasta 1/8 (12,5 %)</b> y conserva su forma. Una 3/4 se clasifica como <b>trozo grande</b>.</p>
-        <dl>${NSC_NORMA.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}</dl></section>
+      <section class="nx-card nx-norma"><h3>Norma de presentación</h3>
+        <p class="nx-rule"><b>¿Una ¾ es mitad?</b> No. Solo es mitad si le falta <b>hasta 1/8 (12,5 %)</b> y conserva su forma. Una ¾ retenida en 13 mm es <b>trozo grande</b>.</p>
+        <button type="button" class="nx-btn nx-primary" data-open-norma>Abrir guía y consulta rápida</button></section>
     </div>
     <section class="nx-card"><div class="nx-cardhead"><h3>Análisis del proceso <small>% · ▸ abre color y defectos · ✎ edita</small></h3>
       ${W ? '<div class="nx-row"><button type="button" class="nx-btn nx-dark" id="nxAddA">+ Análisis</button><button type="button" class="nx-btn" id="nxAddW">+ Pesaje</button></div>' : ''}</div>
@@ -318,6 +473,9 @@ export function mountNsc(host, api) {
     });
   }
 
+  host.querySelectorAll('[data-mode]').forEach((b) => b.onclick = () => { mode = b.dataset.mode; render(); });
+  let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (mode === 'norma' && !dlg().open) render(); }, 300); });
+  host.addEventListener('click', (e) => { if (e.target.closest('[data-open-norma]')) { mode = 'norma'; render(); host.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
   /* ── Diálogos ── */
   const dlg = () => q('#nxDialog'), form = () => q('#nxDialogForm');
   let ocrCtl = null;

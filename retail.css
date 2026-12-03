@@ -476,3 +476,82 @@
  .nx-gwrap .nx-tablewrap{overflow-x:auto}
  .nx-dfoot{position:sticky;bottom:-18px;padding-bottom:6px}
 }
+/* NSC · Norma de presentación (NCh529/2:2015) */
+.nx-tabs{display:flex;gap:6px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px;width:max-content;max-width:100%}
+.nx-tabs button{border:0;background:transparent;border-radius:999px;padding:9px 18px;font-weight:800;font-size:13px;color:#4b4f56;cursor:pointer}
+.nx-tabs button.on{background:var(--ink);color:#fff}
+.nx-tabs button:focus-visible,.nx-choices button:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.nx-nview{display:grid;gap:18px}
+.nx-nhead h2{margin:2px 0 0;font-family:Georgia,'Times New Roman',serif;font-weight:500;font-size:30px;color:var(--ink)}
+.nx-eye2{margin:0;font-size:10px;font-weight:900;letter-spacing:1.4px;text-transform:uppercase;color:#9a6a00}
+.nx-ngrid{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;align-items:start}
+.nx-compare{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.nx-compare figure{margin:0;border:1px solid var(--line);border-radius:16px;padding:12px;display:grid;gap:10px;background:#fff}
+.nx-compare figure.tq{border-color:#f2b705;box-shadow:inset 0 0 0 1px #f2b705}
+.nx-fig{aspect-ratio:322/340;display:grid;place-items:center;background:#fff;border-radius:10px;overflow:hidden}
+.nx-fig img,.nx-fig svg{width:100%;height:100%;object-fit:contain;display:block}
+.nx-compare figcaption{display:grid;gap:3px}.nx-compare figcaption b{font-size:14px;color:var(--ink)}.nx-compare figcaption span{font-size:12px;color:var(--mut);line-height:1.35}
+.nx-quick{background:#17191b;color:#ede9df;border-radius:16px;padding:18px;display:grid;gap:10px}
+.nx-quick h3{margin:0;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#fff}
+.nx-step{margin:4px 0 0;font-size:14px}.nx-step b{color:var(--a)}
+.nx-choices{display:flex;gap:8px;flex-wrap:wrap}
+.nx-choices button{flex:1 1 120px;min-height:48px;border:1px solid #ffffff30;background:#ffffff10;color:#fff;border-radius:12px;padding:10px 12px;font-weight:800;font-size:14px;cursor:pointer;display:grid;gap:2px;text-align:center}
+.nx-choices button small{font-size:10.5px;font-weight:600;color:#cfc9bc}
+.nx-choices button.on{background:var(--a);border-color:var(--a);color:#17191b}.nx-choices button.on small{color:#3b2f0a}
+.nx-sieves button{flex:1 1 30%}
+.nx-result{background:#fff;color:var(--ink);border-radius:14px;padding:14px 16px;display:grid;gap:4px;border-left:6px solid var(--a)}
+.nx-result small{font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--mut)}
+.nx-result b{font-size:26px}.nx-result span{font-size:13px}.nx-result em{font-style:normal;font-size:11px;color:var(--mut)}
+.nx-quick .nx-link{color:var(--a)}.nx-quick .nx-muted{color:#a29d92}
+.nx-note{margin:4px 0 0;font-size:11px;color:#a29d92;line-height:1.4}
+.nx-h3{margin:0 0 10px;font-size:12px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:var(--ink);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.nx-h3 select{font:inherit;font-size:12px;text-transform:none;letter-spacing:0;border:1px solid #d9dbe0;border-radius:999px;padding:5px 10px}
+.nx-ntable{width:100%;border-collapse:collapse;font-size:13px}
+.nx-ntable th{font-size:10px;letter-spacing:.7px;text-transform:uppercase;color:var(--mut);text-align:left;padding:0 10px 8px;border-bottom:2px solid var(--ink)}
+.nx-ntable td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}.nx-ntable .c{text-align:center;white-space:nowrap;font-weight:800}
+.nx-ntable td small{display:block;color:var(--mut);font-size:10px;margin-top:2px}
+.nx-ntable tr.hit td{background:#fff6d8}
+.nx-ngrid2{display:grid;grid-template-columns:1.4fr 1fr;gap:18px}
+.nx-mass .nx-hb>div{grid-template-columns:120px 1fr 92px}
+.nx-cmin{border:1px dashed #d9b35c;border-radius:14px;padding:14px;display:grid;gap:4px;background:#fffaf0}
+.nx-cmin small{font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--mut)}.nx-cmin b{font-size:28px;color:var(--ink)}
+.nx-cmin span{font-size:12px;color:#4b4f56}.nx-cmin span.ok{color:#147a59;font-weight:800}.nx-cmin span.bad{color:#b4232e;font-weight:800}
+.nx-norma .nx-btn{margin-top:4px}
+@media(max-width:900px){.nx-ngrid,.nx-ngrid2{grid-template-columns:1fr}}
+@media(max-width:700px){.nx-tabs{width:100%}.nx-tabs button{flex:1;padding:9px 8px}.nx-nhead h2{font-size:24px}.nx-compare{gap:10px}.nx-compare figure{padding:8px}
+ .nx-ntable thead{display:none}.nx-ntable,.nx-ntable tbody,.nx-ntable tr,.nx-ntable td{display:block;width:100%}
+ .nx-ntable tr{border:1px solid var(--line);border-radius:12px;margin-bottom:8px;padding:8px 10px;display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}
+ .nx-ntable td{border:0;padding:2px 0}.nx-ntable td:nth-child(1),.nx-ntable td:nth-child(2){grid-column:1/-1}
+ .nx-ntable td.c{text-align:left}.nx-ntable td:nth-child(3):before{content:"Pasa por: ";font-weight:600;color:var(--mut)}.nx-ntable td:nth-child(4):before{content:"Retenido en: ";font-weight:600;color:var(--mut)}
+ .nx-mass .nx-hb>div{grid-template-columns:96px 1fr 70px}}
+.nx-procs[hidden]{display:none}.nx-ntable tr.hit{background:#fff6d8}
+.nx-code{text-transform:none;letter-spacing:.4px}
+/* Regla en milímetros reales */
+.nx-rule-sec{display:grid;gap:10px;border:1px solid var(--line);border-radius:16px;padding:16px}
+.nx-calok{font-size:11px;letter-spacing:0;text-transform:none;color:#147a59;background:#e6f4ec;padding:3px 9px;border-radius:999px}
+.nx-calno{font-size:11px;letter-spacing:0;text-transform:none;color:#b4232e;background:#fde8ea;padding:3px 9px;border-radius:999px;margin:0;width:max-content}
+.nx-rulerwrap{overflow-x:auto;background:#fffdf5;border:1px solid #f0e2b8;border-radius:10px;padding:0 0 4px}
+.nx-rulerwrap.warn{opacity:.55}
+.nx-ruler{display:block;flex:none}.nx-ruler line{stroke:#17191b;stroke-width:1}.nx-ruler text{font-size:12px;font-weight:800;fill:#17191b}.nx-ruler .u{font-size:10px;fill:#6b7078}
+.nx-holes{display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap}
+.nx-hole{display:grid;justify-items:center;gap:4px}.nx-hole span{display:block;border-radius:50%;border:1.5px solid #17191b;background:#f2b70522;box-sizing:border-box}.nx-hole b{font-size:11px}
+.nx-calbox{background:#fff;border:1px dashed #d9dbe0;border-radius:10px;padding:16px 0;overflow:hidden}
+.nx-calcard{border:2px solid #17191b;border-left:4px solid #f2b705;border-radius:8px;background:#f2b70514;display:grid;place-items:center;font-weight:800;color:#6b7078;font-size:12px}
+.nx-dialog input[type=range]{width:100%;padding:0}
+.nx-rfull{position:fixed;inset:0;z-index:9999;background:#fff;padding:16px 20px;display:grid;gap:16px;align-content:start;overflow:auto}
+.nx-rfull .nx-btn{justify-self:end}
+/* Medidor deslizable 0–20 mm */
+.nx-medidor{display:grid;gap:10px}
+.nx-medidor .warn,.warn>.nx-medidor .nx-mtrack{opacity:.6}
+.nx-mtrack{position:relative;height:72px;background:#fffdf5;border:1px solid #f0e2b8;border-radius:8px;touch-action:none;cursor:ew-resize;box-sizing:content-box;user-select:none}
+.nx-mtrack .tk{position:absolute;top:0;width:1px;height:12px;background:#17191b}.nx-mtrack .tk.big{height:22px}
+.nx-mtrack .mk{position:absolute;bottom:0;top:28px;width:0;border-left:1.5px dashed #9a6a00}.nx-mtrack .mk span{position:absolute;bottom:2px;left:3px;font-size:11px;font-weight:900;color:#9a6a00;font-style:normal}
+.nx-mfill{position:absolute;left:0;top:30px;height:14px;background:linear-gradient(90deg,#f2b705,#d99f00);border-radius:0 7px 7px 0}
+.nx-mhandle{position:absolute;top:0;bottom:0;width:0;border-left:3px solid #e07a00}.nx-mhandle:after{content:"";position:absolute;top:24px;left:-13px;width:22px;height:22px;border-radius:50%;background:#e07a00;box-shadow:0 2px 6px #0004}
+.nx-mtrack:focus-visible{outline:2px solid var(--a);outline-offset:3px}
+.nx-mout{display:grid;gap:2px}.nx-mout b{font-size:30px;color:var(--ink)}.nx-mout .cat{font-size:16px;font-weight:900;color:#9a6a00}.nx-mout small{font-size:12px;color:var(--mut)}
+.nx-more summary{cursor:pointer;font-weight:800;font-size:13px;color:#4b4f56;padding:6px 0}
+.nx-rfull .nx-medidor{max-width:100%}
+.nx-mtrack{height:84px}.nx-mhandle:after{width:30px;height:30px;left:-17px;top:26px}
+.nx-mout .cat{display:inline-block;width:max-content;background:#17191b;color:#f2b705;padding:4px 12px;border-radius:999px;font-size:17px}
+.nx-medidor .nx-row .nx-btn{min-height:46px;flex:1;justify-content:center;font-size:15px}
