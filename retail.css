@@ -541,21 +541,31 @@
 .nx-rfull{position:fixed;inset:0;z-index:9999;background:#fff;padding:16px 20px;display:grid;gap:16px;align-content:start;overflow:auto}
 .nx-rfull .nx-btn{justify-self:end}
 /* Medidor deslizable 0–20 mm */
-.nx-medidor{display:grid;gap:10px}
-.nx-medidor .warn,.warn>.nx-medidor .nx-mtrack{opacity:.6}
-.nx-mtrack{position:relative;height:72px;background:#fffdf5;border:1px solid #f0e2b8;border-radius:8px;touch-action:none;cursor:ew-resize;box-sizing:content-box;user-select:none}
-.nx-mtrack .tk{position:absolute;top:0;width:1px;height:12px;background:#17191b}.nx-mtrack .tk.big{height:22px}
-.nx-mtrack .mk{position:absolute;bottom:0;top:28px;width:0;border-left:1.5px dashed #9a6a00}.nx-mtrack .mk span{position:absolute;bottom:2px;left:3px;font-size:11px;font-weight:900;color:#9a6a00;font-style:normal}
-.nx-mfill{position:absolute;left:0;top:30px;height:14px;background:linear-gradient(90deg,#f2b705,#d99f00);border-radius:0 7px 7px 0}
-.nx-mhandle{position:absolute;top:0;bottom:0;width:0;border-left:3px solid #e07a00}.nx-mhandle:after{content:"";position:absolute;top:24px;left:-13px;width:22px;height:22px;border-radius:50%;background:#e07a00;box-shadow:0 2px 6px #0004}
-.nx-mtrack:focus-visible{outline:2px solid var(--a);outline-offset:3px}
-.nx-mout{display:grid;gap:2px}.nx-mout b{font-size:30px;color:var(--ink)}.nx-mout .cat{font-size:16px;font-weight:900;color:#9a6a00}.nx-mout small{font-size:12px;color:var(--mut)}
 .nx-more summary{cursor:pointer;font-weight:800;font-size:13px;color:#4b4f56;padding:6px 0}
-.nx-rfull .nx-medidor{max-width:100%}
-.nx-mtrack{height:84px}.nx-mhandle:after{width:30px;height:30px;left:-17px;top:26px}
-.nx-mout .cat{display:inline-block;width:max-content;background:#17191b;color:#f2b705;padding:4px 12px;border-radius:999px;font-size:17px}
-.nx-medidor .nx-row .nx-btn{min-height:46px;flex:1;justify-content:center;font-size:15px}
 
 /* Medidor NSC: la pieza a tamaño real sobre la regla */
-.nx-mpieza{position:relative;display:flex;align-items:flex-end;padding:0}.nx-mpieza img{display:block;height:auto;max-height:100%;object-fit:contain;object-position:left bottom;border-radius:4px;transition:width .05s linear}
 .qh-update-bar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:14px;padding:10px 12px 10px 18px;background:#17191b;color:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-weight:700;font-size:14px;max-width:calc(100vw - 24px)}.qh-update-bar button{white-space:nowrap}
+.nx-medidor{display:grid;gap:14px}
+.nx-mruler{position:relative;overflow:hidden;padding:0 0 10px;background:linear-gradient(180deg,#fff9ea,#fbefcc);border:1px solid #ecd9a3;border-radius:14px;box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(23,25,27,.06)}
+.nx-mtrack{position:relative;height:96px;margin-left:12px;touch-action:none;cursor:ew-resize;user-select:none;background:none;border:0;border-radius:0}
+.nx-mtrack .tk{position:absolute;top:0;width:1px;height:10px;background:#3a3427}.nx-mtrack .tk.big{height:17px}.nx-mtrack .tk.xl{height:24px;width:1.5px}
+.nx-mtrack .tk em{position:absolute;top:27px;left:0;transform:translateX(-50%);font:700 11px/1 Archivo,system-ui,sans-serif;font-style:normal;color:#3a3427}
+.nx-mtrack .sv{position:absolute;top:44px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:#e07a00;box-shadow:0 0 0 2px #fff4d6;text-decoration:none}
+.nx-mfill{position:absolute;left:0;top:0;height:58px;background:linear-gradient(180deg,rgba(242,183,5,.28),rgba(242,183,5,.12));border-right:0;border-radius:0}
+.nx-mhandle{position:absolute;top:0;height:62px;width:0;border-left:2px solid #e07a00}
+.nx-mhandle span{position:absolute;top:60px;left:-14px;width:26px;height:26px;border-radius:50% 50% 50% 50%;background:#e07a00;box-shadow:0 3px 8px rgba(224,122,0,.45),inset 0 0 0 3px #fff3dc}
+.nx-mhandle:after{display:none}
+.nx-mtrack:focus-visible{outline:2px solid #e07a00;outline-offset:4px;border-radius:6px}
+.nx-mlegend{display:flex;align-items:center;gap:6px;margin:0 12px;font-size:11px;font-weight:700;color:#8a6a1c}.nx-mlegend .sv{position:static;display:inline-block;width:7px;height:7px;border-radius:50%;background:#e07a00}.nx-mlegend span{margin-left:auto;text-transform:uppercase;letter-spacing:.6px;font-size:10px;color:#b08a33}
+.nx-mres{display:grid;gap:14px;padding:20px 20px 16px;background:radial-gradient(120% 140% at 100% 0,#2a2c2f 0,#17191b 55%);color:#fff;border-radius:18px;box-shadow:0 10px 24px rgba(23,25,27,.18)}
+.nx-mtop{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.nx-mnum{display:flex;align-items:baseline;gap:6px;line-height:.9}.nx-mnum b{font-size:52px;font-weight:900;letter-spacing:-1.5px;color:#fff;font-variant-numeric:tabular-nums}.nx-mnum span{font-size:15px;font-weight:800;color:#f2b705}
+.nx-mfotos{display:flex}.nx-mfotos figure{margin:0 0 0 -10px;display:grid;justify-items:center;gap:5px}.nx-mfotos figure:first-child{margin-left:0}
+.nx-mfotos img{width:58px;height:58px;object-fit:contain;padding:5px;box-sizing:border-box;border-radius:50%;border:3px solid #17191b;box-shadow:0 0 0 2px #f2b705;background:#fff}
+.nx-mfotos figcaption{font-size:10px;font-weight:800;letter-spacing:.3px;color:#d8d3c7;white-space:nowrap}
+.nx-mcat{display:grid;gap:4px}.nx-mcat .cat{font-size:21px;font-weight:900;color:#f2b705;line-height:1.15}.nx-mcat small{font-size:12.5px;color:#b9b4a8;line-height:1.4}
+.nx-mzones{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding-top:12px;border-top:1px solid rgba(255,255,255,.1)}
+.nx-mzones span{display:grid;gap:6px;font-size:10px;font-weight:800;color:#7d786d;text-align:center;white-space:nowrap}.nx-mzones span i{height:5px;border-radius:3px;background:#34373b}
+.nx-mzones span.on{color:#f2b705}.nx-mzones span.on i{background:#f2b705;box-shadow:0 0 10px rgba(242,183,5,.6)}
+.nx-msteps .nx-btn{min-height:46px;flex:1;justify-content:center;font-size:15px}
+.warn>.nx-medidor .nx-mruler{opacity:.55}
