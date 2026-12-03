@@ -298,26 +298,34 @@ export function mountNsc(host, api) {
   const catPorMedida = (mm) => mm >= 13 ? { n: 'Trozo grande o mitad', d: 'Queda en 13 mm. Si conserva su forma y le falta ≤ 1/8 es mitad; si no (ej. ¾), trozo grande.' }
     : mm >= 9 ? { n: 'Trozo mediano', d: 'Pasa 13 mm y queda en 9 mm.' } : mm >= 6 ? { n: 'Trozos de 6 a 9', d: 'Pasa 9 mm y queda en 6 mm.' }
     : mm >= 3 ? { n: 'Trozos de 3 a 6', d: 'Pasa 6 mm y queda en 3 mm.' } : mm > 0 ? { n: 'Harina', d: 'Pasa por 3 mm.' } : null;
-  // La nuez dibujada a tamaño real: crece con el medidor (≥ 13 mm mitad; menos, trozo).
-  const piezaSrc = (mm) => mm >= 13 ? 'assets/nsc/mitad-intacta.jpg' : 'assets/nsc/trozo-medidor.jpg';
-  const piezaHtml = (ppm) => `<div class="nx-mpieza" style="width:${(20 * ppm).toFixed(2)}px;height:${(20 * ppm * 0.84).toFixed(2)}px" aria-hidden="true"><img src="${piezaSrc(medida)}" alt="" style="width:${(medida * ppm).toFixed(2)}px;${medida ? '' : 'display:none'}"></div>`;
+  // Resultado del medidor: número grande, categoría, fotos de referencia y franja de categorías.
+  const ZONAS = [[0, 3, 'Harina'], [3, 6, '3 a 6'], [6, 9, '6 a 9'], [9, 13, 'Mediano'], [13, 20, 'Grande / mitad']];
+  const fmtMm = (v) => v.toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const fotosMedida = (mm) => !mm ? '' : mm >= 13
+    ? '<figure><img src="assets/nsc/mitad-intacta.jpg" alt=""><figcaption>Mitad<br><small>conserva forma</small></figcaption></figure><figure><img src="assets/nsc/trozo-medidor.jpg" alt=""><figcaption>¾<br><small>trozo grande</small></figcaption></figure>'
+    : '<figure><img src="assets/nsc/trozo-medidor.jpg" alt=""><figcaption>Trozo</figcaption></figure>';
+  const resHtml = (c) => `<div class="nx-mnum"><b>${fmtMm(medida)}</b><span>mm</span></div><div class="nx-mcat">${c ? `<span class="cat">${esc(c.n)}</span><small>${esc(c.d)}</small>` : '<span class="cat">Sin medir</span><small>Pon la pieza con un borde en el 0 y arrastra la marca naranja hasta el otro borde.</small>'}</div><div class="nx-mfotos">${fotosMedida(medida)}</div>`;
+  const zonasHtml = () => `<div class="nx-mzones" aria-hidden="true">${ZONAS.map(([a, b, l]) => `<span style="flex:${b - a}" class="${medida > 0 && medida >= a && (medida < b || b === 20) ? 'on' : ''}">${l}</span>`).join('')}</div>`;
   function medidorHtml(ppm) {
     const MAX = 20, w = MAX * ppm, c = catPorMedida(medida);
     const marks = [3, 6, 9, 13].map((m) => `<i class="mk" style="left:${(m * ppm).toFixed(2)}px"><span>${m}</span></i>`).join('');
     const ticks = Array.from({ length: MAX + 1 }, (_, i) => `<b class="tk${i % 5 ? '' : ' big'}" style="left:${(i * ppm).toFixed(2)}px"></b>`).join('');
-    return `<div class="nx-medidor">${piezaHtml(ppm)}<div class="nx-mtrack" id="nxMTrack" style="width:${w.toFixed(2)}px" role="slider" tabindex="0" aria-label="Medida de la pieza en milímetros" aria-valuemin="0" aria-valuemax="${MAX}" aria-valuenow="${medida}">
-        ${ticks}${marks}<div class="nx-mfill" style="width:${(medida * ppm).toFixed(2)}px"></div><div class="nx-mhandle" style="left:${(medida * ppm).toFixed(2)}px"></div></div>
-      <div class="nx-mout"><b>${medida.toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} mm</b>${c ? `<span class="cat">${esc(c.n)}</span><small>${esc(c.d)}</small>` : '<small>Pon la pieza en el 0 y arrastra hasta su borde (de 0 a 20 mm).</small>'}</div>
+    return `<div class="nx-medidor"><div class="nx-mstage"><div class="nx-mtrack" id="nxMTrack" style="width:${w.toFixed(2)}px" role="slider" tabindex="0" aria-label="Medida de la pieza en milímetros" aria-valuemin="0" aria-valuemax="${MAX}" aria-valuenow="${medida}">
+        ${ticks}${marks}<div class="nx-mfill" style="width:${(medida * ppm).toFixed(2)}px"></div><div class="nx-mhandle" style="left:${(medida * ppm).toFixed(2)}px"></div></div><small class="nx-mhint">Tamaño real · 0 a 20 mm</small></div>
+      <div class="nx-mres">${resHtml(c)}</div>${zonasHtml()}
       <div class="nx-row"><button type="button" class="nx-btn" data-mstep="-0.5">− 0,5 mm</button><button type="button" class="nx-btn" data-mstep="0.5">+ 0,5 mm</button></div></div>`;
   }
   function bindMedidor(root, ppm) {
     const tr = root.querySelector('#nxMTrack'); if (!tr) return;
     const box = tr.closest('.nx-medidor');
-    // Se actualiza en el lugar (sin redibujar) para que el arrastre con el dedo no se corte.
+    // Se actualiza en el lugar (sin redibujar la regla) para que el arrastre con el dedo no se corte.
+    let lastCat = null;
     const upd = () => {
       const c = catPorMedida(medida), px = (medida * ppm).toFixed(2) + 'px';
-      box.querySelector('.nx-mfill').style.width = px; box.querySelector('.nx-mhandle').style.left = px; const im = box.querySelector('.nx-mpieza img'); if (im) { im.style.width = px; im.style.display = medida ? '' : 'none'; const src = piezaSrc(medida); if (!im.src.endsWith(src)) im.src = src; } tr.setAttribute('aria-valuenow', medida);
-      box.querySelector('.nx-mout').innerHTML = `<b>${medida.toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} mm</b>${c ? `<span class="cat">${esc(c.n)}</span><small>${esc(c.d)}</small>` : '<small>Pon la pieza en el 0 y arrastra hasta su borde (de 0 a 20 mm).</small>'}`;
+      box.querySelector('.nx-mfill').style.width = px; box.querySelector('.nx-mhandle').style.left = px; tr.setAttribute('aria-valuenow', medida);
+      const key = c?.n || '';
+      if (key !== lastCat) { box.querySelector('.nx-mres').innerHTML = resHtml(c); lastCat = key; } else box.querySelector('.nx-mnum b').textContent = fmtMm(medida);
+      box.querySelector('.nx-mzones').outerHTML = zonasHtml();
     };
     const setX = (clientX) => { const r = tr.getBoundingClientRect(); medida = Math.max(0, Math.min(20, Math.round(((clientX - r.left) / ppm) * 2) / 2)); upd(); };
     let drag = false;
