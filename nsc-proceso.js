@@ -298,36 +298,39 @@ export function mountNsc(host, api) {
   const catPorMedida = (mm) => mm >= 13 ? { n: 'Trozo grande o mitad', d: 'Queda en 13 mm. Si conserva su forma y le falta ≤ 1/8 es mitad; si no (ej. ¾), trozo grande.' }
     : mm >= 9 ? { n: 'Trozo mediano', d: 'Pasa 13 mm y queda en 9 mm.' } : mm >= 6 ? { n: 'Trozos de 6 a 9', d: 'Pasa 9 mm y queda en 6 mm.' }
     : mm >= 3 ? { n: 'Trozos de 3 a 6', d: 'Pasa 6 mm y queda en 3 mm.' } : mm > 0 ? { n: 'Harina', d: 'Pasa por 3 mm.' } : null;
-  // Resultado del medidor: número grande, categoría, fotos de referencia y franja de categorías.
-  const ZONAS = [[0, 3, 'Harina'], [3, 6, '3 a 6'], [6, 9, '6 a 9'], [9, 13, 'Mediano'], [13, 20, 'Grande / mitad']];
+  // Medidor: regla a tamaño real (estilo regla física) + resultado en negro con fotos de referencia.
+  const RMAX = 40; // la regla dibuja hasta 40 mm; se recorta al ancho de la pantalla
+  const ZONAS = [[0, 3, 'Harina'], [3, 6, '3–6'], [6, 9, '6–9'], [9, 13, 'Mediano'], [13, 99, 'Grande / mitad']];
   const fmtMm = (v) => v.toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const fotosMedida = (mm) => !mm ? '' : mm >= 13
-    ? '<figure><img src="assets/nsc/mitad-intacta.jpg" alt=""><figcaption>Mitad<br><small>conserva forma</small></figcaption></figure><figure><img src="assets/nsc/trozo-medidor.jpg" alt=""><figcaption>¾<br><small>trozo grande</small></figcaption></figure>'
+    ? '<figure><img src="assets/nsc/mitad-intacta.jpg" alt=""><figcaption>Mitad</figcaption></figure><figure><img src="assets/nsc/trozo-medidor.jpg" alt=""><figcaption>¾ = trozo</figcaption></figure>'
     : '<figure><img src="assets/nsc/trozo-medidor.jpg" alt=""><figcaption>Trozo</figcaption></figure>';
-  const resHtml = (c) => `<div class="nx-mnum"><b>${fmtMm(medida)}</b><span>mm</span></div><div class="nx-mcat">${c ? `<span class="cat">${esc(c.n)}</span><small>${esc(c.d)}</small>` : '<span class="cat">Sin medir</span><small>Pon la pieza con un borde en el 0 y arrastra la marca naranja hasta el otro borde.</small>'}</div><div class="nx-mfotos">${fotosMedida(medida)}</div>`;
-  const zonasHtml = () => `<div class="nx-mzones" aria-hidden="true">${ZONAS.map(([a, b, l]) => `<span style="flex:${b - a}" class="${medida > 0 && medida >= a && (medida < b || b === 20) ? 'on' : ''}">${l}</span>`).join('')}</div>`;
+  const resHtml = (c) => `<div class="nx-mtop"><div class="nx-mnum"><b>${fmtMm(medida)}</b><span>mm</span></div><div class="nx-mfotos">${fotosMedida(medida)}</div></div><div class="nx-mcat"><span class="cat">${c ? esc(c.n) : 'Arrastra la marca'}</span><small>${c ? esc(c.d) : 'Pon la pieza con un borde en el 0 y lleva la marca naranja hasta el otro borde.'}</small></div>`;
+  const zonasHtml = () => `<div class="nx-mzones" aria-hidden="true">${ZONAS.map(([a, b, l]) => `<span class="${medida > 0 && medida >= a && medida < b ? 'on' : ''}"><i></i>${l}</span>`).join('')}</div>`;
   function medidorHtml(ppm) {
-    const MAX = 20, w = MAX * ppm, c = catPorMedida(medida);
-    const marks = [3, 6, 9, 13].map((m) => `<i class="mk" style="left:${(m * ppm).toFixed(2)}px"><span>${m}</span></i>`).join('');
-    const ticks = Array.from({ length: MAX + 1 }, (_, i) => `<b class="tk${i % 5 ? '' : ' big'}" style="left:${(i * ppm).toFixed(2)}px"></b>`).join('');
-    return `<div class="nx-medidor"><div class="nx-mstage"><div class="nx-mtrack" id="nxMTrack" style="width:${w.toFixed(2)}px" role="slider" tabindex="0" aria-label="Medida de la pieza en milímetros" aria-valuemin="0" aria-valuemax="${MAX}" aria-valuenow="${medida}">
-        ${ticks}${marks}<div class="nx-mfill" style="width:${(medida * ppm).toFixed(2)}px"></div><div class="nx-mhandle" style="left:${(medida * ppm).toFixed(2)}px"></div></div><small class="nx-mhint">Tamaño real · 0 a 20 mm</small></div>
-      <div class="nx-mres">${resHtml(c)}</div>${zonasHtml()}
-      <div class="nx-row"><button type="button" class="nx-btn" data-mstep="-0.5">− 0,5 mm</button><button type="button" class="nx-btn" data-mstep="0.5">+ 0,5 mm</button></div></div>`;
+    const c = catPorMedida(medida), at = (m) => (m * ppm).toFixed(2) + 'px';
+    const ticks = Array.from({ length: RMAX + 1 }, (_, i) => `<b class="tk${i % 10 === 0 ? ' xl' : i % 5 === 0 ? ' big' : ''}" style="left:${at(i)}">${i % 5 === 0 ? `<em>${i}</em>` : ''}</b>`).join('');
+    const sieves = [3, 6, 9, 13].map((m) => `<u class="sv" style="left:${at(m)}"></u>`).join('');
+    return `<div class="nx-medidor"><div class="nx-mruler"><div class="nx-mtrack" id="nxMTrack" style="width:${at(RMAX)}" role="slider" tabindex="0" aria-label="Medida de la pieza en milímetros" aria-valuemin="0" aria-valuemax="${RMAX}" aria-valuenow="${medida}">
+        ${ticks}${sieves}<div class="nx-mfill" style="width:${at(medida)}"></div><div class="nx-mhandle" style="left:${at(medida)}"><span></span></div></div>
+        <p class="nx-mlegend"><u class="sv"></u> harneros 3 · 6 · 9 · 13 mm<span>tamaño real · mm</span></p></div>
+      <div class="nx-mres">${resHtml(c)}${zonasHtml()}</div>
+      <div class="nx-row nx-msteps"><button type="button" class="nx-btn" data-mstep="-0.5">− 0,5 mm</button><button type="button" class="nx-btn" data-mstep="0.5">+ 0,5 mm</button></div></div>`;
   }
   function bindMedidor(root, ppm) {
     const tr = root.querySelector('#nxMTrack'); if (!tr) return;
     const box = tr.closest('.nx-medidor');
+    const maxMm = () => Math.max(5, Math.min(RMAX, Math.floor((tr.parentElement.clientWidth - 4) / ppm)));
+    const clamp = (v) => Math.max(0, Math.min(maxMm(), v));
     // Se actualiza en el lugar (sin redibujar la regla) para que el arrastre con el dedo no se corte.
     let lastCat = null;
     const upd = () => {
       const c = catPorMedida(medida), px = (medida * ppm).toFixed(2) + 'px';
       box.querySelector('.nx-mfill').style.width = px; box.querySelector('.nx-mhandle').style.left = px; tr.setAttribute('aria-valuenow', medida);
-      const key = c?.n || '';
-      if (key !== lastCat) { box.querySelector('.nx-mres').innerHTML = resHtml(c); lastCat = key; } else box.querySelector('.nx-mnum b').textContent = fmtMm(medida);
-      box.querySelector('.nx-mzones').outerHTML = zonasHtml();
+      const res = box.querySelector('.nx-mres'), key = c?.n || '';
+      if (key !== lastCat) { res.innerHTML = resHtml(c) + zonasHtml(); lastCat = key; } else res.querySelector('.nx-mnum b').textContent = fmtMm(medida);
     };
-    const setX = (clientX) => { const r = tr.getBoundingClientRect(); medida = Math.max(0, Math.min(20, Math.round(((clientX - r.left) / ppm) * 2) / 2)); upd(); };
+    const setX = (clientX) => { const r = tr.getBoundingClientRect(); medida = clamp(Math.round(((clientX - r.left) / ppm) * 2) / 2); upd(); };
     let drag = false;
     tr.addEventListener('pointerdown', (e) => { drag = true; try { tr.setPointerCapture(e.pointerId); } catch {} setX(e.clientX); e.preventDefault(); });
     tr.addEventListener('pointermove', (e) => { if (drag) setX(e.clientX); });
@@ -335,8 +338,9 @@ export function mountNsc(host, api) {
     // Respaldo táctil para navegadores que no entregan eventos de puntero al arrastrar.
     tr.addEventListener('touchstart', (e) => { if (e.touches[0]) setX(e.touches[0].clientX); }, { passive: true });
     tr.addEventListener('touchmove', (e) => { if (e.touches[0]) { setX(e.touches[0].clientX); e.preventDefault(); } }, { passive: false });
-    tr.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); medida = Math.min(20, medida + 0.5); upd(); } if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); medida = Math.max(0, medida - 0.5); upd(); } });
-    box.querySelectorAll('[data-mstep]').forEach((b) => b.onclick = () => { medida = Math.max(0, Math.min(20, medida + Number(b.dataset.mstep))); upd(); });
+    tr.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); medida = clamp(medida + 0.5); upd(); } if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); medida = clamp(medida - 0.5); upd(); } });
+    box.querySelectorAll('[data-mstep]').forEach((b) => b.onclick = () => { medida = clamp(medida + Number(b.dataset.mstep)); upd(); });
+    lastCat = catPorMedida(medida)?.n || '';
   }
   function rulerSection() {
     const r = rulerState();
