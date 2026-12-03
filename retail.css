@@ -555,3 +555,7 @@
 .nx-mtrack{height:84px}.nx-mhandle:after{width:30px;height:30px;left:-17px;top:26px}
 .nx-mout .cat{display:inline-block;width:max-content;background:#17191b;color:#f2b705;padding:4px 12px;border-radius:999px;font-size:17px}
 .nx-medidor .nx-row .nx-btn{min-height:46px;flex:1;justify-content:center;font-size:15px}
+
+/* Medidor NSC: la pieza a tamaño real sobre la regla */
+.nx-mpieza{position:relative;display:flex;align-items:flex-end;padding:0}.nx-mpieza img{display:block;height:auto;max-height:100%;object-fit:contain;object-position:left bottom;border-radius:4px;transition:width .05s linear}
+.qh-update-bar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:14px;padding:10px 12px 10px 18px;background:#17191b;color:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-weight:700;font-size:14px;max-width:calc(100vw - 24px)}.qh-update-bar button{white-space:nowrap}
