@@ -155,10 +155,29 @@ export function mountNsc(host, api) {
   const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '_' + Math.random().toString(36).slice(2));
   const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Santiago' });
   const nowHM = () => new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Santiago' });
+  /* ── Sin internet: cada evento se guarda primero en este equipo (IndexedDB) y se sube cuando hay conexión ── */
+  const LDB = 'acc-nsc-v1';
+  const ldb = () => new Promise((ok, no) => { const r = indexedDB.open(LDB, 1); r.onupgradeneeded = () => r.result.createObjectStore('events', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  const lput = async (rows) => { if (!rows.length) return; const d = await ldb(); await new Promise((ok, no) => { const tx = d.transaction('events', 'readwrite'); rows.forEach((r) => tx.objectStore('events').put(r)); tx.oncomplete = ok; tx.onerror = () => no(tx.error); }); d.close(); };
+  const lall = async () => { const d = await ldb(); const out = await new Promise((ok, no) => { const q = d.transaction('events').objectStore('events').getAll(); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); d.close(); return out; };
+  let syncing = false;
+  const pendingOwn = () => events.filter((e) => e._local && e.owner === api.user()?.uid);
+  async function syncOut() {
+    if (syncing || !navigator.onLine || !api.user()) return;
+    syncing = true;
+    try {
+      for (const e of pendingOwn().sort((a, b) => String(a.at).localeCompare(String(b.at)))) {
+        const { _local, _err, ...wire } = e;
+        try { await api.push(e.id, wire); delete e._local; delete e._err; await lput([e]); }
+        catch (x) { e._err = String(x.message || x).slice(0, 160); await lput([e]); break; }
+      }
+    } finally { syncing = false; render(); }
+  }
   async function push(kind, proceso, data, extra = {}) {
-    const ev = { id: newId(), at: new Date().toISOString(), by: who(), kind, proceso: procKey(proceso), data, ...extra };
-    await api.push(ev.id, ev);
+    const ev = { id: newId(), at: new Date().toISOString(), by: who(), owner: api.user()?.uid, kind, proceso: procKey(proceso), data, ...extra, _local: true };
+    await lput([ev]);
     events.push(ev);
+    void syncOut();
     return ev;
   }
   const fmtProc = (k) => /^\d{4,}$/.test(k) ? Number(k).toLocaleString('es-CL') : k;
@@ -181,8 +200,11 @@ export function mountNsc(host, api) {
     const procs = nscState(events);
     if (!sel && procs[0]) sel = procs[0].proceso;
     const live = q('#nxLive');
-    live.classList.toggle('off', !!err);
-    live.innerHTML = err ? `<i></i>Sin conexión` : `<i></i>En vivo${lastPull ? ' · ' + new Date(lastPull).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : ''}`;
+    const pend = pendingOwn().length, offline = !navigator.onLine || !!err;
+    live.classList.toggle('off', offline);
+    live.classList.toggle('wait', !offline && pend > 0);
+    live.innerHTML = offline ? `<i></i>Sin internet${pend ? ` · ${pend} por subir` : ' · trabajando en este equipo'}` : pend ? `<i></i>Subiendo ${pend}…` : `<i></i>En vivo${lastPull ? ' · ' + new Date(lastPull).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : ''}`;
+    live.title = offline ? 'Sin conexión: lo que guardes queda en este equipo y se sube solo al volver internet.' : '';
     q('#nxProcs').innerHTML = procs.length ? procs.slice(0, 16).map((p) => {
       const h = avg(p.analisis.map((a) => a.p.halves));
       const low = p.minHalves && h !== null && h < nscNum(p.minHalves);
@@ -217,7 +239,7 @@ export function mountNsc(host, api) {
       const low = min !== null && a.p.halves !== null && a.p.halves < min, top = colorTop(a), dt = nscDefTotal(a), isOpen = open.has(a.id);
       const otrosPres = sumOf(a.p, NSC_PRES.slice(5));
       return `<tr class="${low ? 'low' : ''}${isOpen ? ' open' : ''}">
-      <td><button type="button" class="nx-tog" data-toggle="${esc(a.id)}" aria-expanded="${isOpen}" title="Ver color y defectos">${isOpen ? '▾' : '▸'}</button><b>${esc(a.hora || '—')}</b>${a.fecha && a.fecha !== p.fecha ? `<small>${esc(dmy(a.fecha))}</small>` : ''}</td>
+      <td>${events.find((e) => e.id === a.id)?._local ? '<span class="nx-pend" title="Guardado en este equipo; se sube al volver internet">●</span>' : ''}<button type="button" class="nx-tog" data-toggle="${esc(a.id)}" aria-expanded="${isOpen}" title="Ver color y defectos">${isOpen ? '▾' : '▸'}</button><b>${esc(a.hora || '—')}</b>${a.fecha && a.fecha !== p.fecha ? `<small>${esc(dmy(a.fecha))}</small>` : ''}</td>
       <td>${esc(a.linea || '—')}</td><td>${esc(a.calidad || '—')}</td><td class="n">${fmt(a.humedad)}</td>
       ${NSC_PRES.slice(0, 5).map(([k], j) => `<td class="n${j === 0 ? ' hv' : ''}">${a.p[k] === null ? '—' : fmt(a.p[k])}</td>`).join('')}
       <td class="n">${otrosPres === null ? '—' : fmt(otrosPres)}</td>
@@ -409,6 +431,7 @@ export function mountNsc(host, api) {
     const file = ev.target.files?.[0]; ev.target.value = '';
     if (!file) return;
     if (!api.canWrite()) return alert('Tu perfil es de consulta.');
+    if (!navigator.onLine) return alert('Sin internet: leer la foto necesita conexión. Puedes digitar el análisis con «+ Análisis» (se guarda en este equipo y se sube solo) o cargar la foto cuando vuelva la señal.');
     form().innerHTML = `<h2>Leyendo la ficha</h2><div class="nx-reading"><i></i><span id="nxOcrStatus">Preparando la foto…</span></div><p class="nx-muted">Suele tardar entre 20 y 60 segundos. Si Gemini está ocupado, la app prueba sola con otro modelo. Después revisas cada número antes de guardar.</p><div class="nx-dfoot"><button value="cancel" class="nx-btn">Cancelar</button></div>`;
     form().onsubmit = null; dlg().showModal();
     const ctl = ocrCtl = new AbortController();
@@ -456,18 +479,30 @@ export function mountNsc(host, api) {
   }
 
   /* ── En vivo ── */
+  let loaded = false;
+  async function loadLocal() {
+    if (loaded) return; loaded = true;
+    try { const rows = await lall(); const m = new Map(events.map((e) => [e.id, e])); for (const r of rows) if (!m.has(r.id)) m.set(r.id, r); events = [...m.values()]; } catch (e) { console.warn('NSC local', e); }
+  }
   async function pull() {
     if (busy || !api.user()) return;
     busy = true;
     try {
+      await loadLocal();
+      if (!navigator.onLine) { err = 'offline'; return; }
+      await syncOut();
       const rows = await api.pull();
       const local = new Map(events.map((e) => [e.id, e]));
-      for (const r of rows) local.set(r.id, r);
+      const fresh = [];
+      for (const r of rows) { const cur = local.get(r.id); if (!cur || cur._local) { local.set(r.id, r); fresh.push(r); } }
       events = [...local.values()];
+      void lput(fresh);
       lastPull = Date.now(); err = '';
     } catch (e) { err = e.message || String(e); }
     finally { busy = false; if (host.closest('.view')?.classList.contains('active-view') && !dlg().open) render(); }
   }
-  setInterval(() => { if (host.closest('.view')?.classList.contains('active-view')) void pull(); }, 10000);
-  return { refresh: () => { void pull(); render(); } };
+  window.addEventListener('online', () => { err = ''; void pull(); });
+  window.addEventListener('offline', () => { err = 'offline'; if (!dlg().open) render(); });
+  setInterval(() => { if (pendingOwn().length) void syncOut(); if (host.closest('.view')?.classList.contains('active-view')) void pull(); }, 10000);
+  return { refresh: () => { void loadLocal().then(render); void pull(); render(); } };
 }

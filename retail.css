@@ -439,3 +439,5 @@
 @media(max-width:900px){.nx-sub2{grid-template-columns:1fr}}
 .nx-dtable input.auto{background:#fff8e1;color:#7a5a00;font-weight:700;border-color:#f2d27a}
 .nx-dtable output{display:block;text-align:right;font-weight:800;font-size:12px;color:#147a59;padding:6px}.nx-dtable output.bad{color:#b4232e}
+.nx-live.wait{color:#ffe7a6}.nx-live.wait i{background:#f2b705;animation:none}
+.nx-pend{color:#d99f00;font-size:10px;margin-right:4px;vertical-align:1px}
