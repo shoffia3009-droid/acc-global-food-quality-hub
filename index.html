@@ -10,7 +10,8 @@
   <script src="assets/nch44-data.js"></script>
 <link rel="stylesheet" href="piscinas.css?v=20261004-home-piscinas-5">
 <link rel="stylesheet" href="portada.css?v=20261014-sin-zoom-3">
-<link rel="stylesheet" href="retail.css?v=20261203-10">
+<link rel="stylesheet" href="retail.css?v=20261205-1">
+<link rel="stylesheet" href="procesos.css?v=20261205-1">
 </head>
 <body>
 <div id="loginView" class="screen center approved-login">
@@ -366,7 +367,7 @@
       </section>
 
       <section id="procesos" class="view retail-process-hub">
-        <div class="pagehead"><div><p class="eyebrow red">PROCESOS</p><h1>Procesos</h1><p>Seleccione el proceso que desea registrar o revisar.</p></div></div>
+        <div class="pp-head"><div class="pp-title"><p class="pp-crumb">Calidad</p><h1>Procesos</h1><p class="pp-sub">Elige el proceso que quieres registrar o revisar.</p></div></div>
         <div class="process-choice-grid">
           <button type="button" class="process-choice-card" data-go="piscinas"><span class="process-choice-icon">◫</span><div><b>Piscinas</b><small>Controles, calidad y trazabilidad de piscinas.</small></div><strong>Ingresar →</strong></button>
           <button type="button" class="process-choice-card nsc-choice" data-go="nsc"><span class="process-choice-icon">◒</span><div><b>Nuez sin cáscara</b><small>Análisis en vivo, carga por foto y norma de presentación.</small></div><strong>Ingresar →</strong></button>
@@ -375,10 +376,7 @@
       </section>
 
       <section id="retail" class="view retail-view">
-        <div class="retail-hero">
-          <div class="retail-hero-copy"><p class="eyebrow">PROCESOS · RG-CL-058</p><h1>Proceso Retail</h1><p>Control de proceso y producto terminado con registro por hora, conformidad y evidencia fotográfica.</p><div class="row"><button type="button" id="newRetailRecord" class="primary">+ Nuevo registro Retail</button><button type="button" class="secondary" data-go="procesos">Volver a Procesos</button></div></div>
-          <div class="retail-hero-gallery" aria-label="Productos Retail"><img src="assets/retail/almendras.jpg" alt="Almendras"><img src="assets/retail/nueces.jpg" alt="Nueces con cáscara"><img src="assets/retail/pasas.jpg" alt="Pasas"></div>
-        </div>
+        <div class="pp-head"><div class="pp-title"><p class="pp-crumb">Procesos · RG-CL-058</p><h1>Retail</h1><p class="pp-sub">Control de proceso y producto terminado: registro por hora, conformidad y fotos.</p></div><div class="pp-actions"><button type="button" class="secondary" data-go="procesos">← Procesos</button><button type="button" id="newRetailRecord" class="primary">+ Nuevo registro</button></div></div>
 
         <nav class="qh-tabs" role="tablist" aria-label="Secciones de Retail"><button type="button" role="tab" class="active" data-retail-tab="registros">Registros guardados <span id="retailTabCount"></span></button><button type="button" role="tab" data-retail-tab="formulario">Nuevo / editar registro</button></nav>
         <div class="qh-pane active" data-retail-pane="registros">
@@ -545,5 +543,5 @@
 <script src="assets/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
   <script src="portada.js?v=20261014-marrasquinos-hero-1"></script>
-  <script type="module" src="app.js?v=20261203-10"></script>
+  <script type="module" src="app.js?v=20261205-1"></script>
 </body></html>
