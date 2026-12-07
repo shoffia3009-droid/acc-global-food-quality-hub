@@ -4,7 +4,7 @@
 // Eventos solo se agregan (colección nscEventos); editar o anular crea un evento nuevo que referencia al anterior.
 
 export const NSC_PRES = [
-  ['halves', 'Halves (mitades)', 'Halves'], ['trozoGrande', 'Trozo grande', 'T. grande'], ['trozoMediano', 'Trozo mediano', 'T. mediano'],
+  ['halves', 'Halves (mitades)', 'Halves'], ['trozoGrande', 'Large (trozo grande)', 'Large'], ['trozoMediano', 'Trozo mediano', 'T. mediano'],
   ['trozo6a9', 'Trozo 6 a 9 mm', '6–9 mm'], ['trozo3a6', 'Trozo 3 a 6 mm', '3–6 mm'], ['impurezas', 'Impurezas', 'Impurezas'],
   ['cascaraPepa', 'Cáscara + pepa', 'Cásc.+pepa'], ['bombones', 'Mitades unidas (bombones)', 'Bombones'], ['materiaExtrana', 'Materia extraña', 'M. extraña']
 ];
@@ -30,7 +30,7 @@ const BASE_FIELDS = ['hora', 'linea', 'calidad', 'humedad', 'mariposasKg', 'sell
 // pasa / retiene: diámetro de agujero del harnero en mm (null = la norma no lo fija).
 export const NSC_CATS = [
   { key: 'halves', nombre: 'Mitad', clausula: '3.5', visual: 'Semilla partida en dos partes más o menos iguales e intactas. Se acepta que le falte hasta 1/8 (12,5 %) si conserva su forma característica.', pasa: null, retiene: null },
-  { key: 'trozoGrande', nombre: 'Trozo grande', clausula: '3.6', visual: 'Fragmento más pequeño que una mitad. Incluye la pieza ¾: le falta más de 1/8, así que ya no es mitad.', pasa: null, retiene: 13 },
+  { key: 'trozoGrande', nombre: 'Large (trozo grande)', clausula: '3.6', visual: 'Cuartos o pedazos grandes: retenido en 13 mm y más pequeño que una mitad. La pieza ¾ (le falta más de 1/8) pasa a Large.', pasa: null, retiene: 13 },
   { key: 'trozoMediano', nombre: 'Trozo mediano', clausula: '3.7', visual: 'Fragmento mediano.', pasa: 13, retiene: 9 },
   { key: 'trozo6a9', nombre: 'Trozos de 6 a 9', clausula: '3.8', visual: 'Trozo pequeño.', pasa: 9, retiene: 6 },
   { key: 'trozo3a6', nombre: 'Trozos de 3 a 6', clausula: '3.9', visual: 'Trozo muy pequeño.', pasa: 6, retiene: 3 },
@@ -245,10 +245,11 @@ export function mountNsc(host, api) {
     const r = classify(), min = nscNum(p?.minHalves), mp = massPct(p), half = mp.rows[0].v;
     return `<section class="nx-card nx-nview">
       <header class="nx-nhead"><div><p class="nx-eye2">Nueces sin cáscara partidas mecánicamente · <span class="nx-code">NCh529/2:2015</span></p><h2>Norma de presentación</h2></div></header>
+      <div class="nx-rule" role="note"><b>Ojo · ¾ = Large</b><span>Mitad solo si conserva su forma y le falta <u>hasta 1/8</u>. Si le falta más de 1/8 (pieza ¾), pasa a <b>Large</b> (cuartos o pedazos grandes).</span></div>
       <div class="nx-ngrid">
         <div class="nx-compare">
           <figure><div class="nx-fig"><img src="assets/nsc/mitad-intacta.jpg" alt="Mitad (mariposa) intacta de nuez" loading="lazy"></div><figcaption><b>Mitad (mariposa)</b><span>Conserva su forma característica; puede faltarle hasta 1/8.</span></figcaption></figure>
-          <figure class="tq"><div class="nx-fig"><img src="assets/nsc/pieza-tres-cuartos.jpg" alt="Pieza ¾ de nuez: le falta más de 1/8 de la mitad" width="322" height="340" loading="lazy"></div><figcaption><b>Pieza ¾ → Trozo grande</b><span>Le falta más de 1/8: ya no es mitad. Si queda retenida en 13 mm, es trozo grande.</span></figcaption></figure>
+          <figure class="tq"><div class="nx-fig"><img src="assets/nsc/pieza-tres-cuartos.jpg" alt="Pieza ¾ de nuez: le falta más de 1/8 de la mitad" width="322" height="340" loading="lazy"></div><figcaption><b>Pieza ¾ → Large</b><span>Le falta más de 1/8: ya no es mitad. Retenida en 13 mm, pasa a Large (cuartos o pedazos grandes).</span></figcaption></figure>
         </div>
         <div class="nx-quick" aria-live="polite">
           <h3>Consulta rápida</h3>
@@ -262,6 +263,12 @@ export function mountNsc(host, api) {
         </div>
       </div>
       ${rulerSection()}
+      <section class="nx-afiche" aria-label="Afiche Chilenut de daños y defectos">
+        <div class="nx-afhead"><div><p class="nx-eye2">Referencia Chilenut</p><h3>Daños y defectos · Presentación</h3></div>
+          <div class="nx-afbtns"><a class="nx-btn" href="assets/nsc/afiche-chilenut.jpg" target="_blank" rel="noopener">Ver afiche completo</a><a class="nx-btn" href="assets/nsc/afiche-chilenut.pdf" download="Chilenut-danos-y-defectos.pdf">Descargar PDF</a></div></div>
+        <a class="nx-afstrip" href="assets/nsc/presentacion-chilenut.jpg" target="_blank" rel="noopener"><img src="assets/nsc/presentacion-chilenut.jpg" alt="Presentación según Chilenut: mitades, cuartos o pedazos grandes (Large) y cuartillos o pedazos medianos" loading="lazy" width="2363" height="553"></a>
+        <a class="nx-afmini" href="assets/nsc/afiche-chilenut.jpg" target="_blank" rel="noopener"><img src="assets/nsc/afiche-chilenut-mini.jpg" alt="Afiche completo: daños en la cáscara, en la semilla y presentación" loading="lazy" width="480" height="672"><span>Daños en la cáscara · Daños en la semilla · Presentación<br><small>Toca para abrir y hacer zoom</small></span></a>
+      </section>
       <h3 class="nx-h3">Categorías</h3>
       <div class="nx-tablewrap"><table class="nx-ntable"><thead><tr><th>Categoría</th><th>Criterio visual</th><th class="c">Pasa por</th><th class="c">Retenido en</th></tr></thead>
         <tbody>${NSC_CATS.map((c) => `<tr class="${r?.cat === c ? 'hit' : ''}"><td><b>${esc(c.nombre)}</b><small>Cl. ${c.clausula}</small></td><td>${esc(c.visual)}</td><td class="c">${c.pasa ? c.pasa + ' mm' : '—'}</td><td class="c">${c.retiene ? c.retiene + ' mm' : '—'}</td></tr>`).join('')}</tbody></table></div>
@@ -292,15 +299,15 @@ export function mountNsc(host, api) {
   }
   const holesSvg = (ppm) => `<div class="nx-holes">${[13, 9, 6, 3].map((d) => { const px = d * ppm; return `<div class="nx-hole"><span style="width:${px.toFixed(2)}px;height:${px.toFixed(2)}px"></span><b>${d} mm</b></div>`; }).join('')}</div>`;
   let medida = 0; // mm marcados con el deslizador
-  const catPorMedida = (mm) => mm >= 13 ? { n: 'Trozo grande o mitad', d: 'Queda en 13 mm. Si conserva su forma y le falta ≤ 1/8 es mitad; si no (ej. ¾), trozo grande.' }
+  const catPorMedida = (mm) => mm >= 13 ? { n: 'Mitad o Large', d: 'Queda en 13 mm. Es mitad solo si conserva su forma y le falta hasta 1/8. Si le falta más de 1/8 (ej. ¾), pasa a Large.' }
     : mm >= 9 ? { n: 'Trozo mediano', d: 'Pasa 13 mm y queda en 9 mm.' } : mm >= 6 ? { n: 'Trozos de 6 a 9', d: 'Pasa 9 mm y queda en 6 mm.' }
     : mm >= 3 ? { n: 'Trozos de 3 a 6', d: 'Pasa 6 mm y queda en 3 mm.' } : mm > 0 ? { n: 'Harina', d: 'Pasa por 3 mm.' } : null;
   // Medidor: regla a tamaño real (estilo regla física) + resultado en negro con fotos de referencia.
   const RMAX = 40; // la regla dibuja hasta 40 mm; se recorta al ancho de la pantalla
-  const ZONAS = [[0, 3, 'Harina'], [3, 6, '3–6'], [6, 9, '6–9'], [9, 13, 'Mediano'], [13, 99, 'Grande / mitad']];
+  const ZONAS = [[0, 3, 'Harina'], [3, 6, '3–6'], [6, 9, '6–9'], [9, 13, 'Mediano'], [13, 99, 'Mitad / Large']];
   const fmtMm = (v) => v.toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const fotosMedida = (mm) => !mm ? '' : mm >= 13
-    ? '<figure><img src="assets/nsc/mitad-intacta.jpg" alt=""><figcaption>Mitad</figcaption></figure><figure><img src="assets/nsc/trozo-medidor.jpg" alt=""><figcaption>¾ = trozo</figcaption></figure>'
+    ? '<figure><img src="assets/nsc/mitad-intacta.jpg" alt=""><figcaption>Mitad</figcaption></figure><figure><img src="assets/nsc/trozo-medidor.jpg" alt=""><figcaption>¾ = Large</figcaption></figure>'
     : '<figure><img src="assets/nsc/trozo-medidor.jpg" alt=""><figcaption>Trozo</figcaption></figure>';
   const resHtml = (c) => `<div class="nx-mtop"><div class="nx-mnum"><b>${fmtMm(medida)}</b><span>mm</span></div><div class="nx-mfotos">${fotosMedida(medida)}</div></div><div class="nx-mcat"><span class="cat">${c ? esc(c.n) : 'Arrastra la marca'}</span><small>${c ? esc(c.d) : 'Pon la pieza con un borde en el 0 y lleva la marca naranja hasta el otro borde.'}</small></div>`;
   const zonasHtml = () => `<div class="nx-mzones" aria-hidden="true">${ZONAS.map(([a, b, l]) => `<span class="${medida > 0 && medida >= a && medida < b ? 'on' : ''}"><i></i>${l}</span>`).join('')}</div>`;
@@ -425,7 +432,7 @@ export function mountNsc(host, api) {
     <section class="nx-kpis pp-kpis">
       <div class="nx-k main"><small>Halves (mariposa) promedio</small><b>${H === null ? '—' : fmt(H)}<i>%</i></b>${status}</div>
       <div class="nx-k"><small>Último análisis</small><b>${last && last.p.halves !== null ? fmt(last.p.halves) + '<i>%</i>' : '—'}</b><span>${last ? 'a las ' + esc(last.hora) + (last.linea ? ' · línea ' + esc(last.linea) : '') : ''}</span></div>
-      <div class="nx-k"><small>Trozo grande</small><b>${tg === null ? '—' : fmt(tg) + '<i>%</i>'}</b><span>Incluye las 3/4</span></div>
+      <div class="nx-k"><small>Large (trozo grande)</small><b>${tg === null ? '—' : fmt(tg) + '<i>%</i>'}</b><span>Incluye las ¾ (les falta más de 1/8)</span></div>
       <div class="nx-k"><small>Defectos internos</small><b>${defAvg === null ? '—' : fmt(defAvg) + '<i>%</i>'}</b><span>${defs[0] ? 'Principal: ' + esc(defs[0][0]) : ''}</span></div>
       <div class="nx-k"><small>Extra Light + Light</small><b>${claros === null ? '—' : fmt(claros) + '<i>%</i>'}</b><span>${hum === null ? '' : 'Humedad ' + fmt(hum) + ' %'}</span></div>
       <div class="nx-k"><small>Análisis</small><b>${A.length}</b><span>${[min !== null ? (under ? `${under} bajo el mínimo` : 'todos sobre el mínimo') : '', rech ? `${rech} rechazado${rech > 1 ? 's' : ''}` : '', pesoAvg ? `caja ${fmt(pesoAvg, 0)} g` : ''].filter(Boolean).join(' · ')}</span></div>
