@@ -348,7 +348,7 @@ export function mountNsc(host, api) {
   }
   function rulerSection() {
     const r = rulerState();
-    return `<div class="nx-rule-sec" id="nxRuler"><h3 class="nx-h3">Regla en milímetros ${r.ok ? '<span class="nx-calok">✓ calibrada en este equipo</span>' : `<span class="nx-calno">⚠ ${esc(r.why)}: medidas no confiables</span>`}</h3>
+    return `<div class="nx-rule-sec" id="nxRuler"><h3 class="nx-h3">Regla en milímetros ${r.ok ? '<span class="nx-calok">✓ calibrada en este equipo</span>' : ''}</h3>
       <div class="nx-howto">
         <ol>
           ${r.ok ? '' : '<li class="first"><span><b>Primero calibra este equipo</b> con el botón «Calibrar» de abajo. Se hace una sola vez: pones una cédula o tarjeta sobre la pantalla y ajustas hasta que calce.</span></li>'}
