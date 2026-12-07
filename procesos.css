@@ -141,3 +141,15 @@
 #nsc .nx-afmini img{width:100%;height:auto;border:1px solid var(--pp-line);border-radius:10px}
 #nsc .nx-afmini small{font-weight:600;color:var(--pp-mut)}
 @media (max-width:760px){#nsc .nx-afiche{grid-template-columns:1fr}#nsc .nx-afstrip{overflow-x:auto}#nsc .nx-afstrip img{width:760px;max-width:none}}
+
+/* Regla: cómo se usa */
+#nsc .nx-howto{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;margin:6px 0 14px;align-items:start}
+#nsc .nx-howto ol{margin:0;padding:14px 16px 14px 18px;list-style:none;counter-reset:p;background:var(--pp-soft);border:1px solid var(--pp-line);border-radius:12px;display:grid;gap:10px}
+#nsc .nx-howto ol li{counter-increment:p;display:grid;grid-template-columns:26px 1fr;gap:10px;font-size:13.5px;line-height:1.45;color:#3d3a34}
+#nsc .nx-howto ol li:before{content:counter(p);width:26px;height:26px;border-radius:50%;background:var(--pp-ink);color:var(--pp-y);font-weight:900;font-size:13px;display:grid;place-items:center}
+#nsc .nx-howto ol li.first{counter-increment:none}#nsc .nx-howto ol li.first:before{content:'!';background:var(--pp-y);color:var(--pp-ink)}
+#nsc .nx-howto b{color:var(--pp-ink)}
+#nsc .nx-howwhy{padding:14px 16px;border:1px solid var(--pp-line);border-radius:12px;background:#fff;font-size:13.5px;line-height:1.45;color:#3d3a34;align-self:start}
+#nsc .nx-howwhy p{margin:0 0 6px}
+#nsc .nx-howwhy ul{margin:2px 0 0;padding-left:18px;display:grid;gap:5px}
+@media (max-width:760px){#nsc .nx-howto{grid-template-columns:1fr}}
