@@ -349,7 +349,18 @@ export function mountNsc(host, api) {
   function rulerSection() {
     const r = rulerState();
     return `<div class="nx-rule-sec" id="nxRuler"><h3 class="nx-h3">Regla en milímetros ${r.ok ? '<span class="nx-calok">✓ calibrada en este equipo</span>' : `<span class="nx-calno">⚠ ${esc(r.why)}: medidas no confiables</span>`}</h3>
-      <p class="nx-muted">Pon la pieza sobre la pantalla con un borde en el 0 y arrastra la marca naranja hasta el otro borde. La app dice el tamaño y la categoría.</p>
+      <div class="nx-howto">
+        <ol>
+          ${r.ok ? '' : '<li class="first"><span><b>Primero calibra este equipo</b> con el botón «Calibrar» de abajo. Se hace una sola vez: pones una cédula o tarjeta sobre la pantalla y ajustas hasta que calce.</span></li>'}
+          <li><span><b>Deja el teléfono plano</b> sobre la mesa, con la pantalla hacia arriba.</span></li>
+          <li><span><b>Pon la pieza de nuez sobre la regla</b>, con su borde izquierdo justo en el <b>0</b>.</span></li>
+          <li><span><b>Arrastra la bolita naranja</b> con el dedo hasta el borde derecho de la pieza, donde es más ancha. Para afinar usa «− 0,5» y «+ 0,5».</span></li>
+          <li><span><b>Lee el recuadro negro:</b> te dice cuántos milímetros mide y en qué categoría queda.</span></li>
+        </ol>
+        <div class="nx-howwhy"><p><b>¿Qué significa la categoría?</b></p>
+          <p>En la planta las piezas se separan con harneros (planchas con agujeros). El tamaño dice por qué agujero pasaría la pieza:</p>
+          <ul><li><b>13 mm o más:</b> mitad o Large. Ahí mira la forma: si está entera como mariposa, o le falta solo un poquito (hasta 1/8), es <b>mitad</b>. Si le falta un pedazo más grande, como la ¾, es <b>Large</b>.</li><li><b>9 a 13 mm:</b> trozo mediano.</li><li><b>3 a 9 mm:</b> trozos chicos (6 a 9 y 3 a 6).</li><li><b>Menos de 3 mm:</b> harina.</li></ul></div>
+      </div>
       <div class="${r.ok ? '' : 'warn'}">${medidorHtml(r.ppm)}</div>
       <details class="nx-more"><summary>Regla de 10 cm y círculos de harnero</summary><p class="nx-muted">Si la pieza no cabe en el círculo de un harnero, quedaría retenida en ese harnero.</p>
       <div class="nx-rulerwrap${r.ok ? '' : ' warn'}">${rulerSvg(r.ppm, 100)}</div>
