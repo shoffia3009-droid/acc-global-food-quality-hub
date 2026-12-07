@@ -1,6 +1,6 @@
 const AUTHORIZED_ROLES=new Set(['administrador','calidad','gerencia','consulta']);
 const ONLINE_AUTH_CACHE_TTL_MS=60*60*1000;
-const OFFLINE_AUTH_CACHE_TTL_MS=24*60*60*1000;
+const OFFLINE_AUTH_CACHE_TTL_MS=3*24*60*60*1000;
 
 export function isAuthCacheFresh(data,now=Date.now(),offline=false){
  if(!data?.allowed||!data?.validatedAt)return false;

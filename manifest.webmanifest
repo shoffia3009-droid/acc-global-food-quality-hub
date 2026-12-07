@@ -1,0 +1,18 @@
+{
+  "name": "Quality Hub · ACC Global Food",
+  "short_name": "Quality Hub",
+  "description": "Registros de calidad de ACC Global Food: recepciones, despachos y procesos, también sin internet.",
+  "lang": "es-CL",
+  "id": "/",
+  "start_url": "/?app=1",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#17191b",
+  "theme_color": "#17191b",
+  "icons": [
+    { "src": "assets/app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/app/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
