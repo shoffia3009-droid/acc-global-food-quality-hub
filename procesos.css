@@ -153,3 +153,4 @@
 #nsc .nx-howwhy p{margin:0 0 6px}
 #nsc .nx-howwhy ul{margin:2px 0 0;padding-left:18px;display:grid;gap:5px}
 @media (max-width:760px){#nsc .nx-howto{grid-template-columns:1fr}}
+#nsc .nx-fig{background:#fff}#nsc .nx-fig img{object-fit:contain;background:#fff}

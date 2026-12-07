@@ -248,8 +248,8 @@ export function mountNsc(host, api) {
       <div class="nx-rule" role="note"><b>Ojo · ¾ = Large</b><span>Mitad solo si conserva su forma y le falta <u>hasta 1/8</u>. Si le falta más de 1/8 (pieza ¾), pasa a <b>Large</b> (cuartos o pedazos grandes).</span></div>
       <div class="nx-ngrid">
         <div class="nx-compare">
-          <figure><div class="nx-fig"><img src="assets/nsc/mitad-intacta.jpg" alt="Mitad (mariposa) intacta de nuez" loading="lazy"></div><figcaption><b>Mitad (mariposa)</b><span>Conserva su forma característica; puede faltarle hasta 1/8.</span></figcaption></figure>
-          <figure class="tq"><div class="nx-fig"><img src="assets/nsc/pieza-tres-cuartos.jpg" alt="Pieza ¾ de nuez: le falta más de 1/8 de la mitad" width="322" height="340" loading="lazy"></div><figcaption><b>Pieza ¾ → Large</b><span>Le falta más de 1/8: ya no es mitad. Retenida en 13 mm, pasa a Large (cuartos o pedazos grandes).</span></figcaption></figure>
+          <figure><div class="nx-fig"><img src="assets/nsc/mitad-hd.jpg" alt="Mitad (mariposa) intacta de nuez" loading="lazy"></div><figcaption><b>Mitad (mariposa)</b><span>Conserva su forma característica; puede faltarle hasta 1/8.</span></figcaption></figure>
+          <figure class="tq"><div class="nx-fig"><img src="assets/nsc/large-hd.jpg" alt="Pieza ¾ de nuez: le falta más de 1/8 de la mitad" loading="lazy"></div><figcaption><b>Pieza ¾ → Large</b><span>Le falta más de 1/8: ya no es mitad. Retenida en 13 mm, pasa a Large (cuartos o pedazos grandes).</span></figcaption></figure>
         </div>
         <div class="nx-quick" aria-live="polite">
           <h3>Consulta rápida</h3>
@@ -307,8 +307,8 @@ export function mountNsc(host, api) {
   const ZONAS = [[0, 3, 'Harina'], [3, 6, '3–6'], [6, 9, '6–9'], [9, 13, 'Mediano'], [13, 99, 'Mitad / Large']];
   const fmtMm = (v) => v.toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const fotosMedida = (mm) => !mm ? '' : mm >= 13
-    ? '<figure><img src="assets/nsc/mitad-intacta.jpg" alt=""><figcaption>Mitad</figcaption></figure><figure><img src="assets/nsc/trozo-medidor.jpg" alt=""><figcaption>¾ = Large</figcaption></figure>'
-    : '<figure><img src="assets/nsc/trozo-medidor.jpg" alt=""><figcaption>Trozo</figcaption></figure>';
+    ? '<figure><img src="assets/nsc/mitad-hd.jpg" alt=""><figcaption>Mitad</figcaption></figure><figure><img src="assets/nsc/large-hd.jpg" alt=""><figcaption>¾ = Large</figcaption></figure>'
+    : '<figure><img src="assets/nsc/large-hd.jpg" alt=""><figcaption>Trozo</figcaption></figure>';
   const resHtml = (c) => `<div class="nx-mtop"><div class="nx-mnum"><b>${fmtMm(medida)}</b><span>mm</span></div><div class="nx-mfotos">${fotosMedida(medida)}</div></div><div class="nx-mcat"><span class="cat">${c ? esc(c.n) : 'Arrastra la marca'}</span><small>${c ? esc(c.d) : 'Pon la pieza con un borde en el 0 y lleva la marca naranja hasta el otro borde.'}</small></div>`;
   const zonasHtml = () => `<div class="nx-mzones" aria-hidden="true">${ZONAS.map(([a, b, l]) => `<span class="${medida > 0 && medida >= a && medida < b ? 'on' : ''}"><i></i>${l}</span>`).join('')}</div>`;
   function medidorHtml(ppm) {
