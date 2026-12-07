@@ -126,3 +126,18 @@
  #procesos .process-choice-grid{grid-template-columns:1fr}
 }
 #nsc .nx-procs[hidden]{display:none!important}
+
+/* Norma: regla ¾ y afiche Chilenut */
+#nsc .nx-rule{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:0 0 16px;padding:12px 16px;background:#17191b;color:#fff;border-radius:12px;font-size:14px;line-height:1.45}
+#nsc .nx-rule>b{flex:none;background:var(--pp-y);color:#17191b;padding:5px 12px;border-radius:999px;font-size:13px;font-weight:900}
+#nsc .nx-rule span b{color:var(--pp-y)}#nsc .nx-rule u{text-decoration-color:var(--pp-y);text-underline-offset:3px}
+#nsc .nx-afiche{margin:20px 0;padding:16px 18px;border:1px solid var(--pp-line);border-radius:14px;background:#fff;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+#nsc .nx-afhead{grid-column:1/-1;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+#nsc .nx-afhead h3{margin:2px 0 0;font-size:16px;font-weight:800}
+#nsc .nx-afbtns{display:flex;gap:8px;flex-wrap:wrap}#nsc .nx-afbtns .nx-btn{text-decoration:none}
+#nsc .nx-afstrip{display:block;border:1px solid var(--pp-line);border-radius:10px;overflow:hidden;align-self:start}
+#nsc .nx-afstrip img{display:block;width:100%;height:auto}
+#nsc .nx-afmini{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:14px;padding:10px;border-radius:10px;background:var(--pp-soft);text-decoration:none;color:var(--pp-ink);font-size:12px;font-weight:700;line-height:1.35}
+#nsc .nx-afmini img{width:100%;height:auto;border:1px solid var(--pp-line);border-radius:10px}
+#nsc .nx-afmini small{font-weight:600;color:var(--pp-mut)}
+@media (max-width:760px){#nsc .nx-afiche{grid-template-columns:1fr}#nsc .nx-afstrip{overflow-x:auto}#nsc .nx-afstrip img{width:760px;max-width:none}}
