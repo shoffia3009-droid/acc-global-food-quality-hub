@@ -387,7 +387,7 @@ export function mountNsc(host, api) {
   function openRulerFull() {
     const r = rulerState(), el = document.createElement('div');
     el.className = 'nx-rfull';
-    el.innerHTML = `<button type="button" class="nx-btn" data-close>✕ Cerrar</button>${r.ok ? '' : '<p class="nx-calno">⚠ Equipo sin calibrar: medidas no confiables</p>'}${medidorHtml(r.ppm)}<div class="nx-rulerwrap">${rulerSvg(r.ppm, Math.floor((Math.min(innerWidth, 900) - 40) / r.ppm))}</div>${holesSvg(r.ppm)}`;
+    el.innerHTML = `<button type="button" class="nx-btn" data-close>✕ Cerrar</button>${medidorHtml(r.ppm)}<div class="nx-rulerwrap">${rulerSvg(r.ppm, Math.floor((Math.min(innerWidth, 900) - 40) / r.ppm))}</div>${holesSvg(r.ppm)}`;
     document.body.appendChild(el);
     bindMedidor(el, r.ppm);
     el.querySelector('[data-close]').onclick = () => { el.remove(); document.exitFullscreen?.().catch(() => {}); };
