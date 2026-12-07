@@ -4,14 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>ACC Global Food · Quality Hub</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#17191b">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Quality Hub">
+  <link rel="apple-touch-icon" href="assets/app/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/app/favicon-32.png">
   <link rel="stylesheet" href="styles.css?v=20261116-1">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   
   <script src="assets/nch44-data.js"></script>
 <link rel="stylesheet" href="piscinas.css?v=20261004-home-piscinas-5">
 <link rel="stylesheet" href="portada.css?v=20261014-sin-zoom-3">
-<link rel="stylesheet" href="retail.css?v=20261207-5">
-<link rel="stylesheet" href="procesos.css?v=20261207-5">
+<link rel="stylesheet" href="retail.css?v=20261207-6">
+<link rel="stylesheet" href="procesos.css?v=20261207-6">
 </head>
 <body>
 <div id="loginView" class="screen center approved-login">
@@ -78,6 +86,7 @@
       <button data-view="asistente"><span>✦</span> Asistente Calidad</button>
       <button data-view="auditoria"><span>⚙</span> Configuración</button>
       <button id="usersNavBtn" data-view="usuarios" class="hidden"><span>◎</span> Usuarios</button>
+      <button id="installAppBtn" type="button" class="side-install hidden"><span>⬇</span>Instalar app</button>
       <button id="sideAccountBtn" type="button" class="side-logout side-account"><span>👤</span>Mi cuenta</button>
       <button id="sideLogoutBtn" type="button" class="side-logout"><span>↪</span>Cerrar sesión</button>
     </nav>
@@ -543,5 +552,5 @@
 <script src="assets/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
   <script src="portada.js?v=20261014-marrasquinos-hero-1"></script>
-  <script type="module" src="app.js?v=20261207-5"></script>
+  <script type="module" src="app.js?v=20261207-6"></script>
 </body></html>

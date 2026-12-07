@@ -12,7 +12,7 @@ import {openDailyMail} from './daily-mail.js?v=20261116-1';
 import {personKey,reviewAuthors} from './review-identity.js';
 import {chileToday, lifeStatus} from './life-engine.js';
 import {mountPools} from './piscinas.js?v=20261202-2';
-import {mountNsc} from './nsc-proceso.js?v=20261207-5';
+import {mountNsc} from './nsc-proceso.js?v=20261207-6';
 import {resolveAqlInspection, decideAqlInspection, resolveAqlForLetter, recommendInspectionSwitch} from './aql-engine.js';
 import {enqueue, pending, acknowledge, removeJobs} from './sync-store.js';
 import {buildExpertAnswer} from './ai-expert.js';
@@ -171,7 +171,7 @@ function showLogin(message=''){stopRealtimeSync();if(corporateMailTimer){clearIn
 function showPending(u,message=''){currentUser=u;$('#loginView').classList.add('hidden');$('#appView').classList.add('hidden');$('#pendingView').classList.remove('hidden');$('#pendingEmail').textContent=u?.email||'';$('#pendingMsg').textContent=message;$('#resendVerificationBtn')?.classList.toggle('hidden',Boolean(u?.emailVerified));const status=$('#pendingStatus');if(status)status.textContent=u?.emailVerified?'Estado: autorización pendiente o en revisión':'Estado: correo sin verificar'}
 function authCacheKey(u){return u?.uid?`acsa_authorized_${u.uid}`:''}
 const ONLINE_AUTH_CACHE_TTL_MS=60*60*1000;
-const OFFLINE_AUTH_CACHE_TTL_MS=24*60*60*1000;
+const OFFLINE_AUTH_CACHE_TTL_MS=3*24*60*60*1000; // sin señal se puede seguir trabajando hasta 3 días desde la última validación en línea
 function readAuthCache(u,offline=false){
  const key=authCacheKey(u);if(!key)return null;
  try{const data=JSON.parse(localStorage.getItem(key)||'null');if(!isAuthCacheFresh(data,Date.now(),offline)){localStorage.removeItem(key);return null}return data}catch{localStorage.removeItem(key);return null}
@@ -2949,6 +2949,19 @@ async function exportFullBackup(){
 }
 $('#backupExportBtn')?.addEventListener('click',()=>exportFullBackup().catch(e=>alert('No se pudo generar el respaldo: '+e.message)));
 
+// Instalar como app del teléfono: Android/Chrome usa el aviso del sistema; iPhone muestra los pasos.
+(()=>{
+ const btn=document.getElementById('installAppBtn');if(!btn)return;
+ const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ let deferred=null;
+ const refresh=()=>btn.classList.toggle('hidden',standalone()||(!deferred&&!ios));
+ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;refresh()});
+ window.addEventListener('appinstalled',()=>{deferred=null;refresh()});
+ const help=()=>{let d=document.getElementById('qhInstallHelp');if(!d){d=document.createElement('dialog');d.id='qhInstallHelp';d.className='qh-install-help';d.innerHTML=`<div class="qh-ih-card"><img src="assets/app/icon-192.png" alt="" width="64" height="64"><h3>Instalar Quality Hub</h3>${ios?'<ol><li>Abre esta página en <b>Safari</b>.</li><li>Toca el botón <b>Compartir</b> <span class="qh-ih-ico">⬆︎</span> (abajo al centro).</li><li>Elige <b>«Agregar a inicio»</b> y luego <b>Agregar</b>.</li><li>Abre la app desde el ícono <b>Quality Hub</b> de tu pantalla.</li></ol>':'<ol><li>Toca el menú <b>⋮</b> de Chrome (arriba a la derecha).</li><li>Elige <b>«Instalar aplicación»</b> o <b>«Agregar a la pantalla principal»</b>.</li><li>Abre la app desde el ícono <b>Quality Hub</b>.</li></ol>'}<button type="button" class="primary">Entendido</button></div>`;d.querySelector('button').onclick=()=>d.close();document.body.appendChild(d)}d.showModal()};
+ btn.addEventListener('click',async()=>{if(deferred){deferred.prompt();try{await deferred.userChoice}catch{}deferred=null;refresh()}else help()});
+ refresh();
+})();
 if('serviceWorker' in navigator){
  // Versión nueva publicada: se busca al volver a la pestaña y cada 15 min; si llega, aviso para recargar (no se recarga solo para no perder lo que se está escribiendo).
  const hadController=!!navigator.serviceWorker.controller;
