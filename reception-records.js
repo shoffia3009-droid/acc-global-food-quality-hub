@@ -397,14 +397,22 @@ export async function buildRg063Workbook(templateBytes, record, JSZipClass = glo
     D7: record.tamLote, A12: record.producto, B12: record.lote,
     C12: excelPercent(record.humedadPepa), D12: record.variedad, E12: record.calibre,
     U12: record.impurezas, V12: record.materiaExtrana, W12: record.condicion,
-    X12: record.observacionesFila, A19: [record.observacion, rg063Extras(record)].filter(Boolean).join(' · '),
+    X12: record.observacionesFila, A19: record.observacion || '',
     A22: record.realizadoPor, P22: record.verificadoPor,
     T7: record.mercado === 'nacional' ? 'X' : '',
     X7: record.mercado === 'exportacion' ? 'X' : ''
   };
+  // Bloque DETALLE (filas 13-14): lecturas de unidades, rayado leve/grave y daño de insecto desglosado.
+  const l100 = rg063Lecturas100(record), loz = rg063LecturasOnza(record), u100 = rg063Unidades100(record), uoz = rg063UnidadesOnza(record);
+  Object.assign(cells, {
+    C14: l100.length ? l100.join(' - ') : '', F14: u100 === null ? '' : String(u100).replace('.', ','),
+    H14: uoz === null ? '' : (loz.length > 1 ? `${String(uoz).replace('.', ',')} (${loz.join(' - ')})` : String(uoz).replace('.', ',')),
+    J14: excelPercent(record.rayadaLeve), K14: excelPercent(record.rayadaGrave),
+    L14: excelPercent(record.danoInsectoTela), M14: excelPercent(record.danoInsectoChicharo), N14: excelPercent(record.danoInsectoOrificio)
+  });
   RG063_DEFECTS.forEach(([key], index) => { cells[`${String.fromCharCode(70 + index)}12`] = excelPercent(key === 'rayadas' && (record.rayadaLeve || record.rayadaGrave) ? rg063Rayadas(record) : key === 'danoInsecto' ? rg063Insecto(record) : record[key]); });
   for (const [ref, value] of Object.entries(cells)) {
-    const numeric = ['D6', 'C12', ...RG063_DEFECTS.map((_, i) => `${String.fromCharCode(70 + i)}12`)].includes(ref);
+    const numeric = ['D6', 'C12', 'J14', 'K14', 'L14', 'M14', 'N14', ...RG063_DEFECTS.map((_, i) => `${String.fromCharCode(70 + i)}12`)].includes(ref);
     xml = replaceCell(xml, ref, value ?? '', numeric);
   }
   const columns = ['G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W'];
