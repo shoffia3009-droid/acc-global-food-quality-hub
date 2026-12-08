@@ -360,7 +360,7 @@ export function renderRg063Form() {
     ${section('DEFECTOS (%)')}<div class="rg063-defects">${defectInputs}</div>
     ${section('DAÑO DE INSECTO (%)')}<div class="rg-input-grid rg-small-grid rg063-insect">${insectInputs}<label>TOTAL DAÑO DE INSECTO<input name="danoInsecto" type="number" inputmode="decimal" min="0" max="100" step="0.1" data-rg063-insect></label></div>
     <p class="rg-static-line">Tela, chícharo y orificio se suman solos en «Total daño de insecto» (columna DAÑO DE INSECTO de la planilla).</p>
-    <div class="rg063-summary"><b>TOTAL DEFECTOS</b><output data-rg063-total>0,0%</output><small>Fórmula original: =+SUM(F12:S12)</small></div>
+    <div class="rg063-summary"><b>TOTAL DEFECTOS</b><output data-rg063-total>0,0%</output><small>Fórmula de la planilla: =+SUM(F12:V12)</small></div>
     <div class="rg-input-grid rg-small-grid">
       ${text('impurezas', 'IMPUREZAS')}${text('materiaExtrana', 'MATERIA EXTRAÑA')}
       <label>CONDICIÓN<select name="condicion"><option value="">Seleccionar</option><option value="A">A · Aprobado</option><option value="R">R · Rechazado</option></select></label>
