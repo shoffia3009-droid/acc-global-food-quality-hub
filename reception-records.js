@@ -81,11 +81,14 @@ export function rg063Insecto(r = {}) {
   const split = RG063_INSECTO.some(([k]) => r[k] !== undefined && r[k] !== null && String(r[k]).trim() !== '');
   return split ? rounded(RG063_INSECTO.reduce((t, [k]) => t + num(r[k]), 0)) : num(r.danoInsecto);
 }
-// Unidades en 100 g: promedio de las lecturas (hasta 3) si se informan; si no, el valor único.
-export function rg063Unidades100(r = {}) {
-  const l = [1, 2, 3].map(i => r[`unidades100g_${i}`]).filter(v => v !== undefined && v !== null && String(v).trim() !== '').map(num).filter(n => n > 0);
-  return l.length ? Math.round(l.reduce((a, b) => a + b, 0) / l.length * 10) / 10 : (String(r.unidades100g ?? '').trim() === '' ? null : num(r.unidades100g));
-}
+// Unidades en 100 g y por onza: promedio de las lecturas si se informan; si no, el valor único.
+export const RG063_U100_N = 5, RG063_UOZ_N = 3;
+const lecturas = (r, base, nLect) => Array.from({ length: nLect }, (_, i) => r[`${base}_${i + 1}`]).filter(v => v !== undefined && v !== null && String(v).trim() !== '').map(num).filter(n => n > 0);
+const promedio = (r, base, nLect) => { const l = lecturas(r, base, nLect); return l.length ? Math.round(l.reduce((a, b) => a + b, 0) / l.length * 10) / 10 : (String(r[base] ?? '').trim() === '' ? null : num(r[base])); };
+export const rg063Unidades100 = (r = {}) => promedio(r, 'unidades100g', RG063_U100_N);
+export const rg063UnidadesOnza = (r = {}) => promedio(r, 'unidadesOnza', RG063_UOZ_N);
+export const rg063Lecturas100 = (r = {}) => lecturas(r, 'unidades100g', RG063_U100_N);
+export const rg063LecturasOnza = (r = {}) => lecturas(r, 'unidadesOnza', RG063_UOZ_N);
 export function calculateRg063Total(record = {}) {
   return rounded(RG063_DEFECTS.reduce((sum, [key]) => sum + (key === 'rayadas' ? rg063Rayadas(record) : key === 'danoInsecto' ? rg063Insecto(record) : num(record[key])), 0));
 }
@@ -344,12 +347,13 @@ export function renderRg063Form() {
       <label>Mercado<select name="mercado"><option value="">Seleccionar</option><option value="nacional">Mercado nacional</option><option value="exportacion">Exportación</option></select></label>
     </div>
     <p class="rg-static-line">TAM. MUESTRA: 500 GRS · TOLERANCIA: 5 - 6% (fijos de la plantilla)</p>
-    ${section('CALIBRE · UNIDADES EN 100 G')}
-    <p class="rg-static-line">Pesa 100 g de almendras y cuenta las unidades. Hazlo hasta 3 veces: la app saca el promedio.</p>
+    ${section('CALIBRE · UNIDADES')}
+    <p class="rg-static-line">Cuenta las unidades en 100 g (hasta 5 veces) y por onza (hasta 3 veces). La app saca el promedio de cada una.</p>
     <div class="rg-input-grid rg063-units">
-      ${text('unidades100g_1', 'LECTURA 1 (unid/100 g)', 'number', '1')}${text('unidades100g_2', 'LECTURA 2 (unid/100 g)', 'number', '1')}${text('unidades100g_3', 'LECTURA 3 (unid/100 g)', 'number', '1')}
-      <label>PROMEDIO UNID/100 G<input name="unidades100g" type="number" inputmode="decimal" step="any" data-rg063-u100></label>
-      ${text('unidadesOnza', 'UNIDADES POR ONZA', 'number')}
+      ${Array.from({ length: RG063_U100_N }, (_, i) => text(`unidades100g_${i + 1}`, `100 G · LECTURA ${i + 1}`, 'number', '1')).join('')}
+      <label>PROMEDIO UNID/100 G<input name="unidades100g" type="number" inputmode="decimal" step="any"></label>
+      ${Array.from({ length: RG063_UOZ_N }, (_, i) => text(`unidadesOnza_${i + 1}`, `ONZA · LECTURA ${i + 1}`, 'number', '1')).join('')}
+      <label>PROMEDIO UNID/OZ<input name="unidadesOnza" type="number" inputmode="decimal" step="any"></label>
     </div>
     ${section('RAYADO (%)')}<div class="rg-input-grid rg-small-grid">${text('rayadaLeve', 'RAYADA LEVE (%)', 'number')}${text('rayadaGrave', 'RAYADA GRAVE (%)', 'number')}</div>
     <p class="rg-static-line">Si informa rayada leve y grave, «Rayadas» se calcula como su suma (no se cuenta dos veces en el total).</p>
@@ -374,9 +378,8 @@ export function renderRg063Form() {
 
 // La plantilla RG-CL-063 v2 no tiene columnas para estos datos: se dejan escritos en OBSERVACIÓN para no perderlos.
 export function rg063Extras(r) {
-  const lect = [1, 2, 3].map(i => r[`unidades100g_${i}`]).filter(v => String(v ?? '').trim() !== '');
-  const u100 = rg063Unidades100(r);
-  const parts = [['Unid/oz', r.unidadesOnza, ''], ['Unid/100 g', u100 === null ? '' : (lect.length > 1 ? `${u100} (${lect.join('-')})` : u100), ''], ['Rayada leve', r.rayadaLeve, '%'], ['Rayada grave', r.rayadaGrave, '%'],
+  const l100 = rg063Lecturas100(r), loz = rg063LecturasOnza(r), u100 = rg063Unidades100(r), uoz = rg063UnidadesOnza(r);
+  const parts = [['Unid/oz', uoz === null ? '' : (loz.length > 1 ? `${uoz} (${loz.join('-')})` : uoz), ''], ['Unid/100 g', u100 === null ? '' : (l100.length > 1 ? `${u100} (${l100.join('-')})` : u100), ''], ['Rayada leve', r.rayadaLeve, '%'], ['Rayada grave', r.rayadaGrave, '%'],
     ['Insecto tela', r.danoInsectoTela, '%'], ['Insecto chícharo', r.danoInsectoChicharo, '%'], ['Insecto orificio', r.danoInsectoOrificio, '%']]
     .filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== '').map(([l, v, u]) => `${l}: ${String(v).replace('.', ',')}${u}`);
   return parts.length ? `Datos adicionales: ${parts.join(' · ')}` : '';

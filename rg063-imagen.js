@@ -24,37 +24,46 @@ export async function rg063ImageReport(r, photoBlobs = []) {
   const meas = document.createElement('canvas').getContext('2d'); meas.font = `500 22px ${FONT}`;
   const obsLines = obs ? wrap(meas, obs, IW - 40).slice(0, 6) : [];
   const rows = Math.max(LEVES.length, GRAVES.length + INSECTO.length);
-  const photoRows = photos.length ? Math.ceil(photos.length / 3) : 0;
-  const H = 210 + 230 + 150 + 70 + rows * 46 + 70 + (photoRows ? 60 + photoRows * 300 : 0) + (obsLines.length ? 70 + obsLines.length * 32 : 0) + 170;
+  // Fotos en filas parejas, sin recortar: horizontales de a 2 y verticales de a 3; cada fila llena el ancho.
+  const GAP = 16, land = photos.filter((im) => im.width >= im.height), port = photos.filter((im) => im.width < im.height);
+  const rowsOf = (list, k) => Array.from({ length: Math.ceil(list.length / k) }, (_, i) => list.slice(i * k, i * k + k));
+  const placed = []; let photosH = 0;
+  for (const rowIms of [...rowsOf(land, 2), ...rowsOf(port, 3)]) {
+    const sumAR = rowIms.reduce((t, im) => t + im.width / im.height, 0), full = rowIms.length >= (rowIms[0].width >= rowIms[0].height ? 2 : 3);
+    const h = Math.round(full ? (IW - GAP * (rowIms.length - 1)) / sumAR : Math.min(420, (IW - GAP * 2) / 3 / (rowIms[0].width / rowIms[0].height)));
+    let x = 0; for (const im of rowIms) { const w = Math.round(h * im.width / im.height); placed.push({ im, x, y: photosH, w, h }); x += w + GAP; }
+    photosH += h + GAP;
+  }
+  const H = 210 + 230 + 150 + 70 + rows * 46 + 70 + (photos.length ? 64 + photosH : 0) + (obsLines.length ? 70 + obsLines.length * 32 : 0) + 170;
   const cv = document.createElement('canvas'); const S = 2; cv.width = W * S; cv.height = H * S;
   const c = cv.getContext('2d'); c.scale(S, S); c.textBaseline = 'alphabetic';
   c.fillStyle = '#fff'; c.fillRect(0, 0, W, H);
 
-  // Encabezado negro
+  // Encabezado negro con el código de la planilla
   c.fillStyle = INK; c.fillRect(0, 0, W, 180);
   c.fillStyle = Y; rr(c, P, 44, 92, 74, 12); c.fill();
   c.fillStyle = INK; c.font = `800 34px ${FONT}`; c.fillText('acc', P + 16, 92);
-  c.fillStyle = Y; c.font = `800 16px ${FONT}`; c.fillText('ACC GLOBAL FOOD · CALIDAD · RG-CL-063', P + 120, 66);
-  c.fillStyle = '#fff'; c.font = `800 36px ${FONT}`; c.fillText('Recepción almendra sin cáscara', P + 120, 108);
-  c.fillStyle = '#bdb7aa'; c.font = `500 20px ${FONT}`; c.fillText(fit(c, `${r.productor || 'Productor sin indicar'} · ${dmy(r.fecha)}`, 640), P + 120, 140);
-  const cond = String(r.condicion || '').toUpperCase(); const ok = cond === 'A', bad = cond === 'R';
-  c.font = `900 22px ${FONT}`; const ct = ok ? 'APROBADO' : bad ? 'RECHAZADO' : 'SIN CONDICIÓN'; const cw = c.measureText(ct).width + 40;
-  c.fillStyle = ok ? OKBG : bad ? BADBG : '#34373b'; rr(c, W - P - cw, 62, cw, 48, 24); c.fill();
-  c.fillStyle = ok ? OK : bad ? BAD : '#cfc9bc'; c.fillText(ct, W - P - cw + 20, 94);
-
+  c.fillStyle = Y; c.font = `800 15px ${FONT}`; c.fillText('ACC GLOBAL FOOD · CONTROL DE CALIDAD', P + 120, 66);
+  c.fillStyle = '#fff'; c.font = `800 33px ${FONT}`; c.fillText('Recepción almendra sin cáscara', P + 120, 106);
+  c.fillStyle = '#bdb7aa'; c.font = `500 20px ${FONT}`; c.fillText(fit(c, `${r.productor || 'Productor sin indicar'} · ${dmy(r.fecha)}`, 520), P + 120, 138);
+  const bx = W - P - 230; c.strokeStyle = '#3a3d41'; c.lineWidth = 1.5; rr(c, bx, 36, 230, 108, 12); c.stroke();
+  [['Código', 'RG-CL-063'], ['Versión', '2'], ['Fecha', '24-04-2023']].forEach(([l, v], i) => { c.fillStyle = '#8f897d'; c.font = `700 15px ${FONT}`; c.fillText(l, bx + 16, 66 + i * 30); c.fillStyle = i ? '#e8e3d8' : Y; c.font = `${i ? 700 : 900} ${i ? 16 : 18}px ${FONT}`; c.fillText(v, bx + 100, 66 + i * 30); });
   // Identificación
   let y = 210;
-  const ids = [['Lote', r.lote], ['Producto', r.producto || 'Almendra sin cáscara'], ['Variedad', r.variedad], ['Calibre', r.calibre], ['Tamaño lote', r.tamLote], ['Mercado', r.mercado === 'exportacion' ? 'Exportación' : r.mercado === 'nacional' ? 'Mercado nacional' : r.mercado]];
+  const condTxt = { A: 'A · Aprobado', R: 'R · Rechazado' }[String(r.condicion || '').toUpperCase()] || '—';
+  const ids = [['Condición', condTxt], ['Lote', r.lote], ['Producto', r.producto || 'Almendra sin cáscara'], ['Variedad', r.variedad], ['Calibre', r.calibre], ['Mercado', r.mercado === 'exportacion' ? 'Exportación' : r.mercado === 'nacional' ? 'Mercado nacional' : r.mercado]];
   const cwid = IW / 3;
-  ids.forEach(([l, v], i) => { const x = P + (i % 3) * cwid, yy = y + Math.floor(i / 3) * 86; c.fillStyle = MUT; c.font = `800 14px ${FONT}`; c.fillText(l.toUpperCase(), x, yy + 18); c.fillStyle = INK; c.font = `700 26px ${FONT}`; c.fillText(fit(c, v || '—', cwid - 24), x, yy + 54); });
+  ids.forEach(([l, v], i) => { const x = P + (i % 3) * cwid, yy = y + Math.floor(i / 3) * 86; c.fillStyle = MUT; c.font = `800 14px ${FONT}`; c.fillText(l.toUpperCase(), x, yy + 18);
+    const isCond = l === 'Condición', cu = String(r.condicion || '').toUpperCase();
+    c.fillStyle = isCond ? (cu === 'A' ? OK : cu === 'R' ? BAD : INK) : INK; c.font = `${isCond ? 900 : 700} 26px ${FONT}`; c.fillText(fit(c, v || '—', cwid - 24), x, yy + 54); });
   y += 190; c.fillStyle = LINE; c.fillRect(P, y, IW, 1); y += 30;
 
   // Indicadores
   const hum = n(r.humedadPepa), humOk = hum === null ? null : hum >= 5 && hum <= 6;
   const k = [
     ['Humedad pepa', pct(r.humedadPepa), hum === null ? 'Tolerancia 5–6 %' : humOk ? 'Dentro de 5–6 %' : 'Fuera de 5–6 %', humOk === false],
-    ['Unidades en 100 g', num1(r.unidades100g), [1, 2, 3].map((i) => r[`unidades100g_${i}`]).filter((v) => String(v ?? '').trim() !== '').join(' · ') || 'unid/100 g', false],
-    ['Unidades por onza', num1(r.unidadesOnza), 'unid/oz', false],
+    ['Unidades en 100 g', num1(r.unidades100g), (r.lect100 || []).length > 1 ? (r.lect100 || []).join(' · ') : 'unid/100 g', false],
+    ['Unidades por onza', num1(r.unidadesOnza), (r.lectOnza || []).length > 1 ? (r.lectOnza || []).join(' · ') : 'unid/oz', false],
     ['Total defectos', pct(r.totalDefectos), 'leves + graves', false],
   ];
   const kw = (IW - 36) / 4;
@@ -63,7 +72,7 @@ export async function rg063ImageReport(r, photoBlobs = []) {
     c.fillStyle = main ? INK : warn ? BADBG : SOFT; rr(c, x, y, kw, 120, 16); c.fill();
     c.fillStyle = main ? '#bdb7aa' : MUT; c.font = `800 13px ${FONT}`; c.fillText(l.toUpperCase(), x + 18, y + 30);
     c.fillStyle = main ? Y : warn ? BAD : INK; c.font = `900 36px ${FONT}`; c.fillText(fit(c, v, kw - 30), x + 18, y + 76);
-    c.fillStyle = main ? '#bdb7aa' : warn ? BAD : MUT; c.font = `600 14px ${FONT}`; c.fillText(fit(c, sub, kw - 30), x + 18, y + 104);
+    c.fillStyle = main ? '#bdb7aa' : warn ? BAD : MUT; c.font = `600 14px ${FONT}`; if (c.measureText(sub).width > kw - 30) c.font = `600 12px ${FONT}`; c.fillText(fit(c, sub, kw - 30), x + 18, y + 104);
   });
   y += 150;
 
@@ -81,20 +90,20 @@ export async function rg063ImageReport(r, photoBlobs = []) {
   let gi = 0; GRAVES.forEach(([key, l]) => { row(P + colW + 24, y + gi * 46, l, r[key]); gi++; if (key === 'danoInsecto') INSECTO.forEach(([k2, l2]) => { row(P + colW + 24, y + gi * 46, l2, r[k2], true); gi++; }); });
   y += rows * 46 + 20;
   c.fillStyle = SOFT; rr(c, P, y, IW, 50, 12); c.fill();
-  c.fillStyle = MUT; c.font = `700 18px ${FONT}`; c.fillText(`Impurezas: ${r.impurezas || '0'}   ·   Materia extraña: ${r.materiaExtrana || '0'}   ·   Muestra 500 g`, P + 18, y + 32);
+  c.fillStyle = MUT; c.font = `700 18px ${FONT}`; c.fillText(`Impurezas: ${r.impurezas || '0'}   ·   Materia extraña: ${r.materiaExtrana || '0'}`, P + 18, y + 32);
   y += 70;
 
   // Fotos
   if (photos.length) {
     c.fillStyle = INK; c.font = `900 20px ${FONT}`; c.fillText('FOTOGRAFÍAS', P, y + 24); y += 44;
-    const pw = (IW - 24) / 3, ph = 280;
-    photos.forEach((im, i) => {
-      const x = P + (i % 3) * (pw + 12), yy = y + Math.floor(i / 3) * (ph + 20);
-      c.save(); rr(c, x, yy, pw, ph, 14); c.clip();
-      const s = Math.max(pw / im.width, ph / im.height), dw = im.width * s, dh = im.height * s;
-      c.drawImage(im, x + (pw - dw) / 2, yy + (ph - dh) / 2, dw, dh); c.restore();
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+    placed.forEach(({ im, x: px, y: py, w, h }, i) => {
+      const x = P + px, yy = y + py;
+      c.save(); rr(c, x, yy, w, h, 14); c.clip(); c.drawImage(im, x, yy, w, h); c.restore();
+      c.strokeStyle = 'rgba(23,25,27,.12)'; c.lineWidth = 1; rr(c, x + .5, yy + .5, w - 1, h - 1, 14); c.stroke();
+      c.fillStyle = 'rgba(23,25,27,.8)'; rr(c, x + 12, yy + 12, 32, 28, 8); c.fill(); c.fillStyle = Y; c.font = `900 15px ${FONT}`; const t = String(i + 1); c.fillText(t, x + 28 - c.measureText(t).width / 2, yy + 32);
     });
-    y += photoRows * 300 + 16;
+    y += photosH + 4;
   }
 
   // Observaciones (siempre al final, antes de las firmas)
