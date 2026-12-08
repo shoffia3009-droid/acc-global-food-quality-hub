@@ -32,8 +32,8 @@ export function stats(vals){const v=vals.filter(x=>x!==null&&Number.isFinite(x))
 const HEADER_MAP=[[/rayad\w* grave|grave.*rayad/,'rayadaGrave'],[/rayad\w* leve|leve.*rayad/,'rayadaLeve'],[/^rayad/,'rayadas'],[/onza|\boz\b/,'unidadesOnza'],[/100 ?g|100 ?grs?|en 100/,'unidades100g'],
  [/^producto$/,'producto'],[/^lote$|n.? ?lote/,'lote'],[/humedad/,'humedadPepa'],[/^variedad$/,'variedad'],[/^calibre/,'calibre'],[/gemela/,'gemelas'],[/deshidratada leve/,'deshidratadaLeve'],[/deshidratada grave/,'deshidratadaGrave'],
  [/punta goma/,'puntaGoma'],[/^goma$/,'goma'],[/fuera de color/,'fueraDeColor'],[/^mancha/,'mancha'],[/mezcla/,'mezclaVariedad'],[/partida/,'partidas'],[/hongo inactivo/,'hongoInactivo'],[/hongo activo/,'hongoActivo'],
- [/insecto/,'danoInsecto'],[/rancid/,'rancidez'],[/impureza/,'impurezas'],[/materia extra/,'materiaExtrana'],[/condici/,'condicion'],[/observacion/,'observacionesFila'],[/total defecto/,'totalDefectosExcel']];
-const PERCENT=new Set([...RG063_DEFECTS.map(([k])=>k),'humedadPepa','rayadaLeve','rayadaGrave','totalDefectosExcel']);
+ [/tela/,'danoInsectoTela'],[/chicharo/,'danoInsectoChicharo'],[/orificio/,'danoInsectoOrificio'],[/insecto/,'danoInsecto'],[/rancid/,'rancidez'],[/impureza/,'impurezas'],[/materia extra/,'materiaExtrana'],[/condici/,'condicion'],[/observacion/,'observacionesFila'],[/total defecto/,'totalDefectosExcel']];
+const PERCENT=new Set([...RG063_DEFECTS.map(([k])=>k),'danoInsectoTela','danoInsectoChicharo','danoInsectoOrificio','humedadPepa','rayadaLeve','rayadaGrave','totalDefectosExcel']);
 function cellText(ws,XLSX,r,c){const x=ws[XLSX.utils.encode_cell({r,c})];return x?String(x.w??x.v??'').trim():''}
 function cellValue(ws,XLSX,r,c,key){const x=ws[XLSX.utils.encode_cell({r,c})];if(!x||x.v===null||x.v===undefined||String(x.v).trim()==='')return null;
  if(PERCENT.has(key)){if(typeof x.v==='number'){const pct=/%/.test(String(x.z||''))||/%/.test(String(x.w||''));return pct?Math.round(x.v*100000)/1000:x.v}return num(x.v)}
@@ -90,19 +90,18 @@ export function parseRg063Sheet(ws,XLSX,sheetName=''){
  const cols={};for(let c=range.s.c;c<=Math.min(range.e.c,60);c++){for(const label of [cellText(ws,XLSX,hr+1,c),cellText(ws,XLSX,hr,c)]){const t=norm(label);if(!t)continue;const hit=HEADER_MAP.find(([re])=>re.test(t));if(hit&&!(hit[1] in cols)){cols[hit[1]]=c;break}}}
  const head=label=>{for(let r=range.s.r;r<hr;r++)for(let c=range.s.c;c<=Math.min(range.e.c,10);c++){if(norm(cellText(ws,XLSX,r,c)).startsWith(label)){for(let k=c+1;k<=Math.min(range.e.c,c+8);k++){const a=XLSX.utils.encode_cell({r,c:k});if(ws[a]&&String(ws[a].v??'').trim())return ws[a]}}}return null};
  const productor=head('productor'),fechaCell=head('fecha'),tamLote=head('tam');
- const fecha=parseDate(fechaCell);const mercado=(()=>{for(let r=range.s.r;r<hr;r++)for(let c=range.s.c;c<=range.e.c;c++){const t=norm(cellText(ws,XLSX,r,c));if(t==='x'){const left=norm(cellText(ws,XLSX,r,c-1)+cellText(ws,XLSX,r,c-2)+cellText(ws,XLSX,r,c-3));if(/export/.test(left))return 'exportacion';if(/nacional/.test(left))return 'nacional'}}return ''})();
+ const fecha=parseDate(fechaCell);const mercado=(()=>{for(let r=range.s.r;r<hr;r++)for(let c=range.s.c;c<=range.e.c;c++){const t=norm(cellText(ws,XLSX,r,c));if(t==='x'){const left=norm([1,2,3,4,5,6].map(k=>c-k>=0?cellText(ws,XLSX,r,c-k):'').join(''));if(/export/.test(left))return 'exportacion';if(/nacional/.test(left))return 'nacional'}}return ''})();
  // Datos de la hoja completa (10-11-2026): verificación de pesaje (16 lecturas HORA / PESO / PESO), observación y firmas.
  const extra=sheetExtras(ws,XLSX,range,hr);
  let unitCol=-1;for(let c=range.s.c;c<=Math.min(range.e.c,60)&&unitCol<0;c++)if(norm(cellText(ws,XLSX,hr,c))==='unidad')unitCol=c;
  const rows=[];
  for(let r=hr+2;r<=Math.min(range.e.r,hr+40);r++){
   const first=norm(cellText(ws,XLSX,r,range.s.c));if(/verificacion|observacion|realizado/.test(first))break;
-  // Bloque DETALLE (plantilla con desglose, dic 2026): fila de títulos y fila de valores bajo la recepción. Se agrega a la última recepción.
-  if(first==='detalle'){const last=rows[rows.length-1];if(last){const at=(c)=>{const x=ws[XLSX.utils.encode_cell({r:r+1,c})];return x?x.v:null};const pc=(c)=>{const v=at(c);if(v===null||v===undefined||String(v).trim()==='')return null;const n=Number(String(v).replace('%','').replace(',','.'));return Number.isFinite(n)?(typeof v==='number'&&n<=1?Math.round(n*10000)/100:n):null};
-   const l=String(at(range.s.c+2)??'').split(/[^\d.,]+/).map(x=>Number(x.replace(',','.'))).filter(n=>n>0);if(l.length){last.unidades100gLecturas=l.join('-');last.unidades100g=Math.round(l.reduce((a,b)=>a+b,0)/l.length*10)/10}
-   const oz=String(at(range.s.c+9)??'');const on=Number((oz.match(/[\d.,]+/)||[''])[0].replace(',','.'));if(on>0)last.unidadesOnza=on;
-   for(const [k,c] of [['rayadaLeve',13],['rayadaGrave',14],['danoInsectoTela',16],['danoInsectoChicharo',17],['danoInsectoOrificio',18]]){const v=pc(range.s.c+c);if(v!==null)last[k]=v}}
-   r++;continue}
+  // Fila de unidades bajo la recepción (plantilla con desglose, dic 2026): «UNIDADES EN 100 G» lecturas · promedio · unidades por onza.
+  if(/^unidades en 100/.test(first)){const last=rows[rows.length-1];if(last){const at=(c)=>{const x=ws[XLSX.utils.encode_cell({r,c})];return x?x.v:null};
+   const l=String(at(range.s.c+3)??'').split(/[^\d.,]+/).map(x=>Number(x.replace(',','.'))).filter(n=>n>0);if(l.length){last.unidades100gLecturas=l.join('-');last.unidades100g=Math.round(l.reduce((a,b)=>a+b,0)/l.length*10)/10}else{const pv=Number(String(at(range.s.c+10)??'').replace(',','.'));if(pv>0)last.unidades100g=pv}
+   const on=Number((String(at(range.s.c+13)??'').match(/[\d.,]+/)||[''])[0].replace(',','.'));if(on>0)last.unidadesOnza=on}
+   continue}
   // 16-11-2026: en la planilla real cada recepción tiene una 2.ª fila «%» (los mismos defectos en porcentaje); no es otra recepción.
   if(unitCol>=0&&cellText(ws,XLSX,r,unitCol)==='%')continue;
   const rec={};for(const [key,c] of Object.entries(cols))rec[key]=cellValue(ws,XLSX,r,c,key);
@@ -114,6 +113,7 @@ export function parseRg063Sheet(ws,XLSX,sheetName=''){
   if(!lote&&fecha&&(rec.humedadPepa!=null||rec.producto)){lote=`S/L ${String(sheetName).trim()}`;alertas.push('Sin N° de lote en la planilla')}
   if(/^20\d\d$/.test(lote)&&fecha&&lote===fecha.slice(0,4))alertas.push(`El LOTE dice «${lote}» (igual al año): revise el N° de lote`);
   if(rec.rayadas==null&&(rec.rayadaLeve!=null||rec.rayadaGrave!=null))rec.rayadas=(rec.rayadaLeve||0)+(rec.rayadaGrave||0);
+  if(rec.danoInsecto==null&&(rec.danoInsectoTela!=null||rec.danoInsectoChicharo!=null||rec.danoInsectoOrificio!=null))rec.danoInsecto=Math.round(((rec.danoInsectoTela||0)+(rec.danoInsectoChicharo||0)+(rec.danoInsectoOrificio||0))*100)/100;
   const out={...extra,...Object.fromEntries(Object.entries(rec).filter(([,v])=>v!=null&&v!=='')),lote,fecha,productor:productor?String(productor.w??productor.v).trim():'',tamLote:tamLote?String(tamLote.w??tamLote.v).trim():'',mercado,alertas};
   delete out.totalDefectosExcel;
   // En la planilla real los indicadores clave van escritos en OBSERVACIONES («RAYADA LEVE: 4,8%», «UNIDADES EN 100 GRS: 109-110-108», «OZ: 31-31-33»…).
