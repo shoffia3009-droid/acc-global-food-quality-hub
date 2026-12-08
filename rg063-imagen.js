@@ -47,7 +47,7 @@ export async function rg063ImageReport(r, photoBlobs = []) {
   c.fillStyle = '#fff'; c.font = `800 33px ${FONT}`; c.fillText('Recepción almendra sin cáscara', P + 120, 106);
   c.fillStyle = '#bdb7aa'; c.font = `500 20px ${FONT}`; c.fillText(fit(c, `${r.productor || 'Productor sin indicar'} · ${dmy(r.fecha)}`, 520), P + 120, 138);
   const bx = W - P - 230; c.strokeStyle = '#3a3d41'; c.lineWidth = 1.5; rr(c, bx, 36, 230, 108, 12); c.stroke();
-  [['Código', 'RG-CL-063'], ['Versión', '2'], ['Fecha', '24-04-2023']].forEach(([l, v], i) => { c.fillStyle = '#8f897d'; c.font = `700 15px ${FONT}`; c.fillText(l, bx + 16, 66 + i * 30); c.fillStyle = i ? '#e8e3d8' : Y; c.font = `${i ? 700 : 900} ${i ? 16 : 18}px ${FONT}`; c.fillText(v, bx + 100, 66 + i * 30); });
+  [['Código', 'RG-CL-063'], ['Versión', '3'], ['Fecha', '08-12-2026']].forEach(([l, v], i) => { c.fillStyle = '#8f897d'; c.font = `700 15px ${FONT}`; c.fillText(l, bx + 16, 66 + i * 30); c.fillStyle = i ? '#e8e3d8' : Y; c.font = `${i ? 700 : 900} ${i ? 16 : 18}px ${FONT}`; c.fillText(v, bx + 100, 66 + i * 30); });
   // Identificación
   let y = 210;
   const condTxt = { A: 'A · Aprobado', R: 'R · Rechazado' }[String(r.condicion || '').toUpperCase()] || '—';
