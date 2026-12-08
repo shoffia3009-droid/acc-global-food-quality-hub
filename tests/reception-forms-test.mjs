@@ -125,15 +125,15 @@ assert.match(getCell('D6'), /<v>46253<\/v>/);
 assert.match(getCell('C12'), /<v>0\.042<\/v>/);
 assert.match(getCell('F12'), /<v>0\.012<\/v>/);
 assert.match(getCell('N12'), /<v>0\.176<\/v>/);
-assert.match(getCell('T12'), /<f>\+SUM\(F12:S12\)<\/f><v>0\.198<\/v>/);
-assert.match(getCell('T7'), /inlineStr/);
-assert.match(getCell('X7'), /<c r="X7"[^>]*><\/c>/);
+assert.match(getCell('W12'), /<f>\+SUM\(F12:V12\)<\/f><v>0\.198<\/v>/);
+assert.match(getCell('W7'), /inlineStr/);
+assert.match(getCell('AA7'), /<c r="AA7"[^>]*><\/c>/);
 assert.match(getCell('G15'), /07:00/);
 // Auditoría 22-10-2026 (AUD-M05): PESO se escribe como texto porque la celda original tiene formato fecha.
 assert.match(getCell('G16'), /t="inlineStr"><is><t xml:space="preserve">1,234<\/t>/);
-assert.match(getCell('W15'), /08:30/);
-assert.match(getCell('W17'), /t="inlineStr"><is><t xml:space="preserve">1,247<\/t>/);
-assert.equal(originalFormula.includes('<f>+SUM(F12:S12)</f>'), true);
+assert.match(getCell('Z15'), /08:30/);
+assert.match(getCell('Z17'), /t="inlineStr"><is><t xml:space="preserve">1,247<\/t>/);
+assert.equal(originalFormula.includes('<f>+SUM(F12:V12)</f>'), true);
 assert.deepEqual(filledStyles, originalStyles);
 assert.ok((await filledZip.file('xl/workbook.xml').async('string')).includes('fullCalcOnLoad="1"'));
 

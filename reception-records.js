@@ -392,30 +392,35 @@ export async function buildRg063Workbook(templateBytes, record, JSZipClass = glo
   const sheet = zip.file(path);
   if (!sheet) throw new Error('La plantilla no tiene la hoja original RG-CL-063.');
   let xml = await sheet.async('string');
+  // Plantilla con desglose (dic 2026): rayada leve/grave y daño de insecto tela/chícharo/orificio en columnas propias; unidades en la fila 13.
+  const l100 = rg063Lecturas100(record), loz = rg063LecturasOnza(record), u100 = rg063Unidades100(record), uoz = rg063UnidadesOnza(record);
+  const has = k => String(record[k] ?? '').trim() !== '';
+  const notas = [];
+  // Registros antiguos sin desglose: el total va en la primera columna del grupo (así la suma no cambia) y se aclara en la observación.
+  const rayaSinDesglose = !has('rayadaLeve') && !has('rayadaGrave') && has('rayadas');
+  const insectoSinDesglose = !RG063_INSECTO.some(([k]) => has(k)) && has('danoInsecto');
+  if (rayaSinDesglose) notas.push(`Rayadas ${String(record.rayadas).replace('.', ',')}% sin desglose leve/grave (anotado en RAYADA LEVE)`);
+  if (insectoSinDesglose) notas.push(`Daño de insecto ${String(record.danoInsecto).replace('.', ',')}% sin desglose (anotado en TELA)`);
   const cells = {
     D5: record.productor, D6: record.fecha ? dateSerial(record.fecha) : '',
     D7: record.tamLote, A12: record.producto, B12: record.lote,
     C12: excelPercent(record.humedadPepa), D12: record.variedad, E12: record.calibre,
-    U12: record.impurezas, V12: record.materiaExtrana, W12: record.condicion,
-    X12: record.observacionesFila, A19: record.observacion || '',
-    A22: record.realizadoPor, P22: record.verificadoPor,
-    T7: record.mercado === 'nacional' ? 'X' : '',
-    X7: record.mercado === 'exportacion' ? 'X' : ''
+    X12: record.impurezas, Y12: record.materiaExtrana, Z12: record.condicion,
+    AA12: record.observacionesFila, A19: [record.observacion, ...notas].filter(Boolean).join(' · '),
+    A22: record.realizadoPor, Q22: record.verificadoPor,
+    W7: record.mercado === 'nacional' ? 'X' : '',
+    AA7: record.mercado === 'exportacion' ? 'X' : '',
+    D13: l100.length ? l100.join(' - ') : '', K13: u100 === null ? '' : u100,
+    N13: uoz === null ? '' : (loz.length > 1 ? `${String(uoz).replace('.', ',')} (${loz.join(' - ')})` : uoz)
   };
-  // Bloque DETALLE (filas 13-14): lecturas de unidades, rayado leve/grave y daño de insecto desglosado.
-  const l100 = rg063Lecturas100(record), loz = rg063LecturasOnza(record), u100 = rg063Unidades100(record), uoz = rg063UnidadesOnza(record);
-  Object.assign(cells, {
-    C14: l100.length ? l100.join(' - ') : '', H14: u100 === null ? '' : u100,
-    J14: uoz === null ? '' : (loz.length > 1 ? `${String(uoz).replace('.', ',')} (${loz.join(' - ')})` : String(uoz).replace('.', ',')),
-    N14: excelPercent(record.rayadaLeve), O14: excelPercent(record.rayadaGrave),
-    Q14: excelPercent(record.danoInsectoTela), R14: excelPercent(record.danoInsectoChicharo), S14: excelPercent(record.danoInsectoOrificio)
-  });
-  RG063_DEFECTS.forEach(([key], index) => { cells[`${String.fromCharCode(70 + index)}12`] = excelPercent(key === 'rayadas' && (record.rayadaLeve || record.rayadaGrave) ? rg063Rayadas(record) : key === 'danoInsecto' ? rg063Insecto(record) : record[key]); });
-  for (const [ref, value] of Object.entries(cells)) {
-    const numeric = ['D6', 'C12', 'H14', 'N14', 'O14', 'Q14', 'R14', 'S14', ...RG063_DEFECTS.map((_, i) => `${String.fromCharCode(70 + i)}12`)].includes(ref);
-    xml = replaceCell(xml, ref, value ?? '', numeric);
-  }
-  const columns = ['G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W'];
+  const DEFECT_COLS = { gemelas: 'F', deshidratadaLeve: 'G', deshidratadaGrave: 'H', goma: 'I', puntaGoma: 'J', fueraDeColor: 'K', mancha: 'L', mezclaVariedad: 'M',
+    rayadaLeve: 'N', rayadaGrave: 'O', partidas: 'P', hongoInactivo: 'Q', hongoActivo: 'R', danoInsectoTela: 'S', danoInsectoChicharo: 'T', danoInsectoOrificio: 'U', rancidez: 'V' };
+  for (const [key, col] of Object.entries(DEFECT_COLS)) cells[`${col}12`] = excelPercent(record[key]);
+  if (rayaSinDesglose) cells.N12 = excelPercent(record.rayadas);
+  if (insectoSinDesglose) cells.S12 = excelPercent(record.danoInsecto);
+  const numericRefs = new Set(['D6', 'C12', 'K13', ...Object.values(DEFECT_COLS).map(col => `${col}12`)]);
+  for (const [ref, value] of Object.entries(cells)) xml = replaceCell(xml, ref, value ?? '', numericRefs.has(ref) && value !== '' && value != null && Number.isFinite(Number(value)));
+  const columns = ['G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'Q', 'R', 'S', 'V', 'W', 'X', 'Y', 'Z'];
   columns.forEach((column, index) => {
     const side = index < 8 ? 'Izquierda' : 'Derecha';
     const position = index % 8 + 1;
@@ -429,7 +434,7 @@ export async function buildRg063Workbook(templateBytes, record, JSZipClass = glo
       xml = replaceCell(xml, `${column}${row}`, shown, false);
     }
   });
-  xml = updateFormulaResult(xml, 'T12', (calculateRg063Total(record) / 100).toFixed(4).replace(/0+$/, '').replace(/\.$/, ''));
+  xml = updateFormulaResult(xml, 'W12', (calculateRg063Total(record) / 100).toFixed(4).replace(/0+$/, '').replace(/\.$/, ''));
   const workbook = zip.file('xl/workbook.xml');
   if (workbook) {
     let workbookXml = await workbook.async('string');
