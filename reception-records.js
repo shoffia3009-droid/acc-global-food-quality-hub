@@ -405,14 +405,14 @@ export async function buildRg063Workbook(templateBytes, record, JSZipClass = glo
   // Bloque DETALLE (filas 13-14): lecturas de unidades, rayado leve/grave y daño de insecto desglosado.
   const l100 = rg063Lecturas100(record), loz = rg063LecturasOnza(record), u100 = rg063Unidades100(record), uoz = rg063UnidadesOnza(record);
   Object.assign(cells, {
-    C14: l100.length ? l100.join(' - ') : '', F14: u100 === null ? '' : String(u100).replace('.', ','),
+    C14: l100.length ? l100.join(' - ') : '', F14: u100 === null ? '' : u100,
     H14: uoz === null ? '' : (loz.length > 1 ? `${String(uoz).replace('.', ',')} (${loz.join(' - ')})` : String(uoz).replace('.', ',')),
     J14: excelPercent(record.rayadaLeve), K14: excelPercent(record.rayadaGrave),
     L14: excelPercent(record.danoInsectoTela), M14: excelPercent(record.danoInsectoChicharo), N14: excelPercent(record.danoInsectoOrificio)
   });
   RG063_DEFECTS.forEach(([key], index) => { cells[`${String.fromCharCode(70 + index)}12`] = excelPercent(key === 'rayadas' && (record.rayadaLeve || record.rayadaGrave) ? rg063Rayadas(record) : key === 'danoInsecto' ? rg063Insecto(record) : record[key]); });
   for (const [ref, value] of Object.entries(cells)) {
-    const numeric = ['D6', 'C12', 'J14', 'K14', 'L14', 'M14', 'N14', ...RG063_DEFECTS.map((_, i) => `${String.fromCharCode(70 + i)}12`)].includes(ref);
+    const numeric = ['D6', 'C12', 'F14', 'J14', 'K14', 'L14', 'M14', 'N14', ...RG063_DEFECTS.map((_, i) => `${String.fromCharCode(70 + i)}12`)].includes(ref);
     xml = replaceCell(xml, ref, value ?? '', numeric);
   }
   const columns = ['G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W'];
