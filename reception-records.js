@@ -376,7 +376,7 @@ export function renderRg063Form() {
   </form>`;
 }
 
-// La plantilla RG-CL-063 v2 no tiene columnas para estos datos: se dejan escritos en OBSERVACIÓN para no perderlos.
+// Resumen de datos adicionales (unid/oz, unid/100 g, rayado e insecto) para textos e importación de planillas antiguas.
 export function rg063Extras(r) {
   const l100 = rg063Lecturas100(r), loz = rg063LecturasOnza(r), u100 = rg063Unidades100(r), uoz = rg063UnidadesOnza(r);
   const parts = [['Unid/oz', uoz === null ? '' : (loz.length > 1 ? `${uoz} (${loz.join('-')})` : uoz), ''], ['Unid/100 g', u100 === null ? '' : (l100.length > 1 ? `${u100} (${l100.join('-')})` : u100), ''], ['Rayada leve', r.rayadaLeve, '%'], ['Rayada grave', r.rayadaGrave, '%'],
