@@ -12,7 +12,7 @@ import {openDailyMail} from './daily-mail.js?v=20261116-1';
 import {personKey,reviewAuthors} from './review-identity.js';
 import {chileToday, lifeStatus} from './life-engine.js';
 import {mountPools} from './piscinas.js?v=20261202-2';
-import {mountNsc} from './nsc-proceso.js?v=20261208-6';
+import {mountNsc} from './nsc-proceso.js?v=20261208-7';
 import {resolveAqlInspection, decideAqlInspection, resolveAqlForLetter, recommendInspectionSwitch} from './aql-engine.js';
 import {enqueue, pending, acknowledge, removeJobs} from './sync-store.js';
 import {buildExpertAnswer} from './ai-expert.js';
@@ -2702,7 +2702,7 @@ async function makeReceptionRecordPdf(record,preview){
   doc.setFont('helvetica','normal');doc.setFontSize(7);doc.text('TAM. MUESTRA: 500 GRS · TOLERANCIA: 5 - 6%',margin,y);y+=5;
   section('DEFECTOS (%)');
   table(['DEFECTO','PORCENTAJE','DEFECTO','PORCENTAJE'],Array.from({length:7},(_,i)=>{const left=RG063_DEFECTS[i],right=RG063_DEFECTS[i+7];return [left[1],`${val(record[left[0]])}%`,right[1],`${val(record[right[0]])}%`]}),[content*.4,content*.1,content*.4,content*.1]);
-  table(['TOTAL DEFECTOS','FÓRMULA ORIGINAL'],[[`${calculateRg063Total(record).toFixed(1)}%`,'=+SUM(F12:S12)']],[content*.4,content*.6]);
+  table(['TOTAL DEFECTOS','FÓRMULA ORIGINAL'],[[`${calculateRg063Total(record).toFixed(1)}%`,'=+SUM(F12:V12)']],[content*.4,content*.6]);
   section('VERIFICACIÓN PESAJE');
   for(const side of ['Izquierda','Derecha']){
    table([`${side} · N°`,'HORA','PESO','PESO'],Array.from({length:8},(_,i)=>[String(i+1),val(record[`pesaje${side}Hora${i+1}`]),val(record[`pesaje${side}Peso1_${i+1}`]),val(record[`pesaje${side}Peso2_${i+1}`])]),[content*.3,content*.25,content*.225,content*.225]);
