@@ -75,8 +75,19 @@ export function rg063Rayadas(r = {}) {
   const split = ['rayadaLeve', 'rayadaGrave'].some(k => r[k] !== undefined && r[k] !== null && String(r[k]).trim() !== '');
   return split ? num(r.rayadaLeve) + num(r.rayadaGrave) : num(r.rayadas);
 }
+// Daño de insecto = tela + chícharo + orificio cuando se informan por separado; si no, el valor de «Daño de insecto».
+export const RG063_INSECTO = [['danoInsectoTela', 'Tela'], ['danoInsectoChicharo', 'Chícharo'], ['danoInsectoOrificio', 'Orificio']];
+export function rg063Insecto(r = {}) {
+  const split = RG063_INSECTO.some(([k]) => r[k] !== undefined && r[k] !== null && String(r[k]).trim() !== '');
+  return split ? rounded(RG063_INSECTO.reduce((t, [k]) => t + num(r[k]), 0)) : num(r.danoInsecto);
+}
+// Unidades en 100 g: promedio de las lecturas (hasta 3) si se informan; si no, el valor único.
+export function rg063Unidades100(r = {}) {
+  const l = [1, 2, 3].map(i => r[`unidades100g_${i}`]).filter(v => v !== undefined && v !== null && String(v).trim() !== '').map(num).filter(n => n > 0);
+  return l.length ? Math.round(l.reduce((a, b) => a + b, 0) / l.length * 10) / 10 : (String(r.unidades100g ?? '').trim() === '' ? null : num(r.unidades100g));
+}
 export function calculateRg063Total(record = {}) {
-  return rounded(RG063_DEFECTS.reduce((sum, [key]) => sum + (key === 'rayadas' ? rg063Rayadas(record) : num(record[key])), 0));
+  return rounded(RG063_DEFECTS.reduce((sum, [key]) => sum + (key === 'rayadas' ? rg063Rayadas(record) : key === 'danoInsecto' ? rg063Insecto(record) : num(record[key])), 0));
 }
 
 export function calculateRg001(record = {}) {
@@ -314,7 +325,9 @@ export function updateRg001Results(form) {
 }
 
 export function renderRg063Form() {
-  const defectInputs = RG063_DEFECTS.map(([key, label]) =>
+  const defectInputs = RG063_DEFECTS.filter(([key]) => key !== 'danoInsecto').map(([key, label]) =>
+    `<label>${esc(label)} (%)<input name="${key}" type="number" inputmode="decimal" min="0" max="100" step="0.1"></label>`).join('');
+  const insectInputs = RG063_INSECTO.map(([key, label]) =>
     `<label>${esc(label)} (%)<input name="${key}" type="number" inputmode="decimal" min="0" max="100" step="0.1"></label>`).join('');
   const weighingBlocks = ['Izquierda', 'Derecha'].map(side =>
     `<fieldset class="rg063-weighing-block"><legend>${side} · 8 verificaciones</legend><div class="rg063-reading-grid">${Array.from({ length: 8 }, (_, index) =>
@@ -328,13 +341,21 @@ export function renderRg063Form() {
       ${text('tamLote', 'TAM. LOTE')}${text('producto', 'PRODUCTO')}
       ${text('lote', 'LOTE')}${text('humedadPepa', 'HUMEDAD PEPA (%)', 'number')}
       ${text('variedad', 'VARIEDAD')}${text('calibre', 'CALIBRE')}
-      ${text('unidadesOnza', 'UNIDADES POR ONZA', 'number')}${text('unidades100g', 'UNIDADES EN 100 G', 'number')}
       <label>Mercado<select name="mercado"><option value="">Seleccionar</option><option value="nacional">Mercado nacional</option><option value="exportacion">Exportación</option></select></label>
     </div>
     <p class="rg-static-line">TAM. MUESTRA: 500 GRS · TOLERANCIA: 5 - 6% (fijos de la plantilla)</p>
+    ${section('CALIBRE · UNIDADES EN 100 G')}
+    <p class="rg-static-line">Pesa 100 g de almendras y cuenta las unidades. Hazlo hasta 3 veces: la app saca el promedio.</p>
+    <div class="rg-input-grid rg063-units">
+      ${text('unidades100g_1', 'LECTURA 1 (unid/100 g)', 'number', '1')}${text('unidades100g_2', 'LECTURA 2 (unid/100 g)', 'number', '1')}${text('unidades100g_3', 'LECTURA 3 (unid/100 g)', 'number', '1')}
+      <label>PROMEDIO UNID/100 G<input name="unidades100g" type="number" inputmode="decimal" step="any" data-rg063-u100></label>
+      ${text('unidadesOnza', 'UNIDADES POR ONZA', 'number')}
+    </div>
     ${section('RAYADO (%)')}<div class="rg-input-grid rg-small-grid">${text('rayadaLeve', 'RAYADA LEVE (%)', 'number')}${text('rayadaGrave', 'RAYADA GRAVE (%)', 'number')}</div>
     <p class="rg-static-line">Si informa rayada leve y grave, «Rayadas» se calcula como su suma (no se cuenta dos veces en el total).</p>
     ${section('DEFECTOS (%)')}<div class="rg063-defects">${defectInputs}</div>
+    ${section('DAÑO DE INSECTO (%)')}<div class="rg-input-grid rg-small-grid rg063-insect">${insectInputs}<label>TOTAL DAÑO DE INSECTO<input name="danoInsecto" type="number" inputmode="decimal" min="0" max="100" step="0.1" data-rg063-insect></label></div>
+    <p class="rg-static-line">Tela, chícharo y orificio se suman solos en «Total daño de insecto» (columna DAÑO DE INSECTO de la planilla).</p>
     <div class="rg063-summary"><b>TOTAL DEFECTOS</b><output data-rg063-total>0,0%</output><small>Fórmula original: =+SUM(F12:S12)</small></div>
     <div class="rg-input-grid rg-small-grid">
       ${text('impurezas', 'IMPUREZAS')}${text('materiaExtrana', 'MATERIA EXTRAÑA')}
@@ -353,7 +374,10 @@ export function renderRg063Form() {
 
 // La plantilla RG-CL-063 v2 no tiene columnas para estos datos: se dejan escritos en OBSERVACIÓN para no perderlos.
 export function rg063Extras(r) {
-  const parts = [['Unid/oz', r.unidadesOnza, ''], ['Unid/100 g', r.unidades100g, ''], ['Rayada leve', r.rayadaLeve, '%'], ['Rayada grave', r.rayadaGrave, '%']]
+  const lect = [1, 2, 3].map(i => r[`unidades100g_${i}`]).filter(v => String(v ?? '').trim() !== '');
+  const u100 = rg063Unidades100(r);
+  const parts = [['Unid/oz', r.unidadesOnza, ''], ['Unid/100 g', u100 === null ? '' : (lect.length > 1 ? `${u100} (${lect.join('-')})` : u100), ''], ['Rayada leve', r.rayadaLeve, '%'], ['Rayada grave', r.rayadaGrave, '%'],
+    ['Insecto tela', r.danoInsectoTela, '%'], ['Insecto chícharo', r.danoInsectoChicharo, '%'], ['Insecto orificio', r.danoInsectoOrificio, '%']]
     .filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== '').map(([l, v, u]) => `${l}: ${String(v).replace('.', ',')}${u}`);
   return parts.length ? `Datos adicionales: ${parts.join(' · ')}` : '';
 }
@@ -375,7 +399,7 @@ export async function buildRg063Workbook(templateBytes, record, JSZipClass = glo
     T7: record.mercado === 'nacional' ? 'X' : '',
     X7: record.mercado === 'exportacion' ? 'X' : ''
   };
-  RG063_DEFECTS.forEach(([key], index) => { cells[`${String.fromCharCode(70 + index)}12`] = excelPercent(key === 'rayadas' && (record.rayadaLeve || record.rayadaGrave) ? rg063Rayadas(record) : record[key]); });
+  RG063_DEFECTS.forEach(([key], index) => { cells[`${String.fromCharCode(70 + index)}12`] = excelPercent(key === 'rayadas' && (record.rayadaLeve || record.rayadaGrave) ? rg063Rayadas(record) : key === 'danoInsecto' ? rg063Insecto(record) : record[key]); });
   for (const [ref, value] of Object.entries(cells)) {
     const numeric = ['D6', 'C12', ...RG063_DEFECTS.map((_, i) => `${String.fromCharCode(70 + i)}12`)].includes(ref);
     xml = replaceCell(xml, ref, value ?? '', numeric);
