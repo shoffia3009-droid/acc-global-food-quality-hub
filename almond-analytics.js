@@ -100,8 +100,8 @@ export function parseRg063Sheet(ws,XLSX,sheetName=''){
   // Bloque DETALLE (plantilla con desglose, dic 2026): fila de títulos y fila de valores bajo la recepción. Se agrega a la última recepción.
   if(first==='detalle'){const last=rows[rows.length-1];if(last){const at=(c)=>{const x=ws[XLSX.utils.encode_cell({r:r+1,c})];return x?x.v:null};const pc=(c)=>{const v=at(c);if(v===null||v===undefined||String(v).trim()==='')return null;const n=Number(String(v).replace('%','').replace(',','.'));return Number.isFinite(n)?(typeof v==='number'&&n<=1?Math.round(n*10000)/100:n):null};
    const l=String(at(range.s.c+2)??'').split(/[^\d.,]+/).map(x=>Number(x.replace(',','.'))).filter(n=>n>0);if(l.length){last.unidades100gLecturas=l.join('-');last.unidades100g=Math.round(l.reduce((a,b)=>a+b,0)/l.length*10)/10}
-   const oz=String(at(range.s.c+7)??'');const on=Number((oz.match(/[\d.,]+/)||[''])[0].replace(',','.'));if(on>0)last.unidadesOnza=on;
-   for(const [k,c] of [['rayadaLeve',9],['rayadaGrave',10],['danoInsectoTela',11],['danoInsectoChicharo',12],['danoInsectoOrificio',13]]){const v=pc(range.s.c+c);if(v!==null)last[k]=v}}
+   const oz=String(at(range.s.c+9)??'');const on=Number((oz.match(/[\d.,]+/)||[''])[0].replace(',','.'));if(on>0)last.unidadesOnza=on;
+   for(const [k,c] of [['rayadaLeve',13],['rayadaGrave',14],['danoInsectoTela',16],['danoInsectoChicharo',17],['danoInsectoOrificio',18]]){const v=pc(range.s.c+c);if(v!==null)last[k]=v}}
    r++;continue}
   // 16-11-2026: en la planilla real cada recepción tiene una 2.ª fila «%» (los mismos defectos en porcentaje); no es otra recepción.
   if(unitCol>=0&&cellText(ws,XLSX,r,unitCol)==='%')continue;
