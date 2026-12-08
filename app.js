@@ -12,13 +12,13 @@ import {openDailyMail} from './daily-mail.js?v=20261116-1';
 import {personKey,reviewAuthors} from './review-identity.js';
 import {chileToday, lifeStatus} from './life-engine.js';
 import {mountPools} from './piscinas.js?v=20261202-2';
-import {mountNsc} from './nsc-proceso.js?v=20261208-1';
+import {mountNsc} from './nsc-proceso.js?v=20261208-2';
 import {resolveAqlInspection, decideAqlInspection, resolveAqlForLetter, recommendInspectionSwitch} from './aql-engine.js';
 import {enqueue, pending, acknowledge, removeJobs} from './sync-store.js';
 import {buildExpertAnswer} from './ai-expert.js';
 import {askQualityAi,aiErrorMessage,aiErrorDetail,renderMarkdownSafe} from './ai-llm.js';
 import {evaluateAuthAccess,isAuthCacheFresh} from './auth-access.js';
-import {buildRg063Workbook,buildRg001OriginalWorkbook,calculateRg063Total,calculateRg001,renderRg001Form,renderRg063Form,updateRg001Results,RG063_DEFECTS,RG063_INSECTO,rg063Insecto,rg063Unidades100,rg063Rayadas} from './reception-records.js';
+import {buildRg063Workbook,buildRg001OriginalWorkbook,calculateRg063Total,calculateRg001,renderRg001Form,renderRg063Form,updateRg001Results,RG063_DEFECTS,RG063_INSECTO,rg063Insecto,rg063Unidades100,rg063UnidadesOnza,rg063Lecturas100,rg063LecturasOnza,rg063Rayadas} from './reception-records.js';
 import {rg063ImageReport} from './rg063-imagen.js';
 import {renderNscForm,parseNscSheet,nscNormalize,nscKey,NSC_KIND} from './nsc-analytics.js?v=20261125-1';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
@@ -1138,7 +1138,7 @@ function validateReceptionDraft(data){
  for(const [field,value] of Object.entries(data)){
   if(value===''||value==null)continue;
   const rg001=data.kind==='rg-cl-001'&&/^rg001_(?:size_|ext_|color_|defect_|clarity_|pesoMuestra$|pesoPepaMedido$|pesoCascaraMedido$|humedadInicial$|humedadFinal$|mariposasKilo$|mariposasXs$|indicadorSinRotulo$)/.test(field);
-  const rg063=data.kind==='rg-cl-063'&&(RG063_DEFECTS.some(([name])=>name===field)||RG063_INSECTO.some(([name])=>name===field)||/^unidades100g(?:_[123])?$/.test(field)||(field.startsWith('pesaje')&&field.includes('Peso')));
+  const rg063=data.kind==='rg-cl-063'&&(RG063_DEFECTS.some(([name])=>name===field)||RG063_INSECTO.some(([name])=>name===field)||/^unidades(?:100g|Onza)(?:_[1-5])?$/.test(field)||(field.startsWith('pesaje')&&field.includes('Peso')));
   if(!rg001&&!rg063)continue;
   const n=Number(String(value).replace(',','.'));
   if(!Number.isFinite(n)||n<0)throw new Error('Valor numérico inválido en '+field);
@@ -3233,17 +3233,17 @@ initAlmondDashboard({records:()=>records,save:data=>saveRecord('recepcion',data)
 $$('[data-rg-dash]').forEach(b=>b.addEventListener('click',()=>openReceptionDashboard(b.dataset.rgDash)));
 $$('[data-rg-back]').forEach(b=>b.addEventListener('click',()=>$('#rgAnalyticsBack')?.click()));
 // Rayadas = leve + grave cuando se informan por separado (el total no las cuenta dos veces).
-(()=>{const f=$('#rg063Form');if(!f)return;const sync=()=>{const l=f.elements.rayadaLeve?.value,g=f.elements.rayadaGrave?.value;const split=String(l||'').trim()!==''||String(g||'').trim()!=='';const r=f.elements.rayadas;if(!r)return;r.readOnly=split;r.title=split?'Calculado: rayada leve + rayada grave':'';if(split)r.value=String(Math.round(((Number(String(l||0).replace(',','.'))||0)+(Number(String(g||0).replace(',','.'))||0))*100)/100);const out=f.querySelector('[data-rg063-total]');if(out)out.textContent=`${calculateRg063Total(Object.fromEntries(new FormData(f))).toFixed(1).replace('.',',')}%`};f.addEventListener('input',e=>{if(['rayadaLeve','rayadaGrave'].includes(e.target.name))sync();if(RG063_INSECTO.some(([k])=>k===e.target.name)||/^unidades100g_/.test(e.target.name))syncMore()});
+(()=>{const f=$('#rg063Form');if(!f)return;const sync=()=>{const l=f.elements.rayadaLeve?.value,g=f.elements.rayadaGrave?.value;const split=String(l||'').trim()!==''||String(g||'').trim()!=='';const r=f.elements.rayadas;if(!r)return;r.readOnly=split;r.title=split?'Calculado: rayada leve + rayada grave':'';if(split)r.value=String(Math.round(((Number(String(l||0).replace(',','.'))||0)+(Number(String(g||0).replace(',','.'))||0))*100)/100);const out=f.querySelector('[data-rg063-total]');if(out)out.textContent=`${calculateRg063Total(Object.fromEntries(new FormData(f))).toFixed(1).replace('.',',')}%`};f.addEventListener('input',e=>{if(['rayadaLeve','rayadaGrave'].includes(e.target.name))sync();if(RG063_INSECTO.some(([k])=>k===e.target.name)||/^unidades(?:100g|Onza)_/.test(e.target.name))syncMore()});
  // Daño de insecto = tela + chícharo + orificio; unid/100 g = promedio de las lecturas.
  const syncMore=()=>{const d=Object.fromEntries(new FormData(f));const ins=f.elements.danoInsecto,split=RG063_INSECTO.some(([k])=>String(d[k]||'').trim()!=='');if(ins){ins.readOnly=split;ins.title=split?'Calculado: tela + chícharo + orificio':'';if(split)ins.value=String(rg063Insecto(d))}
-  const u=f.elements.unidades100g,lect=[1,2,3].some(i=>String(d['unidades100g_'+i]||'').trim()!=='');if(u){u.readOnly=lect;u.title=lect?'Promedio de las lecturas':'';if(lect){const v=rg063Unidades100(d);u.value=v===null?'':String(v)}}
+  for(const [base,fn] of [['unidades100g',rg063Unidades100],['unidadesOnza',rg063UnidadesOnza]]){const u=f.elements[base],lect=[1,2,3,4,5].some(i=>String(d[base+'_'+i]||'').trim()!=='');if(u){u.readOnly=lect;u.title=lect?'Promedio de las lecturas':'';if(lect){const v=fn(d);u.value=v===null?'':String(v)}}}
   const out=f.querySelector('[data-rg063-total]');if(out)out.textContent=`${calculateRg063Total(Object.fromEntries(new FormData(f))).toFixed(1).replace('.',',')}%`};
  f.addEventListener('change',()=>{syncMore()});
  // Informe como imagen (para WhatsApp): datos del formulario + fotos adjuntas.
  const actions=f.querySelector('.rg063-export')?.parentElement;if(actions&&!f.querySelector('.rg063-image')){const b=document.createElement('button');b.type='button';b.className='primary rg063-image';b.textContent='Descargar informe (imagen)';actions.prepend(b);
   b.onclick=async()=>{if(b.disabled)return;b.disabled=true;const old=b.textContent;b.textContent='Generando imagen…';try{const d=Object.fromEntries(new FormData(f));const files=[...(f.elements.fotos?.files||[])];let blobs=files.filter(x=>x.type.startsWith('image/'));
    if(!blobs.length&&d.id){const rec=records.find(r=>r.id===d.id);for(const meta of (rec?.evidencias||[]).filter(e=>String(e.type||'').startsWith('image/')).slice(0,6)){try{const local=await rgPhotoGet(meta.localPhotoId);const bl=local?.blob||await remoteBlobFromMeta(meta);if(bl)blobs.push(bl)}catch{}}}
-   await rg063ImageReport({...d,danoInsecto:rg063Insecto(d),unidades100g:rg063Unidades100(d),rayadas:rg063Rayadas(d),totalDefectos:calculateRg063Total(d)},blobs.slice(0,6))}catch(err){console.error(err);alert('No se pudo generar la imagen: '+(err?.message||err))}finally{b.disabled=false;b.textContent=old}}}
+   await rg063ImageReport({...d,danoInsecto:rg063Insecto(d),unidades100g:rg063Unidades100(d),unidadesOnza:rg063UnidadesOnza(d),lect100:rg063Lecturas100(d),lectOnza:rg063LecturasOnza(d),rayadas:rg063Rayadas(d),totalDefectos:calculateRg063Total(d)},blobs.slice(0,6))}catch(err){console.error(err);alert('No se pudo generar la imagen: '+(err?.message||err))}finally{b.disabled=false;b.textContent=old}}}
 })();
 
 // ===== 09-11-2026 · Bandeja de revisión y firma (Jefatura de Calidad) =====
