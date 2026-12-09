@@ -240,7 +240,7 @@
 .firma-err{color:var(--bad,#b42318);margin:0;min-height:1em;font-size:13px}.firma-actions{display:flex;justify-content:flex-end;gap:8px}
 .firma-add{display:flex;gap:8px;max-width:620px;margin-bottom:10px}.firma-add input{flex:1}
 .firma-admin-list{display:grid;gap:6px;max-width:720px}
-.firma-row{display:grid;grid-template-columns:1fr auto auto auto;gap:10px;align-items:center;padding:8px 12px;border:1px solid #e6e1d6;border-radius:10px;background:#fff}
+.firma-row{display:grid;grid-template-columns:1fr auto auto auto auto;gap:10px;align-items:center;padding:8px 12px;border:1px solid #e6e1d6;border-radius:10px;background:#fff}
 .firma-row.off{opacity:.55}.firma-state{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px}.firma-state.ok{background:#e7f6ec;color:#1b6b34}.firma-state.warn{background:#fff3e0;color:#9a4d00}
 @media(max-width:640px){.firma-row{grid-template-columns:1fr auto}.firma-add{flex-direction:column}}
 
