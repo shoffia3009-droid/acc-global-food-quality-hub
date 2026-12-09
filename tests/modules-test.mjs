@@ -72,7 +72,7 @@ assert.match(app,/job\.payload\?\.deleted===true/);
 assert.ok(!app.includes("if(host.querySelector('.photo-tools'))return"),'Los controles de foto existentes deben conectarse, no quedar inactivos.');
 assert.match(app,/let tools=host\.querySelector\('\.photo-tools'\)/);
 assert.match(app,/if\(take\)take\.onclick=\(\)=>openCamera\(input\)/);
-assert.match(app,/if\(choose\)choose\.onclick=\(\)=>input\.click\(\)/);
+assert.match(app,/if\(choose\)choose\.onclick=\(\)=>\{const cap=input\.getAttribute\(.capture.\);input\.removeAttribute\(.capture.\);input\.click\(\)/);
 assert.match(app,/syncRetryTimer=setTimeout\(\(\)=>\{syncRetryTimer=null;if\(navigator\.onLine\)\{void flushPending\(\);void syncPendingMedia\(\)\}\},delay\);/);
 const sw=fs.readFileSync(new URL('../sw.js',import.meta.url),'utf8');
 // Nombre de caché: formato estable, sin fijar una fecha (cambia en cada entrega).
