@@ -12,7 +12,7 @@ import {openDailyMail} from './daily-mail.js?v=20261116-1';
 import {personKey,reviewAuthors} from './review-identity.js';
 import {chileToday, lifeStatus} from './life-engine.js';
 import {mountPools} from './piscinas.js?v=20261202-2';
-import {mountNsc} from './nsc-proceso.js?v=20261209-6';
+import {mountNsc} from './nsc-proceso.js?v=20261209-7';
 import {resolveAqlInspection, decideAqlInspection, resolveAqlForLetter, recommendInspectionSwitch} from './aql-engine.js';
 import {enqueue, pending, acknowledge, removeJobs} from './sync-store.js';
 import {buildExpertAnswer} from './ai-expert.js';
@@ -1738,11 +1738,34 @@ function renderPhotoSelection(input){
  box.innerHTML=files.map((f,i)=>{const preview=f.type?.startsWith('image/')?URL.createObjectURL(f):'';return `<span class="photo-staged-item">${preview?`<img src="${esc(preview)}" alt="${esc(f.name)}" data-temp-preview>`:''}<b>${esc(f.name)}</b><button type="button" data-photo-remove="${i}" title="Quitar antes de guardar">×</button></span>`}).join('');$$('[data-temp-preview]',box).forEach(img=>img.onload=()=>URL.revokeObjectURL(img.src));
  $$('[data-photo-remove]',box).forEach(btn=>btn.onclick=()=>{const dt=new DataTransfer();files.forEach((f,i)=>{if(i!==Number(btn.dataset.photoRemove))dt.items.add(f)});input.files=dt.files;renderPhotoSelection(input)});
 }
-function attachPhotoControls(input){if(!input||input.dataset.photoUiAttached)return;const host=input.closest('label.upload')||input.closest('span.upload')||input.parentElement;if(!host)return;input.dataset.photoUiAttached='1';let tools=host.querySelector('.photo-tools');if(!tools){tools=document.createElement('span');tools.className='photo-tools';tools.innerHTML=`<button type="button" class="secondary photo-take">📷 Tomar fotografía</button><button type="button" class="secondary photo-choose">⬆ Subir fotografías</button>`;host.insertBefore(tools,input)}const take=tools.querySelector('.photo-take'),choose=tools.querySelector('.photo-choose');if(take)take.onclick=()=>openCamera(input);if(choose)choose.onclick=()=>input.click();input.addEventListener('change',()=>renderPhotoSelection(input));renderPhotoSelection(input);}
-function openCamera(input){const dialog=$('#cameraDialog');if(!dialog)return;const preview=$('#cameraPreview'),canvas=$('#cameraCanvas'),msg=$('#cameraMessage');const capture=$('#captureCameraPhoto'),repeat=$('#repeatCameraPhoto'),use=$('#useCameraPhoto');let stream=null,capturedDataUrl='';const stopStream=()=>{if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}if(preview)preview.srcObject=null;};const open=async()=>{try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){throw new Error('La cámara no está disponible en este navegador.');}stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});preview.srcObject=stream;await preview.play();dialog.showModal();msg.textContent='Cámara lista. Capture la fotografía.';}catch(err){msg.textContent='No fue posible abrir la cámara: '+(err.message||err);}};
-try{open();}catch(err){msg.textContent=err.message||err}
-repeat.onclick=()=>{capture.disabled=false;use.disabled=true;capturedDataUrl='';canvas.width=preview.videoWidth||640;canvas.height=preview.videoHeight||480;msg.textContent='Reintentar fotografía.'};capture.onclick=()=>{try{canvas.width=preview.videoWidth||640;canvas.height=preview.videoHeight||480;const ctx=canvas.getContext('2d');ctx.drawImage(preview,0,0,canvas.width,canvas.height);capturedDataUrl=canvas.toDataURL('image/jpeg',0.82);capture.disabled=true;use.disabled=false;msg.textContent='Fotografía capturada. Puede reutilizarla o usarla.';}catch(e){msg.textContent='No fue posible capturar: '+(e.message||e)}};use.onclick=()=>{if(!capturedDataUrl){msg.textContent='Capture primero una fotografía.';return}canvas.toBlob(blob=>{if(!blob){msg.textContent='No se pudo crear la imagen.';return}const file=new File([blob],`captura_${Date.now()}.jpg`,{type:'image/jpeg',lastModified:Date.now()});const dataTransfer=new DataTransfer();for(const existing of Array.from(input.files||[]))dataTransfer.items.add(existing);dataTransfer.items.add(file);input.files=dataTransfer.files;const count=input.closest('form')?.querySelector(`[data-photo-for="${input.name}"]`);renderPhotoSelection(input);msg.textContent='Fotografía agregada al registro.';stopStream();dialog.close();},'image/jpeg',0.82)};
-$('#closeCameraDialog')?.addEventListener('click',()=>{stopStream();dialog.close();});
+function attachPhotoControls(input){if(!input||input.dataset.photoUiAttached)return;const host=input.closest('label.upload')||input.closest('span.upload')||input.parentElement;if(!host)return;input.dataset.photoUiAttached='1';let tools=host.querySelector('.photo-tools');if(!tools){tools=document.createElement('span');tools.className='photo-tools';tools.innerHTML=`<button type="button" class="secondary photo-take">📷 Tomar fotografía</button><button type="button" class="secondary photo-choose">⬆ Subir fotografías</button>`;host.insertBefore(tools,input)}const take=tools.querySelector('.photo-take'),choose=tools.querySelector('.photo-choose');if(take)take.onclick=()=>openCamera(input);if(choose)choose.onclick=()=>{const cap=input.getAttribute('capture');input.removeAttribute('capture');input.click();if(cap!==null)setTimeout(()=>input.setAttribute('capture',cap),1000)};input.addEventListener('change',()=>renderPhotoSelection(input));renderPhotoSelection(input);}
+// Agrega archivos a un input de fotos sin perder los que ya tenía.
+function addFilesToInput(input,files){const dt=new DataTransfer();for(const f of Array.from(input.files||[]))dt.items.add(f);for(const f of files)dt.items.add(f);input.files=dt.files;renderPhotoSelection(input);input.dispatchEvent(new Event('change',{bubbles:true}))}
+const isTouchDevice=()=>matchMedia('(pointer: coarse)').matches||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+// En teléfono/tablet se usa la cámara nativa (la más confiable y con mejor foto); en computador, la cámara dentro de la app.
+function openCamera(input){
+ if(isTouchDevice()){const tmp=document.createElement('input');tmp.type='file';tmp.accept='image/*';tmp.setAttribute('capture','environment');tmp.style.display='none';document.body.appendChild(tmp);tmp.onchange=()=>{if(tmp.files?.length)addFilesToInput(input,Array.from(tmp.files));tmp.remove()};tmp.click();return}
+ const dialog=$('#cameraDialog');if(!dialog)return;const preview=$('#cameraPreview'),canvas=$('#cameraCanvas'),msg=$('#cameraMessage'),still=$('#cameraStill');
+ const capture=$('#captureCameraPhoto'),repeat=$('#repeatCameraPhoto'),use=$('#useCameraPhoto');let stream=null,blob=null;
+ const stopStream=()=>{if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}preview.srcObject=null};
+ const reset=()=>{blob=null;capture.disabled=false;use.disabled=true;repeat.disabled=true;preview.hidden=false;if(still){still.hidden=true;still.removeAttribute('src')}};
+ const close=()=>{stopStream();try{dialog.close()}catch{}};
+ reset();msg.textContent='Abriendo cámara…';if(!dialog.open)dialog.showModal();
+ (async()=>{try{
+  if(!navigator.mediaDevices?.getUserMedia)throw new Error('este navegador no permite usar la cámara. Usa «Subir fotografías».');
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
+  preview.srcObject=stream;await preview.play();
+  if(!preview.videoWidth)await new Promise(r=>preview.addEventListener('loadedmetadata',r,{once:true}));
+  msg.textContent='Cámara lista. Toca «Capturar».';
+ }catch(err){msg.textContent='No fue posible abrir la cámara: '+(err?.name==='NotAllowedError'?'falta el permiso de cámara en el navegador.':(err.message||err));capture.disabled=true}})();
+ capture.onclick=()=>{try{
+  if(!preview.videoWidth){msg.textContent='La cámara aún no está lista; espera un segundo.';return}
+  canvas.width=preview.videoWidth;canvas.height=preview.videoHeight;canvas.getContext('2d').drawImage(preview,0,0,canvas.width,canvas.height);
+  canvas.toBlob(b=>{if(!b){msg.textContent='No se pudo crear la imagen.';return}blob=b;if(still){still.src=URL.createObjectURL(b);still.hidden=false;preview.hidden=true}capture.disabled=true;use.disabled=false;repeat.disabled=false;msg.textContent='Foto capturada. Toca «Usar fotografía» o «Repetir».'},'image/jpeg',0.85);
+ }catch(e){msg.textContent='No fue posible capturar: '+(e.message||e)}};
+ repeat.onclick=()=>{if(still?.src)URL.revokeObjectURL(still.src);reset();msg.textContent='Cámara lista. Toca «Capturar».'};
+ use.onclick=()=>{if(!blob){msg.textContent='Primero captura la fotografía.';return}addFilesToInput(input,[new File([blob],`captura_${Date.now()}.jpg`,{type:'image/jpeg',lastModified:Date.now()})]);close()};
+ $('#closeCameraDialog').onclick=close;dialog.oncancel=()=>stopStream();dialog.onclose=()=>stopStream();
 }
 
 function renderRequirementFileSelection(){

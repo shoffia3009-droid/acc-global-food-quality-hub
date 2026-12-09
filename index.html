@@ -18,8 +18,8 @@
   <script src="assets/nch44-data.js"></script>
 <link rel="stylesheet" href="piscinas.css?v=20261004-home-piscinas-5">
 <link rel="stylesheet" href="portada.css?v=20261014-sin-zoom-3">
-<link rel="stylesheet" href="retail.css?v=20261209-6">
-<link rel="stylesheet" href="procesos.css?v=20261209-6">
+<link rel="stylesheet" href="retail.css?v=20261209-7">
+<link rel="stylesheet" href="procesos.css?v=20261209-7">
 </head>
 <body>
 <div id="loginView" class="screen center approved-login">
@@ -518,7 +518,7 @@
 </div>
 
 <dialog id="previewDialog"><div class="dialog-head"><b>Vista previa PDF</b><button id="closePreview" class="ghost">Cerrar</button></div><iframe id="pdfFrame"></iframe></dialog>
-<dialog id="cameraDialog"><div class="dialog-head"><b>Tomar fotografía</b><button id="closeCameraDialog" class="ghost">Cerrar</button></div><div class="camera-stage"><video id="cameraPreview" autoplay playsinline muted></video><canvas id="cameraCanvas" hidden></canvas></div><div class="row"><button type="button" id="captureCameraPhoto" class="primary">Capturar</button><button type="button" id="repeatCameraPhoto" class="secondary">Repetir</button><button type="button" id="useCameraPhoto" class="secondary">Usar fotografía</button></div><div id="cameraMessage" class="muted"></div></dialog>
+<dialog id="cameraDialog" class="camera-dialog"><div class="dialog-head"><b>Tomar fotografía</b><button id="closeCameraDialog" type="button" class="ghost">Cerrar</button></div><div class="camera-stage"><video id="cameraPreview" autoplay playsinline muted></video><img id="cameraStill" alt="Foto capturada" hidden><canvas id="cameraCanvas" hidden></canvas></div><div id="cameraMessage" class="camera-msg"></div><div class="camera-actions"><button type="button" id="repeatCameraPhoto" class="secondary">Repetir</button><button type="button" id="captureCameraPhoto" class="primary camera-shot">📷 Capturar</button><button type="button" id="useCameraPhoto" class="primary">Usar fotografía</button></div></dialog>
 <dialog id="lifeAlert"><div class="alert-dialog"><div class="alert-icon">!</div><h2>Alerta de vida útil</h2><div id="lifeAlertBody"></div><label>Motivo de excepción<textarea id="lifeExceptionReason" rows="3"></textarea></label><div class="row"><button id="cancelLifeAlert" class="secondary">Volver al despacho</button><button id="authorizeLifeException" class="danger">Autorizar excepción</button></div></div></dialog>
 <dialog id="lifePhotoDialog"><div class="alert-dialog"><div class="dialog-head"><b>Levantamiento semanal con fotografías</b><button id="closeLifePhotoDialog" class="ghost">Cerrar</button></div><form id="lifePhotoForm" class="form-grid"><label>Sección<select name="section" required><option value="materia">Materia prima</option><option value="terminado">Producto terminado</option></select></label><label>Producto<input name="producto" required></label><label>Lote interno<input name="loteInterno"></label><label>Lote externo<input name="loteExterno"></label><label>Fecha de elaboración<input name="fechaElaboracion" type="date"></label><label>Fecha de vencimiento<input name="fechaVencimiento" type="date"></label><label>Cliente / proveedor<input name="clienteProveedor"></label><label>País de origen<input name="paisOrigen"></label><label>Fecha<input name="fecha" type="date" required></label><label>Hora<input name="hora" type="time" required></label><label>Semana<input name="semana" readonly></label><label>Usuario<input name="usuario" readonly></label><div class="life-photo-analyze wide"><div class="life-photo-thumb-slot"><img id="lifePhotoPreview" class="life-photo-thumb" alt=""><button type="button" id="lifePhotoPreviewOpen" class="secondary">Abrir foto</button></div><div class="life-photo-ocr">
       <button type="button" id="analyzeLifeLabel" class="secondary">Analizar etiqueta</button>
@@ -570,5 +570,5 @@
 <script src="assets/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
   <script src="portada.js?v=20261014-marrasquinos-hero-1"></script>
-  <script type="module" src="app.js?v=20261209-6"></script>
+  <script type="module" src="app.js?v=20261209-7"></script>
 </body></html>
