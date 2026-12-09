@@ -248,8 +248,9 @@ export function mountNsc(host, api) {
       <div class="nx-rule" role="note"><b>Ojo · ¾ = Large</b><span>Mitad solo si conserva su forma y le falta <u>hasta 1/8</u>. Si le falta más de 1/8 (pieza ¾), pasa a <b>Large</b> (cuartos o pedazos grandes).</span></div>
       <div class="nx-ngrid">
         <div class="nx-compare">
-          <figure><div class="nx-fig"><img src="assets/nsc/mitad-hd.jpg" alt="Mitad (mariposa) intacta de nuez" loading="lazy"></div><figcaption><b>Mitad (mariposa)</b><span>Conserva su forma característica; puede faltarle hasta 1/8.</span></figcaption></figure>
-          <figure class="tq"><div class="nx-fig"><img src="assets/nsc/large-hd.jpg" alt="Pieza ¾ de nuez: le falta más de 1/8 de la mitad" loading="lazy"></div><figcaption><b>Pieza ¾ → Large</b><span>Le falta más de 1/8: ya no es mitad. Retenida en 13 mm, pasa a Large (cuartos o pedazos grandes).</span></figcaption></figure>
+          <figure><div class="nx-fig"><img src="assets/nsc/mitad-hd.jpg" alt="Mitad (mariposa) intacta de nuez" loading="lazy"></div><figcaption><b>1 · Mitad entera</b><span>Mariposa completa. Es mitad.</span></figcaption></figure>
+          <figure class="oct"><div class="nx-fig"><img src="assets/nsc/mitad-falta-octavo.jpg" alt="Mitad a la que le falta un octavo" loading="lazy"></div><figcaption><b>2 · Le falta hasta 1/8 → sigue siendo Mitad</b><span>Le falta un pedazo chico, como en la foto. Si falta eso o menos, se cuenta como mitad.</span></figcaption></figure>
+          <figure class="tq"><div class="nx-fig"><img src="assets/nsc/large-hd.jpg" alt="Pieza ¾ de nuez: le falta más de 1/8 de la mitad" loading="lazy"></div><figcaption><b>3 · Le falta más de 1/8 → Large</b><span>Pieza ¾: le falta más de 1/8. Ya no es mitad; retenida en 13 mm pasa a Large (cuartos o pedazos grandes).</span></figcaption></figure>
         </div>
         <div class="nx-quick" aria-live="polite">
           <h3>Consulta rápida</h3>
