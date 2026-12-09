@@ -1,3 +1,4 @@
+import {handleClienteApi} from './cliente-api.mjs';
 import {handleAiApi} from './ai-api.mjs';
 import {handleMailApi} from './mail-api.mjs';
 import {handleOutlookApi} from './outlook-api.mjs';
@@ -42,6 +43,8 @@ async function identity(req) {
   const profile=await readAuthorizedProfile(firebaseCredential,email);
   const role=String(profile?.rol||'').trim().toLowerCase();
   if(!profile||profile.activo!==true||String(profile.email||'').trim().toLowerCase()!==email||!roles.has(role)||(!token.email_verified&&profile.uid!==token.uid)||(profile.uid&&profile.uid!==token.uid))throw Object.assign(new Error('Profile not authorized'),{status:403});
+  // Cliente externo (p. ej. NDS): perfil «consulta» + ficha activa en accesoClientes/<correo>. Solo ve su informe NSC.
+  if(role==='consulta'){const {rows}=await pool.query("SELECT data FROM acsa_documents WHERE collection_path='accesoClientes' AND document_id=$1",[email]);const c=rows[0]?.data;if(c?.activo===true&&String(c.cliente||'').trim())return {uid:token.uid,email,role:'cliente',cliente:String(c.cliente).trim()};}
   return {uid:token.uid,email,role};
 }
 const badRequest = message => Object.assign(new Error(message), { status: 400 });
@@ -75,7 +78,7 @@ const handleRequest=async(req,res)=>{
     if (req.method === 'OPTIONS') {
       if (!origin) return send(res,403,{error:'Origin required'});
       const path = new URL(req.url,'http://localhost').pathname;
-      const methods = path==='/api/outlook/status'?['GET']:['/api/outlook/connect','/api/outlook/sync','/api/outlook/disconnect'].includes(path)?['POST']:path==='/api/ai/ask'?['POST']:path==='/api/data/commit'?['POST']:path.startsWith('/api/data/')?['GET']:path==='/api/files'?['POST']:/^\/api\/files\/[^/]+\/parts\/\d+$/.test(path)?['PUT']:/^\/api\/files\/[^/]+\/complete$/.test(path)?['POST']:path.startsWith('/api/files/')?['GET']:path === '/api/records' ? ['GET','POST'] : /^\/api\/records\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(path) ? ['PATCH'] : ['/health','/api/health/db','/api/session'].includes(path) ? ['GET'] : [];
+      const methods = path==='/api/outlook/status'?['GET']:['/api/outlook/connect','/api/outlook/sync','/api/outlook/disconnect'].includes(path)?['POST']:path==='/api/ai/ask'?['POST']:path==='/api/data/commit'?['POST']:path.startsWith('/api/data/')?['GET']:path==='/api/cliente/nsc'?['GET']:path==='/api/files'?['POST']:/^\/api\/files\/[^/]+\/parts\/\d+$/.test(path)?['PUT']:/^\/api\/files\/[^/]+\/complete$/.test(path)?['POST']:path.startsWith('/api/files/')?['GET']:path === '/api/records' ? ['GET','POST'] : /^\/api\/records\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(path) ? ['PATCH'] : ['/health','/api/health/db','/api/session'].includes(path) ? ['GET'] : [];
       if (!methods.length) return send(res,404,{error:'Not found'});
       const requestedHeaders = String(req.headers['access-control-request-headers'] || '').split(',').map(value => value.trim().toLowerCase()).filter(Boolean);
       if (!methods.includes(req.headers['access-control-request-method']) || requestedHeaders.some(value => !['authorization','content-type','x-vercel-trusted-oidc-idp-token'].includes(value))) return send(res,403,{error:'Preflight not allowed'});
@@ -93,6 +96,7 @@ const handleRequest=async(req,res)=>{
     const user=await identity(req);
     const url=new URL(req.url,'http://localhost');
     if(url.pathname==='/api/session' && req.method==='GET')return send(res,200,{user});
+    if(await handleClienteApi({req,res,url,pool,user,send}))return;
     if(await handleDataApi({req,res,url,pool,user,body,send,readProfile:email=>readAuthorizedProfile(firebaseCredential,email)}))return;
     if(await handleFilesApi({req,res,url,pool,user,body,send,cors}))return;
     if(await handleAiApi({req,res,url,user,body,send}))return;

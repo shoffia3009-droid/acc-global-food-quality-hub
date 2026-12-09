@@ -12,7 +12,7 @@ import {openDailyMail} from './daily-mail.js?v=20261116-1';
 import {personKey,reviewAuthors} from './review-identity.js';
 import {chileToday, lifeStatus} from './life-engine.js';
 import {mountPools} from './piscinas.js?v=20261202-2';
-import {mountNsc} from './nsc-proceso.js?v=20261209-1';
+import {mountNsc} from './nsc-proceso.js?v=20261209-2';
 import {resolveAqlInspection, decideAqlInspection, resolveAqlForLetter, recommendInspectionSwitch} from './aql-engine.js';
 import {enqueue, pending, acknowledge, removeJobs} from './sync-store.js';
 import {buildExpertAnswer} from './ai-expert.js';
@@ -146,7 +146,35 @@ function updateHeaderInfo(){
  const uc=$('.qh-userbar .qh-usercopy');if(uc)uc.innerHTML=`<b>${esc(name)}</b><span>${esc(ROLE_LABELS[currentRole]||'')}</span>`;
 }
 setInterval(()=>{if(currentUser)updateHeaderInfo()},60000);
+// Cliente externo (p. ej. NDS): el servidor decide (perfil «consulta» + acceso de cliente). Solo ve su informe NSC.
+const clientKey=u=>u?.uid?`acsa_cliente_${u.uid}`:'';
+const cachedClient=u=>{try{return JSON.parse(localStorage.getItem(clientKey(u))||'null')?.cliente||null}catch{return null}};
+async function clientAccess(u){
+ if(currentRole!=='consulta'){localStorage.removeItem(clientKey(u));return null}
+ if(!navigator.onLine)return cachedClient(u);
+ try{
+  const r=await fetch(new URL('/api/session',new URL(window.ACSA_API_BASE_URL,location.href)),{headers:{authorization:'Bearer '+await u.getIdToken()}});
+  if(!r.ok)throw new Error('Sesión '+r.status);
+  const {user}=await r.json();
+  if(user?.role==='cliente'){localStorage.setItem(clientKey(u),JSON.stringify({cliente:user.cliente}));return user.cliente}
+  localStorage.removeItem(clientKey(u));return null;
+ }catch(e){console.warn('Acceso de cliente',e);return cachedClient(u)}
+}
+let clientNsc=null;
+function showClientApp(u,cliente){
+ currentUser=u;['#pendingView','#loginView','#appView'].forEach(s=>$(s)?.classList.add('hidden'));$('#clienteView').classList.remove('hidden');
+ $('#clienteName').textContent=`Nuez sin cáscara · ${cliente}`;
+ const host=$('#clienteNsc');host.classList.add('active-view');
+ if(!clientNsc)clientNsc=mountNsc(host,{
+  cliente:true,user:()=>currentUser,canWrite:()=>false,getApp:()=>firebaseApp,
+  push:()=>Promise.reject(new Error('Perfil de cliente: solo lectura.')),
+  pull:async()=>{const r=await fetch(new URL('/api/cliente/nsc',new URL(window.ACSA_API_BASE_URL,location.href)),{headers:{authorization:'Bearer '+await currentUser.getIdToken()}});if(!r.ok)throw new Error(r.status===403?'Acceso de cliente no habilitado.':'No se pudo cargar el informe ('+r.status+').');return (await r.json()).events||[]}
+ });
+ clientNsc.refresh();
+}
+$('#clienteLogoutBtn')?.addEventListener('click',()=>signOutWithReason('client selected Log out'));
 async function showApp(u){
+ {const cliente=await clientAccess(u);if(cliente)return showClientApp(u,cliente);$('#clienteView')?.classList.add('hidden')}
  currentUser=u;$('#pendingView').classList.add('hidden');$('#loginView').classList.add('hidden');$('#appView').classList.remove('hidden');loginDiagnostic('ACCESS GRANTED',{email:u?.email||'unknown',role:currentRole||'none',enteredApplication:true});
  try{loadUserData(u.uid)}catch(error){console.error('Carga de datos locales al ingresar',error)}
  syncDailyMailAccess(u);
@@ -168,8 +196,8 @@ async function showApp(u){
  try{await restoreDrafts()}catch(error){console.error('Recuperación de borradores al ingresar',error)}
  try{renderAll()}catch(error){console.error('Renderizado inicial de la aplicación',error)}
 }
-function showLogin(message=''){stopRealtimeSync();if(corporateMailTimer){clearInterval(corporateMailTimer);corporateMailTimer=null}invoiceCandidates=[];if($('#invoiceInbox'))$('#invoiceInbox').textContent='';if($('#invoiceStatus'))$('#invoiceStatus').textContent='';$('#pendingView').classList.add('hidden');currentUser=null;currentRole='';storageOwner=null;records=[];requirements=[];ovCache=[];lifeReports=[];lifeLevantamientos=[];generatedDocs=[];aqlInspections=[];resetWorkspace();renderAll();void pools.refresh();$('#appView').classList.add('hidden');$('#loginView').classList.remove('hidden');if(message&&$('#loginMsg'))$('#loginMsg').textContent=message}
-function showPending(u,message=''){currentUser=u;$('#loginView').classList.add('hidden');$('#appView').classList.add('hidden');$('#pendingView').classList.remove('hidden');$('#pendingEmail').textContent=u?.email||'';$('#pendingMsg').textContent=message;$('#resendVerificationBtn')?.classList.toggle('hidden',Boolean(u?.emailVerified));const status=$('#pendingStatus');if(status)status.textContent=u?.emailVerified?'Estado: autorización pendiente o en revisión':'Estado: correo sin verificar'}
+function showLogin(message=''){$('#clienteView')?.classList.add('hidden');stopRealtimeSync();if(corporateMailTimer){clearInterval(corporateMailTimer);corporateMailTimer=null}invoiceCandidates=[];if($('#invoiceInbox'))$('#invoiceInbox').textContent='';if($('#invoiceStatus'))$('#invoiceStatus').textContent='';$('#pendingView').classList.add('hidden');currentUser=null;currentRole='';storageOwner=null;records=[];requirements=[];ovCache=[];lifeReports=[];lifeLevantamientos=[];generatedDocs=[];aqlInspections=[];resetWorkspace();renderAll();void pools.refresh();$('#appView').classList.add('hidden');$('#loginView').classList.remove('hidden');if(message&&$('#loginMsg'))$('#loginMsg').textContent=message}
+function showPending(u,message=''){$('#clienteView')?.classList.add('hidden');currentUser=u;$('#loginView').classList.add('hidden');$('#appView').classList.add('hidden');$('#pendingView').classList.remove('hidden');$('#pendingEmail').textContent=u?.email||'';$('#pendingMsg').textContent=message;$('#resendVerificationBtn')?.classList.toggle('hidden',Boolean(u?.emailVerified));const status=$('#pendingStatus');if(status)status.textContent=u?.emailVerified?'Estado: autorización pendiente o en revisión':'Estado: correo sin verificar'}
 function authCacheKey(u){return u?.uid?`acsa_authorized_${u.uid}`:''}
 const ONLINE_AUTH_CACHE_TTL_MS=60*60*1000;
 const OFFLINE_AUTH_CACHE_TTL_MS=3*24*60*60*1000; // sin señal se puede seguir trabajando hasta 3 días desde la última validación en línea
@@ -2893,9 +2921,10 @@ async function renderPendingUsers(){
  host.textContent='Cargando usuarios…';
  try{
   const snap=await getDocs(collection(db,'usuariosAutorizados'));
-  const users=snap.docs.map(d=>({...d.data(),email:d.id})).sort((a,b)=>(b.solicitudRol==='calidad'&&b.rol==='consulta')-(a.solicitudRol==='calidad'&&a.rol==='consulta')||String(a.nombre||a.email).localeCompare(String(b.nombre||b.email),'es'));
+  let clientes=new Map();try{clientes=new Map((await getDocs(collection(db,'accesoClientes'))).docs.map(d=>[d.id,d.data()]))}catch(e){console.warn('Accesos de cliente',e)}
+  const users=snap.docs.map(d=>({...d.data(),email:d.id})).map(x=>{const c=clientes.get(x.email.toLowerCase());return c?.activo===true&&x.rol==='consulta'?{...x,rol:'cliente',cliente:c.cliente}:{...x,clienteAntes:c}}).sort((a,b)=>(b.solicitudRol==='calidad'&&b.rol==='consulta')-(a.solicitudRol==='calidad'&&a.rol==='consulta')||String(a.nombre||a.email).localeCompare(String(b.nombre||b.email),'es'));
   const nReq=users.filter(x=>x.solicitudRol==='calidad'&&x.rol==='consulta').length;
-  host.innerHTML=(nReq?`<p class="user-req-banner">🔔 ${nReq} solicitud(es) de perfil Control de Calidad por revisar.</p>`:'')+users.map((x,i)=>`<div class="user-request${x.solicitudRol==='calidad'&&x.rol==='consulta'?' has-request':''}"><div><b>${esc(x.nombre||'Sin nombre')}</b><span>${esc(x.email)}</span><small>${x.activo===true?'Activo':'Pendiente / desactivado'}</small>${x.solicitudRol==='calidad'&&x.rol==='consulta'?`<small class="user-req-tag">Solicita perfil Control de Calidad</small><button type="button" class="primary" data-approve-user="${i}">Aprobar como Control de Calidad</button>`:''}<button type="button" class="ghost user-reset" data-reset-user="${i}">Enviar enlace para cambiar contraseña</button></div><select data-role="${i}">${[['administrador','Administración'],['calidad','Control de Calidad'],['gerencia','Gerencia (solo lectura)'],['consulta','Consulta']].map(([value,label])=>`<option value="${value}" ${(['administrador','calidad','gerencia','consulta'].includes(x.rol)?x.rol:'consulta')===value?'selected':''}>${label}</option>`).join('')}</select><label><input type="checkbox" data-active="${i}" ${x.activo===true?'checked':''}> Habilitado</label><button class="primary" data-save-user="${i}">Guardar perfil</button></div>`).join('')||'<p>No hay usuarios registrados.</p>';
+  host.innerHTML=(nReq?`<p class="user-req-banner">🔔 ${nReq} solicitud(es) de perfil Control de Calidad por revisar.</p>`:'')+users.map((x,i)=>`<div class="user-request${x.solicitudRol==='calidad'&&x.rol==='consulta'?' has-request':''}"><div><b>${esc(x.nombre||'Sin nombre')}</b><span>${esc(x.email)}</span><small>${x.activo===true?'Activo':'Pendiente / desactivado'}</small>${x.solicitudRol==='calidad'&&x.rol==='consulta'?`<small class="user-req-tag">Solicita perfil Control de Calidad</small><button type="button" class="primary" data-approve-user="${i}">Aprobar como Control de Calidad</button>`:''}<button type="button" class="ghost user-reset" data-reset-user="${i}">Enviar enlace para cambiar contraseña</button></div><select data-role="${i}">${[['administrador','Administración'],['calidad','Control de Calidad'],['gerencia','Gerencia (solo lectura)'],['consulta','Consulta'],['cliente','Cliente externo (solo informe NSC)']].map(([value,label])=>`<option value="${value}" ${(['administrador','calidad','gerencia','consulta','cliente'].includes(x.rol)?x.rol:'consulta')===value?'selected':''}>${label}</option>`).join('')}</select><input type="text" data-client="${i}" maxlength="60" placeholder="Nombre del cliente (ej. NDS)" value="${esc(x.cliente||x.clienteAntes?.cliente||'')}" ${x.rol==='cliente'?'':'hidden'}><label><input type="checkbox" data-active="${i}" ${x.activo===true?'checked':''}> Habilitado</label><button class="primary" data-save-user="${i}">Guardar perfil</button></div>`).join('')||'<p>No hay usuarios registrados.</p>';
   host.querySelectorAll('[data-approve-user]').forEach(btn=>btn.onclick=async()=>{
    const x=users[Number(btn.dataset.approveUser)];if(!x)return;btn.disabled=true;
    try{await setDoc(doc(db,'usuariosAutorizados',x.email),{rol:'calidad',activo:true,solicitudRol:'',updatedAt:serverTimestamp(),updatedBy:currentUser.email},{merge:true});try{await enqueueAudit('usuariosAutorizados',x.email,'autorización',{scope:'perfil de usuario (solicitud aprobada)',fromState:`${x.rol||''}/${x.activo===true?'activo':'inactivo'}`,toState:'calidad/activo'});void flushPending()}catch(e){console.warn('Auditoría de perfil',e)}await renderPendingUsers()}
@@ -2906,12 +2935,16 @@ async function renderPendingUsers(){
    if(!confirm(`¿Enviar a ${x.email} un correo para crear o cambiar su contraseña?\nLa Administradora no ve ni escribe la contraseña: la persona la define desde el enlace.`))return;
    try{await sendPasswordResetEmail(auth,x.email);alert(`Enlace enviado a ${x.email}. Debe revisar también la carpeta de spam.`)}catch(error){alert(`No se pudo enviar: ${authErrorMessage(error)}`)}
   });
+  host.querySelectorAll('[data-role]').forEach(sel=>sel.onchange=()=>{const inp=host.querySelector(`[data-client="${sel.dataset.role}"]`);if(inp){inp.hidden=sel.value!=='cliente';if(!inp.hidden)inp.focus()}});
   host.querySelectorAll('[data-save-user]').forEach(btn=>btn.onclick=async()=>{
    const i=Number(btn.dataset.saveUser),x=users[i],rol=host.querySelector(`[data-role="${i}"]`).value,activo=host.querySelector(`[data-active="${i}"]`)?.checked===true;
-   if(!['administrador','calidad','gerencia','consulta'].includes(rol))return;
+   if(!['administrador','calidad','gerencia','consulta','cliente'].includes(rol))return;
+   const cliente=String(host.querySelector(`[data-client="${i}"]`)?.value||'').trim();
+   if(rol==='cliente'&&!cliente)return alert('Escribe el nombre del cliente tal como aparece en el proceso NSC (ej. NDS).');
    if(x.email.toLowerCase()===currentUser.email.toLowerCase()&&(rol!=='administrador'||!activo))return alert('Tu cuenta debe conservar el perfil Administrador habilitado. Otro administrador puede cambiarlo.');
    btn.disabled=true;
-   try{await setDoc(doc(db,'usuariosAutorizados',x.email),{rol,activo,...(rol!=='consulta'&&x.solicitudRol?{solicitudRol:''}:{}),updatedAt:serverTimestamp(),updatedBy:currentUser.email},{merge:true});try{await enqueueAudit('usuariosAutorizados',x.email,'autorización',{scope:'perfil de usuario',fromState:`${x.rol||''}/${x.activo===true?'activo':'inactivo'}`,toState:`${rol}/${activo?'activo':'inactivo'}`});void flushPending()}catch(e){console.warn('Auditoría de perfil',e)}await renderPendingUsers()}
+   try{const perfil=rol==='cliente'?'consulta':rol;await setDoc(doc(db,'usuariosAutorizados',x.email),{rol:perfil,activo,...(perfil!=='consulta'&&x.solicitudRol?{solicitudRol:''}:{}),updatedAt:serverTimestamp(),updatedBy:currentUser.email},{merge:true});
+    if(rol==='cliente'||x.rol==='cliente'||x.clienteAntes)await setDoc(doc(db,'accesoClientes',x.email.toLowerCase()),{cliente:rol==='cliente'?cliente:(x.cliente||x.clienteAntes?.cliente||'—'),activo:rol==='cliente'&&activo,updatedBy:currentUser.email,updatedAt:serverTimestamp()});try{await enqueueAudit('usuariosAutorizados',x.email,'autorización',{scope:'perfil de usuario',fromState:`${x.rol||''}/${x.activo===true?'activo':'inactivo'}`,toState:`${rol}/${activo?'activo':'inactivo'}`});void flushPending()}catch(e){console.warn('Auditoría de perfil',e)}await renderPendingUsers()}
    catch(error){alert(`No se pudo guardar el perfil: ${authErrorMessage(error)}`);btn.disabled=false}
   });
  }catch(error){host.textContent=`No se pudieron cargar los usuarios: ${authErrorMessage(error)}`}
