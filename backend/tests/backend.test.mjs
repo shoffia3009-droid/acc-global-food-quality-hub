@@ -10,6 +10,7 @@ const state = { rows: [], audit: [], calls: [], verified: [], failAudit: false, 
 globalThis.__acsaTest = state;
 const copy = value => structuredClone(value);
 state.query = async (sql, args = []) => {
+  if (sql.includes("collection_path='accesoClientes'")) return { rows: [] }; // perfil «consulta» sin acceso de cliente
   state.calls.push({ sql, args });
   if (state.dbDown) throw new Error('Synthetic database outage');
   if (sql === 'BEGIN') { state.snapshot = copy({ rows: state.rows, audit: state.audit }); return {}; }

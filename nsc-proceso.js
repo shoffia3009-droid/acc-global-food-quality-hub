@@ -153,6 +153,7 @@ export async function nscOcr(file, { getApp, onStatus = () => {}, signal } = {})
 /* ───────────────────────── Interfaz ───────────────────────── */
 export function mountNsc(host, api) {
   let events = [], sel = '', lastPull = 0, busy = false, err = '';
+  const CLI = api.cliente === true; // cliente externo: solo lectura, sin copia local ni pesajes
   const open = new Set();
   const q = (s) => host.querySelector(s);
   const who = () => api.user()?.displayName || api.user()?.email || '';
@@ -162,7 +163,7 @@ export function mountNsc(host, api) {
   /* ── Sin internet: cada evento se guarda primero en este equipo (IndexedDB) y se sube cuando hay conexión ── */
   const LDB = 'acc-nsc-v1';
   const ldb = () => new Promise((ok, no) => { const r = indexedDB.open(LDB, 1); r.onupgradeneeded = () => r.result.createObjectStore('events', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
-  const lput = async (rows) => { if (!rows.length) return; const d = await ldb(); await new Promise((ok, no) => { const tx = d.transaction('events', 'readwrite'); rows.forEach((r) => tx.objectStore('events').put(r)); tx.oncomplete = ok; tx.onerror = () => no(tx.error); }); d.close(); };
+  const lput = async (rows) => { if (CLI || !rows.length) return; const d = await ldb(); await new Promise((ok, no) => { const tx = d.transaction('events', 'readwrite'); rows.forEach((r) => tx.objectStore('events').put(r)); tx.oncomplete = ok; tx.onerror = () => no(tx.error); }); d.close(); };
   const lall = async () => { const d = await ldb(); const out = await new Promise((ok, no) => { const q = d.transaction('events').objectStore('events').getAll(); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); d.close(); return out; };
   let syncing = false;
   const pendingOwn = () => events.filter((e) => e._local && e.owner === api.user()?.uid);
@@ -188,9 +189,9 @@ export function mountNsc(host, api) {
   const dmy = (d) => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : String(d || ''); };
 
   host.innerHTML = `<div class="nx">
-    <div class="pp-head"><div class="pp-title"><p class="pp-crumb">Procesos</p><h1>Nuez sin cáscara <span class="nx-live" id="nxLive"><i></i>En vivo</span></h1>
-      <p class="pp-sub">Cada análisis se ve en todos los equipos apenas se guarda. Carga la ficha con foto o digítala.</p></div>
-      <div class="pp-actions"><button type="button" class="secondary" id="nxNewProc">+ Nuevo proceso</button>
+    <div class="pp-head"><div class="pp-title"><p class="pp-crumb">${CLI ? 'Informe de calidad' : 'Procesos'}</p><h1>Nuez sin cáscara <span class="nx-live" id="nxLive"><i></i>En vivo</span></h1>
+      <p class="pp-sub">${CLI ? 'Resultados de sus procesos, al día. Elija un proceso y descargue el informe.' : 'Cada análisis se ve en todos los equipos apenas se guarda. Carga la ficha con foto o digítala.'}</p></div>
+      <div class="pp-actions"${CLI ? ' hidden' : ''}><button type="button" class="secondary" id="nxNewProc">+ Nuevo proceso</button>
         <label class="primary nx-photo">📷 Cargar ficha<input type="file" accept="image/*" id="nxPhoto" hidden></label></div>
     </div>
     <nav class="nx-tabs" role="tablist" aria-label="Secciones"><button type="button" role="tab" data-mode="procesos" class="on" aria-selected="true">Procesos</button><button type="button" role="tab" data-mode="norma" aria-selected="false">Norma de presentación</button></nav>
@@ -406,7 +407,7 @@ export function mountNsc(host, api) {
 
   const detail = (a) => `<div class="nx-detail">${NSC_GROUPS.map((grp) => `<div><h5>${grp.title}</h5><table><thead><tr><th></th>${grp.items.map(([, , s]) => `<th>${s}</th>`).join('')}<th>Total</th></tr></thead>
     <tbody><tr><th>%</th>${grp.items.map(([k]) => `<td>${a.p[k] === null ? '' : fmt(a.p[k])}</td>`).join('')}<td>${sumOf(a.p, grp.items) === null ? '' : fmt(sumOf(a.p, grp.items))}</td></tr></tbody></table></div>`).join('')}
-    <p class="nx-muted">Registrado por ${esc(a.by || '—')}${a.editado ? ' · editado' : ''}${a.raw?.origen === 'foto' ? ' · cargado desde foto' : ''}</p></div>`;
+    ${CLI ? '' : `<p class="nx-muted">Registrado por ${esc(a.by || '—')}${a.editado ? ' · editado' : ''}${a.raw?.origen === 'foto' ? ' · cargado desde foto' : ''}</p>`}</div>`;
 
   function viewProc(p) {
     const A = p.analisis, min = nscNum(p.minHalves), W = api.canWrite();
@@ -438,7 +439,7 @@ export function mountNsc(host, api) {
       ${isOpen ? `<tr class="nx-drow"><td colspan="16">${detail(a)}</td></tr>` : ''}`;
     }).join('');
     return `<section class="nx-head">
-      <div class="nx-id"><small>Proceso N°</small><b>${esc(fmtProc(p.proceso))}</b>${W ? '<button type="button" class="nx-link" id="nxEditProc">✎ Editar datos</button>' : ''}</div>
+      <div class="nx-id"><small>Proceso N°</small><b>${esc(fmtProc(p.proceso))}</b>${W ? '<button type="button" class="nx-link" id="nxEditProc">✎ Editar datos</button>' : ''}<button type="button" class="nx-btn nx-dark nx-dl" id="nxPrint">⬇ Descargar informe (PDF)</button></div>
       <dl class="nx-meta">${[['Producto', p.producto], ['Cliente', p.cliente], ['Productor', p.productor], ['Lote', p.lote], ['Variedad', p.variedad], ['Fecha', dmy(p.fecha)], ['Mercado', ({ nacional: 'Nacional', exportacion: 'Exportación', servicio: 'Servicio' })[p.mercado] || p.mercado], ['Mínimo halves', p.minHalves ? p.minHalves + ' %' : '']].map(([l, v]) => `<div><dt>${l}</dt><dd>${esc(v || '—')}</dd></div>`).join('')}</dl>
     </section>
     <section class="nx-kpis pp-kpis">
@@ -465,7 +466,7 @@ export function mountNsc(host, api) {
           <div class="nx-mgrid"><div class="hv"><small>Halves</small><b>${a.p.halves === null ? '—' : fmt(a.p.halves) + '<i>%</i>'}</b></div><div><small>T. grande</small><b>${a.p.trozoGrande === null ? '—' : fmt(a.p.trozoGrande) + '<i>%</i>'}</b></div><div><small>Defectos</small><b>${dt === null ? '—' : fmt(dt) + '<i>%</i>'}</b></div><div><small>Color</small><b class="t">${top ? esc(top[0]) : '—'}</b></div></div>
           ${isOpen ? detail(a) : ''}
           <footer><button type="button" class="nx-btn" data-toggle="${esc(a.id)}">${isOpen ? 'Ocultar detalle' : 'Ver detalle'}</button>${W ? `<button type="button" class="nx-ic" data-edit="${esc(a.id)}" title="Editar análisis">✎</button><button type="button" class="nx-ic x" data-anular="${esc(a.id)}" title="Anular análisis">✕</button>` : ''}</footer></article>`; }).join('') || '<p class="nx-muted">Sin análisis todavía.</p>'}</div></section>
-    ${p.pesajes.length ? `<section class="nx-card"><h3>Verificación de pesaje <small>gramos por caja</small></h3><div class="nx-pesos">${p.pesajes.map((w) => `<div><small>${esc(w.hora || '—')}</small><b>${fmt(w.peso, 0)} g</b>${W ? `<span><button type="button" class="nx-ic" data-wedit="${esc(w.id)}" title="Editar pesaje">✎</button><button type="button" class="nx-ic x" data-anular="${esc(w.id)}" title="Anular pesaje">✕</button></span>` : ''}</div>`).join('')}</div></section>` : ''}
+    ${!CLI && p.pesajes.length ? `<section class="nx-card"><h3>Verificación de pesaje <small>gramos por caja</small></h3><div class="nx-pesos">${p.pesajes.map((w) => `<div><small>${esc(w.hora || '—')}</small><b>${fmt(w.peso, 0)} g</b>${W ? `<span><button type="button" class="nx-ic" data-wedit="${esc(w.id)}" title="Editar pesaje">✎</button><button type="button" class="nx-ic x" data-anular="${esc(w.id)}" title="Anular pesaje">✕</button></span>` : ''}</div>`).join('')}</div></section>` : ''}
     ${p.observaciones ? `<section class="nx-card nx-obs"><h3>Observaciones</h3><p>${esc(p.observaciones)}</p></section>` : ''}`;
   }
 
@@ -486,12 +487,31 @@ export function mountNsc(host, api) {
       ${A.map((a, i) => i % step ? '' : `<text x="${x(i)}" y="${H - 12}" text-anchor="middle" class="t">${esc(a.hora || '')}</text>`).join('')}</svg>`;
   }
 
+  /** Informe para imprimir o guardar como PDF: copia limpia de la vista con encabezado ACC Global Food. */
+  function printReport(p) {
+    document.getElementById('nxPrintArea')?.remove();
+    const prev = new Set(open); p.analisis.forEach((a) => open.add(a.id)); render(); // con el detalle de cada análisis
+    const box = document.createElement('div'); box.id = 'nxPrintArea';
+    const hoy = new Date().toLocaleString('es-CL', { timeZone: 'America/Santiago', dateStyle: 'short', timeStyle: 'short' });
+    box.innerHTML = `<header class="nxp-head"><img src="assets/globalfood-logo.svg" alt="ACC Global Food"><div><b>Informe de calidad · Nuez sin cáscara</b><span>Proceso N° ${esc(fmtProc(p.proceso))}${p.cliente ? ' · ' + esc(p.cliente) : ''}</span></div><small>Emitido ${esc(hoy)}</small></header>`;
+    const view = q('#nxView').cloneNode(true); view.removeAttribute('id');
+    view.querySelectorAll('button, .nx-mlist, .nx-acts, .nx-pend').forEach((n) => n.remove());
+    box.appendChild(view);
+    box.insertAdjacentHTML('beforeend', '<footer class="nxp-foot">ACC Global Food SpA · Control de Calidad · Valores en % sobre la muestra analizada.</footer>');
+    document.body.appendChild(box); document.body.classList.add('nx-printing');
+    const done = () => { box.remove(); document.body.classList.remove('nx-printing'); open.clear(); prev.forEach((x) => open.add(x)); render(); window.removeEventListener('afterprint', done); };
+    window.addEventListener('afterprint', done);
+    const t = document.title; document.title = `Informe NSC proceso ${p.proceso}`;
+    setTimeout(() => { window.print(); document.title = t; }, 60);
+  }
+
   function bindView(p) {
     if (!p) return;
     const cw = q('.nx-chartwrap'); if (cw) cw.scrollLeft = cw.scrollWidth; // en el teléfono muestra primero lo más reciente
     q('#nxAddA') && (q('#nxAddA').onclick = () => openAnalysis(p));
     q('#nxAddW') && (q('#nxAddW').onclick = () => openWeigh(p));
     q('#nxEditProc') && (q('#nxEditProc').onclick = () => openProc(p));
+    q('#nxPrint') && (q('#nxPrint').onclick = () => printReport(p));
     host.querySelectorAll('[data-toggle]').forEach((b) => b.onclick = () => { const id = b.dataset.toggle; open.has(id) ? open.delete(id) : open.add(id); render(); });
     host.querySelectorAll('[data-edit]').forEach((b) => b.onclick = () => openAnalysis(p, p.analisis.find((a) => a.id === b.dataset.edit)));
     host.querySelectorAll('[data-wedit]').forEach((b) => b.onclick = () => openWeigh(p, p.pesajes.find((w) => w.id === b.dataset.wedit)));
@@ -674,7 +694,7 @@ export function mountNsc(host, api) {
   /* ── En vivo ── */
   let loaded = false;
   async function loadLocal() {
-    if (loaded) return; loaded = true;
+    if (loaded) return; loaded = true; if (CLI) return;
     try { const rows = await lall(); const m = new Map(events.map((e) => [e.id, e])); for (const r of rows) if (!m.has(r.id)) m.set(r.id, r); events = [...m.values()]; } catch (e) { console.warn('NSC local', e); }
   }
   async function pull() {

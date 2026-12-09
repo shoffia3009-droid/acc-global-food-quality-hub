@@ -18,8 +18,8 @@
   <script src="assets/nch44-data.js"></script>
 <link rel="stylesheet" href="piscinas.css?v=20261004-home-piscinas-5">
 <link rel="stylesheet" href="portada.css?v=20261014-sin-zoom-3">
-<link rel="stylesheet" href="retail.css?v=20261209-1">
-<link rel="stylesheet" href="procesos.css?v=20261209-1">
+<link rel="stylesheet" href="retail.css?v=20261209-2">
+<link rel="stylesheet" href="procesos.css?v=20261209-2">
 </head>
 <body>
 <div id="loginView" class="screen center approved-login">
@@ -67,6 +67,11 @@
     <button id="pendingLogoutBtn" class="secondary" type="button">Usar otra cuenta</button>
     <p id="pendingMsg" class="msg"></p>
   </div>
+</div>
+
+<div id="clienteView" class="hidden cliente-shell">
+  <header class="cliente-top"><img src="assets/globalfood-logo.svg" alt="ACC Global Food"><div><b>Informe de calidad</b><span id="clienteName"></span></div><button id="clienteLogoutBtn" class="secondary" type="button">Salir</button></header>
+  <main><section id="clienteNsc" class="view active-view"></section></main>
 </div>
 
 <div id="appView" class="hidden shell">
@@ -552,5 +557,5 @@
 <script src="assets/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
   <script src="portada.js?v=20261014-marrasquinos-hero-1"></script>
-  <script type="module" src="app.js?v=20261209-1"></script>
+  <script type="module" src="app.js?v=20261209-2"></script>
 </body></html>
