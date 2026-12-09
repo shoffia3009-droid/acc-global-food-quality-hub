@@ -166,3 +166,8 @@
 .qh-ih-card ol{margin:0;padding-left:20px;display:grid;gap:8px;font-size:15px;line-height:1.45}
 .qh-ih-ico{display:inline-grid;place-items:center;width:22px;height:22px;border:1px solid #d9d3c5;border-radius:6px;font-size:12px}
 .qh-ih-card button{justify-self:stretch;height:44px;border-radius:12px;font-weight:800}
+
+/* Norma: tres ejemplos (mitad, falta 1/8, ¾) */
+#nsc .nx-compare{grid-template-columns:repeat(3,minmax(0,1fr))}
+#nsc .nx-compare figure.oct{border:2px solid #e07a00}
+@media (max-width:760px){#nsc .nx-compare{grid-template-columns:1fr}}
