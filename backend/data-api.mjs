@@ -1,3 +1,4 @@
+import {readFirma} from './firma-api.mjs';
 import {createHash} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
 import {canonicalData} from './data-codec.mjs';
@@ -60,6 +61,8 @@ async function commit(pool,user,input,readProfile){
  }
  for(const op of operations)if(!['qualityAudit',...writeCollections].includes(op.collection))fail('Collection is not writable',403);
  for(const op of operations){const key=path(op.collection,op.id);if(seen.has(key))fail('Duplicate document mutation');seen.add(key);if(op.op!=='set'||!object(op.data))fail('Only document sets are supported');}
+ // Firma personal con PIN (BRC): el servidor valida la firma de turno y deja solo el nombre; nadie puede escribir «firmadoPor» a mano.
+ for(const op of operations){const f=readFirma(op.data._firma,user);delete op.data._firma;delete op.data.firmadoPor;delete op.data.firmanteId;if(f&&['qualityAudit','piscinasEventos'].includes(op.collection)){op.data.firmadoPor=f.nombre;op.data.firmanteId=f.id;}}
  const requestHash=hash({operations,checks}),client=await pool.connect();
  try{
   await client.query('BEGIN ISOLATION LEVEL SERIALIZABLE');
@@ -102,7 +105,10 @@ async function commit(pool,user,input,readProfile){
    else if(before)action='retiro de evidencia';else continue;
    if(!validPart(data.lastAuditId))fail('Invalid audit reference');
    const audit={id:data.lastAuditId,entityCollection:op.collection,entityId:op.id,entityRevision:data.revision||change.version,action,atClient:now,atServer:timestamp(now),byUid:user.uid,by:user.email,byName:user.email,role:user.role,fromState:before?.data.estado||'',toState:data.estado||'',reason:String(data.motivoAnulacion||data.removeReason||candidate?.data.reason||'').slice(0,1000)};
+   if(candidate?.data.firmadoPor){audit.firmadoPor=candidate.data.firmadoPor;audit.firmanteId=candidate.data.firmanteId;}
    if(op.collection==='qualityRecords'&&before)audit.changes=fieldChanges(before.data,data);
+   // BRC 3.3: una modificación sin motivo queda marcada como tal en el historial (la app ya lo exige; esto cubre equipos con versión antigua).
+   if(op.collection==='qualityRecords'&&before&&['actualización','cambio_estado'].includes(action)&&!audit.reason.trim()&&audit.changes?.length)audit.reason='Motivo no informado (equipo con versión anterior de la app)';
    if(op.collection==='aqlInspections')Object.assign(audit,{product:data.product,batch:data.batch,result:data.overall});
    if(op.collection==='qualityEvidence'&&conformParent(await lookup(data.entityCollection,data.entityId)))audit.scope='excepcion-conforme';
    if(await load('qualityAudit',audit.id))fail('Audit event already exists',409);

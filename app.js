@@ -12,7 +12,7 @@ import {openDailyMail} from './daily-mail.js?v=20261116-1';
 import {personKey,reviewAuthors} from './review-identity.js';
 import {chileToday, lifeStatus} from './life-engine.js';
 import {mountPools} from './piscinas.js?v=20261202-2';
-import {mountNsc} from './nsc-proceso.js?v=20261209-4';
+import {mountNsc} from './nsc-proceso.js?v=20261209-5';
 import {resolveAqlInspection, decideAqlInspection, resolveAqlForLetter, recommendInspectionSwitch} from './aql-engine.js';
 import {enqueue, pending, acknowledge, removeJobs} from './sync-store.js';
 import {buildExpertAnswer} from './ai-expert.js';
@@ -82,12 +82,13 @@ const nscLive=mountNsc($('#nsc'),{
  getApp:()=>firebaseApp,
  // Se guardan en piscinasEventos (colección ya habilitada en la base, solo agrega) marcados modulo:'nsc'.
  push:(id,data)=>{requireWriteAccess();return setDoc(doc(db,'piscinasEventos',id),{...data,modulo:'nsc',createdAtServer:serverTimestamp()})},
+ firma:()=>firmaToken(),firmante:()=>firmaActual()?.nombre||'',ensureFirma:()=>ensureFirma(),
  pull:async()=>{const result=await getDocs(collection(db,'piscinasEventos'));return result.docs.map(d=>({...d.data(),id:d.id})).filter(e=>e.modulo==='nsc')}
 });
 const pools=mountPools($('#piscinas'),{
  user:()=>currentUser,
  receptions:()=>records,
- push:(id,data)=>{requireWriteAccess();return setDoc(doc(db,'piscinasEventos',id),{...data,createdAtServer:serverTimestamp()})},
+ push:(id,data)=>{requireWriteAccess();const t=data._firma||firmaToken();return setDoc(doc(db,'piscinasEventos',id),{...data,...(t?{_firma:t}:{}),createdAtServer:serverTimestamp()})},
  pull:async()=>{const result=await getDocs(collection(db,'piscinasEventos'));return result.docs.map(d=>({...d.data(),id:d.id})).filter(e=>e.modulo!=='nsc')},
  changed:()=>{if(currentUser)pendingStatus()},
  upload:(path,blob)=>cloud.upload(path,blob),
@@ -146,6 +147,60 @@ function updateHeaderInfo(){
  const uc=$('.qh-userbar .qh-usercopy');if(uc)uc.innerHTML=`<b>${esc(name)}</b><span>${esc(ROLE_LABELS[currentRole]||'')}</span>`;
 }
 setInterval(()=>{if(currentUser)updateHeaderInfo()},60000);
+// ── BRC · Firma personal con PIN («firma de turno») ──
+// Cuentas de área (usuario@usuarios…): cada control elige su nombre y su PIN; lo que registra queda firmado por esa persona.
+const firmaKey=()=>currentUser?.uid?`acsa_firma_${currentUser.uid}`:'';
+function firmaActual(){try{const f=JSON.parse(localStorage.getItem(firmaKey())||'null');if(f&&f.expira>Date.now())return f;if(f)localStorage.removeItem(firmaKey())}catch{}return null}
+const firmaToken=()=>firmaActual()?.firma||'';
+const isAreaAccount=()=>String(currentUser?.email||'').toLowerCase().endsWith('@'+AREA_USER_DOMAIN);
+function clearFirma(){try{const k=firmaKey();if(k)localStorage.removeItem(k)}catch{}renderFirmaChip()}
+async function apiCall(path,opts={}){
+ const r=await fetch(new URL(path,new URL(window.ACSA_API_BASE_URL,location.href)),{...opts,headers:{authorization:'Bearer '+await currentUser.getIdToken(),...(opts.body?{'content-type':'application/json'}:{}),...(opts.headers||{})}});
+ let d={};try{d=await r.json()}catch{}
+ if(!r.ok)throw new Error(d.error||`Error ${r.status}`);return d;
+}
+function renderFirmaChip(){
+ let chip=$('#firmaChip');const show=currentUser&&!clientMode&&['administrador','calidad'].includes(currentRole);
+ if(!show){chip?.remove();return}
+ if(!chip){chip=document.createElement('button');chip.id='firmaChip';chip.type='button';chip.className='firma-chip';chip.onclick=()=>void openFirmaDialog();$('#accountBtn')?.before(chip)}
+ const f=firmaActual();chip.classList.toggle('off',!f);chip.innerHTML=f?`✍ <b>${esc(f.nombre)}</b>`:'✍ <b>Firmar turno</b>';chip.title=f?'Registros firmados por esta persona · toca para cambiar':'Elige tu nombre e ingresa tu PIN';
+}
+let firmaDialogOpen=null;
+function openFirmaDialog(){
+ if(firmaDialogOpen)return firmaDialogOpen;
+ firmaDialogOpen=new Promise(resolve=>{
+  const d=document.createElement('dialog');d.className='confirm-dialog firma-dialog';
+  d.innerHTML=`<form novalidate><div class="firma-top"><h3>¿Quién está registrando?</h3><button type="button" class="ghost" data-x aria-label="Cerrar">✕</button></div><p class="muted">Tu nombre y tu PIN personal firman lo que registres en este turno (BRC). Nadie más debe conocer tu PIN.</p><div class="firma-list" data-list><p class="muted">Cargando…</p></div><div data-pin hidden><p class="firma-who"></p><label data-l1>PIN<input name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off"></label><label data-l2 hidden>Repetir PIN<input name="pin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off"></label><p class="firma-err" role="alert"></p><div class="firma-actions"><button type="button" class="secondary" data-back>Volver</button><button type="submit" class="primary" data-ok>Firmar</button></div></div></form>`;
+  document.body.appendChild(d);
+  const done=v=>{try{d.close()}catch{}d.remove();firmaDialogOpen=null;renderFirmaChip();resolve(v)};
+  d.querySelector('[data-x]').onclick=()=>done(null);d.addEventListener('cancel',e=>{e.preventDefault();done(null)});
+  const list=d.querySelector('[data-list]'),pinBox=d.querySelector('[data-pin]'),err=d.querySelector('.firma-err'),f=d.querySelector('form');let sel=null;
+  d.querySelector('[data-back]').onclick=()=>{sel=null;pinBox.hidden=true;list.hidden=false};
+  apiCall('/api/firma/firmantes').then(({firmantes})=>{
+   const act=firmantes.filter(x=>x.activo);
+   list.innerHTML=act.length?act.map((x,i)=>`<button type="button" class="firma-name" data-i="${i}"><b>${esc(x.nombre)}</b><small>${x.bloqueado?'Bloqueado 15 min':x.tienePin?'Con PIN':'Crear PIN'}</small></button>`).join(''):`<p class="muted">Aún no hay personas en la lista. ${currentRole==='administrador'?'Agrégalas en Usuarios › Firmas personales.':'Pide a la Administración que te agregue.'}</p>`;
+   list.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{sel=act[Number(b.dataset.i)];list.hidden=true;pinBox.hidden=false;err.textContent='';f.pin.value='';f.pin2.value='';
+    d.querySelector('.firma-who').innerHTML=sel.tienePin?`<b>${esc(sel.nombre)}</b> · ingresa tu PIN`:`<b>${esc(sel.nombre)}</b> · crea tu PIN personal (4 a 6 números)`;
+    d.querySelector('[data-l2]').hidden=sel.tienePin;d.querySelector('[data-ok]').textContent=sel.tienePin?'Firmar':'Crear PIN y firmar';setTimeout(()=>f.pin.focus(),30)});
+  }).catch(e=>{list.innerHTML=`<p class="firma-err">${esc(navigator.onLine?e.message:'Sin internet: la firma se activa con conexión.')}</p>`});
+  f.onsubmit=async e=>{e.preventDefault();if(!sel)return;err.textContent='';const pin=f.pin.value.trim();
+   if(!/^\d{4,6}$/.test(pin))return err.textContent='El PIN son 4 a 6 números.';
+   if(!sel.tienePin&&pin!==f.pin2.value.trim())return err.textContent='Los PIN no coinciden.';
+   const btn=d.querySelector('[data-ok]');btn.disabled=true;
+   try{const r=sel.tienePin?await apiCall('/api/firma/sesion',{method:'POST',body:JSON.stringify({id:sel.id,pin})}):await apiCall('/api/firma/pin',{method:'POST',body:JSON.stringify({id:sel.id,nuevo:pin})});
+    localStorage.setItem(firmaKey(),JSON.stringify({firma:r.firma,nombre:r.nombre,expira:r.expira}));loginDiagnostic('FIRMA DE TURNO',{firmante:r.nombre});done(r.firma)}
+   catch(x){err.textContent=x.message}finally{btn.disabled=false}};
+  d.showModal();
+ });
+ return firmaDialogOpen;
+}
+/** Para guardar: en cuentas de área exige firma de turno (sin internet se guarda y queda «sin firma»). */
+async function ensureFirma(){
+ const t=firmaToken();if(t||!isAreaAccount()||!['administrador','calidad'].includes(currentRole))return t;
+ if(!navigator.onLine)return '';
+ const r=await openFirmaDialog();if(!r)throw new Error('Registro no guardado: falta tu firma (nombre y PIN).');return r;
+}
+
 // Cliente externo (p. ej. NDS): el servidor decide (perfil «consulta» + acceso de cliente). Solo ve su informe NSC.
 const clientKey=u=>u?.uid?`acsa_cliente_${u.uid}`:'';
 const cachedClient=u=>{try{return JSON.parse(localStorage.getItem(clientKey(u))||'null')?.cliente||null}catch{return null}};
@@ -196,6 +251,7 @@ async function showApp(u){
  try{void syncPendingMedia().catch(error=>console.error('Evidencias pendientes al ingresar',error))}catch(error){console.error('Inicio de sincronización de evidencias',error)}
  try{await restoreDrafts()}catch(error){console.error('Recuperación de borradores al ingresar',error)}
  try{renderAll()}catch(error){console.error('Renderizado inicial de la aplicación',error)}
+ try{renderFirmaChip();if(isAreaAccount()&&['administrador','calidad'].includes(currentRole)&&!firmaToken()&&navigator.onLine)void openFirmaDialog()}catch(error){console.error('Firma de turno',error)}
 }
 function showLogin(message=''){$('#clienteView')?.classList.add('hidden');stopRealtimeSync();if(corporateMailTimer){clearInterval(corporateMailTimer);corporateMailTimer=null}invoiceCandidates=[];if($('#invoiceInbox'))$('#invoiceInbox').textContent='';if($('#invoiceStatus'))$('#invoiceStatus').textContent='';$('#pendingView').classList.add('hidden');currentUser=null;currentRole='';storageOwner=null;records=[];requirements=[];ovCache=[];lifeReports=[];lifeLevantamientos=[];generatedDocs=[];aqlInspections=[];resetWorkspace();renderAll();void pools.refresh();$('#appView').classList.add('hidden');$('#loginView').classList.remove('hidden');if(message&&$('#loginMsg'))$('#loginMsg').textContent=message}
 function showPending(u,message=''){$('#clienteView')?.classList.add('hidden');currentUser=u;$('#loginView').classList.add('hidden');$('#appView').classList.add('hidden');$('#pendingView').classList.remove('hidden');$('#pendingEmail').textContent=u?.email||'';$('#pendingMsg').textContent=message;$('#resendVerificationBtn')?.classList.toggle('hidden',Boolean(u?.emailVerified));const status=$('#pendingStatus');if(status)status.textContent=u?.emailVerified?'Estado: autorización pendiente o en revisión':'Estado: correo sin verificar'}
@@ -398,7 +454,18 @@ async function openAccountDialog(){
   catch(err){e.target.disabled=false;m.style.color='var(--bad)';m.textContent=`No se pudo enviar la solicitud: ${authErrorMessage(err)}`}});
  dlg.showModal();
 }
-async function signOutWithReason(reason){loginDiagnostic('SIGNOUT TRIGGERED',{reason});return signOut(auth)}
+// BRC 3.3 · Cierre automático por inactividad (30 min). Sin internet no se cierra (el reingreso necesita conexión): se cierra al volver la señal.
+const IDLE_LIMIT_MS=30*60*1000,IDLE_WARN_MS=60*1000;let idleLast=Date.now(),idleBar=null;
+function idleTouch(){idleLast=Date.now();if(idleBar){idleBar.remove();idleBar=null}}
+['pointerdown','keydown','wheel','touchstart'].forEach(ev=>window.addEventListener(ev,idleTouch,{passive:true,capture:true}));
+function idleCheck(){
+ if(!auth?.currentUser){idleLast=Date.now();return}
+ const left=IDLE_LIMIT_MS-(Date.now()-idleLast);
+ if(left<=0){if(!navigator.onLine)return;idleBar?.remove();idleBar=null;clientMode=false;loginDiagnostic('IDLE TIMEOUT',{minutes:30});void signOutWithReason('inactividad 30 min').then(()=>{const m=$('#loginMsg');if(m)m.textContent='Sesión cerrada por 30 minutos sin uso (seguridad BRC). Vuelve a ingresar.'});return}
+ if(left<=IDLE_WARN_MS&&!idleBar){idleBar=document.createElement('div');idleBar.className='idle-bar';idleBar.innerHTML='<span>La sesión se cerrará en 1 minuto por inactividad.</span><button type="button" class="primary">Seguir conectado</button>';idleBar.querySelector('button').onclick=idleTouch;document.body.appendChild(idleBar)}
+}
+setInterval(idleCheck,15000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')idleCheck()});window.addEventListener('online',idleCheck);
+async function signOutWithReason(reason){clearFirma();loginDiagnostic('SIGNOUT TRIGGERED',{reason});return signOut(auth)}
 $('#pendingLogoutBtn')?.addEventListener('click',()=>signOutWithReason('user selected Use another account'));
 $('#resendVerificationBtn')?.addEventListener('click',async()=>{
  const user=auth?.currentUser,msg=$('#pendingMsg');
@@ -589,7 +656,7 @@ function normalizeQuinoaBoancaName(){
 }
 $('#firebaseStatus').onclick=async()=>{await syncCloud();alert($('#firebaseStatus').title)};
 
-function go(id){if(id==='usuarios')void renderPendingUsers();if(id==='nsc')nscLive.refresh();if(id==='auditoria')void loadAudit();$$('.view').forEach(v=>v.classList.remove('active-view'));$('#'+id)?.classList.add('active-view');const activeKind=id==='despacho'?($('#despachoForm [name=\"kind\"]')?.value||'nacional'):(id==='recepcion'?($('#recepcionForm [name=\"kind\"]')?.value||'materiales'):'');$$('.side button').forEach(b=>{const processGroup=['procesos','piscinas','retail','nsc'].includes(id)&&b.dataset.view==='procesos';const sameView=b.dataset.view===id||processGroup;const sameKind=!b.dataset.kind||!activeKind||b.dataset.kind===activeKind;b.classList.toggle('active',sameView&&sameKind)});document.body.classList.remove('menu-open');scrollTo(0,0);renderAll()}
+function go(id){if(id==='usuarios'){void renderPendingUsers();void renderFirmaAdmin();void renderBrcStatus()}if(id==='nsc')nscLive.refresh();if(id==='auditoria')void loadAudit();$$('.view').forEach(v=>v.classList.remove('active-view'));$('#'+id)?.classList.add('active-view');const activeKind=id==='despacho'?($('#despachoForm [name=\"kind\"]')?.value||'nacional'):(id==='recepcion'?($('#recepcionForm [name=\"kind\"]')?.value||'materiales'):'');$$('.side button').forEach(b=>{const processGroup=['procesos','piscinas','retail','nsc'].includes(id)&&b.dataset.view==='procesos';const sameView=b.dataset.view===id||processGroup;const sameKind=!b.dataset.kind||!activeKind||b.dataset.kind===activeKind;b.classList.toggle('active',sameView&&sameKind)});document.body.classList.remove('menu-open');scrollTo(0,0);renderAll()}
 
 // Asistente de Calidad e Inocuidad basado en datos sincronizados
 function qualityAiSnapshot(){
@@ -1108,15 +1175,29 @@ async function enqueueAudit(entityCollection,entityId,action,extra={}){
  const id=`${Date.now()}_${Math.random().toString(36).slice(2,10)}`;
  const safeExtra={};
  for(const key of ['fromState','toState','evidenceName','evidenceLabel','reason','product','batch','result','authorizedBy','authorizedRole','scope'])if(extra[key]!=null)safeExtra[key]=String(extra[key]).slice(0,1000);
- const event={id,entityCollection:String(entityCollection),entityId:String(entityId),action,atClient:new Date().toISOString(),byUid:currentUser.uid,by:currentUser.email||'',byName:currentUser.displayName||currentUser.email||'',role:String(currentRole||'calidad').toLowerCase(),...safeExtra};
+ const event={id,entityCollection:String(entityCollection),entityId:String(entityId),action,atClient:new Date().toISOString(),byUid:currentUser.uid,by:currentUser.email||'',byName:firmaActual()?.nombre||currentUser.displayName||currentUser.email||'',role:String(currentRole||'calidad').toLowerCase(),...safeExtra,...(firmaToken()?{_firma:firmaToken()}:{})};
  await enqueue(currentUser.uid,'qualityAudit',id,event);
 }
 function clearEvidenceInputs(form){if(!form)return;form.querySelectorAll('input[type="file"]').forEach(input=>{input.value='';try{renderPhotoSelection(input)}catch{}const count=form.querySelector(`[data-photo-for="${input.name}"]`);if(count)count.textContent=input.name==='adjuntos'?'Sin archivos':'Sin fotos'})}
 async function saveRecord(type,data,form=null,opts={}){
+ if(form||opts.askReason)await ensureFirma();
+ // Edición manual de un registro existente: el motivo se pide antes de tomar la cola.
+ if((form||opts.askReason)&&!opts.auditReason&&data?.id&&data.estado!=='Anulado'){const prev=records.find(x=>x.id===data.id);if(prev&&!prev._isNew){const f=dataFieldsChanged(prev,data);if(f.length){const m=await askChangeReason(f);if(m===null)throw new Error('Cambio no guardado: el motivo es obligatorio.');opts={...opts,auditReason:m}}}}
  const lockId=String(data?.id||'');
  return lockId?withRecordLock(lockId,()=>saveRecordUnlocked(type,data,form,opts)):saveRecordUnlocked(type,data,form,opts);
 }
 const RECORD_CONTINUITY_FIELDS=['evidenciasRetiradas','revisionEvidencia','historialRevisionEvidencia','conformado'];
+// BRC 3.3 · Toda modificación de datos de un registro ya guardado exige motivo. Mismos campos de flujo que el servidor (data-policy).
+const REASON_FREE_FIELDS=new Set(['revision','updatedAtServer','updatedBy','updatedByName','updatedAt','lastAuditId','revisionEvidencia','historialRevisionEvidencia','evidenciasRetiradas','conformado','anuladoPor','anuladoAt','motivoAnulacion','fechaAnulacion','observaciones','evidencias','_pending','_isNew','_needsServerCreated','createdAtServer']);
+function dataFieldsChanged(prev,next){const same=(a,b)=>JSON.stringify(a??null)===JSON.stringify(b??null);return [...new Set([...Object.keys(prev||{}),...Object.keys(next||{})])].filter(k=>!REASON_FREE_FIELDS.has(k)&&!k.startsWith('_')&&!same(prev?.[k],next?.[k]))}
+function askChangeReason(fields){return new Promise(resolve=>{
+ const d=document.createElement('dialog');d.className='confirm-dialog reason-dialog';
+ d.innerHTML=`<form method="dialog"><h3>Motivo del cambio</h3><p class="muted">El registro ya estaba guardado. Por BRC, toda corrección queda en el historial con su motivo.</p>${fields.length?`<p class="reason-fields">Campos modificados: <b>${fields.slice(0,8).map(esc).join(', ')}${fields.length>8?'…':''}</b></p>`:''}<label>Motivo<textarea name="m" rows="3" maxlength="1000" required placeholder="Ej.: error de digitación en la humedad; se corrige según ficha"></textarea></label><p class="reason-err" role="alert"></p><div class="reason-actions"><button type="button" class="secondary" data-c>Cancelar</button><button type="submit" class="primary">Guardar con motivo</button></div></form>`;
+ document.body.appendChild(d);const done=v=>{try{d.close()}catch{}d.remove();resolve(v)};
+ d.querySelector('[data-c]').onclick=()=>done(null);d.addEventListener('cancel',e=>{e.preventDefault();done(null)});
+ d.querySelector('form').onsubmit=e=>{e.preventDefault();const v=e.target.m.value.trim();if(v.length<5){d.querySelector('.reason-err').textContent='Escribe el motivo (mínimo 5 letras).';return}done(v)};
+ d.showModal();setTimeout(()=>d.querySelector('textarea').focus(),50);
+})}
 async function saveRecordUnlocked(type,data,form=null,opts={}){
  if(!currentUser)throw new Error('Inicie sesión antes de guardar.');
  requireWriteAccess();
@@ -1146,6 +1227,8 @@ async function saveRecordUnlocked(type,data,form=null,opts={}){
  delete rec._pending;
  if(RECORD_CONFORME_STATES.includes(rec.estado)||previous?.conformado===true)rec.conformado=true;
  if(opts.auditReason&&!audit.reason)audit.reason=String(opts.auditReason).slice(0,1000);
+ {const t=firmaToken();if(t){audit._firma=t;audit.byName=firmaActual()?.nombre||audit.byName}}
+ if(!audit.reason&&previous&&['actualización','cambio_estado'].includes(action)&&dataFieldsChanged(previous,rec).length)audit.reason=`Actualización automática del sistema (${type})`;
  await enqueue(currentUser.uid,'qualityRecords',id,{...rec,_atomicAudit:audit});
  rec._pending=true;const ix=records.findIndex(x=>x.id===id);if(ix>=0)records[ix]=rec;else records.unshift(rec);
  try{local.set('acsa_records',records)}catch(error){console.warn('Registro recuperable desde la cola local.',error)}
@@ -2922,7 +3005,7 @@ async function renderPendingUsers(){
  host.textContent='Cargando usuarios…';
  try{
   const snap=await getDocs(collection(db,'usuariosAutorizados'));
-  let clientes=new Map();try{clientes=new Map((await getDocs(collection(db,'accesoClientes'))).docs.map(d=>[d.id,d.data()]))}catch(e){console.warn('Accesos de cliente',e)}
+  const clientes=new Map();await Promise.all(snap.docs.filter(d=>(d.data().rol||'')==='consulta').map(async d=>{try{const c=await getDoc(doc(db,'mailProcessing','accesoCliente_'+d.id.toLowerCase()));if(c.exists())clientes.set(d.id.toLowerCase(),c.data())}catch(e){console.warn('Acceso de cliente',e)}}));
   const users=snap.docs.map(d=>({...d.data(),email:d.id})).map(x=>{const c=clientes.get(x.email.toLowerCase());return c?.activo===true&&x.rol==='consulta'?{...x,rol:'cliente',cliente:c.cliente}:{...x,clienteAntes:c}}).sort((a,b)=>(b.solicitudRol==='calidad'&&b.rol==='consulta')-(a.solicitudRol==='calidad'&&a.rol==='consulta')||String(a.nombre||a.email).localeCompare(String(b.nombre||b.email),'es'));
   const nReq=users.filter(x=>x.solicitudRol==='calidad'&&x.rol==='consulta').length;
   host.innerHTML=(nReq?`<p class="user-req-banner">🔔 ${nReq} solicitud(es) de perfil Control de Calidad por revisar.</p>`:'')+users.map((x,i)=>`<div class="user-request${x.solicitudRol==='calidad'&&x.rol==='consulta'?' has-request':''}"><div><b>${esc(x.nombre||'Sin nombre')}</b><span>${esc(x.email)}</span><small>${x.activo===true?'Activo':'Pendiente / desactivado'}</small>${x.solicitudRol==='calidad'&&x.rol==='consulta'?`<small class="user-req-tag">Solicita perfil Control de Calidad</small><button type="button" class="primary" data-approve-user="${i}">Aprobar como Control de Calidad</button>`:''}<button type="button" class="ghost user-reset" data-reset-user="${i}">Enviar enlace para cambiar contraseña</button></div><select data-role="${i}">${[['administrador','Administración'],['calidad','Control de Calidad'],['gerencia','Gerencia (solo lectura)'],['consulta','Consulta'],['cliente','Cliente externo (solo informe NSC)']].map(([value,label])=>`<option value="${value}" ${(['administrador','calidad','gerencia','consulta','cliente'].includes(x.rol)?x.rol:'consulta')===value?'selected':''}>${label}</option>`).join('')}</select><input type="text" data-client="${i}" maxlength="120" placeholder="Nombres del cliente, separados por coma (ej. NDS, Nueces del Sur)" value="${esc(x.cliente||x.clienteAntes?.cliente||'')}" ${x.rol==='cliente'?'':'hidden'}><label><input type="checkbox" data-active="${i}" ${x.activo===true?'checked':''}> Habilitado</label><button class="primary" data-save-user="${i}">Guardar perfil</button></div>`).join('')||'<p>No hay usuarios registrados.</p>';
@@ -2945,12 +3028,45 @@ async function renderPendingUsers(){
    if(x.email.toLowerCase()===currentUser.email.toLowerCase()&&(rol!=='administrador'||!activo))return alert('Tu cuenta debe conservar el perfil Administrador habilitado. Otro administrador puede cambiarlo.');
    btn.disabled=true;
    try{const perfil=rol==='cliente'?'consulta':rol;await setDoc(doc(db,'usuariosAutorizados',x.email),{rol:perfil,activo,...(perfil!=='consulta'&&x.solicitudRol?{solicitudRol:''}:{}),updatedAt:serverTimestamp(),updatedBy:currentUser.email},{merge:true});
-    if(rol==='cliente'||x.rol==='cliente'||x.clienteAntes)await setDoc(doc(db,'accesoClientes',x.email.toLowerCase()),{cliente:rol==='cliente'?cliente:(x.cliente||x.clienteAntes?.cliente||'—'),activo:rol==='cliente'&&activo,updatedBy:currentUser.email,updatedAt:serverTimestamp()});try{await enqueueAudit('usuariosAutorizados',x.email,'autorización',{scope:'perfil de usuario',fromState:`${x.rol||''}/${x.activo===true?'activo':'inactivo'}`,toState:`${rol}/${activo?'activo':'inactivo'}`});void flushPending()}catch(e){console.warn('Auditoría de perfil',e)}await renderPendingUsers()}
+    if(rol==='cliente'||x.rol==='cliente'||x.clienteAntes)await setDoc(doc(db,'mailProcessing','accesoCliente_'+x.email.toLowerCase()),{cliente:rol==='cliente'?cliente:(x.cliente||x.clienteAntes?.cliente||'—'),activo:rol==='cliente'&&activo,updatedBy:currentUser.email,updatedAt:serverTimestamp()});try{await enqueueAudit('usuariosAutorizados',x.email,'autorización',{scope:'perfil de usuario',fromState:`${x.rol||''}/${x.activo===true?'activo':'inactivo'}`,toState:`${rol}/${activo?'activo':'inactivo'}`});void flushPending()}catch(e){console.warn('Auditoría de perfil',e)}await renderPendingUsers()}
    catch(error){alert(`No se pudo guardar el perfil: ${authErrorMessage(error)}`);btn.disabled=false}
   });
  }catch(error){host.textContent=`No se pudieron cargar los usuarios: ${authErrorMessage(error)}`}
 }
 $('#refreshUsersBtn')?.addEventListener('click',renderPendingUsers);
+// Panel «Seguridad de registros · BRCGS 3.3».
+async function renderBrcStatus(){
+ const host=$('#brcStatus');if(!host)return;
+ let resp=null,firm=null;
+ try{const snap=await getDoc(doc(db,'systemStatus','respaldoDiario'));resp=snap.exists()?snap.data():null}catch(e){console.warn('Estado respaldo',e)}
+ try{firm=(await apiCall('/api/firma/firmantes')).firmantes.filter(x=>x.activo)}catch(e){console.warn('Firmantes',e)}
+ const hoy=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Santiago'});
+ const age=resp?.fecha?Math.round((Date.parse(hoy)-Date.parse(resp.fecha))/86400000):null;
+ const respOk=resp?.ok&&resp.pruebaRestauracion==='ok'&&age!==null&&age<=1;
+ const dmy=d=>String(d||'').split('-').reverse().join('-');
+ const card=(st,t,b,d)=>`<div class="brc-card ${st}"><span class="brc-dot"></span><div><b>${t}</b><p>${b}</p>${d?`<small>${d}</small>`:''}</div></div>`;
+ const sinPin=firm?firm.filter(x=>!x.tienePin).length:0;
+ host.innerHTML=[
+  card(respOk?'ok':resp?'bad':'warn','Respaldo diario',resp?(resp.ok?`Último: ${dmy(resp.fecha)} · ${resp.documentos.toLocaleString('es-CL')} documentos · restauración probada ${resp.pruebaRestauracion==='ok'?'✔':'✘'}`:`Falló el ${dmy(resp.fecha)}: ${esc(resp.pruebaRestauracion)}`):'Aún no corre el primero (todos los días 02:17).','Copia completa fuera de la base, guardada 90 días, con prueba de restauración automática.'),
+  card('ok','Retención','Sin borrado físico: «Borrar» solo oculta y deja motivo; la anulación exige Administración y motivo.','Los registros se conservan más allá de vida útil + 12 meses.'),
+  card('ok','Motivo de cada cambio','Corregir un registro guardado pide el motivo y queda en su historial con el valor anterior y el nuevo.','Análisis NSC: la versión anterior se conserva.'),
+  card('ok','Historial','Cada registro muestra quién, cuándo, qué cambió y por qué (pestaña Historial).',''),
+  card(firm&&firm.length&&!sinPin?'ok':'warn','Firma personal con PIN',firm?(firm.length?`${firm.length} persona${firm.length>1?'s':''} · ${sinPin?sinPin+' aún sin PIN':'todas con PIN'}`:'Agrega a los controles abajo, en «Firmas personales».'):'No se pudo leer la lista.','Cuentas de área: cada registro queda firmado por la persona.'),
+  card('ok','Cierre por inactividad','La sesión se cierra sola tras 30 minutos sin uso (avisa 1 minuto antes).','Sin internet no se cierra, para no dejar a planta sin acceso.')
+ ].join('');
+}
+// Firmas personales (PIN): lista para la Administración.
+async function renderFirmaAdmin(){
+ const host=$('#firmaAdminList');if(!host||currentRole!=='administrador')return;const msg=$('#firmaAdminMsg');
+ host.innerHTML='<p class="muted">Cargando…</p>';
+ try{const {firmantes}=await apiCall('/api/firma/firmantes');
+  host.innerHTML=firmantes.length?firmantes.map((x,i)=>`<div class="firma-row${x.activo?'':' off'}"><b>${esc(x.nombre)}</b><span class="firma-state ${x.tienePin?'ok':'warn'}">${!x.activo?'Desactivada':x.bloqueado?'Bloqueada 15 min':x.tienePin?'PIN creado':'Sin PIN aún'}</span><button type="button" class="ghost" data-reset="${i}" ${x.tienePin?'':'disabled'}>Reiniciar PIN</button><button type="button" class="ghost" data-act="${i}">${x.activo?'Desactivar':'Activar'}</button></div>`).join(''):'<p class="muted">Agrega a cada control de calidad para que firme con su PIN.</p>';
+  host.querySelectorAll('[data-reset]').forEach(b=>b.onclick=async()=>{const x=firmantes[Number(b.dataset.reset)];if(!confirm(`¿Reiniciar el PIN de ${x.nombre}? Deberá crear uno nuevo al firmar.`))return;try{await apiCall('/api/firma/reset',{method:'POST',body:JSON.stringify({id:x.id})});void renderFirmaAdmin()}catch(e){msg.textContent=e.message}});
+  host.querySelectorAll('[data-act]').forEach(b=>b.onclick=async()=>{const x=firmantes[Number(b.dataset.act)];try{await apiCall('/api/firma/activo',{method:'POST',body:JSON.stringify({id:x.id,activo:!x.activo})});void renderFirmaAdmin()}catch(e){msg.textContent=e.message}});
+ }catch(e){host.innerHTML=`<p class="firma-err">${esc(e.message)}</p>`}
+}
+$('#firmaAddForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=e.target,msg=$('#firmaAdminMsg');msg.textContent='';
+ try{await apiCall('/api/firma/alta',{method:'POST',body:JSON.stringify({nombre:f.nombre.value})});f.reset();void renderFirmaAdmin()}catch(err){msg.textContent=err.message}});
 // Crear usuario de cliente externo (p. ej. NDS). Se crea en una instancia aparte de Firebase para no cerrar la sesión de la Administradora.
 $('#cliNewForm')?.addEventListener('submit',async e=>{
  e.preventDefault();const f=e.target,m=$('#cliNewMsg'),say=(t,ok)=>{m.textContent=t;m.style.color=ok?'var(--ok)':'var(--bad)'};
@@ -2968,7 +3084,7 @@ $('#cliNewForm')?.addEventListener('submit',async e=>{
   try{if(nombre)await updateProfile(cred.user,{displayName:nombre})}catch{}
   const uid=cred.user.uid;await signOut(altaAuth);
   await setDoc(doc(db,'usuariosAutorizados',email),{email,uid,nombre:nombre||email,rol:'consulta',activo:true,createdAt:serverTimestamp(),createdBy:currentUser.email});
-  await setDoc(doc(db,'accesoClientes',email),{cliente:clientes,activo:true,updatedBy:currentUser.email,updatedAt:serverTimestamp()});
+  await setDoc(doc(db,'mailProcessing','accesoCliente_'+email),{cliente:clientes,activo:true,updatedBy:currentUser.email,updatedAt:serverTimestamp()});
   try{await enqueueAudit('usuariosAutorizados',email,'autorización',{scope:'usuario de cliente externo',fromState:'nuevo',toState:`cliente ${clientes}`});void flushPending()}catch(err){console.warn('Auditoría',err)}
   f.elements.pw.value='';f.elements.pw2.value='';
   say(`Listo. Usuario: ${email.endsWith('@'+AREA_USER_DOMAIN)?email.split('@')[0]:email} · entra con la contraseña inicial y la cambia en «Cambiar contraseña».`,true);
@@ -3166,7 +3282,7 @@ async function viewOperationalRecord(id){
  openRecordDetail(r,{kindLabel:recordKindLabel(r),title:recordTitle(r),party:recordParty(r),lot:recordLot(r),dateIso:recordDateIso(r),sync:recordSyncState(r),
   evidence:items,retired:r.evidenciasRetiradas||[],labelFor:k=>formLabel(form,k),canEdit:editPermission(r),catalog:complianceCatalog(),
   audit:async()=>{if(currentUser&&db&&navigator.onLine){try{const snap=await getDocs(collection(db,'qualityAudit'));qualityAudit=snap.docs.map(d=>({...d.data(),id:d.id}))}catch(e){if(!qualityAudit.length)throw e}}
-   return qualityAudit.filter(a=>a.entityCollection==='qualityRecords'&&String(a.entityId)===String(r.id)).sort((a,b)=>auditTime(a)-auditTime(b)).map(a=>({action:a.action,user:a.byName||a.by,at:auditTime(a).toISOString(),reason:a.reason,changes:a.changes}))},
+   return qualityAudit.filter(a=>a.entityCollection==='qualityRecords'&&String(a.entityId)===String(r.id)).sort((a,b)=>auditTime(a)-auditTime(b)).map(a=>({action:a.action,user:a.firmadoPor?`${a.firmadoPor} ✍ (cuenta ${a.by})`:(a.byName||a.by),at:auditTime(a).toLocaleString('es-CL',{timeZone:'America/Santiago'}),reason:a.reason,changes:a.changes}))},
   onEdit:()=>editOperationalRecord(r.id),onExcel:isRg?()=>openReceptionBook(r.kind,r.id):null,onOriginal:importedFor(r)[0]?()=>viewImportedOriginal(importedFor(r)[0]):null,
   downloadLabel:isRg?'Descargar Excel':'Descargar PDF',onDownload:()=>{if(isRg)return downloadReceptionExcel(r).catch(e=>alert('No se pudo descargar el Excel: '+e.message));if(r.type==='retail')return void exportRetailPdf(r);makePdf(r,false).catch(e=>alert('No se pudo generar el PDF: '+e.message))}});
 }
@@ -3340,7 +3456,7 @@ function openSignDialog(id){
  document.body.appendChild(d);d.showModal();const close=()=>{try{d.close()}catch{}d.remove()};d.querySelector('[data-qhv-close]').onclick=close;
  d.querySelector('form').onsubmit=async e=>{e.preventDefault();const f=e.target,err=d.querySelector('.rv-error');err.textContent='';
   try{const next=signDecision(r,{key:f.decision.value,motivo:f.motivo.value,user:currentUser.email,name:currentUser.displayName||currentUser.email});
-   f.querySelector('[type=submit]').disabled=true;await saveRecord(r.type,next);close();renderAll()}
+   f.querySelector('[type=submit]').disabled=true;await saveRecord(r.type,next,null,{auditReason:`Decisión: ${RV_LABEL[f.decision.value]||f.decision.value}${f.motivo.value.trim()?' — '+f.motivo.value.trim():''}`});close();renderAll()}
   catch(ex){err.textContent=ex.message;f.querySelector('[type=submit]').disabled=false}};
 }
 async function markLabSample(id){const r=records.find(x=>x.id===id);if(!r)return;const lab=prompt('Laboratorio al que se envió la muestra (por ejemplo ALS, Analab):','');if(lab===null)return;
@@ -3391,7 +3507,7 @@ async function blobToDataUrl(blob){return new Promise((ok,ko)=>{const r=new File
 initReclamos({
  records:()=>records,canWrite:()=>canCurrentUserWrite(),newId:()=>uid(),
  userName:()=>String(currentUser?.displayName||currentUser?.email||'').trim(),
- save:data=>saveRecord('reclamo',data,null,{evidencias:Array.isArray(data.evidencias)?data.evidencias:[]}),
+ save:data=>saveRecord('reclamo',data,null,{askReason:true,evidencias:Array.isArray(data.evidencias)?data.evidencias:[]}),
  attachPhotos:async(files,id)=>{const out=[];for(const file of files){const prepared=await prepareRgPhoto(file),localPhotoId=await rgPhotoPut(prepared,id,'Foto reclamo','reclamo');out.push({name:prepared.name||file.name,type:prepared.type||file.type,size:prepared.size||file.size,localPhotoId,storagePath:`reclamos/${id}/${clean(prepared.name||file.name)}`,localOnly:true,uploadPending:true,driveFileId:'',driveUrl:'',label:'Foto reclamo'})}return out},
  photosFor:async r=>{const out=[];for(const e of (r.evidencias||[]).slice(0,6)){try{const blob=(await rgPhotoGet(e.localPhotoId))?.blob||await remoteBlobFromMeta(e);if(blob)out.push({data:await blobToDataUrl(blob),format:/png/i.test(blob.type)?'PNG':'JPEG'})}catch(err){console.warn('Foto reclamo',err)}}return out},
  logo:async()=>{try{return await blobToDataUrl(await (await fetch('./assets/globalfood-logo.png')).blob())}catch{return null}}
