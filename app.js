@@ -12,7 +12,7 @@ import {openDailyMail} from './daily-mail.js?v=20261116-1';
 import {personKey,reviewAuthors} from './review-identity.js';
 import {chileToday, lifeStatus} from './life-engine.js';
 import {mountPools} from './piscinas.js?v=20261202-2';
-import {mountNsc} from './nsc-proceso.js?v=20261209-3';
+import {mountNsc} from './nsc-proceso.js?v=20261209-4';
 import {resolveAqlInspection, decideAqlInspection, resolveAqlForLetter, recommendInspectionSwitch} from './aql-engine.js';
 import {enqueue, pending, acknowledge, removeJobs} from './sync-store.js';
 import {buildExpertAnswer} from './ai-expert.js';
@@ -21,7 +21,7 @@ import {evaluateAuthAccess,isAuthCacheFresh} from './auth-access.js';
 import {buildRg063Workbook,buildRg001OriginalWorkbook,calculateRg063Total,calculateRg001,renderRg001Form,renderRg063Form,updateRg001Results,RG063_DEFECTS,RG063_INSECTO,rg063Insecto,rg063Unidades100,rg063UnidadesOnza,rg063Lecturas100,rg063LecturasOnza,rg063Rayadas} from './reception-records.js';
 import {rg063ImageReport} from './rg063-imagen.js';
 import {renderNscForm,parseNscSheet,nscNormalize,nscKey,NSC_KIND} from './nsc-analytics.js?v=20261125-1';
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
+import { initializeApp, deleteApp } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
 import { getAuth, initializeAuth, inMemoryPersistence, browserPopupRedirectResolver, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, sendEmailVerification, sendPasswordResetEmail, signOut, GoogleAuthProvider, signInWithPopup, signInWithRedirect, linkWithCredential, getRedirectResult, reauthenticateWithPopup, OAuthProvider, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
 import { getFirestore, collection, doc, setDoc, getDoc, getDocs, getDocFromServer, runTransaction, serverTimestamp, onSnapshot, writeBatch, Timestamp, uploadNeonFile, downloadNeonFile } from './neon-store.js';
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app-check.js';
@@ -160,9 +160,9 @@ async function clientAccess(u){
   localStorage.removeItem(clientKey(u));return null;
  }catch(e){console.warn('Acceso de cliente',e);return cachedClient(u)}
 }
-let clientNsc=null;
+let clientNsc=null,clientMode=false;
 function showClientApp(u,cliente){
- currentUser=u;['#pendingView','#loginView','#appView'].forEach(s=>$(s)?.classList.add('hidden'));$('#clienteView').classList.remove('hidden');
+ currentUser=u;clientMode=true;['#pendingView','#loginView','#appView'].forEach(s=>$(s)?.classList.add('hidden'));$('#clienteView').classList.remove('hidden');
  $('#clienteName').textContent=`Nuez sin cáscara · ${cliente}`;
  const host=$('#clienteNsc');host.classList.add('active-view');
  if(!clientNsc)clientNsc=mountNsc(host,{
@@ -172,7 +172,8 @@ function showClientApp(u,cliente){
  });
  clientNsc.refresh();
 }
-$('#clienteLogoutBtn')?.addEventListener('click',()=>signOutWithReason('client selected Log out'));
+$('#clienteLogoutBtn')?.addEventListener('click',()=>{clientMode=false;return signOutWithReason('client selected Log out')});
+$('#clienteAccountBtn')?.addEventListener('click',()=>void openAccountDialog());
 async function showApp(u){
  {const cliente=await clientAccess(u);if(cliente)return showClientApp(u,cliente);$('#clienteView')?.classList.add('hidden')}
  currentUser=u;$('#pendingView').classList.add('hidden');$('#loginView').classList.add('hidden');$('#appView').classList.remove('hidden');loginDiagnostic('ACCESS GRANTED',{email:u?.email||'unknown',role:currentRole||'none',enteredApplication:true});
@@ -369,13 +370,13 @@ async function openAccountDialog(){
  const u=auth?.currentUser;if(!u)return;
  const providers=(u.providerData||[]).map(p=>p.providerId);const hasPassword=providers.includes('password');
  const other=providers.includes('google.com')?'Google':providers.includes('microsoft.com')?'Microsoft':'';
- const roleLabel={administrador:'Administrador',calidad:'Control de Calidad',consulta:'Consulta (solo mirar)'}[currentRole]||currentRole||'—';
+ const roleLabel=clientMode?'Cliente (informe de nuez sin cáscara)':({administrador:'Administrador',calidad:'Control de Calidad',consulta:'Consulta (solo mirar)'}[currentRole]||currentRole||'—');
  let profile=null;try{const snap=await getDoc(doc(db,'usuariosAutorizados',u.email.toLowerCase()));profile=snap.exists()?snap.data():null}catch(e){console.warn('Perfil',e)}
  const requested=profile?.solicitudRol==='calidad';
  const dlg=document.createElement('dialog');dlg.className='confirm-dialog account-dialog';
  dlg.innerHTML=`<div class="account-box"><div class="dialog-title-row"><h3>Mi cuenta</h3><button type="button" class="ghost" data-close aria-label="Cerrar">✕</button></div>
   <dl class="account-data"><dt>Nombre</dt><dd>${esc(u.displayName||profile?.nombre||'—')}</dd><dt>Correo</dt><dd>${esc(u.email)}</dd><dt>Perfil</dt><dd>${esc(roleLabel)}</dd><dt>Ingreso</dt><dd>${hasPassword?'Correo y contraseña':''}${hasPassword&&other?' · ':''}${other?esc(other):''}</dd></dl>
-  ${currentRole==='consulta'&&featureOn('solicitudPerfil')?`<section class="account-sec"><h4>Perfil Control de Calidad</h4>${requested?'<p class="muted">Solicitud enviada. La Administradora debe aprobarla en Usuarios.</p>':'<p class="muted">Para registrar y modificar formularios necesitas el perfil Control de Calidad. La Administradora lo aprueba.</p><button type="button" class="secondary" data-request-role>Solicitar perfil Control de Calidad</button>'}<p class="msg" data-role-msg role="status"></p></section>`:''}
+  ${!clientMode&&currentRole==='consulta'&&featureOn('solicitudPerfil')?`<section class="account-sec"><h4>Perfil Control de Calidad</h4>${requested?'<p class="muted">Solicitud enviada. La Administradora debe aprobarla en Usuarios.</p>':'<p class="muted">Para registrar y modificar formularios necesitas el perfil Control de Calidad. La Administradora lo aprueba.</p><button type="button" class="secondary" data-request-role>Solicitar perfil Control de Calidad</button>'}<p class="msg" data-role-msg role="status"></p></section>`:''}
   <section class="account-sec"><h4>Cambiar contraseña</h4>
   ${hasPassword&&other?`<p class="muted">Tu cuenta ya tiene contraseña. Si no la recuerdas, escribe una nueva: se confirma con ${esc(other)}, sin pedir la anterior.</p><form data-pw-create data-replace novalidate><label>Nueva contraseña<input name="next" type="password" autocomplete="new-password" minlength="6" required></label><label>Repetir contraseña<input name="next2" type="password" autocomplete="new-password" minlength="6" required></label><button type="submit" class="primary">Guardar nueva contraseña</button></form><p class="msg" data-pw-msg role="status"></p>`:hasPassword?`<form data-pw-form novalidate><label>Contraseña actual<input name="current" type="password" autocomplete="current-password" required></label><label>Nueva contraseña<input name="next" type="password" autocomplete="new-password" minlength="6" required></label><label>Repetir nueva contraseña<input name="next2" type="password" autocomplete="new-password" minlength="6" required></label><button type="submit" class="primary">Cambiar contraseña</button><p class="msg" data-pw-msg role="status"></p></form>`
    :`<p class="muted">Ingresas con ${esc(other||'otro proveedor')}. Crea aquí una contraseña para entrar también con <b>${esc(u.email)}</b> + contraseña (sirve en el teléfono).</p><form data-pw-create novalidate><label>Nueva contraseña<input name="next" type="password" autocomplete="new-password" minlength="6" required></label><label>Repetir contraseña<input name="next2" type="password" autocomplete="new-password" minlength="6" required></label><button type="submit" class="primary">Crear contraseña</button></form><p class="msg" data-pw-msg role="status"></p>`}
@@ -2950,6 +2951,31 @@ async function renderPendingUsers(){
  }catch(error){host.textContent=`No se pudieron cargar los usuarios: ${authErrorMessage(error)}`}
 }
 $('#refreshUsersBtn')?.addEventListener('click',renderPendingUsers);
+// Crear usuario de cliente externo (p. ej. NDS). Se crea en una instancia aparte de Firebase para no cerrar la sesión de la Administradora.
+$('#cliNewForm')?.addEventListener('submit',async e=>{
+ e.preventDefault();const f=e.target,m=$('#cliNewMsg'),say=(t,ok)=>{m.textContent=t;m.style.color=ok?'var(--ok)':'var(--bad)'};
+ if(currentRole!=='administrador')return say('Solo la Administración puede crear usuarios.');
+ const email=toLoginEmail(f.elements.usuario.value),nombre=String(f.elements.nombre.value||'').trim().slice(0,250),clientes=String(f.elements.clientes.value||'').trim(),pw=f.elements.pw.value;
+ if(!email||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return say('Escribe un usuario válido (ej. nds).');
+ if(!clientes)return say('Escribe el nombre del cliente como aparece en los procesos.');
+ if(pw.length<8)return say('La contraseña inicial debe tener al menos 8 caracteres.');
+ if(pw!==f.elements.pw2.value)return say('Las contraseñas no coinciden.');
+ const btn=f.querySelector('button[type=submit]');btn.disabled=true;say('Creando…',true);
+ let alta=null;
+ try{
+  alta=initializeApp(firebaseApp.options,'alta-cliente-'+Date.now());const altaAuth=initializeAuth(alta,{persistence:inMemoryPersistence});
+  const cred=await createUserWithEmailAndPassword(altaAuth,email,pw);
+  try{if(nombre)await updateProfile(cred.user,{displayName:nombre})}catch{}
+  const uid=cred.user.uid;await signOut(altaAuth);
+  await setDoc(doc(db,'usuariosAutorizados',email),{email,uid,nombre:nombre||email,rol:'consulta',activo:true,createdAt:serverTimestamp(),createdBy:currentUser.email});
+  await setDoc(doc(db,'accesoClientes',email),{cliente:clientes,activo:true,updatedBy:currentUser.email,updatedAt:serverTimestamp()});
+  try{await enqueueAudit('usuariosAutorizados',email,'autorización',{scope:'usuario de cliente externo',fromState:'nuevo',toState:`cliente ${clientes}`});void flushPending()}catch(err){console.warn('Auditoría',err)}
+  f.elements.pw.value='';f.elements.pw2.value='';
+  say(`Listo. Usuario: ${email.endsWith('@'+AREA_USER_DOMAIN)?email.split('@')[0]:email} · entra con la contraseña inicial y la cambia en «Cambiar contraseña».`,true);
+  void renderPendingUsers();
+ }catch(err){say(err?.code==='auth/email-already-in-use'?'Ese usuario ya existe. Búscalo en la lista de arriba y asígnale «Cliente externo».':`No se pudo crear: ${authErrorMessage(err)}`)}
+ finally{btn.disabled=false;if(alta)try{await deleteApp(alta)}catch{}}
+});
 // 23-10-2026 · Respaldo en plan Spark (sin Blaze): exportación completa por la Administradora.
 // Se restaura con scripts/restaurar-respaldo.mjs (solo crea documentos faltantes; nunca sobrescribe).
 const BACKUP_COLLECTIONS=['receptionAnalyses','receptionImports','qualityRecords','qualityAudit','qualityEvidence','qualityRequirements','vidaUtilLevantamientos','vidaUtilReportes','documentosGenerados','aqlInspections','piscinasEventos','usuariosAutorizados','systemCatalog','mailInbox','mailProcessing','systemStatus'];

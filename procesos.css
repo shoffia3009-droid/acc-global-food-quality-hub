@@ -199,5 +199,11 @@
 .cliente-top img{height:34px;background:#fff;border-radius:8px;padding:4px 8px}
 .cliente-top div{display:flex;flex-direction:column;line-height:1.2}
 .cliente-top span{color:#f6a36b;font-size:.85rem}
-.cliente-top button{margin-left:auto}
+.cliente-top button{margin-left:auto}.cliente-top button+button{margin-left:0}
 .cliente-shell main{max-width:1280px;margin:0 auto;padding:16px}
+
+/* Usuarios › crear usuario de cliente */
+.cli-new-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;max-width:720px}
+.cli-new-grid label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700}
+.cli-new-grid .wide{grid-column:1/-1}
+@media(max-width:640px){.cli-new-grid{grid-template-columns:1fr}.cliente-top>div{display:none}.cliente-top{gap:8px;padding:10px 12px}.cliente-top button{padding:0 10px;font-size:13px}}

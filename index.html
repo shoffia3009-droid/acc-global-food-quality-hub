@@ -18,8 +18,8 @@
   <script src="assets/nch44-data.js"></script>
 <link rel="stylesheet" href="piscinas.css?v=20261004-home-piscinas-5">
 <link rel="stylesheet" href="portada.css?v=20261014-sin-zoom-3">
-<link rel="stylesheet" href="retail.css?v=20261209-3">
-<link rel="stylesheet" href="procesos.css?v=20261209-3">
+<link rel="stylesheet" href="retail.css?v=20261209-4">
+<link rel="stylesheet" href="procesos.css?v=20261209-4">
 </head>
 <body>
 <div id="loginView" class="screen center approved-login">
@@ -70,7 +70,7 @@
 </div>
 
 <div id="clienteView" class="hidden cliente-shell">
-  <header class="cliente-top"><img src="assets/globalfood-logo.svg" alt="ACC Global Food"><div><b>Informe de calidad</b><span id="clienteName"></span></div><button id="clienteLogoutBtn" class="secondary" type="button">Salir</button></header>
+  <header class="cliente-top"><img src="assets/globalfood-logo.svg" alt="ACC Global Food"><div><b>Informe de calidad</b><span id="clienteName"></span></div><button id="clienteAccountBtn" class="secondary" type="button">Cambiar contraseña</button><button id="clienteLogoutBtn" class="secondary" type="button">Salir</button></header>
   <main><section id="clienteNsc" class="view active-view"></section></main>
 </div>
 
@@ -221,6 +221,15 @@
       <section id="usuarios" class="view">
         <div class="pagehead"><div><p class="eyebrow">ADMINISTRACIÓN</p><h1>Usuarios y accesos</h1><p>Asigna los perfiles Administrador, Control de Calidad o Consulta.</p></div><button id="refreshUsersBtn" class="secondary" type="button">Actualizar</button></div>
         <div class="panel"><div id="pendingUsersList" class="user-requests"></div></div>
+        <div class="panel cli-new" style="margin-top:12px"><h2 style="margin:0 0 4px;font-size:18px">Crear usuario de cliente</h2><p class="muted" style="margin:0 0 10px">Solo ve y descarga el informe de nuez sin cáscara de sus procesos. Tú pones una contraseña inicial; el cliente la cambia en «Cambiar contraseña».</p>
+          <form id="cliNewForm" class="cli-new-grid" autocomplete="off" novalidate>
+            <label>Usuario<input name="usuario" value="nds" required></label>
+            <label>Nombre<input name="nombre" value="Cliente NDS"></label>
+            <label class="wide">Nombres del cliente en los procesos (separados por coma)<input name="clientes" value="NDS, Nueces del Sur" required></label>
+            <label>Contraseña inicial<input name="pw" type="password" autocomplete="new-password" required></label>
+            <label>Repetir contraseña<input name="pw2" type="password" autocomplete="new-password" required></label>
+            <div class="wide"><button class="primary" type="submit">Crear usuario</button> <span id="cliNewMsg" class="msg"></span></div>
+          </form></div>
         <div class="panel" style="margin-top:12px"><h2 style="margin:0 0 6px;font-size:18px">Respaldo de la base de datos</h2><p class="muted">Descargue una copia de los registros y metadatos y consérvela en el repositorio institucional autorizado. Los archivos adjuntos y las copias de recuperación del servidor se verifican por separado.</p><div class="row"><button id="backupExportBtn" class="primary" type="button">Descargar respaldo completo (JSON)</button><span id="backupExportStatus" class="muted"></span></div></div>
       </section>
 
@@ -557,5 +566,5 @@
 <script src="assets/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
   <script src="portada.js?v=20261014-marrasquinos-hero-1"></script>
-  <script type="module" src="app.js?v=20261209-3"></script>
+  <script type="module" src="app.js?v=20261209-4"></script>
 </body></html>
