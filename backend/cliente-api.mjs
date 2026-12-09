@@ -5,8 +5,10 @@ const norm = v => String(v ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').trim(
 
 /** Eventos NSC que puede ver el cliente: los de procesos cuyo encabezado vigente dice ese cliente. Sin pesajes. */
 export function clienteNscEvents(events, cliente) {
-  const want = norm(cliente);
-  if (!want) return [];
+  // Varios nombres del mismo cliente separados por coma (ej. «NDS, Nueces del Sur»); también calza «Nueces del Sur SpA».
+  const names = String(cliente ?? '').split(/[,;/|]/).map(norm).filter(Boolean);
+  if (!names.length) return [];
+  const match = (c) => names.some((n) => c === n || c.startsWith(n + ' '));
   const dead = new Set(events.map(e => e.reemplaza).filter(Boolean));
   const anuladas = new Set(events.filter(e => e.kind === 'anulacion').map(e => e.reemplaza || e.data?.id).filter(Boolean));
   const live = events.filter(e => !dead.has(e.id) && !anuladas.has(e.id) && e.kind !== 'anulacion');
@@ -14,7 +16,7 @@ export function clienteNscEvents(events, cliente) {
   for (const e of live.filter(x => x.kind === 'proceso').sort((a, b) => String(a.at).localeCompare(String(b.at)))) {
     if (e.data && Object.hasOwn(e.data, 'cliente')) owner.set(procKey(e.proceso), norm(e.data.cliente));
   }
-  const allowed = new Set([...owner].filter(([, c]) => c === want).map(([k]) => k));
+  const allowed = new Set([...owner].filter(([, c]) => match(c)).map(([k]) => k));
   return live
     .filter(e => ['proceso', 'analisis'].includes(e.kind) && allowed.has(procKey(e.proceso)))
     .map(e => ({ id: e.id, at: e.at, kind: e.kind, proceso: procKey(e.proceso), data: e.data, ...(e.reemplaza ? { reemplaza: e.reemplaza } : {}), modulo: 'nsc' }));
