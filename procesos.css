@@ -252,3 +252,14 @@
 .brc-card.warn .brc-dot{background:#f26a21}.brc-card.bad .brc-dot{background:#b42318}.brc-card.bad{border-color:#f2b8b5}
 @media(max-width:900px){.brc-grid{grid-template-columns:1fr 1fr}}@media(max-width:600px){.brc-grid{grid-template-columns:1fr}}
 .account-dialog{height:fit-content!important}
+
+/* Cámara dentro de la app (computador): la vista nunca tapa los botones */
+.camera-dialog{width:min(900px,96vw);height:min(90vh,760px);display:none;flex-direction:column;padding:0;overflow:hidden}
+.camera-dialog[open]{display:flex}
+.camera-dialog .camera-stage{flex:1;min-height:0;background:#000;display:flex;align-items:center;justify-content:center}
+.camera-dialog video,.camera-dialog #cameraStill{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;display:block}
+.camera-dialog video[hidden],.camera-dialog #cameraStill[hidden]{display:none}
+.camera-msg{padding:8px 16px;font-size:13px;color:#555;min-height:1.2em}
+.camera-actions{display:flex;justify-content:center;gap:10px;padding:0 16px 16px}
+.camera-actions button{min-height:44px;padding:0 18px}.camera-actions button:disabled{opacity:.45}
+.camera-shot{min-width:160px;font-size:16px}
