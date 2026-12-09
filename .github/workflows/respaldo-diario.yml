@@ -1,0 +1,50 @@
+name: Respaldo diario (BRC 3.3)
+
+# Copia completa de la base cada día a las 02:17 de Chile, con prueba de restauración.
+# Se guarda 90 días como artefacto privado del repositorio. Sin claves: se identifica con OIDC de GitHub.
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: respaldo-diario
+  cancel-in-progress: false
+
+jobs:
+  respaldo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: restore
+          POSTGRES_DB: restore
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Instalar cliente Postgres
+        working-directory: backend
+        run: npm install --no-save --no-audit --no-fund pg@8
+      - name: Descargar, guardar y probar restauración
+        working-directory: backend
+        env:
+          RESTORE_DATABASE_URL: postgres://postgres:restore@localhost:5432/restore
+        run: node scripts/respaldo-diario.mjs
+      - name: Guardar el respaldo (90 días)
+        uses: actions/upload-artifact@v4
+        with:
+          name: respaldo-${{ github.run_id }}
+          path: backend/respaldo/
+          retention-days: 90
+          if-no-files-found: error

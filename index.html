@@ -18,8 +18,8 @@
   <script src="assets/nch44-data.js"></script>
 <link rel="stylesheet" href="piscinas.css?v=20261004-home-piscinas-5">
 <link rel="stylesheet" href="portada.css?v=20261014-sin-zoom-3">
-<link rel="stylesheet" href="retail.css?v=20261209-4">
-<link rel="stylesheet" href="procesos.css?v=20261209-4">
+<link rel="stylesheet" href="retail.css?v=20261209-5">
+<link rel="stylesheet" href="procesos.css?v=20261209-5">
 </head>
 <body>
 <div id="loginView" class="screen center approved-login">
@@ -220,7 +220,11 @@
 
       <section id="usuarios" class="view">
         <div class="pagehead"><div><p class="eyebrow">ADMINISTRACIÓN</p><h1>Usuarios y accesos</h1><p>Asigna los perfiles Administrador, Control de Calidad o Consulta.</p></div><button id="refreshUsersBtn" class="secondary" type="button">Actualizar</button></div>
+        <div class="panel brc-panel"><h2 style="margin:0 0 4px;font-size:18px">Seguridad de registros · BRCGS 3.3</h2><p class="muted" style="margin:0 0 12px">Estado de los controles de la cláusula 3.3 (registros) y 2.10.2 (firma de registros).</p><div id="brcStatus" class="brc-grid"></div></div>
         <div class="panel"><div id="pendingUsersList" class="user-requests"></div></div>
+        <div class="panel firma-admin" style="margin-top:12px"><h2 style="margin:0 0 4px;font-size:18px">Firmas personales (PIN)</h2><p class="muted" style="margin:0 0 10px">Cada control firma lo que registra con su nombre y su PIN, aunque use la cuenta del área. El PIN lo crea la persona; aquí solo se agrega, se reinicia o se desactiva.</p>
+          <form id="firmaAddForm" class="firma-add" autocomplete="off"><input name="nombre" maxlength="80" placeholder="Nombre y apellido (ej. Romina Fuenzalida)" required><button class="primary" type="submit">Agregar persona</button></form>
+          <div id="firmaAdminList" class="firma-admin-list"></div><p id="firmaAdminMsg" class="msg"></p></div>
         <div class="panel cli-new" style="margin-top:12px"><h2 style="margin:0 0 4px;font-size:18px">Crear usuario de cliente</h2><p class="muted" style="margin:0 0 10px">Solo ve y descarga el informe de nuez sin cáscara de sus procesos. Tú pones una contraseña inicial; el cliente la cambia en «Cambiar contraseña».</p>
           <form id="cliNewForm" class="cli-new-grid" autocomplete="off" novalidate>
             <label>Usuario<input name="usuario" value="nds" required></label>
@@ -566,5 +570,5 @@
 <script src="assets/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
   <script src="portada.js?v=20261014-marrasquinos-hero-1"></script>
-  <script type="module" src="app.js?v=20261209-4"></script>
+  <script type="module" src="app.js?v=20261209-5"></script>
 </body></html>

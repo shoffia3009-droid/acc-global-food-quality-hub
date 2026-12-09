@@ -83,8 +83,8 @@ export function nscState(events) {
     if (!procs.has(k)) procs.set(k, { proceso: k, at: e.at });
     const p = procs.get(k);
     p.analisis ||= []; p.pesajes ||= [];
-    if (e.kind === 'analisis') p.analisis.push({ ...nscAnalysis(e.data), raw: e.data, id: e.id, at: e.at, by: e.by, editado: !!e.reemplaza });
-    if (e.kind === 'pesaje') p.pesajes.push({ hora: hhmm(e.data.hora), peso: nscNum(e.data.peso), fecha: e.data.fecha, id: e.id, at: e.at, by: e.by });
+    if (e.kind === 'analisis') p.analisis.push({ ...nscAnalysis(e.data), raw: e.data, id: e.id, at: e.at, by: e.firmadoPor ? e.firmadoPor + ' ✍' : e.by, editado: !!e.reemplaza });
+    if (e.kind === 'pesaje') p.pesajes.push({ hora: hhmm(e.data.hora), peso: nscNum(e.data.peso), fecha: e.data.fecha, id: e.id, at: e.at, by: e.firmadoPor ? e.firmadoPor + ' ✍' : e.by });
     if (String(e.at) > String(p.last || '')) p.last = e.at;
   }
   for (const p of procs.values()) {
@@ -179,7 +179,9 @@ export function mountNsc(host, api) {
     } finally { syncing = false; render(); }
   }
   async function push(kind, proceso, data, extra = {}) {
-    const ev = { id: newId(), at: new Date().toISOString(), by: who(), owner: api.user()?.uid, kind, proceso: procKey(proceso), data, ...extra, _local: true };
+    if (api.ensureFirma) await api.ensureFirma(); // BRC: firma personal con PIN en cuentas de área
+    const tk = api.firma?.() || '';
+    const ev = { id: newId(), at: new Date().toISOString(), by: api.firmante?.() || who(), owner: api.user()?.uid, kind, proceso: procKey(proceso), data, ...extra, ...(tk ? { _firma: tk } : {}), _local: true };
     await lput([ev]);
     events.push(ev);
     void syncOut();
@@ -467,6 +469,7 @@ export function mountNsc(host, api) {
           ${isOpen ? detail(a) : ''}
           <footer><button type="button" class="nx-btn" data-toggle="${esc(a.id)}">${isOpen ? 'Ocultar detalle' : 'Ver detalle'}</button>${W ? `<button type="button" class="nx-ic" data-edit="${esc(a.id)}" title="Editar análisis">✎</button><button type="button" class="nx-ic x" data-anular="${esc(a.id)}" title="Anular análisis">✕</button>` : ''}</footer></article>`; }).join('') || '<p class="nx-muted">Sin análisis todavía.</p>'}</div></section>
     ${!CLI && p.pesajes.length ? `<section class="nx-card"><h3>Verificación de pesaje <small>gramos por caja</small></h3><div class="nx-pesos">${p.pesajes.map((w) => `<div><small>${esc(w.hora || '—')}</small><b>${fmt(w.peso, 0)} g</b>${W ? `<span><button type="button" class="nx-ic" data-wedit="${esc(w.id)}" title="Editar pesaje">✎</button><button type="button" class="nx-ic x" data-anular="${esc(w.id)}" title="Anular pesaje">✕</button></span>` : ''}</div>`).join('')}</div></section>` : ''}
+    ${CLI ? '' : historyCard(p)}
     ${p.observaciones ? `<section class="nx-card nx-obs"><h3>Observaciones</h3><p>${esc(p.observaciones)}</p></section>` : ''}`;
   }
 
@@ -503,6 +506,20 @@ export function mountNsc(host, api) {
     window.addEventListener('afterprint', done);
     const t = document.title; document.title = `Informe NSC proceso ${p.proceso}`;
     setTimeout(() => { window.print(); document.title = t; }, 60);
+  }
+
+  /** BRC 3.3 · Historial de correcciones y anulaciones del proceso: quién, cuándo, qué y por qué. */
+  function historyCard(p) {
+    const byId = new Map(events.map((e) => [e.id, e]));
+    const lbl = { analisis: 'Análisis', pesaje: 'Pesaje', proceso: 'Datos del proceso' };
+    const rows = events.filter((e) => procKey(e.proceso) === p.proceso && e.reemplaza).sort((a, b) => String(b.at).localeCompare(String(a.at))).map((e) => {
+      const old = byId.get(e.reemplaza), when = new Date(e.at).toLocaleString('es-CL', { timeZone: 'America/Santiago', dateStyle: 'short', timeStyle: 'short' });
+      const what = e.kind === 'anulacion' ? `Anuló ${(lbl[old?.kind] || 'registro').toLowerCase()}${old?.data?.hora ? ' de las ' + esc(hhmm(old.data.hora)) : ''}` : `Corrigió ${(lbl[e.kind] || 'registro').toLowerCase()}${e.data?.hora ? ' de las ' + esc(hhmm(e.data.hora)) : ''}`;
+      const motivo = e.kind === 'anulacion' ? e.data?.motivo : e.motivo;
+      return `<li><time>${esc(when)}</time><b>${what}</b><span>${esc(e.firmadoPor ? e.firmadoPor + ' ✍' : e.by || '—')}</span><em>${motivo ? 'Motivo: ' + esc(motivo) : 'Sin motivo registrado'}</em></li>`;
+    });
+    if (!rows.length) return '';
+    return `<section class="nx-card nx-hist"><h3>Historial de cambios <small>${rows.length} · BRC 3.3: la versión anterior se conserva</small></h3><ol>${rows.join('')}</ol></section>`;
   }
 
   function bindView(p) {
@@ -620,21 +637,25 @@ export function mountNsc(host, api) {
     const prev = p.analisis.at(-1);
     const base = edit ? edit.raw : { linea: prev?.linea, calidad: prev?.calidad || p.producto, selladora: prev?.selladora, totalG: prev?.raw?.totalG, colorTotalG: prev?.raw?.colorTotalG, defTotalG: prev?.raw?.defTotalG, hora: nowHM() };
     openDialog(`<h2>${edit ? 'Editar análisis de las ' + esc(edit.hora) : 'Nuevo análisis'} · proceso ${esc(fmtProc(p.proceso))}</h2>${analysisBlock(base)}
-      <p class="nx-muted">Los % se calculan solos con los gramos (gramos ÷ total). Si escribes un % a mano, se respeta.${edit ? ' La versión anterior queda guardada en el historial.' : ''}</p>`,
+      <p class="nx-muted">Los % se calculan solos con los gramos (gramos ÷ total). Si escribes un % a mano, se respeta.${edit ? ' La versión anterior queda guardada en el historial.' : ''}</p>${edit ? `<div class="nx-dgrid">${inp('motivo', 'Motivo de la corrección (obligatorio, BRC)', '', 'required maxlength="500"')}</div>` : ''}`,
       async (fd) => {
         const d = blockData(fd);
         if (!d.hora) throw new Error('Indica la hora del análisis.');
         if (!Object.keys(d.g).length && !Object.keys(d.p).length) throw new Error('Ingresa al menos los gramos o el % de halves.');
         d.fecha = edit?.raw?.fecha || today();
         if (edit?.raw?.origen) d.origen = edit.raw.origen;
-        await push('analisis', p.proceso, d, edit ? { reemplaza: edit.id } : {});
+        const motivo = String(fd.get('motivo') || '').trim();
+        if (edit && motivo.length < 5) throw new Error('Escribe el motivo de la corrección (mínimo 5 letras).');
+        await push('analisis', p.proceso, d, edit ? { reemplaza: edit.id, motivo } : {});
       }, edit ? 'Guardar cambios' : 'Guardar');
   }
   function openWeigh(p, edit) {
-    openDialog(`<h2>${edit ? 'Editar pesaje' : 'Verificación de pesaje'} · proceso ${esc(fmtProc(p.proceso))}</h2><div class="nx-dgrid">${inp('hora', 'Hora', edit?.hora || nowHM(), 'required')}${inp('peso', 'Peso (g)', edit?.peso ?? '', 'required inputmode="numeric"')}</div>`,
+    openDialog(`<h2>${edit ? 'Editar pesaje' : 'Verificación de pesaje'} · proceso ${esc(fmtProc(p.proceso))}</h2><div class="nx-dgrid">${inp('hora', 'Hora', edit?.hora || nowHM(), 'required')}${inp('peso', 'Peso (g)', edit?.peso ?? '', 'required inputmode="numeric"')}${edit ? inp('motivo', 'Motivo de la corrección (obligatorio, BRC)', '', 'required maxlength="500"') : ''}</div>`,
       async (fd) => {
         const peso = nscNum(fd.get('peso')); if (!peso) throw new Error('Indica el peso en gramos.');
-        await push('pesaje', p.proceso, { hora: hhmm(fd.get('hora')), peso, fecha: edit?.fecha || today() }, edit ? { reemplaza: edit.id } : {});
+        const motivo = String(fd.get('motivo') || '').trim();
+        if (edit && motivo.length < 5) throw new Error('Escribe el motivo de la corrección (mínimo 5 letras).');
+        await push('pesaje', p.proceso, { hora: hhmm(fd.get('hora')), peso, fecha: edit?.fecha || today() }, edit ? { reemplaza: edit.id, motivo } : {});
       });
   }
 

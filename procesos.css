@@ -207,3 +207,48 @@
 .cli-new-grid label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700}
 .cli-new-grid .wide{grid-column:1/-1}
 @media(max-width:640px){.cli-new-grid{grid-template-columns:1fr}.cliente-top>div{display:none}.cliente-top{gap:8px;padding:10px 12px}.cliente-top button{padding:0 10px;font-size:13px}}
+
+/* Aviso de cierre por inactividad */
+.idle-bar{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:14px;background:#111;color:#fff;border-left:4px solid #f26a21;padding:12px 16px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-weight:600;max-width:calc(100vw - 24px)}
+
+/* Motivo del cambio (BRC) */
+.reason-dialog{border:0;border-radius:16px;padding:0;max-width:520px;width:calc(100vw - 32px);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.reason-dialog form{padding:20px 22px;display:flex;flex-direction:column;gap:10px;border-top:4px solid #f26a21}
+.reason-dialog h3{margin:0}.reason-dialog label{display:flex;flex-direction:column;gap:6px;font-weight:700}
+.reason-dialog textarea{width:100%;box-sizing:border-box}.reason-fields{margin:0;font-size:13px}
+.reason-err{color:var(--bad,#b42318);margin:0;min-height:1em;font-size:13px}.reason-actions{display:flex;justify-content:flex-end;gap:8px}
+
+/* NSC · historial de cambios */
+.nx-hist ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.nx-hist li{display:grid;grid-template-columns:120px 1fr auto;gap:2px 12px;padding:10px 12px;border:1px solid var(--pp-line,#e6e1d6);border-left:3px solid #f26a21;border-radius:10px}
+.nx-hist time{color:var(--pp-mut,#777);font-size:12px;grid-row:span 2}.nx-hist span{color:var(--pp-mut,#777);font-size:12px}.nx-hist em{grid-column:2/-1;font-style:normal;font-size:13px}
+@media(max-width:640px){.nx-hist li{grid-template-columns:1fr}.nx-hist time{grid-row:auto}}
+
+/* Firma de turno (PIN) */
+.firma-chip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;border:1px solid #f26a21;background:#fff4ec;color:#111;font-size:13px;cursor:pointer;white-space:nowrap}
+.firma-chip.off{background:#f26a21;color:#fff;border-color:#f26a21;animation:firmaPulse 2s ease-in-out 3}
+@keyframes firmaPulse{50%{box-shadow:0 0 0 6px rgba(242,106,33,.25)}}
+@media(prefers-reduced-motion:reduce){.firma-chip.off{animation:none}}
+.firma-dialog,.reason-dialog{height:fit-content!important;min-height:0!important;max-height:90vh}
+.firma-dialog{border:0;border-radius:16px;padding:0;max-width:460px;width:calc(100vw - 32px);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.firma-dialog form{padding:20px 22px;display:flex;flex-direction:column;gap:10px;border-top:4px solid #f26a21}
+.firma-top{display:flex;align-items:center;justify-content:space-between}.firma-top h3{margin:0}
+.firma-list{display:grid;gap:8px;max-height:50vh;overflow:auto}
+.firma-name{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border:1px solid #e6e1d6;border-radius:12px;background:#fff;text-align:left;cursor:pointer;font-size:15px}
+.firma-name:hover,.firma-name:focus-visible{border-color:#f26a21;background:#fff8f3}.firma-name small{color:#777}
+.firma-dialog label{display:flex;flex-direction:column;gap:6px;font-weight:700}.firma-dialog input{font-size:22px;letter-spacing:6px;text-align:center}
+.firma-err{color:var(--bad,#b42318);margin:0;min-height:1em;font-size:13px}.firma-actions{display:flex;justify-content:flex-end;gap:8px}
+.firma-add{display:flex;gap:8px;max-width:620px;margin-bottom:10px}.firma-add input{flex:1}
+.firma-admin-list{display:grid;gap:6px;max-width:720px}
+.firma-row{display:grid;grid-template-columns:1fr auto auto auto;gap:10px;align-items:center;padding:8px 12px;border:1px solid #e6e1d6;border-radius:10px;background:#fff}
+.firma-row.off{opacity:.55}.firma-state{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px}.firma-state.ok{background:#e7f6ec;color:#1b6b34}.firma-state.warn{background:#fff3e0;color:#9a4d00}
+@media(max-width:640px){.firma-row{grid-template-columns:1fr auto}.firma-add{flex-direction:column}}
+
+/* Panel Seguridad BRC */
+.brc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.brc-card{display:flex;gap:10px;padding:12px 14px;border:1px solid #e6e1d6;border-radius:12px;background:#fff}
+.brc-card b{font-size:14px}.brc-card p{margin:4px 0 2px;font-size:13px;line-height:1.35}.brc-card small{color:#777;font-size:12px}
+.brc-dot{flex:none;width:10px;height:10px;border-radius:50%;margin-top:5px;background:#1b6b34}
+.brc-card.warn .brc-dot{background:#f26a21}.brc-card.bad .brc-dot{background:#b42318}.brc-card.bad{border-color:#f2b8b5}
+@media(max-width:900px){.brc-grid{grid-template-columns:1fr 1fr}}@media(max-width:600px){.brc-grid{grid-template-columns:1fr}}
+.account-dialog{height:fit-content!important}
