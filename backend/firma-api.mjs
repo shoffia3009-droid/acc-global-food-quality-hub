@@ -54,6 +54,14 @@ export async function handleFirmaApi({req, res, url, pool, user, body, send}) {
   }
   const id = slug(b.id || ''), f = id && await load(pool, id);
   if (!f) fail('Persona no encontrada', 404);
+  if (path === 'asignar') {
+    // La Administración asigna el PIN (la persona puede cambiarlo después con su PIN actual).
+    if (user.role !== 'administrador') fail('Solo la Administración asigna PIN', 403);
+    if (!validPin(b.nuevo)) fail('El PIN debe tener 4 a 6 números, sin repetir el mismo número ni 1234/123456.');
+    const salt = randomBytes(16).toString('hex');
+    await save(pool, id, {...f, salt, hash: hashPin(b.nuevo, salt), fallos: 0, bloqueadoHasta: 0, pinAsignadoPor: user.email, pinAsignadoEn: new Date().toISOString()});
+    send(res, 200, {ok: true}); return true;
+  }
   if (path === 'reset' || path === 'activo') {
     if (user.role !== 'administrador') fail('Solo la Administración', 403);
     const next = path === 'reset' ? {...f, hash: '', salt: '', fallos: 0, bloqueadoHasta: 0, pinBorradoPor: user.email, pinBorradoEn: new Date().toISOString()} : {...f, activo: b.activo === true};

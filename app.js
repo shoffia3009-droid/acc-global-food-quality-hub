@@ -12,7 +12,7 @@ import {openDailyMail} from './daily-mail.js?v=20261116-1';
 import {personKey,reviewAuthors} from './review-identity.js';
 import {chileToday, lifeStatus} from './life-engine.js';
 import {mountPools} from './piscinas.js?v=20261202-2';
-import {mountNsc} from './nsc-proceso.js?v=20261209-5';
+import {mountNsc} from './nsc-proceso.js?v=20261209-6';
 import {resolveAqlInspection, decideAqlInspection, resolveAqlForLetter, recommendInspectionSwitch} from './aql-engine.js';
 import {enqueue, pending, acknowledge, removeJobs} from './sync-store.js';
 import {buildExpertAnswer} from './ai-expert.js';
@@ -170,24 +170,26 @@ function openFirmaDialog(){
  if(firmaDialogOpen)return firmaDialogOpen;
  firmaDialogOpen=new Promise(resolve=>{
   const d=document.createElement('dialog');d.className='confirm-dialog firma-dialog';
-  d.innerHTML=`<form novalidate><div class="firma-top"><h3>¿Quién está registrando?</h3><button type="button" class="ghost" data-x aria-label="Cerrar">✕</button></div><p class="muted">Tu nombre y tu PIN personal firman lo que registres en este turno (BRC). Nadie más debe conocer tu PIN.</p><div class="firma-list" data-list><p class="muted">Cargando…</p></div><div data-pin hidden><p class="firma-who"></p><label data-l1>PIN<input name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off"></label><label data-l2 hidden>Repetir PIN<input name="pin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off"></label><p class="firma-err" role="alert"></p><div class="firma-actions"><button type="button" class="secondary" data-back>Volver</button><button type="submit" class="primary" data-ok>Firmar</button></div></div></form>`;
+  d.innerHTML=`<form novalidate><div class="firma-top"><h3>¿Quién está registrando?</h3><button type="button" class="ghost" data-x aria-label="Cerrar">✕</button></div><p class="muted">Tu nombre y tu PIN personal firman lo que registres en este turno (BRC). Nadie más debe conocer tu PIN.</p><div class="firma-list" data-list><p class="muted">Cargando…</p></div><div data-pin hidden><p class="firma-who"></p><label data-l1>PIN<input name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off"></label><label data-l2 hidden>Repetir PIN<input name="pin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off"></label><p class="firma-err" role="alert"></p><label data-l3 hidden>PIN nuevo<input name="pin3" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off"></label><p class="firma-err" role="alert"></p><div class="firma-actions"><button type="button" class="ghost" data-chg hidden>Cambiar mi PIN</button><button type="button" class="secondary" data-back>Volver</button><button type="submit" class="primary" data-ok>Firmar</button></div></div></form>`;
   document.body.appendChild(d);
   const done=v=>{try{d.close()}catch{}d.remove();firmaDialogOpen=null;renderFirmaChip();resolve(v)};
   d.querySelector('[data-x]').onclick=()=>done(null);d.addEventListener('cancel',e=>{e.preventDefault();done(null)});
-  const list=d.querySelector('[data-list]'),pinBox=d.querySelector('[data-pin]'),err=d.querySelector('.firma-err'),f=d.querySelector('form');let sel=null;
+  const list=d.querySelector('[data-list]'),pinBox=d.querySelector('[data-pin]'),err=d.querySelector('.firma-err'),f=d.querySelector('form');let sel=null,chg=false;
+  d.querySelector('[data-chg]').onclick=()=>{chg=true;err.textContent='';d.querySelector('[data-l1]').firstChild.textContent='PIN actual';d.querySelector('[data-l3]').hidden=false;d.querySelector('[data-l2]').before(d.querySelector('[data-l3]'));d.querySelector('[data-l2]').hidden=false;d.querySelector('[data-l2]').firstChild.textContent='Repetir PIN nuevo';d.querySelector('[data-chg]').hidden=true;d.querySelector('[data-ok]').textContent='Cambiar PIN y firmar'};
   d.querySelector('[data-back]').onclick=()=>{sel=null;pinBox.hidden=true;list.hidden=false};
   apiCall('/api/firma/firmantes').then(({firmantes})=>{
    const act=firmantes.filter(x=>x.activo);
    list.innerHTML=act.length?act.map((x,i)=>`<button type="button" class="firma-name" data-i="${i}"><b>${esc(x.nombre)}</b><small>${x.bloqueado?'Bloqueado 15 min':x.tienePin?'Con PIN':'Crear PIN'}</small></button>`).join(''):`<p class="muted">Aún no hay personas en la lista. ${currentRole==='administrador'?'Agrégalas en Usuarios › Firmas personales.':'Pide a la Administración que te agregue.'}</p>`;
    list.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{sel=act[Number(b.dataset.i)];list.hidden=true;pinBox.hidden=false;err.textContent='';f.pin.value='';f.pin2.value='';
     d.querySelector('.firma-who').innerHTML=sel.tienePin?`<b>${esc(sel.nombre)}</b> · ingresa tu PIN`:`<b>${esc(sel.nombre)}</b> · crea tu PIN personal (4 a 6 números)`;
-    d.querySelector('[data-l2]').hidden=sel.tienePin;d.querySelector('[data-ok]').textContent=sel.tienePin?'Firmar':'Crear PIN y firmar';setTimeout(()=>f.pin.focus(),30)});
+    chg=false;d.querySelector('[data-l3]').hidden=true;f.pin3.value='';d.querySelector('[data-chg]').hidden=!sel.tienePin;d.querySelector('[data-l1]').firstChild.textContent='PIN';d.querySelector('[data-l2]').firstChild.textContent='Repetir PIN';d.querySelector('[data-l2]').hidden=sel.tienePin;d.querySelector('[data-ok]').textContent=sel.tienePin?'Firmar':'Crear PIN y firmar';setTimeout(()=>f.pin.focus(),30)});
   }).catch(e=>{list.innerHTML=`<p class="firma-err">${esc(navigator.onLine?e.message:'Sin internet: la firma se activa con conexión.')}</p>`});
   f.onsubmit=async e=>{e.preventDefault();if(!sel)return;err.textContent='';const pin=f.pin.value.trim();
    if(!/^\d{4,6}$/.test(pin))return err.textContent='El PIN son 4 a 6 números.';
    if(!sel.tienePin&&pin!==f.pin2.value.trim())return err.textContent='Los PIN no coinciden.';
+   if(chg&&(!/^\d{4,6}$/.test(f.pin3.value.trim())||f.pin3.value.trim()!==f.pin2.value.trim()))return err.textContent='El PIN nuevo son 4 a 6 números y debe coincidir.';
    const btn=d.querySelector('[data-ok]');btn.disabled=true;
-   try{const r=sel.tienePin?await apiCall('/api/firma/sesion',{method:'POST',body:JSON.stringify({id:sel.id,pin})}):await apiCall('/api/firma/pin',{method:'POST',body:JSON.stringify({id:sel.id,nuevo:pin})});
+   try{const r=chg?await apiCall('/api/firma/pin',{method:'POST',body:JSON.stringify({id:sel.id,pin,nuevo:f.pin3.value.trim()})}):sel.tienePin?await apiCall('/api/firma/sesion',{method:'POST',body:JSON.stringify({id:sel.id,pin})}):await apiCall('/api/firma/pin',{method:'POST',body:JSON.stringify({id:sel.id,nuevo:pin})});
     localStorage.setItem(firmaKey(),JSON.stringify({firma:r.firma,nombre:r.nombre,expira:r.expira}));loginDiagnostic('FIRMA DE TURNO',{firmante:r.nombre});done(r.firma)}
    catch(x){err.textContent=x.message}finally{btn.disabled=false}};
   d.showModal();
@@ -3060,10 +3062,20 @@ async function renderFirmaAdmin(){
  const host=$('#firmaAdminList');if(!host||currentRole!=='administrador')return;const msg=$('#firmaAdminMsg');
  host.innerHTML='<p class="muted">Cargando…</p>';
  try{const {firmantes}=await apiCall('/api/firma/firmantes');
-  host.innerHTML=firmantes.length?firmantes.map((x,i)=>`<div class="firma-row${x.activo?'':' off'}"><b>${esc(x.nombre)}</b><span class="firma-state ${x.tienePin?'ok':'warn'}">${!x.activo?'Desactivada':x.bloqueado?'Bloqueada 15 min':x.tienePin?'PIN creado':'Sin PIN aún'}</span><button type="button" class="ghost" data-reset="${i}" ${x.tienePin?'':'disabled'}>Reiniciar PIN</button><button type="button" class="ghost" data-act="${i}">${x.activo?'Desactivar':'Activar'}</button></div>`).join(''):'<p class="muted">Agrega a cada control de calidad para que firme con su PIN.</p>';
-  host.querySelectorAll('[data-reset]').forEach(b=>b.onclick=async()=>{const x=firmantes[Number(b.dataset.reset)];if(!confirm(`¿Reiniciar el PIN de ${x.nombre}? Deberá crear uno nuevo al firmar.`))return;try{await apiCall('/api/firma/reset',{method:'POST',body:JSON.stringify({id:x.id})});void renderFirmaAdmin()}catch(e){msg.textContent=e.message}});
+  host.innerHTML=firmantes.length?firmantes.map((x,i)=>`<div class="firma-row${x.activo?'':' off'}"><b>${esc(x.nombre)}</b><span class="firma-state ${x.tienePin?'ok':'warn'}">${!x.activo?'Desactivada':x.bloqueado?'Bloqueada 15 min':x.tienePin?'PIN creado':'Sin PIN aún'}</span><button type="button" class="primary" data-asig="${i}">${x.tienePin?'Cambiar PIN':'Asignar PIN'}</button><button type="button" class="ghost" data-reset="${i}" ${x.tienePin?'':'disabled'}>Borrar PIN</button><button type="button" class="ghost" data-act="${i}">${x.activo?'Desactivar':'Activar'}</button></div>`).join(''):'<p class="muted">Agrega a cada control de calidad para que firme con su PIN.</p>';
+  host.querySelectorAll('[data-asig]').forEach(b=>b.onclick=()=>void pinAdminDialog(firmantes[Number(b.dataset.asig)]));
+  host.querySelectorAll('[data-reset]').forEach(b=>b.onclick=async()=>{const x=firmantes[Number(b.dataset.reset)];if(!confirm(`¿Borrar el PIN de ${x.nombre}? Deberá crear uno nuevo al firmar.`))return;try{await apiCall('/api/firma/reset',{method:'POST',body:JSON.stringify({id:x.id})});void renderFirmaAdmin()}catch(e){msg.textContent=e.message}});
   host.querySelectorAll('[data-act]').forEach(b=>b.onclick=async()=>{const x=firmantes[Number(b.dataset.act)];try{await apiCall('/api/firma/activo',{method:'POST',body:JSON.stringify({id:x.id,activo:!x.activo})});void renderFirmaAdmin()}catch(e){msg.textContent=e.message}});
  }catch(e){host.innerHTML=`<p class="firma-err">${esc(e.message)}</p>`}
+}
+function pinAdminDialog(x){
+ const d=document.createElement('dialog');d.className='confirm-dialog firma-dialog';
+ d.innerHTML=`<form novalidate><div class="firma-top"><h3>${x.tienePin?'Cambiar':'Asignar'} PIN</h3><button type="button" class="ghost" data-x aria-label="Cerrar">✕</button></div><p class="firma-who"><b>${esc(x.nombre)}</b> · 4 a 6 números. Entrégaselo en privado; ella puede cambiarlo después.</p><label>PIN<input name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off"></label><label>Repetir PIN<input name="pin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off"></label><p class="firma-err" role="alert"></p><div class="firma-actions"><button type="button" class="secondary" data-x>Cancelar</button><button type="submit" class="primary">Guardar PIN</button></div></form>`;
+ document.body.appendChild(d);const close=()=>{try{d.close()}catch{}d.remove()};d.querySelectorAll('[data-x]').forEach(b=>b.onclick=close);
+ const f=d.querySelector('form'),err=d.querySelector('.firma-err');
+ f.onsubmit=async e=>{e.preventDefault();const p=f.pin.value.trim();if(!/^\d{4,6}$/.test(p))return err.textContent='El PIN son 4 a 6 números.';if(p!==f.pin2.value.trim())return err.textContent='Los PIN no coinciden.';
+  const btn=f.querySelector('[type=submit]');btn.disabled=true;try{await apiCall('/api/firma/asignar',{method:'POST',body:JSON.stringify({id:x.id,nuevo:p})});close();void renderFirmaAdmin();const m=$('#firmaAdminMsg');if(m){m.textContent=`PIN guardado para ${x.nombre}.`;m.style.color='var(--ok)'}}catch(x2){err.textContent=x2.message}finally{btn.disabled=false}};
+ d.showModal();setTimeout(()=>f.pin.focus(),30);
 }
 $('#firmaAddForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=e.target,msg=$('#firmaAdminMsg');msg.textContent='';
  try{await apiCall('/api/firma/alta',{method:'POST',body:JSON.stringify({nombre:f.nombre.value})});f.reset();void renderFirmaAdmin()}catch(err){msg.textContent=err.message}});
