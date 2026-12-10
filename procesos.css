@@ -270,3 +270,30 @@
 .qh-back:hover,.qh-back:focus-visible{background:#f26a21;color:#fff}
 #appView .qh-logout-btn{font-size:13px!important;padding:0 12px!important;height:34px;border-radius:999px;border:1px solid #555!important;color:#ddd!important;background:transparent!important;white-space:nowrap}
 #appView:not(.hidden):has(#home.active-view) .qh-logout-btn{font-size:13px!important;padding:0 12px!important;color:#ddd!important}
+
+/* ── Teléfono: inicio con botones grandes + barra fija abajo ── */
+.m-launch,.m-bar{display:none}
+@media (max-width:760px){
+  .m-launch{display:block;margin:4px 0 18px;padding:18px 16px 16px;background:#111;color:#fff;border-radius:20px;border-bottom:4px solid #f26a21}
+  .m-launch.m-flash{animation:mFlash .9s ease}
+  @keyframes mFlash{30%{box-shadow:0 0 0 6px rgba(242,106,33,.45)}}
+  .m-hello{margin:0;color:#f6a36b;font-weight:700;font-size:14px}
+  .m-launch h2{margin:2px 0 4px;font-size:24px;line-height:1.15;color:#fff}
+  .m-sub{margin:0 0 14px;color:#cfcfcf;font-size:14px}.m-sub b{color:#f6a36b}
+  .m-tiles{display:grid;gap:10px}
+  .m-tile{display:flex;align-items:center;gap:14px;width:100%;min-height:72px;padding:12px 14px;border:0;border-radius:16px;background:#fff;color:#111;text-align:left;cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+  .m-tile:active{transform:scale(.98);background:#fff4ec}
+  .m-ic{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#fff1e7;font-size:26px}
+  .m-tx{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}#home .m-tx b{display:block!important;font-size:17px!important;color:#111!important;visibility:visible!important;position:static!important;line-height:1.2}#home .m-tx small{display:block!important}.m-tx small{color:#666;font-size:13px;line-height:1.25}
+  .m-go{font-size:28px;color:#f26a21;font-weight:700}
+  .m-tile[hidden]{display:none}
+  .m-bar{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:900;background:#111;border-top:3px solid #f26a21;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+  .m-bar button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:54px;border:0;background:transparent;color:#e8e8e8;font-size:12px;font-weight:700;border-radius:12px;cursor:pointer}
+  .m-bar button span{font-size:22px;line-height:1}
+  .m-bar button.on{color:#f6a36b}
+  .m-bar button:disabled{opacity:.35}
+  .m-bar .m-main{background:#f26a21;color:#fff;margin:0 4px}
+  #appView:not(.hidden){padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+  #appView.hidden .m-bar{display:none}
+  .idle-bar{bottom:calc(84px + env(safe-area-inset-bottom))}
+}
