@@ -299,3 +299,18 @@
 }
 
 @media (max-width:760px){.q3-today .m-launch{grid-column:1/-1;width:100%;margin:12px 0 14px;box-sizing:border-box}}
+
+/* Inicio teléfono acorde a la portada: tarjeta clara, acentos naranjos */
+@media (max-width:760px){
+  .q3-today .m-launch{background:transparent;color:#1b1d21;border:0;border-radius:0;padding:4px 0 4px;margin:4px 0 6px}
+  .m-kicker{margin:0;color:#f26a21;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+  .q3-today .m-launch h2{color:#1b1d21;font-size:22px;margin:2px 0 4px}
+  .q3-today .m-sub{color:#70757d;font-size:13.5px;margin-bottom:12px}.q3-today .m-sub b{color:#f26a21}
+  .q3-today .m-tiles{gap:8px}
+  .q3-today .m-tile{min-height:68px;border:1px solid #ecebe7;border-radius:14px;background:#fff;box-shadow:0 1px 2px rgba(16,24,40,.06)}
+  .q3-today .m-tile:active{background:#fff6f0;border-color:#f6a36b}
+  .q3-today .m-ic{width:46px;height:46px;border-radius:12px;background:#fff1e7;font-size:24px}
+  #home .q3-today .m-tx b{font-size:16px!important;color:#1b1d21!important}
+  .q3-today .m-tx small{color:#70757d}
+  .q3-today .m-go{color:#f26a21;font-size:24px}
+}
