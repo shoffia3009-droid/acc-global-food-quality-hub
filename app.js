@@ -12,7 +12,7 @@ import {openDailyMail} from './daily-mail.js?v=20261116-1';
 import {personKey,reviewAuthors} from './review-identity.js';
 import {chileToday, lifeStatus} from './life-engine.js';
 import {mountPools} from './piscinas.js?v=20261202-2';
-import {mountNsc} from './nsc-proceso.js?v=20261209-7';
+import {mountNsc} from './nsc-proceso.js?v=20261210-1';
 import {resolveAqlInspection, decideAqlInspection, resolveAqlForLetter, recommendInspectionSwitch} from './aql-engine.js';
 import {enqueue, pending, acknowledge, removeJobs} from './sync-store.js';
 import {buildExpertAnswer} from './ai-expert.js';
@@ -509,7 +509,7 @@ if(!featureOn('solicitudPerfil')){document.querySelector('#registerBox .register
 if(!featureOn('borrarFormularios'))document.querySelector('#filterSync option[value="borrados"]')?.remove();
 $('#accountBtn')?.addEventListener('click',()=>void openAccountDialog());
 $('#sideAccountBtn')?.addEventListener('click',()=>{document.body.classList.remove('menu-open');void openAccountDialog()});
-$('#logoutBtn')?.addEventListener('click',()=>{qualityAiHistory.length=0;return signOutWithReason('user selected Log out')});
+$('#logoutBtn')?.addEventListener('click',()=>{if(!confirm('¿Cerrar sesión?'))return;qualityAiHistory.length=0;return signOutWithReason('user selected Log out')});
 $('#sideLogoutBtn')?.addEventListener('click',()=>{qualityAiHistory.length=0;return signOutWithReason('user selected Log out (sidebar)')});
 {const _showApp=showApp;}
 window.__ACSA_APP_READY=true;
@@ -658,7 +658,12 @@ function normalizeQuinoaBoancaName(){
 }
 $('#firebaseStatus').onclick=async()=>{await syncCloud();alert($('#firebaseStatus').title)};
 
-function go(id){if(id==='usuarios'){void renderPendingUsers();void renderFirmaAdmin();void renderBrcStatus()}if(id==='nsc')nscLive.refresh();if(id==='auditoria')void loadAudit();$$('.view').forEach(v=>v.classList.remove('active-view'));$('#'+id)?.classList.add('active-view');const activeKind=id==='despacho'?($('#despachoForm [name=\"kind\"]')?.value||'nacional'):(id==='recepcion'?($('#recepcionForm [name=\"kind\"]')?.value||'materiales'):'');$$('.side button').forEach(b=>{const processGroup=['procesos','piscinas','retail','nsc'].includes(id)&&b.dataset.view==='procesos';const sameView=b.dataset.view===id||processGroup;const sameKind=!b.dataset.kind||!activeKind||b.dataset.kind===activeKind;b.classList.toggle('active',sameView&&sameKind)});document.body.classList.remove('menu-open');scrollTo(0,0);renderAll()}
+// «← Atrás» y el botón atrás del teléfono vuelven a la pantalla anterior de la app (no cierran sesión).
+const navStack=[];let navFromPop=false;
+function syncBackBtn(){const b=$('#backBtn');if(b)b.hidden=navStack.length<2}
+window.addEventListener('popstate',()=>{if(navStack.length<2)return;navStack.pop();navFromPop=true;try{go(navStack.at(-1))}finally{navFromPop=false}});
+$('#backBtn')?.addEventListener('click',()=>{if(navStack.length>1)history.back()});
+function go(id){if(!navFromPop&&id&&navStack.at(-1)!==id){navStack.push(id);if(navStack.length>30)navStack.splice(0,navStack.length-30);try{history.pushState({qhView:id},'')}catch{}}queueMicrotask(syncBackBtn);if(id==='usuarios'){void renderPendingUsers();void renderFirmaAdmin();void renderBrcStatus()}if(id==='nsc')nscLive.refresh();if(id==='auditoria')void loadAudit();$$('.view').forEach(v=>v.classList.remove('active-view'));$('#'+id)?.classList.add('active-view');const activeKind=id==='despacho'?($('#despachoForm [name=\"kind\"]')?.value||'nacional'):(id==='recepcion'?($('#recepcionForm [name=\"kind\"]')?.value||'materiales'):'');$$('.side button').forEach(b=>{const processGroup=['procesos','piscinas','retail','nsc'].includes(id)&&b.dataset.view==='procesos';const sameView=b.dataset.view===id||processGroup;const sameKind=!b.dataset.kind||!activeKind||b.dataset.kind===activeKind;b.classList.toggle('active',sameView&&sameKind)});document.body.classList.remove('menu-open');scrollTo(0,0);renderAll()}
 
 // Asistente de Calidad e Inocuidad basado en datos sincronizados
 function qualityAiSnapshot(){
