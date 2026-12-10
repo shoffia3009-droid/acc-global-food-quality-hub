@@ -297,3 +297,5 @@
   #appView.hidden .m-bar{display:none}
   .idle-bar{bottom:calc(84px + env(safe-area-inset-bottom))}
 }
+
+@media (max-width:760px){.q3-today .m-launch{grid-column:1/-1;width:100%;margin:12px 0 14px;box-sizing:border-box}}
