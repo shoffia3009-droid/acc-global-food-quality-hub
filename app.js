@@ -12,7 +12,7 @@ import {openDailyMail} from './daily-mail.js?v=20261116-1';
 import {personKey,reviewAuthors} from './review-identity.js';
 import {chileToday, lifeStatus} from './life-engine.js';
 import {mountPools} from './piscinas.js?v=20261202-2';
-import {mountNsc} from './nsc-proceso.js?v=20261210-1';
+import {mountNsc} from './nsc-proceso.js?v=20261210-2';
 import {resolveAqlInspection, decideAqlInspection, resolveAqlForLetter, recommendInspectionSwitch} from './aql-engine.js';
 import {enqueue, pending, acknowledge, removeJobs} from './sync-store.js';
 import {buildExpertAnswer} from './ai-expert.js';
@@ -660,7 +660,13 @@ $('#firebaseStatus').onclick=async()=>{await syncCloud();alert($('#firebaseStatu
 
 // «← Atrás» y el botón atrás del teléfono vuelven a la pantalla anterior de la app (no cierran sesión).
 const navStack=[];let navFromPop=false;
-function syncBackBtn(){const b=$('#backBtn');if(b)b.hidden=navStack.length<2}
+function syncBackBtn(){const b=$('#backBtn');if(b)b.hidden=navStack.length<2;const m=document.querySelector('#mBar [data-m="atras"]');if(m)m.disabled=navStack.length<2;document.querySelectorAll('#mBar [data-m]').forEach(x=>x.classList.toggle('on',x.dataset.m==='home'&&navStack.at(-1)==='home'))}
+// Teléfono: barra fija abajo (Inicio · Registrar · Menú · Atrás).
+document.querySelectorAll('#mBar [data-m]').forEach(b=>b.addEventListener('click',()=>{const m=b.dataset.m;
+ if(m==='home'||m==='registrar'){go('home');if(m==='registrar')requestAnimationFrame(()=>{const l=$('#mLaunch');l?.scrollIntoView({behavior:'smooth',block:'start'});l?.classList.remove('m-flash');void l?.offsetWidth;l?.classList.add('m-flash')});return}
+ if(m==='menu'){document.body.classList.toggle('menu-open');return}
+ if(m==='atras'&&navStack.length>1)history.back();
+}));
 window.addEventListener('popstate',()=>{if(navStack.length<2)return;navStack.pop();navFromPop=true;try{go(navStack.at(-1))}finally{navFromPop=false}});
 $('#backBtn')?.addEventListener('click',()=>{if(navStack.length>1)history.back()});
 function go(id){if(!navFromPop&&id&&navStack.at(-1)!==id){navStack.push(id);if(navStack.length>30)navStack.splice(0,navStack.length-30);try{history.pushState({qhView:id},'')}catch{}}queueMicrotask(syncBackBtn);if(id==='usuarios'){void renderPendingUsers();void renderFirmaAdmin();void renderBrcStatus()}if(id==='nsc')nscLive.refresh();if(id==='auditoria')void loadAudit();$$('.view').forEach(v=>v.classList.remove('active-view'));$('#'+id)?.classList.add('active-view');const activeKind=id==='despacho'?($('#despachoForm [name=\"kind\"]')?.value||'nacional'):(id==='recepcion'?($('#recepcionForm [name=\"kind\"]')?.value||'materiales'):'');$$('.side button').forEach(b=>{const processGroup=['procesos','piscinas','retail','nsc'].includes(id)&&b.dataset.view==='procesos';const sameView=b.dataset.view===id||processGroup;const sameKind=!b.dataset.kind||!activeKind||b.dataset.kind===activeKind;b.classList.toggle('active',sameView&&sameKind)});document.body.classList.remove('menu-open');scrollTo(0,0);renderAll()}

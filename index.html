@@ -18,8 +18,8 @@
   <script src="assets/nch44-data.js"></script>
 <link rel="stylesheet" href="piscinas.css?v=20261004-home-piscinas-5">
 <link rel="stylesheet" href="portada.css?v=20261014-sin-zoom-3">
-<link rel="stylesheet" href="retail.css?v=20261210-1">
-<link rel="stylesheet" href="procesos.css?v=20261210-1">
+<link rel="stylesheet" href="retail.css?v=20261210-2">
+<link rel="stylesheet" href="procesos.css?v=20261210-2">
 </head>
 <body>
 <div id="loginView" class="screen center approved-login">
@@ -75,6 +75,13 @@
 </div>
 
 <div id="appView" class="hidden shell">
+<nav class="m-bar" id="mBar" aria-label="Navegación rápida">
+  <button type="button" data-m="home"><span aria-hidden="true">⌂</span>Inicio</button>
+  <button type="button" data-m="registrar" class="m-main"><span aria-hidden="true">＋</span>Registrar</button>
+  <button type="button" data-m="menu"><span aria-hidden="true">☰</span>Menú</button>
+  <button type="button" data-m="atras"><span aria-hidden="true">←</span>Atrás</button>
+</nav>
+
   <div id="menuOverlay" class="menu-overlay"></div>
   <aside>
     <div class="brand"><img src="assets/globalfood-logo.svg" alt="ACC Global Food"><div><b>Calidad</b><span>ACC Global Food</span></div></div>
@@ -104,6 +111,7 @@
     </header>
     <main>
       <section id="home" class="view active-view qp3 qh-v14-home" aria-labelledby="qp3Title">
+<div class="m-launch" id="mLaunch" aria-label="¿Qué vas a registrar?"><p class="m-hello">Hola 👋</p><h2>¿Qué vas a registrar?</h2><p class="m-sub">Toca una opción. Siempre puedes volver con <b>← Atrás</b>.</p><div class="m-tiles"><button type="button" class="m-tile" data-view="recepcion"><span class="m-ic" aria-hidden="true">📥</span><span class="m-tx"><b>Recepción</b><small>Fruta, insumos y materiales que llegan</small></span><span class="m-go" aria-hidden="true">›</span></button><button type="button" class="m-tile" data-go="nsc"><span class="m-ic" aria-hidden="true">🌰</span><span class="m-tx"><b>Proceso nuez sin cáscara</b><small>Análisis en línea · RG-CL-048</small></span><span class="m-go" aria-hidden="true">›</span></button><button type="button" class="m-tile" data-go="piscinas"><span class="m-ic" aria-hidden="true">🍒</span><span class="m-tx"><b>Piscinas</b><small>Cereza sulfitada · análisis y eventos</small></span><span class="m-go" aria-hidden="true">›</span></button><button type="button" class="m-tile" data-go="retail"><span class="m-ic" aria-hidden="true">🛒</span><span class="m-tx"><b>Retail</b><small>Controles de proceso retail</small></span><span class="m-go" aria-hidden="true">›</span></button><button type="button" class="m-tile" data-go="despacho"><span class="m-ic" aria-hidden="true">🚚</span><span class="m-tx"><b>Despacho</b><small>Carga y salida de producto</small></span><span class="m-go" aria-hidden="true">›</span></button><button type="button" class="m-tile" data-view="vida"><span class="m-ic" aria-hidden="true">⏳</span><span class="m-tx"><b>Vida útil</b><small>Seguimiento y fotos de etiquetas</small></span><span class="m-go" aria-hidden="true">›</span></button></div></div>
 
   <div class="q4-hero" id="qp4" aria-roledescription="carrusel" aria-label="Fotos de la planta">
     <div class="q4-slides">
@@ -570,5 +578,5 @@
 <script src="assets/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
   <script src="portada.js?v=20261014-marrasquinos-hero-1"></script>
-  <script type="module" src="app.js?v=20261210-1"></script>
+  <script type="module" src="app.js?v=20261210-2"></script>
 </body></html>
