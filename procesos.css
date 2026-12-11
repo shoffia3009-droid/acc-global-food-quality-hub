@@ -387,3 +387,12 @@
 .cg-b.warn{background:#fff3e0;color:#9a4d00}
 .cg-ger{display:flex;flex-direction:column;gap:4px;padding:10px 12px;margin:8px 0;border-radius:12px;background:#fff4ec;border:1px solid #f6c7a5}.cg-ger span{font-size:13px;color:#555}.cg-ger .nx-btn{align-self:flex-start;margin-top:4px}
 .cg-dec{display:grid;gap:8px;margin:8px 0}.cg-dec label{display:flex;gap:8px;align-items:center;padding:10px 12px;border:1px solid #e3e0d8;border-radius:12px;cursor:pointer}
+/* NSC · Impurezas RG-CL-044 */
+.nx-impk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0 12px}.nx-impk>div{border:1px solid #ecebe7;border-radius:12px;padding:8px 12px}.nx-impk span{display:block;font-size:12px;color:#70757d}.nx-impk b{font-size:22px}
+.nx-imp-bars{display:flex;align-items:flex-end;gap:8px;height:130px;padding:6px 4px 0;margin-bottom:12px;border-bottom:1px solid #e6e1d6;overflow-x:auto}
+.nx-imp-bars>div{flex:1;min-width:38px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px}
+.nx-imp-bars i{display:block;width:70%;min-height:3px;border-radius:6px 6px 0 0;background:linear-gradient(#f6a36b,#f26a21)}.nx-imp-bars b{font-size:12px}.nx-imp-bars small{font-size:11px;color:#70757d}
+.nx-imp-obs{white-space:normal!important;min-width:220px;font-size:13px}
+.nx-ocr44 input{padding:4px 6px;border:1px solid #ddd;border-radius:6px;font-size:13px}
+#nsc .nx-imp .nx-tablewrap{display:block!important;overflow-x:auto}
+@media(max-width:600px){.nx-impk{grid-template-columns:1fr 1fr}}
