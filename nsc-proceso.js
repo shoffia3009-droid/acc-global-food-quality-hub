@@ -683,11 +683,14 @@ export function mountNsc(host, api) {
       await push('impureza', p.proceso, { hora: hhmm(fd.get('hora')), linea: String(fd.get('linea') || '').trim(), lote: String(fd.get('lote') || '').trim(), unidades, observaciones: String(fd.get('observaciones') || '').trim(), fecha: a.fecha || today() }, edit ? { reemplaza: edit.id, motivo } : {});
     });
   }
-  q('#nxPhoto44').onchange = async (ev) => {
+  q('#nxPhoto44').onchange = (ev) => {
     const file = ev.target.files?.[0]; ev.target.value = '';
     if (!file) return;
     if (!api.canWrite()) return alert('Tu perfil es de consulta.');
     if (!navigator.onLine) return alert('Sin internet: leer la foto necesita conexión. Puedes anotar con «+ Impurezas» dentro del proceso.');
+    run044(file);
+  };
+  async function run044(file) {
     form().innerHTML = `<h2>Leyendo la planilla de impurezas</h2><div class="nx-reading"><i></i><span id="nxOcrStatus">Preparando la foto…</span></div><p class="nx-muted">Suele tardar entre 20 y 60 segundos.</p><div class="nx-dfoot"><button value="cancel" class="nx-btn">Cancelar</button></div>`;
     form().onsubmit = null; dlg().showModal();
     let out;
@@ -715,7 +718,7 @@ export function mountNsc(host, api) {
       if (!n) throw new Error('No marcaste ninguna fila.');
       sel = k;
     }, 'Guardar lo revisado');
-  };
+  }
 
   /* ── Foto → OCR → revisión ── */
   q('#nxNewProc').onclick = () => { if (!api.canWrite()) return alert('Tu perfil es de consulta.'); openProc(null); };
@@ -730,7 +733,10 @@ export function mountNsc(host, api) {
     let out;
     try { out = await nscOcr(file, { getApp: api.getApp, signal: ctl.signal, onStatus: (t) => { const s = q('#nxOcrStatus'); if (s) s.textContent = t; } }); }
     catch (e) { if (ctl.signal.aborted) return; form().innerHTML = `<h2>No se pudo leer la ficha</h2><p>${esc(e.message || e)}</p><p class="nx-muted">Prueba con una foto más nítida, de frente y con buena luz, o digita el análisis.</p><div class="nx-dfoot"><button value="cancel" class="nx-btn">Cerrar</button></div>`; return; }
-    if (!ctl.signal.aborted && dlg().open) reviewOcr(out);
+    if (ctl.signal.aborted || !dlg().open) return;
+    // ¿Foto de la planilla de impurezas? Si no trae análisis ni pesajes, se lee sola como RG-CL-044.
+    if (!(out.analisis || []).length && !(out.pesajes || []).length) { const s = q('#nxOcrStatus'); if (s) s.textContent = 'No trae análisis: la leo como planilla de impurezas RG-CL-044…'; return run044(file); }
+    reviewOcr(out);
   };
   function reviewOcr(out) {
     const h = out.encabezado || {};
@@ -766,7 +772,7 @@ export function mountNsc(host, api) {
         let w = 0;
         for (let i = 0; i < W.length; i++) { if (!fd.get('wok_' + i)) continue; const peso = nscNum(fd.get(`w${i}_peso`)); if (peso) { await push('pesaje', k, { hora: String(fd.get(`w${i}_hora`) || ''), peso, fecha, origen: 'foto' }); w++; } }
         sel = k;
-        if (!n && !w && !(nSame && !nNew)) throw new Error('No marcaste ningún análisis para guardar.');
+        if (!n && !w && !(nSame && !nNew) && (A.length || W.length)) throw new Error('No marcaste ningún análisis para guardar.');
       });
   }
 
