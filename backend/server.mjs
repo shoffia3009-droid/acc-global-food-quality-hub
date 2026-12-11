@@ -22,7 +22,20 @@ const databaseUrl = new URL(process.env.DATABASE_URL);
 if (['prefer', 'require', 'verify-ca'].includes(databaseUrl.searchParams.get('sslmode'))) {
   databaseUrl.searchParams.set('sslmode', 'verify-full');
 }
-const pool = new Pool({ connectionString: databaseUrl.toString(), ssl: { rejectUnauthorized: true }, max: 5 });
+const neonPool = new Pool({ connectionString: databaseUrl.toString(), ssl: { rejectUnauthorized: true }, max: 5 });
+// Doble base: Supabase (DATABASE_URL_PRIMARY) es la principal y Neon (DATABASE_URL) la reserva.
+// Si una no responde (sin cupo, caída, sin conexión) se usa la otra sola y se reintenta la principal cada minuto.
+const pool = makeFailoverPool(process.env.DATABASE_URL_PRIMARY ? [
+  {name:'supabase',pool:new Pool({connectionString:process.env.DATABASE_URL_PRIMARY,ssl:{rejectUnauthorized:false},max:5})},
+  {name:'neon',pool:neonPool}
+] : [{name:'neon',pool:neonPool}]);
+function makeFailoverPool(dbs){
+  const down=new Map();
+  const infra=e=>['53000','53300','57P01','57P03','08000','08001','08003','08004','08006','XX000','ECONNREFUSED','ECONNRESET','ETIMEDOUT','ENOTFOUND','EAI_AGAIN'].includes(String(e?.code||''))||/terminated|timeout|Tenant or user not found|quota|ENOTFOUND|connect/i.test(String(e?.message||''));
+  const order=()=>{const now=Date.now();const up=dbs.filter(d=>!(down.get(d.name)>now));return up.length?up:dbs};
+  const run=async fn=>{let last;for(const d of order()){try{const r=await fn(d.pool);down.delete(d.name);return r}catch(e){last=e;if(!infra(e)||dbs.length<2)throw e;down.set(d.name,Date.now()+60_000);console.error('Base no disponible, uso la otra',{base:d.name,code:e.code})}}throw last};
+  return {query:(...a)=>run(p=>p.query(...a)),connect:()=>run(p=>p.connect()),activa:()=>order()[0].name,end:()=>Promise.all(dbs.map(d=>d.pool.end()))};
+}
 const allowed = new Set(['recepciones','despachos','retail','piscinas','registros','aql','vida_util']);
 const roles = new Set(['administrador','calidad','gerencia','consulta']);
 const isAdmin = user => user.role === 'administrador';
@@ -109,7 +122,7 @@ const handleRequest=async(req,res)=>{
     if(url.pathname==='/api/health/db' && req.method==='GET'){
       if(!isAdmin(user)) return send(res,403,{error:'Administrator required'});
       const result=await pool.query('SELECT 1 AS connected');
-      return send(res,200,{ok:result.rows[0]?.connected===1});
+      return send(res,200,{ok:result.rows[0]?.connected===1,base:pool.activa()});
     }
     if(url.pathname==='/api/records' && req.method==='GET'){
       const module=url.searchParams.get('module');
