@@ -261,7 +261,7 @@ export function mountCongelado(host, api) {
       <p class="pp-sub">Recepción (DC-CL-001a), tinas de la línea (RG-CL-079) y producto terminado (RG-CL-078). Se ve en todos los equipos apenas se guarda.</p></div>
       <div class="pp-actions" id="cgActs"><label class="secondary cg-photo">📷 Foto RG-CL-078<input type="file" accept="image/*" id="cgPh78" hidden></label><label class="secondary cg-photo">📷 Foto tinas RG-CL-079<input type="file" accept="image/*" id="cgPh79" hidden></label><button type="button" class="primary" id="cgNew">+ Nuevo día de proceso</button></div>
     </div>
-    <section class="cg3d" id="cg3d" aria-label="Línea de cereza congelada en 3D"><div class="cg3d-cap"><b>Línea en vivo</b><span id="cg3dSub">Cargando 3D…</span></div><div class="cg3d-hint">Arrastra para girar · pellizca para acercar</div><button type="button" class="cg3d-reset" id="cg3dReset" title="Volver a la vista inicial">⟲</button><aside class="cg3d-info" id="cg3dInfo" hidden></aside></section>
+    <section class="cg3dw" id="cg3d" aria-label="Línea de cereza congelada en 3D"></section>
     <nav class="nx-tabs" role="tablist"><button type="button" data-mode="procesos" class="on">Procesos</button><button type="button" data-mode="linea">Tinas</button><button type="button" data-mode="guia">Medir ascórbico</button><button type="button" data-mode="spec">Especificación</button></nav>
     <div id="cgBody"></div>
     <dialog class="nx-dialog" id="cgDialog"><form method="dialog" id="cgForm"></form></dialog>
@@ -434,26 +434,22 @@ export function mountCongelado(host, api) {
     }
     return out;
   }
+  // Maqueta 3D de Cristina (assets/congelado/linea3d.*), sin cambios de diseño; aquí solo se le pasa el estado de las tinas.
+  const loadScript = (src) => new Promise((ok, no) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = () => no(new Error('No se pudo cargar ' + src)); document.head.appendChild(el); });
   function update3d(p) {
-    const sub = q('#cg3dSub');
-    if (sub) sub.textContent = p ? `${dmy(p.head.fecha)} · ${p.head.cliente || ''} · tinas al día` : 'Crea un día de proceso para ver las tinas';
-    if (v3) v3.update(estadosTinas(p));
-    else if (!v3loading) {
-      v3loading = true;
-      import('./congelado-3d.js?v=20261211-2').then((mod) => { v3 = mod.mount3d(q('#cg3d'), { onPick: (n) => pick3d(n, mod) }); v3.update(estadosTinas(current())); q('#cg3dReset').onclick = () => { v3.reset(); q('#cg3dInfo').hidden = true; }; })
-        .catch((e) => { console.warn('3D', e); if (sub) sub.textContent = 'Este equipo no puede mostrar el 3D.'; q('#cg3d').classList.add('no3d'); });
-    }
+    if (v3) { window.CG3D_LIVE?.(estadosTinas(p)); return; }
+    if (v3loading) return;
+    v3loading = true;
+    const box = q('#cg3d');
+    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261211-3'; document.head.appendChild(l); }
+    (async () => {
+      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261211-3')).text();
+      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261211-3']) await loadScript(src);
+      window.CG3D_MOUNT();
+      v3 = true; window.CG3D_LIVE?.(estadosTinas(current()));
+    })().catch((e) => { console.warn('3D', e); const l = box.querySelector('#c3load'); if (l) l.textContent = 'No se pudo cargar la maqueta 3D (revisa la conexión).'; else box.textContent = 'No se pudo cargar la maqueta 3D.'; });
   }
   const current = () => { const procs = cgState(events); return procs.find((x) => x.proceso === sel) || procs[0]; };
-  function pick3d(n, mod) {
-    const st = mod.STATIONS.find((s) => s[0] === n), info = q('#cg3dInfo'), p = current(), est = estadosTinas(p);
-    const tinas = [].concat(st[5] || []);
-    v3.focus(n);
-    info.innerHTML = `<button type="button" class="cg3d-x" aria-label="Cerrar">✕</button><p class="cg3d-n">Estación ${n} de 12</p><h4>${esc(st[1])}</h4><p>${esc(mod.STATION_INFO[n] || '')}</p>${tinas.map((t) => { const e = est[t], c = CG_TINAS[t]; return `<div class="cg3d-t ${e?.estado || 'idle'}"><b>Tina ${t}</b><span>${esc(c.dosis)}</span><small>${c.ppm ? `Peracético ${c.ppm[0]}–${c.ppm[1]} ppm` : `Ascórbico ≈${CG_GOTAS_OK} gotas`}${c.ph ? ` · pH ${fmt(c.ph[0])}–${fmt(c.ph[1])}` : ''}</small><em>${e ? `${e.estado === 'ok' ? '✔ Aprobada' : e.estado === 'bad' ? '✘ ' + esc(e.ev.motivos.join(' · ')) : 'Sin dato'} · ${esc(e.texto)}` : 'Sin medir en este proceso'}</em>${W() && p ? `<button type="button" class="nx-btn nx-primary" data-m3="${t}">+ Medir Tina ${t}</button>` : ''}</div>`; }).join('')}`;
-    info.hidden = false;
-    info.querySelector('.cg3d-x').onclick = () => { info.hidden = true; };
-    info.querySelectorAll('[data-m3]').forEach((b) => b.onclick = () => openTina(p, null, b.dataset.m3));
-  }
 
   /* ── Render ── */
   const badge = (ok) => ok === null ? '<span class="cg-b na">—</span>' : ok ? '<span class="cg-b ok">Aprobado</span>' : '<span class="cg-b bad">Rechazado</span>';
@@ -566,7 +562,7 @@ export function mountCongelado(host, api) {
     return `<section class="nx-card"><h3>Estado de las tinas <small>${p ? esc(dmy(p.head.fecha)) + ' · ' + esc(p.head.cliente || '') : 'Crea un día de proceso para ver las tinas'}</small></h3>
       <div class="nx-tablewrap"><table class="nx-table cg-est"><thead><tr><th>Tina</th><th>Estación</th><th>Químico y dosis</th><th>Rango</th><th>Última medición</th><th>Estado</th></tr></thead><tbody>
       ${Object.entries(CG_TINAS).map(([n, t]) => { const e = est[n]; return `<tr><td><b>Tina ${n}</b></td><td>${EST_TINA[n] + 1}. ${esc(CG_ESTACIONES[EST_TINA[n]])}</td><td>${esc(t.dosis)}</td><td>${t.ppm ? `${t.ppm[0]}–${t.ppm[1]} ppm` : `≈${CG_GOTAS_OK} gotas`}${t.ph ? ` · pH ${fmt(t.ph[0])}–${fmt(t.ph[1])}` : ''}</td><td>${e ? esc(e.texto) : '—'}</td><td>${e ? badge(e.estado === 'idle' ? null : e.estado === 'ok') : '<span class="cg-b na">Sin medir</span>'}</td></tr>`; }).join('')}</tbody></table></div>
-      <p class="nx-muted">El dibujo 3D de arriba muestra la línea completa: toca un número para ver la estación.</p></section>`;
+      <p class="nx-muted">La maqueta 3D de arriba muestra la línea completa; cada tina se pinta con su última medición (verde aprobada, roja rechazada).</p></section>`;
   }
   function bindLinea() {}
   function guiaHtml() {
