@@ -738,5 +738,13 @@ export function mountNsc(host, api) {
   window.addEventListener('online', () => { err = ''; void pull(); });
   window.addEventListener('offline', () => { err = 'offline'; if (!dlg().open) render(); });
   setInterval(() => { if (pendingOwn().length) void syncOut(); if (host.closest('.view')?.classList.contains('active-view')) void pull(); }, 10000);
-  return { refresh: () => { void loadLocal().then(render); void pull(); render(); } };
+  /** Resumen de hoy para la portada: análisis del día y los que quedaron bajo el mínimo de halves del cliente. */
+  function summary() {
+    const hoy = today(), dayOf = (iso) => new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'America/Santiago' });
+    let n = 0, bajo = 0; const procs = new Set();
+    for (const p of nscState(events)) for (const a of p.analisis) { if (dayOf(a.at) !== hoy) continue; n++; procs.add(p.proceso); const h = a.p?.halves, min = nscNum(p.minHalves); if (min && h != null && nscNum(h) < min) bajo++; }
+    return { n, bajo, procesos: procs.size, pendientes: pendingOwn().length };
+  }
+  void loadLocal();
+  return { refresh: () => { void loadLocal().then(render); void pull(); render(); }, summary, sync: () => pull() };
 }

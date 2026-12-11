@@ -358,3 +358,28 @@
 .cg-ocr td,.cg-ocr th{padding:4px!important}
 .cg-est td{vertical-align:middle}
 @media(max-width:760px){#cgActs{display:grid;grid-template-columns:1fr;gap:8px;width:100%}#cgActs>*{justify-content:center;text-align:center}}
+
+/* ── Portada «Hoy» ── */
+.hoy{margin:6px 0 14px;padding:14px 16px;border-radius:16px;background:#fff;border:1px solid #ecebe7;border-left:6px solid #9aa0a6;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+.hoy.ok{border-left-color:#1b9e4b}.hoy.warn{border-left-color:#f26a21}.hoy.bad{border-left-color:#d23a3a;background:#fffafa}
+.hoy[hidden]{display:none}
+.hoy-k{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#f26a21}
+.hoy h2{margin:2px 0 8px;font-size:20px;line-height:1.2;color:#1b1d21}
+.hoy ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.hoy li{display:grid;grid-template-columns:24px 1fr auto;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:#f7f6f3;font-size:14px;line-height:1.35}
+.hoy li i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;font-style:normal;font-weight:900;color:#fff;background:#1b9e4b;font-size:13px}
+.hoy li.bad{background:#fdeeee}.hoy li.bad i{background:#d23a3a}.hoy li.warn{background:#fff4ec}.hoy li.warn i{background:#f26a21}
+.hoy li button{border:0;background:#111;color:#fff;font-weight:700;border-radius:999px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+/* Congelado: un solo botón principal y ayuda «qué hacer» */
+.cg-main{min-height:46px;padding:0 22px!important;font-size:16px!important}
+.cg-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 4px}
+.cg-opt{display:grid;grid-template-columns:40px 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left;padding:12px;border:1px solid #ecebe7;border-radius:14px;background:#fff;cursor:pointer}
+.cg-opt span{grid-row:span 2;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#fff1e7;font-size:20px}
+.cg-opt b{font-size:15px}.cg-opt small{color:#70757d;font-size:12.5px}.cg-opt:hover,.cg-opt:focus-visible{border-color:#f26a21;background:#fffaf6}
+.cg-do{display:block;margin-top:3px;font-size:12px;font-weight:700;color:#9a4d00;white-space:normal;max-width:340px}
+.cg-alert{text-align:center;padding:6px 4px}.cg-alert>span{font-size:40px}.cg-alert h3{margin:4px 0;color:#b4232e;font-size:22px}
+.cg-alert-q{margin:0 0 12px;color:#555}.cg-alert-a{background:#fff4ec;border:1px solid #f6c7a5;border-radius:14px;padding:12px;text-align:left}.cg-alert-a small{display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#f26a21}.cg-alert-a b{font-size:16px;line-height:1.35}
+@media(max-width:560px){.cg-opts{grid-template-columns:1fr}.hoy li{grid-template-columns:24px 1fr}.hoy li button{grid-column:2;justify-self:start}}
+.hoy li span{color:#1b1d21!important}
+.hoy li button{font-size:13px}
+@media(max-width:560px){.hoy li{grid-template-columns:24px 1fr auto!important}.hoy li button{grid-column:auto!important;justify-self:end!important;padding:6px 10px}.hoy h2{font-size:18px}}

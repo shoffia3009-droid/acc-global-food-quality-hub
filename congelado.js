@@ -53,6 +53,18 @@ export function cgTinaEval(m) {
   const medido = (t.ppm ? ppm !== null : false) || (t.ph ? ph !== null : false) || gotas !== null;
   return { ok: medido ? motivos.length === 0 : null, motivos };
 }
+/** Qué hacer cuando una medición sale fuera (texto simple para el control). */
+export function cgAccion(m) {
+  const t = CG_TINAS[m.tina]; if (!t) return '';
+  const out = [], ppm = cgNum(m.peracetico), ph = cgNum(m.ph), gotas = cgNum(m.gotas);
+  if (t.ppm && ppm !== null && ppm < t.ppm[0]) out.push('Agrega el refuerzo de peracético y vuelve a medir en 15 minutos.');
+  if (t.ppm && ppm !== null && ppm > t.ppm[1]) out.push('Peracético alto: agrega agua limpia o espera, y vuelve a medir antes de pasar fruta.');
+  if (t.quim === 'ascorbico' && gotas !== null && gotas < CG_GOTAS_OK) out.push('Agrega ácido ascórbico a la tina y vuelve a medir en 15 minutos.');
+  if (t.ph && ph !== null && (ph < t.ph[0] || ph > t.ph[1])) out.push('pH fuera de rango: revisa la dosificación y avisa a la Jefa de Calidad.');
+  return out.join(' ');
+}
+export const CG_PT_ACCION = 'Avisa al jefe de línea, separa las cajas de esa hora y repite el análisis en la próxima toma.';
+
 /** Recepción MP: sumas por grupo y resultado según DC-CL-001a. Brix fuera de < 16° queda como alerta, no rechaza (por confirmar). */
 export function cgMpEval(d) {
   const motivos = [], alertas = [];
@@ -258,8 +270,8 @@ export function mountCongelado(host, api) {
 
   host.innerHTML = `<div class="nx cg">
     <div class="pp-head"><div class="pp-title"><p class="pp-crumb">Procesos</p><h1>Cereza congelada <span class="nx-live" id="cgLive"><i></i>En vivo</span></h1>
-      <p class="pp-sub">Recepción (DC-CL-001a), tinas de la línea (RG-CL-079) y producto terminado (RG-CL-078). Se ve en todos los equipos apenas se guarda.</p></div>
-      <div class="pp-actions" id="cgActs"><label class="secondary cg-photo">📷 Foto RG-CL-078<input type="file" accept="image/*" id="cgPh78" hidden></label><label class="secondary cg-photo">📷 Foto tinas RG-CL-079<input type="file" accept="image/*" id="cgPh79" hidden></label><button type="button" class="primary" id="cgNew">+ Nuevo día de proceso</button></div>
+      <p class="pp-sub">Toca <b>＋ Registrar</b> para anotar una medición o subir la foto de la planilla. Lo que guardas se ve al instante en todos los equipos.</p></div>
+      <div class="pp-actions" id="cgActs"><button type="button" class="secondary" id="cgNew">+ Nuevo día</button><button type="button" class="primary cg-main" id="cgReg">＋ Registrar</button><input type="file" accept="image/*" id="cgPh78" data-photo-ui-attached="1" hidden><input type="file" accept="image/*" id="cgPh79" data-photo-ui-attached="1" hidden></div>
     </div>
     <section class="cg3dw" id="cg3d" aria-label="Línea de cereza congelada en 3D"></section>
     <nav class="nx-tabs" role="tablist"><button type="button" data-mode="procesos" class="on">Procesos</button><button type="button" data-mode="linea">Tinas</button><button type="button" data-mode="guia">Medir ascórbico</button><button type="button" data-mode="spec">Especificación</button></nav>
@@ -269,6 +281,7 @@ export function mountCongelado(host, api) {
   const dlg = () => q('#cgDialog'), form = () => q('#cgForm');
   host.querySelectorAll('[data-mode]').forEach((b) => b.onclick = () => { mode = b.dataset.mode; host.querySelectorAll('[data-mode]').forEach((x) => x.classList.toggle('on', x === b)); render(); });
   q('#cgNew').onclick = () => openProc();
+  q('#cgReg').onclick = () => openRegistrar();
   q('#cgPh78').onchange = (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void fromPhoto(f, '078'); };
   q('#cgPh79').onchange = (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void fromPhoto(f, '079'); };
 
@@ -311,6 +324,8 @@ export function mountCongelado(host, api) {
       const d = pick(fd, ['hora', 'linea', 'brix', 'tcaja', ...CG_PT.map(([k]) => k)]);
       for (const [k, v] of Object.entries(d)) if (k !== 'hora' && cgNum(v) === null) throw new Error(`Valor no numérico en ${k}.`);
       await push('pt', p.proceso, { ...d, fecha: p.head.fecha }, needMotivo(fd, edit));
+      const fuera = cgPtEval(d);
+      if (fuera.length) setTimeout(() => alertaAccion('Análisis fuera de límite', fuera.map((k) => CG_PT.find((x) => x[0] === k)[1]).join(', '), CG_PT_ACCION), 50);
     });
   }
   function openPeso(p) {
@@ -329,6 +344,8 @@ export function mountCongelado(host, api) {
       const n = Number(fd.get('tina')); const d = { ...pick(fd, ['hora', 'peracetico', 'ph', 'gotas']), tina: n, fecha: p.head.fecha };
       if (!['peracetico', 'ph', 'gotas'].some((k) => d[k] !== undefined)) throw new Error('Anota al menos una medición.');
       await push('tina', p.proceso, d, needMotivo(fd, edit));
+      const ev = cgTinaEval(d);
+      if (ev.ok === false) setTimeout(() => alertaAccion(`Tina ${n} rechazada`, ev.motivos.join(' · '), cgAccion(d)), 50);
     });
     const fields = () => {
       const n = Number(q('#cgTinaSel').value), t = CG_TINAS[n];
@@ -354,11 +371,38 @@ export function mountCongelado(host, api) {
       await push('mp', p.proceso, pick(fd, keys), needMotivo(fd, edit));
     });
   }
+  function alertaAccion(titulo, que, accion) {
+    openDialog(`<div class="cg-alert"><span>⚠️</span><h3>${esc(titulo)}</h3><p class="cg-alert-q">${esc(que)}</p><div class="cg-alert-a"><small>Qué hacer ahora</small><b>${esc(accion)}</b></div><p class="nx-muted">Quedó guardado y marcado en rojo para la Jefa de Calidad.</p></div>`, async () => {}, 'Entendido');
+    form().querySelector('[value="cancel"]').style.display = 'none';
+  }
   function anular(p, row, kind) {
     openDialog(`<h3>Anular ${kind}</h3><p class="nx-muted">El registro queda en el historial como anulado.</p><div class="nx-dgrid">${inp('motivo', 'Motivo (obligatorio)', '', 'required maxlength="500"')}</div>`, async (fd) => {
       const m = String(fd.get('motivo') || '').trim(); if (m.length < 5) throw new Error('Escribe el motivo (mínimo 5 letras).');
       await push('anulacion', p.proceso, { motivo: m }, { reemplaza: row.id });
     }, 'Anular');
+  }
+
+  /* ── Un solo botón: ¿qué vas a registrar? ── */
+  function openRegistrar() {
+    const p = current();
+    if (!p) return openProc();
+    const opt = (k, ic, t, s) => `<button type="button" class="cg-opt" data-o="${k}"><span>${ic}</span><b>${t}</b><small>${s}</small></button>`;
+    openDialog(`<h3>¿Qué vas a registrar?</h3><p class="nx-muted">Día de proceso <b>${esc(dmy(p.head.fecha))} · ${esc(p.head.cliente || '')}</b></p>
+      <div class="cg-opts">${opt('tina', '💧', 'Medición de tina', 'PPM, pH o gotas de ascórbico')}${opt('pt', '🍒', 'Análisis producto terminado', 'Muestra de 13,2 kg, cada hora')}${opt('peso', '⚖️', 'Peso de cajas', 'Objetivo 13,6 kg')}${opt('ref', '🧪', 'Refuerzo o cambio de agua', 'Químico agregado a una tina')}${opt('mp', '📥', 'Recepción de materia prima', 'Según especificación DC-CL-001a')}${opt('f78', '📷', 'Foto planilla producto terminado', 'La app lee la RG-CL-078 y tú revisas')}${opt('f79', '📷', 'Foto planilla de tinas', 'La app lee la RG-CL-079 y tú revisas')}</div>`, async () => {}, 'Cerrar');
+    q('#cgOk').style.display = 'none'; form().querySelector('[value="cancel"]').textContent = 'Cerrar';
+    form().querySelectorAll('[data-o]').forEach((b) => b.onclick = () => {
+      const o = b.dataset.o;
+      if (o === 'f78') { dlg().close(); return q('#cgPh78').click(); }
+      if (o === 'f79') { dlg().close(); return q('#cgPh79').click(); }
+      ({ tina: () => openTina(p), pt: () => openPt(p), peso: () => openPeso(p), ref: () => openRefuerzo(p), mp: () => openMp(p) })[o]();
+    });
+  }
+  /** Resumen de hoy para la portada. */
+  function summary() {
+    const hoy = today(), p = cgState(events).find((x) => x.head.fecha === hoy);
+    if (!p) return { hay: false, pendientes: pendingOwn().length };
+    const est = Object.entries(estadosTinas(p)), rech = est.filter(([, e]) => e.estado === 'bad').map(([n]) => n);
+    return { hay: true, cliente: p.head.cliente, pt: p.pt.length, ptFuera: p.pt.filter((a) => cgPtEval(a).length).length, tinasMedidas: est.length, tinasRech: rech, pendientes: pendingOwn().length };
   }
 
   /* ── Foto de la planilla → revisar → guardar ── */
@@ -435,19 +479,23 @@ export function mountCongelado(host, api) {
     return out;
   }
   // Maqueta 3D de Cristina (assets/congelado/linea3d.*), sin cambios de diseño; aquí solo se le pasa el estado de las tinas.
-  const loadScript = (src) => new Promise((ok, no) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = () => no(new Error('No se pudo cargar ' + src)); document.head.appendChild(el); });
+  const loadScript = (src) => new Promise((ok, no) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = () => { el.remove(); no(new Error('No se pudo cargar ' + src)); }; document.head.appendChild(el); });
   function update3d(p) {
     if (v3) { window.CG3D_LIVE?.(estadosTinas(p)); return; }
     if (v3loading) return;
     v3loading = true;
     const box = q('#cg3d');
-    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261211-3'; document.head.appendChild(l); }
+    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261211-4'; document.head.appendChild(l); }
     (async () => {
-      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261211-3')).text();
-      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261211-3']) await loadScript(src);
+      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261211-4')).text();
+      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261211-4']) await loadScript(src);
       window.CG3D_MOUNT();
       v3 = true; window.CG3D_LIVE?.(estadosTinas(current()));
-    })().catch((e) => { console.warn('3D', e); const l = box.querySelector('#c3load'); if (l) l.textContent = 'No se pudo cargar la maqueta 3D (revisa la conexión).'; else box.textContent = 'No se pudo cargar la maqueta 3D.'; });
+    })().catch((e) => {
+      console.warn('3D', e); v3loading = false;
+      box.innerHTML = `<div class="cg3d-fail"><b>La maqueta 3D no cargó</b><span>${navigator.onLine ? 'Hubo un problema al traerla.' : 'Este equipo está sin internet.'} El resto del proceso funciona igual.</span><button type="button" class="nx-btn">Reintentar</button></div>`;
+      box.querySelector('button').onclick = () => update3d(current());
+    });
   }
   const current = () => { const procs = cgState(events); return procs.find((x) => x.proceso === sel) || procs[0]; };
 
@@ -504,7 +552,7 @@ export function mountCongelado(host, api) {
     return `<div class="cg-tinas">${last.map(([n, m]) => { const ev = m ? cgTinaEval(m) : null; return `<button type="button" class="cg-tina ${!ev || ev.ok === null ? '' : ev.ok ? 'ok' : 'bad'}" data-tn="${n}" ${w ? '' : 'disabled'}><b>Tina ${n}</b><span>${CG_TINAS[n].quim === 'peracetico' ? 'Peracético' : 'Ascórbico'}</span><em>${m ? `${esc(hhmm(m.hora))} · ${ev.ok === null ? 'sin dato' : ev.ok ? 'OK' : 'Rechazada'}` : 'Sin medir'}</em></button>`; }).join('')}</div>
       <div class="cg-aviso">🔁 <b>Cambio de agua</b> tinas 2, 5 y 6 en la colación · <b>Bins de bandejas</b>: peracético 100 ml, 2 veces al día.</div>
       ${w ? `<div class="cg-add"><button type="button" class="nx-btn nx-primary" id="cgAddTina">+ Medición</button><button type="button" class="nx-btn" id="cgAddRef">+ Refuerzo / adición</button></div>` : ''}
-      <section class="nx-card"><h3>Mediciones PPM <small>RG-CL-079</small></h3>${p.tinas.length ? `<div class="nx-tablewrap"><table class="nx-table"><thead><tr><th>Hora</th><th>Tina</th><th>Ascórbico</th><th>Peracético</th><th>pH</th><th>Resultado</th><th>Registró</th><th></th></tr></thead><tbody>${p.tinas.map((m) => { const ev = cgTinaEval(m); return `<tr><td>${esc(hhmm(m.hora))}</td><td>Tina ${esc(m.tina)}</td><td>${cgNum(m.gotas) === null ? '—' : esc(m.gotas) + ' gotas'}</td><td>${cgNum(m.peracetico) === null ? '—' : fmt(cgNum(m.peracetico)) + ' ppm'}</td><td>${fmt(cgNum(m.ph), 2)}</td><td>${badge(ev.ok)}${ev.motivos.length ? `<small class="cg-why">${esc(ev.motivos.join(' · '))}</small>` : ''}</td><td class="cg-by">${esc(m.by || '')}${m.editado ? ' · editado' : ''}</td><td>${acts('tina', m)}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="nx-muted">Sin mediciones todavía. Toca una tina para medirla.</p>'}</section>
+      <section class="nx-card"><h3>Mediciones PPM <small>RG-CL-079</small></h3>${p.tinas.length ? `<div class="nx-tablewrap"><table class="nx-table"><thead><tr><th>Hora</th><th>Tina</th><th>Ascórbico</th><th>Peracético</th><th>pH</th><th>Resultado</th><th>Registró</th><th></th></tr></thead><tbody>${p.tinas.map((m) => { const ev = cgTinaEval(m); return `<tr><td>${esc(hhmm(m.hora))}</td><td>Tina ${esc(m.tina)}</td><td>${cgNum(m.gotas) === null ? '—' : esc(m.gotas) + ' gotas'}</td><td>${cgNum(m.peracetico) === null ? '—' : fmt(cgNum(m.peracetico)) + ' ppm'}</td><td>${fmt(cgNum(m.ph), 2)}</td><td>${badge(ev.ok)}${ev.motivos.length ? `<small class="cg-why">${esc(ev.motivos.join(' · '))}</small><small class="cg-do">👉 ${esc(cgAccion(m))}</small>` : ''}</td><td class="cg-by">${esc(m.by || '')}${m.editado ? ' · editado' : ''}</td><td>${acts('tina', m)}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="nx-muted">Sin mediciones todavía. Toca una tina para medirla.</p>'}</section>
       ${p.refuerzos.length ? `<section class="nx-card"><h3>Refuerzos y adiciones</h3><ul class="cg-ref">${p.refuerzos.map((r) => `<li><time>${esc(hhmm(r.hora))}</time><b>${r.tina === 'bins' ? 'Bins de bandejas' : 'Tina ' + esc(r.tina)}</b><span>${esc(r.cantidad)} · ${esc(r.quimico)}</span><em>${esc(r.by || '')}</em>${W() ? `<button type="button" class="nx-link bad" data-an="refuerzo:${esc(r.id)}">Anular</button>` : ''}</li>`).join('')}</ul></section>` : ''}`;
   }
   function mpHtml(p) {
@@ -600,7 +648,8 @@ export function mountCongelado(host, api) {
       events = [...local.values()]; void lput(fresh); lastPull = Date.now(); err = '';
     } catch (e) { err = e.message || String(e); } finally { busy = false; if (host.closest('.view')?.classList.contains('active-view') && !dlg().open) render(); }
   }
-  window.addEventListener('online', () => { err = ''; void pull(); });
+  window.addEventListener('online', () => { err = ''; void pull(); if (!v3 && !v3loading && host.closest('.view')?.classList.contains('active-view')) update3d(current()); });
   setInterval(() => { if (pendingOwn().length) void syncOut(); if (host.closest('.view')?.classList.contains('active-view')) void pull(); }, 10000);
-  return { refresh: () => { void loadLocal().then(render); void pull(); render(); } };
+  void loadLocal();
+  return { refresh: () => { void loadLocal().then(render); void pull(); render(); }, summary, sync: () => pull() };
 }
