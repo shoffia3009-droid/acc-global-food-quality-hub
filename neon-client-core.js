@@ -18,7 +18,18 @@ export class NeonClient{
   return binary?response:response.json();
  }
  async get(collection,id){const result=await this.request('/api/data/'+encodeURIComponent(collection)+'/'+encodeURIComponent(id));if(result.document)this.remember(collection,result.document);else this.versions.set(this.key(collection,id),0);return result.document;}
- async list(collection){let after=null;const documents=[];do{const page=await this.request('/api/data/'+encodeURIComponent(collection)+(after?'?after='+encodeURIComponent(after):''));for(const doc of page.documents){this.remember(collection,doc);documents.push(doc);}if(page.next&&page.next===after)throw new Error('La paginación no avanzó.');after=page.next;}while(after);return documents;}
+ async list(collection){
+  // Lectura incremental: la primera vez trae todo; después solo lo nuevo o cambiado (con 2 min de margen). No hay borrados.
+  this._inc??=new Map();const c=this._inc.get(collection);
+  const since=c?.at?new Date(Date.parse(c.at)-120000).toISOString():null;
+  let after=null;const got=[];
+  do{const qs=[after?'after='+encodeURIComponent(after):'',since?'since='+encodeURIComponent(since):''].filter(Boolean).join('&');const page=await this.request('/api/data/'+encodeURIComponent(collection)+(qs?'?'+qs:''));for(const doc of page.documents){this.remember(collection,doc);got.push(doc);}if(page.next&&page.next===after)throw new Error('La paginación no avanzó.');after=page.next;}while(after);
+  const docs=since&&c?c.docs:new Map();for(const d of got)docs.set(d.id,d);
+  let at=since&&c?c.at:null;for(const d of got)if(d.u&&(!at||d.u>at))at=d.u;
+  if(!since&&got.some(d=>!d.u))at=null;
+  this._inc.set(collection,{docs,at});
+  return [...docs.values()];
+ }
  async commit(operations,checks=[]){
   const owner=this.identity().uid;
   for(const op of operations)if(!this.versions.has(this.key(op.collection,op.id)))await this.get(op.collection,op.id);
