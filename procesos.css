@@ -396,3 +396,4 @@
 .nx-ocr44 input{padding:4px 6px;border:1px solid #ddd;border-radius:6px;font-size:13px}
 #nsc .nx-imp .nx-tablewrap{display:block!important;overflow-x:auto}
 @media(max-width:600px){.nx-impk{grid-template-columns:1fr 1fr}}
+.nx-imp h3{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.nx-imp h3 small{flex:1}.nx-xls44{font-size:13px}
