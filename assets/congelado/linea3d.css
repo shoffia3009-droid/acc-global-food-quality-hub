@@ -57,3 +57,12 @@
 
 .cg3dw .cg3d-fail{display:flex;flex-direction:column;align-items:center;gap:6px;padding:28px 16px;text-align:center;background:#f7f6f3}
 .cg3dw .cg3d-fail b{font-size:17px}.cg3dw .cg3d-fail span{color:#666;font-size:14px}
+
+.cg3dw .c3s{background:#fff}
+.cg3dw .c3s-head{background:#1240e0;color:#fff;padding:16px 18px}.cg3dw .c3s-head h2{font-size:clamp(22px,3.4vw,34px);color:#fff}.cg3dw .c3s-head p{margin:4px 0 0;font-size:14px;opacity:.9}
+.cg3dw .c3s img{display:block;width:100%;height:auto;background:#dfe4ea}
+.cg3dw .c3s-live{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.cg3dw .c3s-live>span{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#f26522;margin-right:4px}
+.cg3dw .c3s-t{display:flex;flex-direction:column;align-items:flex-start;min-width:120px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);border-left:5px solid #9aa0a6;background:#fff;cursor:pointer;text-align:left}
+.cg3dw .c3s-t.ok{border-left-color:#1fae4b}.cg3dw .c3s-t.bad{border-left-color:#d23a3a;background:#fff5f5}.cg3dw .c3s-t b{font-size:14px}.cg3dw .c3s-t small{font-size:12px;color:#4a5170}.cg3dw .c3s-t.bad small{color:#b4232e;font-weight:600}
+.cg3dw .c3s-note{margin:0;padding:0 16px 12px;font-size:12px;color:#6b7280}
