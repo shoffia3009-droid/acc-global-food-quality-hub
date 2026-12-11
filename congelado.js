@@ -499,37 +499,106 @@ export function mountCongelado(host, api) {
   // Maqueta 3D de Cristina (assets/congelado/linea3d.*), sin cambios de diseño; aquí solo se le pasa el estado de las tinas.
   const loadScript = (src) => new Promise((ok, no) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = () => { el.remove(); no(new Error('No se pudo cargar ' + src)); }; document.head.appendChild(el); });
   const hasWebGL = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } })();
-  // Equipos sin aceleración gráfica (WebGL apagado): foto de la maqueta + estado en vivo de cada tina.
-  function staticHtml(p) {
-    const est = estadosTinas(p);
-    return `<div class="c3s"><div class="c3s-head"><h2>Línea de cereza congelada</h2><p>De la Tina 1 al envasado${p ? ` · ${esc(dmy(p.head.fecha))} · ${esc(p.head.cliente || '')}` : ''}</p></div>
-      <div class="c3s-spin" role="img" aria-label="Maqueta de la línea de cereza congelada, de la Tina 1 al envasado en cajas"><img src="assets/congelado/giro/f12.jpg" alt="" draggable="false"><span class="c3s-hint">↔ Arrastra para girar la línea</span></div>
-      <div class="c3s-live"><span>En vivo</span>${Object.keys(CG_TINAS).map((n) => { const e = est[n]; return `<button type="button" class="c3s-t ${e ? e.estado : 'idle'}" data-c3t="${n}"><b>Tina ${n}</b><small>${e ? (e.estado === 'ok' ? '✔ ' : e.estado === 'bad' ? '✘ ' : '') + esc(e.texto) : 'Sin medir'}</small></button>`; }).join('')}</div>
-      <p class="c3s-note">Toca una tina para medirla. Los colores cambian solos con cada medición.</p></div>`;
+  // Equipos sin aceleración gráfica (WebGL apagado): maqueta en imágenes con giro, zoom y recorrido por estación.
+  const FB_ST = [{"n": "Tina 1", "f": "tina1", "e": "Tina de recepción y lavado, con elevador", "d": "Se vacía la cereza y se lava en agua con peracético antes de subir por la cinta ancha.", "k": [["Peracético", "1,5 L (repuesto 500 ml)"], ["Anotación", "sobre 100 · 3,0 a 6,0"]]}, {"n": "Cinta ancha de alimentación", "f": "tina1", "e": "Cinta de tablillas ancha + canal vibratorio con duchas", "d": "Saca la cereza de la Tina 1, la sube y después la baja por un canal con duchas de agua hasta la entrada de la despalilladora, que está detrás.", "k": []}, {"n": "Despalilladora", "f": "despalilladora-video", "e": "Tambor perforado con hélice interior", "d": "El tambor está detrás de la cinta ancha, atravesado a la línea. La cereza entra por el extremo delantero, la hélice la hace avanzar mientras gira y los palitos se separan por las perforaciones.", "k": []}, {"n": "Tina 2", "f": "tina2", "e": "Tina con ácido ascórbico", "d": "Está justo debajo de la salida del tambor. La cereza cae directo a la tina con ascórbico, que evita que se oxide, y de ahí la saca la cinta elevadora.", "k": [["Ascórbico", "100 g"], ["Anotación", "sobre 5000"]]}, {"n": "Cinta elevadora", "f": "elevador2", "e": "Cinta modular blanca con paletas", "d": "Sube la cereza desde la Tina 2 hasta la entrada del Sortex, sobre la plataforma.", "k": []}, {"n": "Sortex", "f": "sortex", "e": "Selector óptico sobre plataforma", "d": "Las cámaras revisan cada cereza y expulsan con aire las que tienen defectos o cuerpos extraños.", "k": []}, {"n": "Cinta al calibrador", "f": "cinta-calibrador", "e": "Cinta blanca con borde azul", "d": "Lleva la cereza del Sortex al calibrador. En la foto se ve la aplicación con la bomba de desinfección.", "k": [["Bomba de desinfección", "50 mL"]]}, {"n": "Calibrador Kerian", "f": "calibrador", "e": "Rodillos blancos que se abren", "d": "Los rodillos se separan a lo largo de la máquina y la cereza cae entre ellos según su tamaño, a cinco salidas.", "k": []}, {"n": "Descarozadoras", "f": "descarozadoras", "e": "5 descarozadoras, una por calibre", "d": "Cada salida del calibrador baja por su canal curvo a una descarozadora, que saca el carozo. La fruta sale por delante a la cinta colectora.", "k": []}, {"n": "Tinas 3 y 4", "f": "tinas34", "e": "Tinas bajo las descarozadoras", "d": "Están debajo de la plataforma de las descarozadoras y reciben el agua por las mangueras amarillas. La 4 está dividida en dos.", "k": []}, {"n": "Tina 6 y Tina 5", "f": "", "e": "Tinas de salida unidas por cinta", "d": "La cinta colectora descarga en la Tina 6. Desde ahí otra cinta lleva la cereza a la Tina 5.", "k": [["Anotación Tina 5", "de 50 a 100"]]}, {"n": "Envasado en cajas", "f": "envasado", "e": "Mesas, balanzas y pallets", "d": "La cereza llega por la cinta a las mesas, se envasa en cajas negras forradas con bolsa roja, se pesa y se arma el pallet.", "k": []}];
+  const FB_LIVE = { 1: 0, 2: 3, 3: 9, 4: 9, 6: 10, 5: 10 };
+  const SPIN_N = 25, frame = (i) => `assets/congelado/giro/f${String(i).padStart(2, '0')}.jpg`, closeup = (i) => `assets/congelado/estacion/e${String(i).padStart(2, '0')}.jpg`;
+  const fb = { sel: -1, f: 12, z: 1, x: 0, y: 0, timer: null, pre: null };
+  function fbShell() {
+    return `<div class="c3s"><div class="c3s-head"><div><h2>Línea de cereza congelada</h2><p id="c3sSub"></p></div><span class="c3s-tag">Maqueta 3D · en vivo</span></div>
+      <div class="c3s-body"><div class="c3s-main">
+        <div class="c3s-bar"><button type="button" class="c3s-b" id="c3sHome">⌂ Vista general</button><span class="c3s-sep"></span><button type="button" class="c3s-b" id="c3sPrev" aria-label="Estación anterior">‹</button><span class="c3s-pos" id="c3sPos">Recorrido</span><button type="button" class="c3s-b" id="c3sNext" aria-label="Estación siguiente">›</button><span class="c3s-grow"></span><button type="button" class="c3s-b" id="c3sOut" aria-label="Alejar">−</button><span class="c3s-zoom" id="c3sZ">100%</span><button type="button" class="c3s-b" id="c3sIn" aria-label="Acercar">＋</button><button type="button" class="c3s-b" id="c3sFit" title="Volver al tamaño normal">⤢</button></div>
+        <div class="c3s-view" id="c3sView" role="img" aria-label="Maqueta de la línea de cereza congelada"><img id="c3sImg" src="${frame(fb.f)}" alt="" draggable="false"><span class="c3s-hint" id="c3sHint"></span></div>
+        <div class="c3s-live" id="c3sLive"></div>
+      </div>
+      <aside class="c3s-side"><h3>Estaciones <small>Toca una para verla de cerca</small></h3><ol class="c3s-list" id="c3sList">${FB_ST.map((t, i) => `<li><button type="button" data-c3i="${i}"><b>${i + 1}</b><span>${esc(t.n)}</span><i></i></button></li>`).join('')}</ol></aside></div>
+      <div class="c3s-det" id="c3sDet" hidden></div></div>`;
   }
-  // Sin WebGL: 25 vistas de la maqueta; se gira arrastrando y se mece sola mientras nadie la toca.
-  const SPIN_N = 25; let spinFrames = null, spinTimer = null;
-  function spin(el, start) {
-    if (!el) return;
-    const img = el.querySelector('img'), src = (i) => `assets/congelado/giro/f${String(i).padStart(2, '0')}.jpg`;
-    if (!spinFrames) spinFrames = Array.from({ length: SPIN_N }, (_, i) => { const im = new Image(); im.src = src(i); return im; });
-    let f = Number(start ?? 12), dir = 1, drag = null, idle = 0;
-    const show = (i) => { f = Math.max(0, Math.min(SPIN_N - 1, Math.round(i))); img.src = src(f); img.dataset.f = f; };
-    show(f);
-    el.onpointerdown = (e) => { drag = { x: e.clientX, f }; idle = Date.now(); el.setPointerCapture(e.pointerId); el.classList.add('on'); };
-    el.onpointermove = (e) => { if (!drag) return; show(drag.f - (e.clientX - drag.x) / (el.clientWidth / (SPIN_N * 1.2))); };
-    el.onpointerup = el.onpointercancel = () => { drag = null; idle = Date.now(); el.classList.remove('on'); };
-    clearInterval(spinTimer);
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!reduce) spinTimer = setInterval(() => { if (!el.isConnected) return clearInterval(spinTimer); if (drag || Date.now() - idle < 4000 || document.hidden) return; if (f >= SPIN_N - 1) dir = -1; if (f <= 0) dir = 1; show(f + dir); }, 140);
+  function fbApply(box) {
+    const img = box.querySelector('#c3sImg'), view = box.querySelector('#c3sView');
+    const W0 = view.clientWidth, H0 = view.clientHeight;
+    fb.z = Math.max(1, Math.min(5, fb.z));
+    fb.x = Math.min(0, Math.max(W0 - W0 * fb.z, fb.x)); fb.y = Math.min(0, Math.max(H0 - H0 * fb.z, fb.y));
+    if (fb.z === 1) fb.x = fb.y = 0;
+    img.style.transform = `translate(${fb.x}px,${fb.y}px) scale(${fb.z})`;
+    box.querySelector('#c3sZ').textContent = Math.round(fb.z * 100) + '%';
+    view.classList.toggle('zoomed', fb.z > 1);
+    box.querySelector('#c3sHint').textContent = fb.z > 1 ? '✋ Arrastra para moverte · rueda o pellizco para zoom' : fb.sel < 0 ? '↔ Arrastra para girar · rueda o pellizco para acercar' : '🔍 Rueda, pellizco o doble clic para acercar';
+  }
+  function fbZoomAt(box, nz, cx, cy) {
+    const view = box.querySelector('#c3sView'), r = view.getBoundingClientRect();
+    const px = (cx ?? r.left + r.width / 2) - r.left, py = (cy ?? r.top + r.height / 2) - r.top;
+    nz = Math.max(1, Math.min(5, nz));
+    fb.x = px - (px - fb.x) * (nz / fb.z); fb.y = py - (py - fb.y) * (nz / fb.z); fb.z = nz; fbApply(box);
+  }
+  function fbSelect(box, i, p) {
+    fb.sel = i; fb.z = 1; fb.x = fb.y = 0;
+    const img = box.querySelector('#c3sImg');
+    img.classList.add('fade'); setTimeout(() => { img.src = i < 0 ? frame(fb.f) : closeup(i); img.onload = () => img.classList.remove('fade'); }, 120);
+    box.querySelectorAll('[data-c3i]').forEach((b) => b.classList.toggle('on', Number(b.dataset.c3i) === i));
+    box.querySelector(`[data-c3i="${i}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    box.querySelector('#c3sPos').textContent = i < 0 ? 'Recorrido' : `${i + 1} de ${FB_ST.length}`;
+    box.querySelector('#c3sHome').classList.toggle('on', i < 0);
+    fbDet(box, p); fbApply(box);
+  }
+  function fbDet(box, p) {
+    const d = box.querySelector('#c3sDet'), i = fb.sel;
+    if (i < 0) { d.hidden = true; d.innerHTML = ''; return; }
+    const t = FB_ST[i], est = estadosTinas(p), ts = Object.keys(FB_LIVE).filter((n) => FB_LIVE[n] === i);
+    d.hidden = false;
+    d.innerHTML = `<div class="c3s-dtx"><span class="c3s-n">${i + 1}</span><div><h3>${esc(t.n)}</h3><p class="c3s-e">${esc(t.e)}</p></div></div>
+      <p class="c3s-d">${esc(t.d)}</p>
+      ${t.k.length ? `<div class="c3s-k">${t.k.map(([a, b]) => `<span><small>${esc(a)}</small><b>${esc(b)}</b></span>`).join('')}</div>` : ''}
+      ${ts.length ? `<div class="c3s-dl"><span>En vivo</span>${ts.map((n) => { const e = est[n]; return `<button type="button" class="c3s-t ${e ? e.estado : 'idle'}" data-c3t="${n}"><b>Tina ${n}</b><small>${e ? (e.estado === 'ok' ? '✔ ' : e.estado === 'bad' ? '✘ ' : '') + esc(e.texto) : 'Sin medir hoy'}</small></button>`; }).join('')}</div>` : ''}
+      ${t.f ? `<figure class="c3s-ph"><img src="assets/congelado/fotos/${esc(t.f)}.jpg" alt="Foto real: ${esc(t.n)}" loading="lazy"><figcaption>Foto real de la planta</figcaption></figure>` : ''}`;
+    d.querySelectorAll('[data-c3t]').forEach((b) => b.onclick = () => { if (p && W()) openTina(p, null, b.dataset.c3t); });
+    d.querySelector('.c3s-ph img')?.addEventListener('click', (e) => { const big = document.createElement('dialog'); big.className = 'c3s-big'; big.innerHTML = `<img src="${e.target.src}" alt=""><button type="button" class="c3s-b">Cerrar</button>`; document.body.appendChild(big); big.querySelector('button').onclick = () => big.close(); big.onclick = (ev) => { if (ev.target === big) big.close(); }; big.onclose = () => big.remove(); big.showModal(); });
+  }
+  function fbLive(box, p) {
+    const est = estadosTinas(p);
+    box.querySelector('#c3sSub').textContent = 'De la Tina 1 al envasado' + (p ? ` · ${dmy(p.head.fecha)}${p.head.cliente ? ' · ' + p.head.cliente : ''}` : '');
+    box.querySelector('#c3sLive').innerHTML = `<span>En vivo</span>${Object.keys(CG_TINAS).map((n) => { const e = est[n]; return `<button type="button" class="c3s-t ${e ? e.estado : 'idle'}" data-c3t="${n}"><b>Tina ${n}</b><small>${e ? (e.estado === 'ok' ? '✔ ' : e.estado === 'bad' ? '✘ ' : '') + esc(e.texto) : 'Sin medir'}</small></button>`; }).join('')}`;
+    box.querySelectorAll('#c3sLive [data-c3t]').forEach((b) => b.onclick = () => { if (p && W()) openTina(p, null, b.dataset.c3t); });
+    box.querySelectorAll('[data-c3i]').forEach((b) => { const i = Number(b.dataset.c3i), ts = Object.keys(FB_LIVE).filter((n) => FB_LIVE[n] === i).map((n) => est[n]).filter(Boolean); b.querySelector('i').className = !ts.length ? '' : ts.some((e) => e.estado === 'bad') ? 'bad' : 'ok'; });
+    fbDet(box, p);
+  }
+  function fbMount(box, p) {
+    box.innerHTML = fbShell();
+    if (!fb.pre) fb.pre = [...Array.from({ length: SPIN_N }, (_, i) => frame(i)), ...FB_ST.map((_, i) => closeup(i))].map((u) => { const im = new Image(); im.src = u; return im; });
+    const view = box.querySelector('#c3sView'), img = box.querySelector('#c3sImg');
+    box.querySelectorAll('[data-c3i]').forEach((b) => b.onclick = () => fbSelect(box, Number(b.dataset.c3i), box._p));
+    box.querySelector('#c3sHome').onclick = () => fbSelect(box, -1, box._p);
+    box.querySelector('#c3sPrev').onclick = () => fbSelect(box, fb.sel <= 0 ? FB_ST.length - 1 : fb.sel - 1, box._p);
+    box.querySelector('#c3sNext').onclick = () => fbSelect(box, fb.sel >= FB_ST.length - 1 ? 0 : fb.sel + 1, box._p);
+    box.querySelector('#c3sIn').onclick = () => fbZoomAt(box, fb.z * 1.5);
+    box.querySelector('#c3sOut').onclick = () => fbZoomAt(box, fb.z / 1.5);
+    box.querySelector('#c3sFit').onclick = () => { fb.z = 1; fbApply(box); };
+    view.addEventListener('wheel', (e) => { e.preventDefault(); fbZoomAt(box, fb.z * (e.deltaY < 0 ? 1.2 : 1 / 1.2), e.clientX, e.clientY); }, { passive: false });
+    view.ondblclick = (e) => fbZoomAt(box, fb.z >= 4 ? 1 : fb.z * 2, e.clientX, e.clientY);
+    const pts = new Map(); let drag = null, pinch = null, idle = 0;
+    const showF = (i) => { fb.f = Math.max(0, Math.min(SPIN_N - 1, Math.round(i))); if (fb.sel < 0) img.src = frame(fb.f); };
+    view.onpointerdown = (e) => { view.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); idle = Date.now();
+      if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: fb.z }; drag = null; }
+      else drag = { x: e.clientX, y: e.clientY, f: fb.f, tx: fb.x, ty: fb.y };
+      view.classList.add('on'); };
+    view.onpointermove = (e) => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pinch && pts.size === 2) { const [a, b] = [...pts.values()]; fbZoomAt(box, pinch.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d, (a.x + b.x) / 2, (a.y + b.y) / 2); return; }
+      if (!drag) return;
+      if (fb.z > 1) { fb.x = drag.tx + e.clientX - drag.x; fb.y = drag.ty + e.clientY - drag.y; fbApply(box); }
+      else if (fb.sel < 0) showF(drag.f - (e.clientX - drag.x) / (view.clientWidth / (SPIN_N * 1.2))); };
+    view.onpointerup = view.onpointercancel = (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) { drag = null; view.classList.remove('on'); } idle = Date.now(); };
+    clearInterval(fb.timer);
+    let dir = 1;
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) fb.timer = setInterval(() => { if (!view.isConnected) return clearInterval(fb.timer); if (fb.sel >= 0 || fb.z > 1 || drag || pinch || Date.now() - idle < 5000 || document.hidden) return; if (fb.f >= SPIN_N - 1) dir = -1; if (fb.f <= 0) dir = 1; showF(fb.f + dir); }, 140);
+    addEventListener('resize', () => view.isConnected && fbApply(box));
+    fbSelect(box, fb.sel, p);
   }
   function update3d(p) {
-    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261211-7'; document.head.appendChild(l); }
+    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261211-8'; document.head.appendChild(l); }
     if (!hasWebGL) {
-      const box = q('#cg3d'), keep = box.querySelector('.c3s-spin img')?.dataset.f;
-      box.innerHTML = staticHtml(p);
-      box.querySelectorAll('[data-c3t]').forEach((b) => b.onclick = () => { if (p && W()) openTina(p, null, b.dataset.c3t); });
-      spin(box.querySelector('.c3s-spin'), keep);
+      const box = q('#cg3d'); box._p = p;
+      if (!box.querySelector('#c3sView')) fbMount(box, p);
+      fbLive(box, p);
       return;
     }
     if (v3) { window.CG3D_LIVE?.(estadosTinas(p)); return; }
@@ -537,8 +606,8 @@ export function mountCongelado(host, api) {
     v3loading = true;
     const box = q('#cg3d');
     (async () => {
-      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261211-7')).text();
-      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261211-7']) await loadScript(src);
+      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261211-8')).text();
+      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261211-8']) await loadScript(src);
       window.CG3D_MOUNT();
       v3 = true; window.CG3D_LIVE?.(estadosTinas(current()));
     })().catch((e) => {
