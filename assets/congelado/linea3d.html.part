@@ -1,0 +1,22 @@
+<header><div>
+  <h1>Línea de cereza congelada en 3D</h1>
+  <p>De la Tina 1 al envasado, según el dibujo de la línea. Las medidas son aproximadas.</p>
+</div></header>
+
+
+<main>
+  <section id="c3stage" aria-label="Maqueta 3D de la línea de proceso">
+    <div id="c3load">Cargando la maqueta 3D…</div>
+    <div id="c3labels"></div>
+    <span class="hint">Arrastra para girar · rueda o pellizco para zoom · clic derecho para mover</span>
+    <div class="tools">
+      <button id="c3tour" type="button">▶ Recorrido</button>
+      <button id="c3home" type="button">Vista general</button>
+      <button id="c3flow" type="button">Pausar flujo</button>
+    </div>
+  </section>
+  <aside>
+    <div class="card" id="c3det" aria-live="polite"></div>
+    <div class="card"><h3>Estaciones</h3><ol id="c3list"></ol></div>
+  </aside>
+</main>
