@@ -12,8 +12,8 @@ import {openDailyMail} from './daily-mail.js?v=20261116-1';
 import {personKey,reviewAuthors} from './review-identity.js';
 import {chileToday, lifeStatus} from './life-engine.js';
 import {mountPools} from './piscinas.js?v=20261202-2';
-import {mountNsc} from './nsc-proceso.js?v=20261211-1';
-import {mountCongelado} from './congelado.js?v=20261211-1';
+import {mountNsc} from './nsc-proceso.js?v=20261211-2';
+import {mountCongelado} from './congelado.js?v=20261211-2';
 import {resolveAqlInspection, decideAqlInspection, resolveAqlForLetter, recommendInspectionSwitch} from './aql-engine.js';
 import {enqueue, pending, acknowledge, removeJobs} from './sync-store.js';
 import {buildExpertAnswer} from './ai-expert.js';
@@ -92,7 +92,7 @@ const congeladoLive=mountCongelado($('#congelado'),{
  push:(id,data)=>{requireWriteAccess();return setDoc(doc(db,'piscinasEventos',id),{...data,modulo:'congelado',createdAtServer:serverTimestamp()})},
  pull:async()=>{const result=await getDocs(collection(db,'piscinasEventos'));return result.docs.map(d=>({...d.data(),id:d.id})).filter(e=>e.modulo==='congelado')},
  firma:()=>firmaToken(),firmante:()=>firmaActual()?.nombre||'',ensureFirma:()=>ensureFirma(),
- JSZip:()=>window.JSZip,download:(blob,name)=>downloadBlob(blob,name)
+ JSZip:()=>window.JSZip,download:(blob,name)=>downloadBlob(blob,name),getApp:()=>firebaseApp
 });
 const pools=mountPools($('#piscinas'),{
  user:()=>currentUser,
