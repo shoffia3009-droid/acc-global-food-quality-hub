@@ -383,3 +383,7 @@
 .hoy li span{color:#1b1d21!important}
 .hoy li button{font-size:13px}
 @media(max-width:560px){.hoy li{grid-template-columns:24px 1fr auto!important}.hoy li button{grid-column:auto!important;justify-self:end!important;padding:6px 10px}.hoy h2{font-size:18px}}
+
+.cg-b.warn{background:#fff3e0;color:#9a4d00}
+.cg-ger{display:flex;flex-direction:column;gap:4px;padding:10px 12px;margin:8px 0;border-radius:12px;background:#fff4ec;border:1px solid #f6c7a5}.cg-ger span{font-size:13px;color:#555}.cg-ger .nx-btn{align-self:flex-start;margin-top:4px}
+.cg-dec{display:grid;gap:8px;margin:8px 0}.cg-dec label{display:flex;gap:8px;align-items:center;padding:10px 12px;border:1px solid #e3e0d8;border-radius:12px;cursor:pointer}

@@ -18,7 +18,7 @@ export const CG_PT = [
   // [clave, etiqueta, corta, límite, tipo: 'max' | 'min' | null, unidad]
   ['cal20', 'Calibre > 20 mm', '>20', 95, 'min', '%'], ['pedicelo', 'Pedicelo', 'Pedic.', 5, 'max', 'un'], ['carozo', 'Carozo', 'Carozo', 3, 'max', 'un'],
   ['color', 'Desviación de color', 'Color', 10, 'max', '%'], ['sobremaduro', 'Sobremaduro', 'Sobrem.', 4, 'max', '%'], ['inmaduro', 'Inmaduro', 'Inmad.', 4, 'max', '%'],
-  ['podrida', 'Fruta podrida (máx 8 por 13,2 kg)', 'Podrida', null, null, '%'], ['mellizas', 'Mellizas', 'Mellizas', 1, 'max', '%'], ['oxidado', 'Oxidado', 'Oxidado', null, null, '%'],
+  ['podrida', 'Fruta podrida', 'Podrida %', null, null, '%'], ['podridaUn', 'Fruta podrida (unidades en 13,2 kg)', 'Podrida un', 8, 'max', 'un'], ['mellizas', 'Mellizas', 'Mellizas', 1, 'max', '%'], ['oxidado', 'Oxidado', 'Oxidado', null, null, '%'],
   ['aplastado', 'Aplastado y partido', 'Aplast.', 2, 'max', '%'], ['otros', 'Otros daños', 'Otros', 1, 'max', '%']
 ];
 export const CG_CAJA_KG = 13.6;
@@ -72,9 +72,10 @@ export function cgMpEval(d) {
   for (const [k, l, lim, g] of CG_DEF_MP) { const v = cgNum(d[k]); if (v === null) continue; sum[g] += v; if (v > lim) motivos.push(`${l} ${fmt(v)}% (máx ${lim}%)`); }
   for (const [g, l, lim] of CG_SUMAS) if (sum[g] > lim) motivos.push(`${l}: ${fmt(sum[g])}% (máx ${lim}%)`);
   for (const [k, l, lim] of CG_MP_OTROS) { const v = cgNum(d[k]); if (v !== null && v > lim) motivos.push(`${l} ${fmt(v)}% (máx ${lim}%)`); }
-  const brix = cgNum(d.brix); if (brix !== null && brix >= 16) alertas.push(`Brix ${fmt(brix)}° (especificación < 16°)`);
+  const brix = cgNum(d.brix), gerencia = brix !== null && brix >= 16;
+  if (gerencia) alertas.push(`Brix ${fmt(brix)}° sobre la especificación (< 16°): lo aprueba o rechaza Gerencia`);
   const hum = cgNum(d.humedad); if (hum !== null && (hum < 80 || hum > 85)) alertas.push(`Humedad ${fmt(hum)}% (especificación 80–85%)`);
-  return { ok: motivos.length === 0, motivos, alertas, sum };
+  return { ok: motivos.length === 0, motivos, alertas, sum, gerencia };
 }
 /** Producto terminado: fuera de límite por parámetro. */
 export function cgPtEval(a) {
@@ -145,6 +146,7 @@ export function cgState(events) {
     else if (e.kind === 'refuerzo') p.refuerzos.push(row);
     else if (e.kind === 'pt') p.pt.push(row);
     else if (e.kind === 'peso') p.pesos.push(row);
+    else if (e.kind === 'decision') { p.decisiones = p.decisiones || {}; p.decisiones[e.data.mpId] = row; }
   }
   const byHora = (a, b) => String(a.hora || '').localeCompare(String(b.hora || '')) || String(a.at).localeCompare(String(b.at));
   for (const p of procs.values()) [p.mp, p.tinas, p.refuerzos, p.pt, p.pesos].forEach((l) => l.sort(byHora));
@@ -204,7 +206,7 @@ export async function buildRg078(bytes, p, JSZip, parte = 0, firmas = {}) {
       [`A${r}`]: n0(a.linea), [`B${r}`]: a.hora ? hhmm(a.hora) : '', [`C${r}`]: n0(a.brix), [`D${r}`]: n0(a.tcaja),
       [`E${r}`]: frac(a.cal20), [`G${r}`]: cal === null ? '' : Math.round((100 - cal) * 100) / 10000,
       [`I${r}`]: n0(a.pedicelo), [`K${r}`]: n0(a.carozo), [`M${r}`]: frac(a.color), [`N${r}`]: frac(a.sobremaduro), [`P${r}`]: frac(a.inmaduro),
-      [`R${r}`]: frac(a.podrida), [`T${r}`]: frac(a.mellizas), [`V${r}`]: frac(a.oxidado), [`X${r}`]: frac(a.aplastado), [`Z${r}`]: frac(a.otros)
+      [`R${r}`]: cgNum(a.podridaUn) !== null ? `${cgNum(a.podrida) !== null ? fmt(cgNum(a.podrida), 2) + '% · ' : ''}${fmt(cgNum(a.podridaUn), 0)} un` : frac(a.podrida), [`T${r}`]: frac(a.mellizas), [`V${r}`]: frac(a.oxidado), [`X${r}`]: frac(a.aplastado), [`Z${r}`]: frac(a.otros)
     });
   }
   const pcols = ['C', 'D', 'E', 'G', 'I', 'K', 'M', 'O', 'Q', 'S', 'U', 'W', 'Y'];
@@ -371,6 +373,15 @@ export function mountCongelado(host, api) {
       await push('mp', p.proceso, pick(fd, keys), needMotivo(fd, edit));
     });
   }
+  function openDecision(p, mpId) {
+    openDialog(`<h3>Decisión de Gerencia</h3><p class="nx-muted">Brix sobre la especificación (&lt; 16°). Registra lo que decidió Gerencia.</p>
+      <div class="cg-dec"><label><input type="radio" name="decision" value="aprobado" required> <b>Aprobado</b> · se procesa</label><label><input type="radio" name="decision" value="rechazado"> <b>Rechazado</b> · se devuelve o separa</label></div>
+      <div class="nx-dgrid">${inp('autoriza', 'Quién autorizó (Gerencia)', '', 'required')}${inp('hora', 'Hora', nowHM(), 'type="time" required')}</div>${inp('motivo', 'Comentario', '', 'maxlength="300"')}`, async (fd) => {
+      const d = pick(fd, ['decision', 'autoriza', 'hora', 'motivo']);
+      if (!d.decision) throw new Error('Marca Aprobado o Rechazado.');
+      await push('decision', p.proceso, { ...d, mpId });
+    }, 'Guardar decisión');
+  }
   function alertaAccion(titulo, que, accion) {
     openDialog(`<div class="cg-alert"><span>⚠️</span><h3>${esc(titulo)}</h3><p class="cg-alert-q">${esc(que)}</p><div class="cg-alert-a"><small>Qué hacer ahora</small><b>${esc(accion)}</b></div><p class="nx-muted">Quedó guardado y marcado en rojo para la Jefa de Calidad.</p></div>`, async () => {}, 'Entendido');
     form().querySelector('[value="cancel"]').style.display = 'none';
@@ -480,15 +491,25 @@ export function mountCongelado(host, api) {
   }
   // Maqueta 3D de Cristina (assets/congelado/linea3d.*), sin cambios de diseño; aquí solo se le pasa el estado de las tinas.
   const loadScript = (src) => new Promise((ok, no) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = () => { el.remove(); no(new Error('No se pudo cargar ' + src)); }; document.head.appendChild(el); });
+  const hasWebGL = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } })();
+  // Equipos sin aceleración gráfica (WebGL apagado): foto de la maqueta + estado en vivo de cada tina.
+  function staticHtml(p) {
+    const est = estadosTinas(p);
+    return `<div class="c3s"><div class="c3s-head"><h2>Línea de cereza congelada</h2><p>De la Tina 1 al envasado${p ? ` · ${esc(dmy(p.head.fecha))} · ${esc(p.head.cliente || '')}` : ''}</p></div>
+      <img src="assets/congelado/linea3d-estatica.jpg?v=20261211-5" alt="Maqueta de la línea de cereza congelada, de la Tina 1 al envasado en cajas">
+      <div class="c3s-live"><span>En vivo</span>${Object.keys(CG_TINAS).map((n) => { const e = est[n]; return `<button type="button" class="c3s-t ${e ? e.estado : 'idle'}" data-c3t="${n}"><b>Tina ${n}</b><small>${e ? (e.estado === 'ok' ? '✔ ' : e.estado === 'bad' ? '✘ ' : '') + esc(e.texto) : 'Sin medir'}</small></button>`; }).join('')}</div>
+      <p class="c3s-note">Este equipo tiene apagada la aceleración gráfica, por eso se ve la foto de la maqueta en vez del 3D que se puede girar.</p></div>`;
+  }
   function update3d(p) {
+    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261211-5'; document.head.appendChild(l); }
+    if (!hasWebGL) { const box = q('#cg3d'); box.innerHTML = staticHtml(p); box.querySelectorAll('[data-c3t]').forEach((b) => b.onclick = () => { if (p && W()) openTina(p, null, b.dataset.c3t); }); return; }
     if (v3) { window.CG3D_LIVE?.(estadosTinas(p)); return; }
     if (v3loading) return;
     v3loading = true;
     const box = q('#cg3d');
-    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261211-4'; document.head.appendChild(l); }
     (async () => {
-      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261211-4')).text();
-      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261211-4']) await loadScript(src);
+      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261211-5')).text();
+      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261211-5']) await loadScript(src);
       window.CG3D_MOUNT();
       v3 = true; window.CG3D_LIVE?.(estadosTinas(current()));
     })().catch((e) => {
@@ -557,7 +578,8 @@ export function mountCongelado(host, api) {
   }
   function mpHtml(p) {
     return `${W() ? `<div class="cg-add"><button type="button" class="nx-btn nx-primary" id="cgAddMp">+ Recepción</button></div>` : ''}
-      ${p.mp.length ? p.mp.map((a) => { const ev = cgMpEval(a); return `<section class="nx-card cg-mp"><div class="cg-mp-h"><div><b>${esc(a.productor || '—')}</b><span>${esc(hhmm(a.hora))}${a.guia ? ' · ' + esc(a.guia) : ''}${a.variedad ? ' · ' + esc(a.variedad) : ''}</span></div>${badge(ev.ok)}</div>
+      ${p.mp.length ? p.mp.map((a) => { const ev = cgMpEval(a), dec = p.decisiones?.[a.id]; const final = !ev.ok ? false : ev.gerencia ? (dec ? dec.decision === 'aprobado' : null) : true; return `<section class="nx-card cg-mp"><div class="cg-mp-h"><div><b>${esc(a.productor || '—')}</b><span>${esc(hhmm(a.hora))}${a.guia ? ' · ' + esc(a.guia) : ''}${a.variedad ? ' · ' + esc(a.variedad) : ''}</span></div>${final === null ? '<span class="cg-b warn">Espera Gerencia</span>' : badge(final)}</div>
+        ${ev.gerencia && ev.ok ? `<div class="cg-ger">${dec ? `<b>${dec.decision === 'aprobado' ? '✔ Aprobado' : '✘ Rechazado'} por Gerencia</b><span>${esc(dec.autoriza || '')}${dec.motivo ? ' · ' + esc(dec.motivo) : ''} · ${esc(hhmm(dec.hora || ''))}</span>` : `<b>Brix ${fmt(cgNum(a.brix))}° sobre 16°: decide Gerencia</b><span>Mientras tanto, la fruta queda retenida.</span>${W() ? `<button type="button" class="nx-btn nx-primary" data-ger="${esc(a.id)}">Registrar decisión de Gerencia</button>` : ''}`}</div>` : ''}
         <div class="cg-sums">${CG_SUMAS.map(([g, l, lim]) => `<div class="${ev.sum[g] > lim ? 'bad' : ''}"><span>${l}</span><b>${fmt(ev.sum[g])}%</b><small>máx ${lim}%</small></div>`).join('')}<div><span>Brix</span><b>${fmt(cgNum(a.brix))}°</b><small>&lt; 16°</small></div><div><span>Descalibre</span><b>${fmt(cgNum(a.descalibre))}%</b><small>máx 20%</small></div></div>
         ${ev.motivos.length ? `<p class="cg-why bad">✘ ${esc(ev.motivos.join(' · '))}</p>` : ''}${ev.alertas.length ? `<p class="cg-why warn">⚠ ${esc(ev.alertas.join(' · '))}</p>` : ''}
         <p class="nx-muted">Registró ${esc(a.by || '—')}${a.editado ? ' · editado' : ''} ${acts('mp', a)}</p></section>`; }).join('') : '<section class="nx-card"><p class="nx-muted">Sin recepciones en este día. Se evalúan con la especificación DC-CL-001a.</p></section>'}`;
@@ -576,6 +598,7 @@ export function mountCongelado(host, api) {
     b.querySelectorAll('[data-ed]').forEach((x) => x.onclick = () => { const [k, id] = x.dataset.ed.split(':'); if (k === 'pt') openPt(p, find(p.pt, id)); if (k === 'tina') openTina(p, find(p.tinas, id)); if (k === 'mp') openMp(p, find(p.mp, id)); });
     b.querySelectorAll('[data-an]').forEach((x) => x.onclick = () => { const [k, id] = x.dataset.an.split(':'); const l = { pt: p.pt, tina: p.tinas, mp: p.mp, refuerzo: p.refuerzos }[k]; anular(p, find(l, id), { pt: 'análisis', tina: 'medición', mp: 'recepción', refuerzo: 'refuerzo' }[k]); });
     b.querySelectorAll('[data-x]').forEach((x) => x.onclick = () => void exportar(p, x.dataset.x, x));
+    b.querySelectorAll('[data-ger]').forEach((x) => x.onclick = () => openDecision(p, x.dataset.ger));
   }
   async function exportar(p, kind, btn) {
     if (kind === 'pdf') return printReport(p);
