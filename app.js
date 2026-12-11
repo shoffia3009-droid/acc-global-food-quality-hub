@@ -12,8 +12,8 @@ import {openDailyMail} from './daily-mail.js?v=20261116-1';
 import {personKey,reviewAuthors} from './review-identity.js';
 import {chileToday, lifeStatus} from './life-engine.js';
 import {mountPools} from './piscinas.js?v=20261202-2';
-import {mountNsc} from './nsc-proceso.js?v=20261211-10';
-import {mountCongelado} from './congelado.js?v=20261211-10';
+import {mountNsc} from './nsc-proceso.js?v=20261211-11';
+import {mountCongelado} from './congelado.js?v=20261211-11';
 import {resolveAqlInspection, decideAqlInspection, resolveAqlForLetter, recommendInspectionSwitch} from './aql-engine.js';
 import {enqueue, pending, acknowledge, removeJobs} from './sync-store.js';
 import {buildExpertAnswer} from './ai-expert.js';
@@ -84,6 +84,7 @@ const nscLive=mountNsc($('#nsc'),{
  // Se guardan en piscinasEventos (colección ya habilitada en la base, solo agrega) marcados modulo:'nsc'.
  push:(id,data)=>{requireWriteAccess();return setDoc(doc(db,'piscinasEventos',id),{...data,modulo:'nsc',createdAtServer:serverTimestamp()})},
  firma:()=>firmaToken(),firmante:()=>firmaActual()?.nombre||'',ensureFirma:()=>ensureFirma(),
+ JSZip:()=>window.JSZip,download:(blob,name)=>downloadBlob(blob,name),
  pull:async()=>{const result=await getDocs(collection(db,'piscinasEventos'));return result.docs.map(d=>({...d.data(),id:d.id})).filter(e=>e.modulo==='nsc')}
 });
 const congeladoLive=mountCongelado($('#congelado'),{

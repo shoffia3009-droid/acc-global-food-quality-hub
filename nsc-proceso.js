@@ -135,6 +135,51 @@ async function fileToPart(file) {
   return { inlineData: { mimeType: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.88).split(',')[1] } };
 }
 
+/* ── Excel RG-CL-044 (plantilla original, filas 6 a 24; observaciones A25; firmas fila 29) ── */
+const xmlEsc44 = (v) => String(v).replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c]));
+const colNum44 = (c) => c.split('').reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0);
+function setCell44(xml, ref, value) {
+  const [, col, row] = ref.match(/^([A-Z]+)(\d+)$/);
+  const present = value !== '' && value != null;
+  const numeric = present && typeof value === 'number' && Number.isFinite(value);
+  const body = !present ? '' : numeric ? `<v>${value}</v>` : `<is><t xml:space="preserve">${xmlEsc44(value)}</t></is>`;
+  const type = !present ? '' : numeric ? ' t="n"' : ' t="inlineStr"';
+  const cellRe = new RegExp(`<c r="${ref}"((?:\\s+(?!r=)[\\w:]+="[^"]*")*)\\s*(?:/>|>[\\s\\S]*?</c>)`);
+  const m = xml.match(cellRe);
+  if (m) { const attrs = m[1].replace(/\s+t="[^"]*"/, ''); return xml.replace(cellRe, `<c r="${ref}"${attrs}${type}>${body}</c>`); }
+  if (!present) return xml;
+  const cell = `<c r="${ref}"${type}>${body}</c>`;
+  const rowRe = new RegExp(`<row r="${row}"([^>]*?)(/>|>([\\s\\S]*?)</row>)`);
+  const rm = xml.match(rowRe);
+  if (!rm) { // fila nueva en su lugar
+    const rows = [...xml.matchAll(/<row r="(\d+)"/g)]; const after = rows.find((x) => Number(x[1]) > Number(row));
+    const tag = `<row r="${row}">${cell}</row>`;
+    return after ? xml.slice(0, after.index) + tag + xml.slice(after.index) : xml.replace('</sheetData>', tag + '</sheetData>');
+  }
+  const inner = rm[3] || '';
+  const cells = [...inner.matchAll(/<c r="([A-Z]+)\d+"/g)]; const next = cells.find((x) => colNum44(x[1]) > colNum44(col));
+  const newInner = next ? inner.slice(0, next.index) + cell + inner.slice(next.index) : inner + cell;
+  return xml.replace(rowRe, `<row r="${row}"${rm[1]}>${newInner}</row>`);
+}
+export const RG044_FILAS = 19;
+export async function buildRg044(bytes, p, JSZip, parte = 0) {
+  const zip = await JSZip.loadAsync(bytes);
+  const path = 'xl/worksheets/sheet1.xml';
+  let xml = await zip.file(path).async('string');
+  const dmy = (d) => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}.${m[2]}.${m[1]}` : String(d || ''); };
+  const proc = /^\d{4,}$/.test(p.proceso) ? Number(p.proceso).toLocaleString('es-CL') : p.proceso;
+  const rows = p.impurezas.slice(parte * RG044_FILAS, (parte + 1) * RG044_FILAS);
+  rows.forEach((x, i) => {
+    const r = 6 + i;
+    for (const [col, v] of [['A', dmy(x.fecha || p.fecha)], ['B', x.linea || ''], ['C', proc], ['D', x.hora || ''], ['E', x.lote || p.lote || ''], ['F', x.unidades ?? ''], ['G', x.observaciones || '']]) xml = setCell44(xml, col + r, v);
+  });
+  if (p.observaciones) xml = setCell44(xml, 'A25', 'OBSERVACIONES: ' + p.observaciones);
+  const quien = [...new Set(rows.map((x) => String(x.by || '').replace(/\s*✍$/, '')).filter(Boolean))].join(' / ');
+  if (quien) xml = setCell44(xml, 'A29', quien);
+  zip.file(path, xml);
+  return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+}
+
 export async function nscOcr(file, { getApp, onStatus = () => {}, signal, prompt = OCR_PROMPT, check = (o) => Array.isArray(o.analisis) } = {}) {
   const [{ getAI, getGenerativeModel, GoogleAIBackend }, part] = await Promise.all([import('https://www.gstatic.com/firebasejs/12.19.0/firebase-ai.js'), fileToPart(file)]);
   const ai = getAI(getApp(), { backend: new GoogleAIBackend() });
@@ -475,7 +520,7 @@ export function mountNsc(host, api) {
           ${isOpen ? detail(a) : ''}
           <footer><button type="button" class="nx-btn" data-toggle="${esc(a.id)}">${isOpen ? 'Ocultar detalle' : 'Ver detalle'}</button>${W ? `<button type="button" class="nx-ic" data-edit="${esc(a.id)}" title="Editar análisis">✎</button><button type="button" class="nx-ic x" data-anular="${esc(a.id)}" title="Anular análisis">✕</button>` : ''}</footer></article>`; }).join('') || '<p class="nx-muted">Sin análisis todavía.</p>'}</div></section>
     ${!CLI && p.pesajes.length ? `<section class="nx-card"><h3>Verificación de pesaje <small>gramos por caja</small></h3><div class="nx-pesos">${p.pesajes.map((w) => `<div><small>${esc(w.hora || '—')}</small><b>${fmt(w.peso, 0)} g</b>${W ? `<span><button type="button" class="nx-ic" data-wedit="${esc(w.id)}" title="Editar pesaje">✎</button><button type="button" class="nx-ic x" data-anular="${esc(w.id)}" title="Anular pesaje">✕</button></span>` : ''}</div>`).join('')}</div></section>` : ''}
-    ${!CLI && p.impurezas.length ? `<section class="nx-card nx-imp"><h3>Impurezas <small>RG-CL-044 · unidades por toma</small></h3>
+    ${!CLI && p.impurezas.length ? `<section class="nx-card nx-imp"><h3>Impurezas <small>RG-CL-044 · unidades por toma</small><button type="button" class="nx-btn nx-xls44" id="nxXls44">⬇ Excel RG-CL-044</button></h3>
       <div class="nx-impk"><div><span>Tomas</span><b>${p.impurezas.length}</b></div><div><span>Total impurezas</span><b>${fmt(p.impurezas.reduce((t, x) => t + (x.unidades || 0), 0), 0)}</b></div><div><span>Promedio por toma</span><b>${fmt(p.impurezas.reduce((t, x) => t + (x.unidades || 0), 0) / p.impurezas.length, 1)}</b></div><div><span>Máximo</span><b>${fmt(Math.max(...p.impurezas.map((x) => x.unidades || 0)), 0)}</b></div></div>
       <div class="nx-imp-bars">${p.impurezas.map((x) => { const mx = Math.max(1, ...p.impurezas.map((y) => y.unidades || 0)); return `<div title="${esc(x.hora)} · ${fmt(x.unidades, 0)} unidades"><i style="height:${Math.round(((x.unidades || 0) / mx) * 100)}%"></i><b>${fmt(x.unidades, 0)}</b><small>${esc(x.hora)}</small></div>`; }).join('')}</div>
       <div class="nx-tablewrap nx-imp-t"><table class="nx-table"><thead><tr><th>Hora</th><th>Línea</th><th>Lote</th><th>Impurezas</th><th>Observaciones</th><th>Registró</th><th></th></tr></thead><tbody>${p.impurezas.map((x) => `<tr><td>${esc(x.hora)}</td><td>${esc(x.linea || '')}</td><td>${esc(x.lote || '')}</td><td><b>${fmt(x.unidades, 0)}</b> un</td><td class="nx-imp-obs">${esc(x.observaciones || '')}</td><td class="nx-muted">${esc(x.by || '')}${x.editado ? ' · editado' : ''}</td><td class="nx-acts">${W ? `<button type="button" class="nx-ic" data-iedit="${esc(x.id)}" title="Corregir">✎</button><button type="button" class="nx-ic x" data-anular="${esc(x.id)}" title="Anular">✕</button>` : ''}</td></tr>`).join('')}</tbody></table></div></section>` : ''}
@@ -538,6 +583,21 @@ export function mountNsc(host, api) {
     q('#nxAddA') && (q('#nxAddA').onclick = () => openAnalysis(p));
     q('#nxAddW') && (q('#nxAddW').onclick = () => openWeigh(p));
     q('#nxAddI') && (q('#nxAddI').onclick = () => openImpureza(p));
+    q('#nxXls44') && (q('#nxXls44').onclick = async (ev) => {
+      const b = ev.currentTarget, t = b.textContent; b.disabled = true; b.textContent = 'Armando Excel…';
+      try {
+        const JSZip = api.JSZip?.() || window.JSZip; if (!JSZip) throw new Error('Falta el componente de Excel; recarga la página.');
+        const bytes = await (await fetch('assets/nsc/TEMPLATE_RG-CL-044.xlsx?v=20261211-11')).arrayBuffer();
+        const partes = Math.max(1, Math.ceil(p.impurezas.length / RG044_FILAS));
+        for (let i = 0; i < partes; i++) {
+          const out = await buildRg044(bytes, p, JSZip, i);
+          const name = `RG-CL-044 Impurezas NSC proceso ${p.proceso}${partes > 1 ? ' (' + (i + 1) + ' de ' + partes + ')' : ''}.xlsx`;
+          const blob = new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+          if (api.download) api.download(blob, name); else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+        }
+      } catch (e) { alert('No se pudo armar el Excel: ' + (e.message || e)); }
+      finally { b.disabled = false; b.textContent = t; }
+    });
     host.querySelectorAll('[data-iedit]').forEach((b) => b.onclick = () => openImpureza(p, p.impurezas.find((x) => x.id === b.dataset.iedit)));
     q('#nxEditProc') && (q('#nxEditProc').onclick = () => openProc(p));
     q('#nxPrint') && (q('#nxPrint').onclick = () => printReport(p));
