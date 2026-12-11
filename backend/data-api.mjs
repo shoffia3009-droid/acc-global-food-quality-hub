@@ -17,7 +17,7 @@ const writeCollections=new Set(['qualityRecords','qualityRequirements','vidaUtil
 const owned=new Set(['qualityRecords','qualityRequirements','vidaUtilReportes','vidaUtilLevantamientos','documentosGenerados','aqlInspections','receptionOriginals']);
 const tracked=new Set(['qualityRecords','qualityEvidence','aqlInspections']);
 
-function wireRecord(row){return {id:row.document_id,data:row.data,version:Number(row.version)};}
+function wireRecord(row){return {id:row.document_id,data:row.data,version:Number(row.version),u:row.updated_at?new Date(row.updated_at).toISOString():undefined};}
 async function expandParts(client,rows){
  const refs=[...new Set(rows.map(r=>r.data?.data?.__acsaBlobRef).filter(x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x)))];
  if(!refs.length)return rows;
@@ -148,8 +148,10 @@ export async function handleDataApi({req,res,url,pool,user,body,send,readProfile
  requireRead(collection,user,id);
  if(id!==undefined){const {rows}=await pool.query('SELECT * FROM acsa_documents WHERE collection_path=$1 AND document_id=$2',[collection,id]);const expanded=await expandParts(pool,rows);send(res,200,{document:expanded[0]?wireRecord(expanded[0]):null});return true;}
  const after=url.searchParams.get('after')||'',limit=Math.min(Number(url.searchParams.get('limit')||100),100);
+ // Lectura incremental: con «since» solo vuelve lo creado o cambiado después de esa hora (ahorra cupo de la base).
+ const sinceRaw=url.searchParams.get('since');const since=sinceRaw&&!Number.isNaN(Date.parse(sinceRaw))?new Date(sinceRaw).toISOString():null;
  if(!Number.isInteger(limit)||limit<1||after.length>500)fail('Invalid pagination');
- const {rows}=await pool.query('SELECT * FROM acsa_documents WHERE collection_path=$1 AND document_id>$2 AND ($3::text IS NULL OR document_id=$3) ORDER BY document_id LIMIT $4',[collection,after,collection==='borradoresUsuarios'?user.uid:null,limit+1]);
+ const {rows}=await pool.query('SELECT * FROM acsa_documents WHERE collection_path=$1 AND document_id>$2 AND ($3::text IS NULL OR document_id=$3) AND ($5::timestamptz IS NULL OR updated_at>$5) ORDER BY document_id LIMIT $4',[collection,after,collection==='borradoresUsuarios'?user.uid:null,limit+1,since]);
  const candidates=await expandParts(pool,rows.slice(0,limit)),expanded=[];let bytes=0;
  for(const row of candidates){const size=Buffer.byteLength(JSON.stringify(row.data),'utf8');if(expanded.length&&bytes+size>2097152)break;expanded.push(row);bytes+=size;}
  const hasMore=rows.length>expanded.length;send(res,200,{documents:expanded.map(wireRecord),next:hasMore?expanded.at(-1).document_id:null});return true;
