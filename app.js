@@ -12,8 +12,8 @@ import {openDailyMail} from './daily-mail.js?v=20261116-1';
 import {personKey,reviewAuthors} from './review-identity.js';
 import {chileToday, lifeStatus} from './life-engine.js';
 import {mountPools} from './piscinas.js?v=20261202-2';
-import {mountNsc} from './nsc-proceso.js?v=20261211-3';
-import {mountCongelado} from './congelado.js?v=20261211-3';
+import {mountNsc} from './nsc-proceso.js?v=20261211-4';
+import {mountCongelado} from './congelado.js?v=20261211-4';
 import {resolveAqlInspection, decideAqlInspection, resolveAqlForLetter, recommendInspectionSwitch} from './aql-engine.js';
 import {enqueue, pending, acknowledge, removeJobs} from './sync-store.js';
 import {buildExpertAnswer} from './ai-expert.js';
@@ -262,6 +262,7 @@ async function showApp(u){
  try{void syncPendingMedia().catch(error=>console.error('Evidencias pendientes al ingresar',error))}catch(error){console.error('Inicio de sincronización de evidencias',error)}
  try{await restoreDrafts()}catch(error){console.error('Recuperación de borradores al ingresar',error)}
  try{renderAll()}catch(error){console.error('Renderizado inicial de la aplicación',error)}
+ try{void renderHoy(true);clearInterval(hoyTimer);hoyTimer=setInterval(()=>{if($('#home')?.classList.contains('active-view'))void renderHoy(true)},60000)}catch{}
  try{renderFirmaChip();if(isAreaAccount()&&['administrador','calidad'].includes(currentRole)&&!firmaToken()&&navigator.onLine)void openFirmaDialog()}catch(error){console.error('Firma de turno',error)}
 }
 function showLogin(message=''){$('#clienteView')?.classList.add('hidden');stopRealtimeSync();if(corporateMailTimer){clearInterval(corporateMailTimer);corporateMailTimer=null}invoiceCandidates=[];if($('#invoiceInbox'))$('#invoiceInbox').textContent='';if($('#invoiceStatus'))$('#invoiceStatus').textContent='';$('#pendingView').classList.add('hidden');currentUser=null;currentRole='';storageOwner=null;records=[];requirements=[];ovCache=[];lifeReports=[];lifeLevantamientos=[];generatedDocs=[];aqlInspections=[];resetWorkspace();renderAll();void pools.refresh();$('#appView').classList.add('hidden');$('#loginView').classList.remove('hidden');if(message&&$('#loginMsg'))$('#loginMsg').textContent=message}
@@ -678,7 +679,30 @@ document.querySelectorAll('#mBar [data-m]').forEach(b=>b.addEventListener('click
 }));
 window.addEventListener('popstate',()=>{if(navStack.length<2)return;navStack.pop();navFromPop=true;try{go(navStack.at(-1))}finally{navFromPop=false}});
 $('#backBtn')?.addEventListener('click',()=>{if(navStack.length>1)history.back()});
-function go(id){if(!navFromPop&&id&&navStack.at(-1)!==id){navStack.push(id);if(navStack.length>30)navStack.splice(0,navStack.length-30);try{history.pushState({qhView:id},'')}catch{}}queueMicrotask(syncBackBtn);if(id==='usuarios'){void renderPendingUsers();void renderFirmaAdmin();void renderBrcStatus()}if(id==='nsc')nscLive.refresh();if(id==='congelado')congeladoLive.refresh();if(id==='auditoria')void loadAudit();$$('.view').forEach(v=>v.classList.remove('active-view'));$('#'+id)?.classList.add('active-view');const activeKind=id==='despacho'?($('#despachoForm [name=\"kind\"]')?.value||'nacional'):(id==='recepcion'?($('#recepcionForm [name=\"kind\"]')?.value||'materiales'):'');$$('.side button').forEach(b=>{const processGroup=['procesos','piscinas','retail','nsc','congelado'].includes(id)&&b.dataset.view==='procesos';const sameView=b.dataset.view===id||processGroup;const sameKind=!b.dataset.kind||!activeKind||b.dataset.kind===activeKind;b.classList.toggle('active',sameView&&sameKind)});document.body.classList.remove('menu-open');scrollTo(0,0);renderAll()}
+// Portada · «Hoy»: una frase que dice si el día va bien y qué revisar, con acceso directo a cada cosa.
+let hoyTimer=null;
+async function renderHoy(sync=false){
+ const host=$('#hoyResumen');if(!host||!currentUser||clientMode)return;
+ if(sync){await Promise.allSettled([nscLive.sync?.(),congeladoLive.sync?.()])}
+ const items=[];
+ try{const c=congeladoLive.summary?.();if(c?.hay){
+  if(c.tinasRech.length)items.push({t:'bad',go:'congelado',txt:`Cereza congelada: ${c.tinasRech.length===1?'la Tina '+c.tinasRech[0]+' está fuera de rango':'las tinas '+c.tinasRech.join(', ')+' están fuera de rango'}. Hay que corregir y volver a medir.`});
+  if(c.ptFuera)items.push({t:'bad',go:'congelado',txt:`Cereza congelada: ${c.ptFuera} análisis de producto terminado fuera de límite.`});
+  if(!c.tinasRech.length&&!c.ptFuera)items.push({t:'ok',go:'congelado',txt:`Cereza congelada (${c.cliente||'proceso de hoy'}): ${c.pt} análisis y ${c.tinasMedidas} tinas medidas, todo dentro de norma.`});
+ }}catch(e){console.warn('Hoy congelado',e)}
+ try{const n=nscLive.summary?.();if(n?.n){items.push(n.bajo?{t:'bad',go:'nsc',txt:`Nuez sin cáscara: ${n.bajo} de ${n.n} análisis de hoy bajo el mínimo de halves del cliente.`}:{t:'ok',go:'nsc',txt:`Nuez sin cáscara: ${n.n} análisis hoy en ${n.procesos} proceso${n.procesos>1?'s':''}, todos sobre el mínimo del cliente.`})}}catch(e){console.warn('Hoy NSC',e)}
+ try{const life=[...allLifeRows('materia'),...allLifeRows('terminado')].filter(x=>x.alert).length;if(life)items.push({t:'warn',go:'vida',txt:`Vida útil: ${life} producto${life>1?'s':''} por vencer o vencido${life>1?'s':''}. Revisa y decide qué hacer.`})}catch{}
+ const pend=Number(($('#firebaseStatus')?.textContent||'').match(/(\d+)\s*pendiente/)?.[1]||0);
+ if(pend)items.push({t:'warn',go:'',txt:`Este equipo tiene ${pend} registro${pend>1?'s':''} sin subir. Se suben solos cuando hay internet; no cierres sesión hasta que diga «Datos sincronizados».`});
+ const bad=items.filter(i=>i.t==='bad').length,warn=items.filter(i=>i.t==='warn').length;
+ const hora=new Date().toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit',timeZone:'America/Santiago'});
+ const head=!items.length?'Aún no hay registros hoy. Toca una opción de abajo para empezar.':bad?`Hay ${bad} cosa${bad>1?'s':''} que corregir ahora`:warn?'Todo en norma, con avisos por revisar':'Todo dentro de norma ✔';
+ host.className='hoy '+(bad?'bad':warn?'warn':items.length?'ok':'');
+ host.innerHTML=`<div class="hoy-top"><span class="hoy-k">Hoy · ${esc(hora)}</span><h2>${esc(head)}</h2></div>${items.length?`<ul>${items.map(i=>`<li class="${i.t}"><i aria-hidden="true">${i.t==='bad'?'!':i.t==='warn'?'i':'✔'}</i><span>${esc(i.txt)}</span>${i.go?`<button type="button" data-hoy="${i.go}" aria-label="Ver">Ver ›</button>`:''}</li>`).join('')}</ul>`:''}`;
+ host.hidden=false;
+ host.querySelectorAll('[data-hoy]').forEach(b=>b.onclick=()=>go(b.dataset.hoy));
+}
+function go(id){if(id==='home')void renderHoy(true);if(!navFromPop&&id&&navStack.at(-1)!==id){navStack.push(id);if(navStack.length>30)navStack.splice(0,navStack.length-30);try{history.pushState({qhView:id},'')}catch{}}queueMicrotask(syncBackBtn);if(id==='usuarios'){void renderPendingUsers();void renderFirmaAdmin();void renderBrcStatus()}if(id==='nsc')nscLive.refresh();if(id==='congelado')congeladoLive.refresh();if(id==='auditoria')void loadAudit();$$('.view').forEach(v=>v.classList.remove('active-view'));$('#'+id)?.classList.add('active-view');const activeKind=id==='despacho'?($('#despachoForm [name=\"kind\"]')?.value||'nacional'):(id==='recepcion'?($('#recepcionForm [name=\"kind\"]')?.value||'materiales'):'');$$('.side button').forEach(b=>{const processGroup=['procesos','piscinas','retail','nsc','congelado'].includes(id)&&b.dataset.view==='procesos';const sameView=b.dataset.view===id||processGroup;const sameKind=!b.dataset.kind||!activeKind||b.dataset.kind===activeKind;b.classList.toggle('active',sameView&&sameKind)});document.body.classList.remove('menu-open');scrollTo(0,0);renderAll()}
 
 // Asistente de Calidad e Inocuidad basado en datos sincronizados
 function qualityAiSnapshot(){
