@@ -82,15 +82,16 @@ export function nscState(events) {
     if (!k) continue;
     if (!procs.has(k)) procs.set(k, { proceso: k, at: e.at });
     const p = procs.get(k);
-    p.analisis ||= []; p.pesajes ||= [];
+    p.analisis ||= []; p.pesajes ||= []; p.impurezas ||= [];
     if (e.kind === 'analisis') p.analisis.push({ ...nscAnalysis(e.data), raw: e.data, id: e.id, at: e.at, by: e.firmadoPor ? e.firmadoPor + ' ✍' : e.by, editado: !!e.reemplaza });
     if (e.kind === 'pesaje') p.pesajes.push({ hora: hhmm(e.data.hora), peso: nscNum(e.data.peso), fecha: e.data.fecha, id: e.id, at: e.at, by: e.firmadoPor ? e.firmadoPor + ' ✍' : e.by });
+    if (e.kind === 'impureza') p.impurezas.push({ ...e.data, hora: hhmm(e.data.hora), unidades: nscNum(e.data.unidades), id: e.id, at: e.at, by: e.firmadoPor ? e.firmadoPor + ' ✍' : e.by, editado: !!e.reemplaza });
     if (String(e.at) > String(p.last || '')) p.last = e.at;
   }
   for (const p of procs.values()) {
-    p.analisis ||= []; p.pesajes ||= [];
+    p.analisis ||= []; p.pesajes ||= []; p.impurezas ||= [];
     const order = (a, b) => String(a.fecha || '').localeCompare(String(b.fecha || '')) || String(a.hora).localeCompare(String(b.hora)) || String(a.at).localeCompare(String(b.at));
-    p.analisis.sort(order); p.pesajes.sort(order);
+    p.analisis.sort(order); p.pesajes.sort(order); p.impurezas.sort(order);
   }
   return [...procs.values()].sort((a, b) => String(b.last || b.at).localeCompare(String(a.last || a.at)));
 }
@@ -117,6 +118,11 @@ Responde SOLO JSON:
    "g":${keysJson([...NSC_PRES, ...NSC_COLOR, ...NSC_DEF])},"p":${keysJson([...NSC_PRES, ...NSC_COLOR, ...NSC_DEF])}}],
  "pesajes":[{"hora":null,"peso":null}],"observaciones":null,"realizadoPor":null}`;
 
+export const OCR_044 = `Eres un digitador de control de calidad. La imagen es la planilla RG-CL-044 «Registro impurezas nuez sin cáscara», llenada a mano. Puede venir girada.
+Extrae SOLO lo escrito; celda vacía o ilegible = null. Por cada fila: fecha (AAAA-MM-DD; «11.12.2026» → "2026-12-11"), linea (texto, ej. "2-3-4"), proceso (número sin puntos, «33.147» → "33147"), hora ("HH:MM"), lote, impurezas (número de unidades), observaciones (texto de la fila, completo, ej. «18 bombón 0,03 H. activo 1era pasada»).
+Abajo: observacionesGenerales (texto del recuadro OBSERVACIONES), realizadoPor, verificadoPor.
+Responde SOLO JSON: {"filas":[{"fecha":null,"linea":null,"proceso":null,"hora":null,"lote":null,"impurezas":null,"observaciones":null}],"observacionesGenerales":null,"realizadoPor":null,"verificadoPor":null}`;
+
 // Orden: mejor lectura primero; si un modelo está saturado («high demand») se pasa al siguiente sin esperar.
 const OCR_MODELS = ['gemini-flash-latest', 'gemini-3-flash-preview', 'gemini-3.1-flash-lite-preview', 'gemini-flash-lite-latest'];
 
@@ -129,7 +135,7 @@ async function fileToPart(file) {
   return { inlineData: { mimeType: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.88).split(',')[1] } };
 }
 
-export async function nscOcr(file, { getApp, onStatus = () => {}, signal } = {}) {
+export async function nscOcr(file, { getApp, onStatus = () => {}, signal, prompt = OCR_PROMPT, check = (o) => Array.isArray(o.analisis) } = {}) {
   const [{ getAI, getGenerativeModel, GoogleAIBackend }, part] = await Promise.all([import('https://www.gstatic.com/firebasejs/12.19.0/firebase-ai.js'), fileToPart(file)]);
   const ai = getAI(getApp(), { backend: new GoogleAIBackend() });
   const tried = [];
@@ -138,9 +144,9 @@ export async function nscOcr(file, { getApp, onStatus = () => {}, signal } = {})
     try {
       onStatus(i ? `Gemini está ocupado, probando otro modelo (${i + 1} de ${OCR_MODELS.length})…` : 'Leyendo la ficha con Gemini…');
       const m = getGenerativeModel(ai, { model, generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 16384 } });
-      const r = await Promise.race([m.generateContent([OCR_PROMPT, part]), new Promise((_, j) => setTimeout(() => j(new Error('tardó más de 60 s')), 60000))]);
+      const r = await Promise.race([m.generateContent([prompt, part]), new Promise((_, j) => setTimeout(() => j(new Error('tardó más de 60 s')), 60000))]);
       const out = JSON.parse(r.response.text().replace(/^```(json)?|```$/g, '').trim());
-      if (!Array.isArray(out.analisis)) throw new Error('la respuesta no trae análisis');
+      if (!check(out)) throw new Error('la respuesta no trae filas');
       out._model = model;
       return out;
     } catch (e) {
@@ -194,7 +200,7 @@ export function mountNsc(host, api) {
     <div class="pp-head"><div class="pp-title"><p class="pp-crumb">${CLI ? 'Informe de calidad' : 'Procesos'}</p><h1>Nuez sin cáscara <span class="nx-live" id="nxLive"><i></i>En vivo</span></h1>
       <p class="pp-sub">${CLI ? 'Resultados de sus procesos, al día. Elija un proceso y descargue el informe.' : 'Cada análisis se ve en todos los equipos apenas se guarda. Carga la ficha con foto o digítala.'}</p></div>
       <div class="pp-actions"${CLI ? ' hidden' : ''}><button type="button" class="secondary" id="nxNewProc">+ Nuevo proceso</button>
-        <label class="primary nx-photo">📷 Cargar ficha<input type="file" accept="image/*" id="nxPhoto" hidden></label></div>
+        <label class="primary nx-photo">📷 Cargar ficha<input type="file" accept="image/*" id="nxPhoto" data-photo-ui-attached="1" hidden></label><label class="secondary nx-photo">📷 Foto impurezas RG-CL-044<input type="file" accept="image/*" id="nxPhoto44" data-photo-ui-attached="1" hidden></label></div>
     </div>
     <nav class="nx-tabs" role="tablist" aria-label="Secciones"><button type="button" role="tab" data-mode="procesos" class="on" aria-selected="true">Procesos</button><button type="button" role="tab" data-mode="norma" aria-selected="false">Norma de presentación</button></nav>
     <div class="nx-layout" id="nxLayout"><aside class="nx-procs" id="nxProcs" aria-label="Procesos"></aside><div id="nxView"></div></div>
@@ -460,7 +466,7 @@ export function mountNsc(host, api) {
         </div>` : ''}</section>
     </div>
     <section class="nx-card"><div class="nx-cardhead"><h3>Análisis <small>${A.length} · valores en %</small></h3>
-      ${W ? '<div class="nx-row"><button type="button" class="nx-btn nx-dark" id="nxAddA">+ Análisis</button><button type="button" class="nx-btn" id="nxAddW">+ Pesaje</button></div>' : ''}</div>
+      ${W ? '<div class="nx-row"><button type="button" class="nx-btn nx-dark" id="nxAddA">+ Análisis</button><button type="button" class="nx-btn" id="nxAddW">+ Pesaje</button><button type="button" class="nx-btn" id="nxAddI">+ Impurezas</button></div>' : ''}</div>
       <div class="nx-tablewrap"><table class="nx-table"><thead><tr><th>Hora</th><th>Línea</th>${showCal ? '<th>Calidad</th>' : ''}<th class="n">Hum. %</th>${NSC_PRES.slice(0, 5).map(([, , s], j) => `<th class="n${j === 0 ? ' hv' : ''}">${s}</th>`).join('')}${showOtros ? '<th class="n">Otros pres.</th>' : ''}${showColor ? '<th>Color principal</th>' : ''}${showDef ? '<th class="n">Defectos</th>' : ''}<th class="c">Cond.</th><th>Selladora</th><th></th></tr></thead>
       <tbody>${rows || `<tr><td colspan="16" class="nx-muted">Sin análisis. Usa «+ Análisis» o carga la foto de la ficha.</td></tr>`}</tbody></table></div>
       <div class="nx-mlist">${A.slice().reverse().map((a) => { const low = min !== null && a.p.halves !== null && a.p.halves < min, dt = nscDefTotal(a), top = colorTop(a), pend = events.find((e) => e.id === a.id)?._local, isOpen = open.has(a.id);
@@ -469,6 +475,10 @@ export function mountNsc(host, api) {
           ${isOpen ? detail(a) : ''}
           <footer><button type="button" class="nx-btn" data-toggle="${esc(a.id)}">${isOpen ? 'Ocultar detalle' : 'Ver detalle'}</button>${W ? `<button type="button" class="nx-ic" data-edit="${esc(a.id)}" title="Editar análisis">✎</button><button type="button" class="nx-ic x" data-anular="${esc(a.id)}" title="Anular análisis">✕</button>` : ''}</footer></article>`; }).join('') || '<p class="nx-muted">Sin análisis todavía.</p>'}</div></section>
     ${!CLI && p.pesajes.length ? `<section class="nx-card"><h3>Verificación de pesaje <small>gramos por caja</small></h3><div class="nx-pesos">${p.pesajes.map((w) => `<div><small>${esc(w.hora || '—')}</small><b>${fmt(w.peso, 0)} g</b>${W ? `<span><button type="button" class="nx-ic" data-wedit="${esc(w.id)}" title="Editar pesaje">✎</button><button type="button" class="nx-ic x" data-anular="${esc(w.id)}" title="Anular pesaje">✕</button></span>` : ''}</div>`).join('')}</div></section>` : ''}
+    ${!CLI && p.impurezas.length ? `<section class="nx-card nx-imp"><h3>Impurezas <small>RG-CL-044 · unidades por toma</small></h3>
+      <div class="nx-impk"><div><span>Tomas</span><b>${p.impurezas.length}</b></div><div><span>Total impurezas</span><b>${fmt(p.impurezas.reduce((t, x) => t + (x.unidades || 0), 0), 0)}</b></div><div><span>Promedio por toma</span><b>${fmt(p.impurezas.reduce((t, x) => t + (x.unidades || 0), 0) / p.impurezas.length, 1)}</b></div><div><span>Máximo</span><b>${fmt(Math.max(...p.impurezas.map((x) => x.unidades || 0)), 0)}</b></div></div>
+      <div class="nx-imp-bars">${p.impurezas.map((x) => { const mx = Math.max(1, ...p.impurezas.map((y) => y.unidades || 0)); return `<div title="${esc(x.hora)} · ${fmt(x.unidades, 0)} unidades"><i style="height:${Math.round(((x.unidades || 0) / mx) * 100)}%"></i><b>${fmt(x.unidades, 0)}</b><small>${esc(x.hora)}</small></div>`; }).join('')}</div>
+      <div class="nx-tablewrap nx-imp-t"><table class="nx-table"><thead><tr><th>Hora</th><th>Línea</th><th>Lote</th><th>Impurezas</th><th>Observaciones</th><th>Registró</th><th></th></tr></thead><tbody>${p.impurezas.map((x) => `<tr><td>${esc(x.hora)}</td><td>${esc(x.linea || '')}</td><td>${esc(x.lote || '')}</td><td><b>${fmt(x.unidades, 0)}</b> un</td><td class="nx-imp-obs">${esc(x.observaciones || '')}</td><td class="nx-muted">${esc(x.by || '')}${x.editado ? ' · editado' : ''}</td><td class="nx-acts">${W ? `<button type="button" class="nx-ic" data-iedit="${esc(x.id)}" title="Corregir">✎</button><button type="button" class="nx-ic x" data-anular="${esc(x.id)}" title="Anular">✕</button>` : ''}</td></tr>`).join('')}</tbody></table></div></section>` : ''}
     ${CLI ? '' : historyCard(p)}
     ${p.observaciones ? `<section class="nx-card nx-obs"><h3>Observaciones</h3><p>${esc(p.observaciones)}</p></section>` : ''}`;
   }
@@ -511,7 +521,7 @@ export function mountNsc(host, api) {
   /** BRC 3.3 · Historial de correcciones y anulaciones del proceso: quién, cuándo, qué y por qué. */
   function historyCard(p) {
     const byId = new Map(events.map((e) => [e.id, e]));
-    const lbl = { analisis: 'Análisis', pesaje: 'Pesaje', proceso: 'Datos del proceso' };
+    const lbl = { analisis: 'Análisis', pesaje: 'Pesaje', proceso: 'Datos del proceso', impureza: 'Impurezas' };
     const rows = events.filter((e) => procKey(e.proceso) === p.proceso && e.reemplaza).sort((a, b) => String(b.at).localeCompare(String(a.at))).map((e) => {
       const old = byId.get(e.reemplaza), when = new Date(e.at).toLocaleString('es-CL', { timeZone: 'America/Santiago', dateStyle: 'short', timeStyle: 'short' });
       const what = e.kind === 'anulacion' ? `Anuló ${(lbl[old?.kind] || 'registro').toLowerCase()}${old?.data?.hora ? ' de las ' + esc(hhmm(old.data.hora)) : ''}` : `Corrigió ${(lbl[e.kind] || 'registro').toLowerCase()}${e.data?.hora ? ' de las ' + esc(hhmm(e.data.hora)) : ''}`;
@@ -527,6 +537,8 @@ export function mountNsc(host, api) {
     const cw = q('.nx-chartwrap'); if (cw) cw.scrollLeft = cw.scrollWidth; // en el teléfono muestra primero lo más reciente
     q('#nxAddA') && (q('#nxAddA').onclick = () => openAnalysis(p));
     q('#nxAddW') && (q('#nxAddW').onclick = () => openWeigh(p));
+    q('#nxAddI') && (q('#nxAddI').onclick = () => openImpureza(p));
+    host.querySelectorAll('[data-iedit]').forEach((b) => b.onclick = () => openImpureza(p, p.impurezas.find((x) => x.id === b.dataset.iedit)));
     q('#nxEditProc') && (q('#nxEditProc').onclick = () => openProc(p));
     q('#nxPrint') && (q('#nxPrint').onclick = () => printReport(p));
     host.querySelectorAll('[data-toggle]').forEach((b) => b.onclick = () => { const id = b.dataset.toggle; open.has(id) ? open.delete(id) : open.add(id); render(); });
@@ -658,6 +670,52 @@ export function mountNsc(host, api) {
         await push('pesaje', p.proceso, { hora: hhmm(fd.get('hora')), peso, fecha: edit?.fecha || today() }, edit ? { reemplaza: edit.id, motivo } : {});
       });
   }
+
+  function openImpureza(p, edit) {
+    const a = edit || {};
+    openDialog(`<h2>${edit ? 'Corregir impurezas' : 'Impurezas'} · proceso ${esc(fmtProc(p.proceso))} <small>RG-CL-044</small></h2>
+      <div class="nx-dgrid">${inp('hora', 'Hora', a.hora || nowHM(), 'required')}${inp('linea', 'Línea', a.linea || p.linea || '')}${inp('lote', 'Lote', a.lote || p.lote || '')}${inp('unidades', 'N° impurezas (unidades)', a.unidades ?? '', 'required inputmode="numeric"')}</div>
+      <label class="nx-f"><span>Observaciones (qué se encontró, ej. «18 bombones · 0,03% hongo activo · 1era pasada»)</span><textarea name="observaciones" rows="2" maxlength="400">${esc(a.observaciones || '')}</textarea></label>
+      ${edit ? `<div class="nx-dgrid">${inp('motivo', 'Motivo de la corrección (obligatorio, BRC)', '', 'required maxlength="500"')}</div>` : ''}`, async (fd) => {
+      const unidades = nscNum(fd.get('unidades')); if (unidades === null) throw new Error('Indica el número de impurezas.');
+      const motivo = String(fd.get('motivo') || '').trim();
+      if (edit && motivo.length < 5) throw new Error('Escribe el motivo de la corrección (mínimo 5 letras).');
+      await push('impureza', p.proceso, { hora: hhmm(fd.get('hora')), linea: String(fd.get('linea') || '').trim(), lote: String(fd.get('lote') || '').trim(), unidades, observaciones: String(fd.get('observaciones') || '').trim(), fecha: a.fecha || today() }, edit ? { reemplaza: edit.id, motivo } : {});
+    });
+  }
+  q('#nxPhoto44').onchange = async (ev) => {
+    const file = ev.target.files?.[0]; ev.target.value = '';
+    if (!file) return;
+    if (!api.canWrite()) return alert('Tu perfil es de consulta.');
+    if (!navigator.onLine) return alert('Sin internet: leer la foto necesita conexión. Puedes anotar con «+ Impurezas» dentro del proceso.');
+    form().innerHTML = `<h2>Leyendo la planilla de impurezas</h2><div class="nx-reading"><i></i><span id="nxOcrStatus">Preparando la foto…</span></div><p class="nx-muted">Suele tardar entre 20 y 60 segundos.</p><div class="nx-dfoot"><button value="cancel" class="nx-btn">Cancelar</button></div>`;
+    form().onsubmit = null; dlg().showModal();
+    let out;
+    try { out = await nscOcr(file, { getApp: api.getApp, prompt: OCR_044, check: (o) => Array.isArray(o.filas), onStatus: (t) => { const s = q('#nxOcrStatus'); if (s) s.textContent = t; } }); }
+    catch (e) { const s = q('#nxOcrStatus'); if (s) { s.textContent = e.message; s.style.color = '#b4232e'; } return; }
+    const filas = (out.filas || []).filter((f) => f && (f.impurezas != null || f.hora));
+    const procs0 = procKey(filas.find((f) => f.proceso)?.proceso || sel || '');
+    const cell = (n, v, w) => `<input name="${n}" value="${esc(v ?? '')}" style="width:${w}px" autocomplete="off">`;
+    openDialog(`<h2>Revisa lo leído <small>RG-CL-044 · ${filas.length} tomas</small></h2><p class="nx-muted">Corrige lo que esté mal. Lo que guardes queda firmado y con historial.</p>
+      <div class="nx-dgrid">${inp('proceso', 'N° de proceso', procs0, 'required')}</div>
+      <div class="nx-tablewrap"><table class="nx-table nx-ocr44"><thead><tr><th>✓</th><th>Hora</th><th>Línea</th><th>Lote</th><th>Impurezas</th><th>Observaciones</th></tr></thead><tbody>${filas.map((f, i) => `<tr><td><input type="checkbox" name="ok_${i}" checked></td><td>${cell(`h${i}`, hhmm(f.hora), 64)}</td><td>${cell(`l${i}`, f.linea, 70)}</td><td>${cell(`t${i}`, f.lote, 70)}</td><td>${cell(`u${i}`, f.impurezas, 56)}</td><td>${cell(`o${i}`, f.observaciones, 280)}</td></tr>`).join('')}</tbody></table></div>
+      <label class="nx-f"><span>Observaciones generales</span><textarea name="obsG" rows="2">${esc(out.observacionesGenerales || '')}</textarea></label>`, async (fd) => {
+      const k = procKey(fd.get('proceso')); if (!k) throw new Error('Indica el N° de proceso.');
+      const fecha = filas.find((f) => /^\d{4}-\d{2}-\d{2}$/.test(f.fecha || ''))?.fecha || today();
+      const prev = nscState(events).find((x) => x.proceso === k);
+      const obsG = String(fd.get('obsG') || '').trim();
+      if (!prev) await push('proceso', k, { fecha, lote: String(fd.get('t0') || ''), origen: 'foto', ...(obsG ? { observaciones: obsG } : {}) });
+      else if (obsG && !String(prev.observaciones || '').includes(obsG)) await push('proceso', k, { observaciones: [prev.observaciones, obsG].filter(Boolean).join(' · ') });
+      let n = 0;
+      for (let i = 0; i < filas.length; i++) {
+        if (!fd.get('ok_' + i)) continue;
+        const unidades = nscNum(fd.get(`u${i}`)); if (unidades === null) throw new Error(`Fila ${i + 1}: falta el número de impurezas.`);
+        await push('impureza', k, { hora: hhmm(fd.get(`h${i}`)), linea: String(fd.get(`l${i}`) || ''), lote: String(fd.get(`t${i}`) || ''), unidades, observaciones: String(fd.get(`o${i}`) || ''), fecha: filas[i].fecha || fecha, origen: 'foto' }); n++;
+      }
+      if (!n) throw new Error('No marcaste ninguna fila.');
+      sel = k;
+    }, 'Guardar lo revisado');
+  };
 
   /* ── Foto → OCR → revisión ── */
   q('#nxNewProc').onclick = () => { if (!api.canWrite()) return alert('Tu perfil es de consulta.'); openProc(null); };
