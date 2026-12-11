@@ -1,0 +1,24 @@
+name: Restaurar respaldo en Supabase
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Run del respaldo diario
+        required: true
+permissions:
+  contents: read
+  actions: read
+  id-token: write
+jobs:
+  restaurar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          path: respaldo-dl
+      - run: node backend/scripts/restaurar-supabase.mjs "$(dirname $(find respaldo-dl -name '*.ndjson.gz' | head -1))"

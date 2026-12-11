@@ -21,7 +21,7 @@ async function githubKeys(fetchImpl, force) {
 }
 
 /** Verifica el token OIDC de la acción: firma RS256 de GitHub, este repositorio, rama main, este flujo, vigente. */
-export async function verifyGithubOidc(token, { fetchImpl = fetch, now = Date.now() } = {}) {
+export async function verifyGithubOidc(token, { fetchImpl = fetch, now = Date.now(), workflows = [WORKFLOW] } = {}) {
   const parts = String(token || '').split('.');
   if (parts.length !== 3) deny();
   let head, claims;
@@ -33,7 +33,7 @@ export async function verifyGithubOidc(token, { fetchImpl = fetch, now = Date.no
   const ok = verifySig('RSA-SHA256', Buffer.from(parts[0] + '.' + parts[1]), createPublicKey({ key: jwk, format: 'jwk' }), b64(parts[2]));
   if (!ok) deny();
   const t = Math.floor(now / 1000);
-  if (claims.iss !== ISSUER || claims.aud !== AUDIENCE || claims.repository !== REPO || claims.ref !== 'refs/heads/main' || claims.workflow_ref !== WORKFLOW) deny();
+  if (claims.iss !== ISSUER || claims.aud !== AUDIENCE || claims.repository !== REPO || claims.ref !== 'refs/heads/main' || !workflows.includes(claims.workflow_ref)) deny();
   if (!(claims.exp > t) || (claims.nbf && claims.nbf > t + 60)) deny('Token de respaldo vencido');
   return claims;
 }
@@ -44,6 +44,31 @@ export const MANIFEST_SQL = "SELECT collection_path, count(*)::int AS n, md5(str
 export async function handleBackupApi({ req, res, url, pool, body, send, fetchImpl = fetch }) {
   if (!url.pathname.startsWith('/api/backup/')) return false;
   const m = /^Bearer (.+)$/.exec(req.headers.authorization || '');
+  if (url.pathname === '/api/backup/import' && req.method === 'POST') {
+    // Carga de un respaldo en la base nueva (Supabase). Solo el flujo «restaurar-supabase» y solo con RESTORE_TARGET_URL.
+    await verifyGithubOidc(m?.[1], { fetchImpl, workflows: [`${REPO}/.github/workflows/restaurar-supabase.yml@refs/heads/main`] });
+    if (!process.env.RESTORE_TARGET_URL) throw Object.assign(new Error('Sin destino de restauración'), { status: 503 });
+    const { default: pg } = await import('pg');
+    let tgt = null, host = '', errs = [];
+    for (const cs of process.env.RESTORE_TARGET_URL.split(/\s+/).filter(Boolean)) {
+      const c = new pg.Client({ connectionString: cs, ssl: { rejectUnauthorized: false } });
+      try { await c.connect(); tgt = c; host = new URL(cs).hostname; break; } catch (e) { errs.push(new URL(cs).hostname + ': ' + e.message); try { await c.end(); } catch {} }
+    }
+    if (!tgt) throw Object.assign(new Error('Sin conexión al destino: ' + errs.join(' | ')), { status: 503 });
+    try {
+      const { rows = [] } = await body(req);
+      let n = 0;
+      for (let i = 0; i < rows.length; i += 200) {
+        const chunk = rows.slice(i, i + 200), vals = [], args = [];
+        chunk.forEach((r, j) => { vals.push(`($${j * 7 + 1},$${j * 7 + 2},$${j * 7 + 3}::jsonb,$${j * 7 + 4},$${j * 7 + 5},COALESCE($${j * 7 + 6}::timestamptz,now()),COALESCE($${j * 7 + 7}::timestamptz,now()))`); args.push(r.collection_path, r.document_id, JSON.stringify(r.data), r.owner_uid ?? null, r.version || 1, r.created_at ?? null, r.updated_at ?? null); });
+        const q = await tgt.query(`INSERT INTO acsa_documents(collection_path,document_id,data,owner_uid,version,created_at,updated_at) VALUES ${vals.join(',')} ON CONFLICT(collection_path,document_id) DO UPDATE SET data=EXCLUDED.data,owner_uid=EXCLUDED.owner_uid,version=EXCLUDED.version,updated_at=EXCLUDED.updated_at WHERE acsa_documents.version<EXCLUDED.version`, args);
+        n += q.rowCount;
+      }
+      const { rows: [c] } = await tgt.query('SELECT count(*)::int AS n FROM acsa_documents');
+      send(res, 200, { cargados: n, total: c.n, host });
+    } finally { await tgt.end(); }
+    return true;
+  }
   await verifyGithubOidc(m?.[1], { fetchImpl });
   if (url.pathname === '/api/backup/manifest' && req.method === 'GET') {
     const { rows } = await pool.query(MANIFEST_SQL);
