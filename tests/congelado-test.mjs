@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
-import {cgState, cgTinaEval, cgMpEval, cgPtEval, buildRg078, buildRg079} from '../congelado.js';
+import {cgState, cgTinaEval, cgMpEval, cgPtEval, buildRg078, buildRg079, cgOcrPtRow} from '../congelado.js';
 const R = new URL('../', import.meta.url).pathname;
 const ctx = {module: {exports: {}}, setTimeout, clearTimeout, Uint8Array, ArrayBuffer, Promise}; ctx.exports = ctx.module.exports; ctx.self = ctx; ctx.window = ctx;
 vm.runInNewContext(readFileSync(R + 'assets/jszip.min.js', 'utf8'), ctx);
@@ -36,4 +36,7 @@ const p2 = cgState([...ev.slice(0, 1), {id: 't2', at: '7', kind: 'tina', proceso
 const x79 = await buildRg079(readFileSync(R + 'assets/congelado/TEMPLATE_RG-CL-079.xlsx'), p2, JSZip);
 const s79 = await (await JSZip.loadAsync(x79)).file('xl/worksheets/sheet1.xml').async('string');
 assert.match(s79, /RECHAZADO/); assert.match(s79, /70 gotas/);
+const o = cgOcrPtRow({linea: 1, hora: '10.02', brix: '27,9', tcaja: '-13,4', cal20: 0.98, cal20menos: 0.02, pedicelo: 2, color: 0.008, mellizas: 0, podrida: 0.01});
+assert.equal(o.hora, '10:02'); assert.equal(o.cal20, '98'); assert.equal(o.color, '0,8'); assert.equal(o.pedicelo, '2');
+assert.equal(cgOcrPtRow({hora: '9:00', cal20: '96', color: '2'}).cal20, '96');
 console.log('congelado ok');

@@ -70,6 +70,53 @@ export function cgPtEval(a) {
   for (const [k, l, , lim, tipo] of CG_PT) { const v = cgNum(a[k]); if (v === null || !tipo) continue; if (tipo === 'max' ? v > lim : v < lim) fuera.push(k); }
   return fuera;
 }
+/* ── Carga por foto de las planillas en papel (Gemini, igual que NSC): se revisa antes de guardar ── */
+const PT_KEYS = ['linea', 'hora', 'brix', 'tcaja', ...CG_PT.map(([k]) => k)];
+export const CG_OCR_078 = `Eres un digitador de control de calidad. La imagen es la planilla RG-CL-078 «Registro calidad producto terminado cereza congelada», llenada a mano. Puede venir girada.
+Extrae SOLO lo que está escrito. No inventes ni completes. Celda vacía, tachada o ilegible = null. Números tal como aparecen (coma decimal permitida).
+Encabezado: producto, diaProceso (AAAA-MM-DD), fechaEnvasado (AAAA-MM-DD), fechaVencimiento (AAAA-MM-DD), loteCliente, loteInterno, especificacion, cliente.
+Tabla (una fila por análisis), columnas de izquierda a derecha: LINEA, HORA, Brix, t°caja, CALIBRE >20, CALIBRE <20, PEDICELO, CAROZO, Desviación color, Sobremaduro, Inmaduro, Fruta podrida, Mellizas, Oxidado, Aplastado y partido, Otros daños.
+Los porcentajes devuélvelos como número en % (si dice 0,02 o 2% como fracción del total, escribe el valor como está escrito; si está escrito "100%" devuelve 100).
+Peso caja producto terminado: lista de pesos en kg (ej. "13,6 KG" → "13,6").
+Observaciones: texto. realizadoPor y verificadoPor: nombres escritos.
+Responde SOLO JSON: {"encabezado":{"producto":null,"diaProceso":null,"fechaEnvasado":null,"fechaVencimiento":null,"loteCliente":null,"loteInterno":null,"especificacion":null,"cliente":null},
+"analisis":[{"linea":null,"hora":null,"brix":null,"tcaja":null,"cal20":null,"cal20menos":null,"pedicelo":null,"carozo":null,"color":null,"sobremaduro":null,"inmaduro":null,"podrida":null,"mellizas":null,"oxidado":null,"aplastado":null,"otros":null}],
+"pesos":[null],"observaciones":null,"realizadoPor":null,"verificadoPor":null}`;
+export const CG_OCR_079 = `Eres un digitador de control de calidad. La imagen es la planilla RG-CL-079 «Registros calidad medición PPM tinas» o una hoja de cuaderno con mediciones de tinas, llenada a mano. Puede venir girada.
+Extrae SOLO lo escrito; vacío o ilegible = null. Por cada fila: fecha (AAAA-MM-DD), hora ("HH:MM"), tina (número 1 a 6), ascorbico (número de gotas o valor escrito), peracetico (ppm), ph.
+Si la hoja trae adiciones/refuerzos de químicos por tina (ej. «1.500 ml Peracético 05:40»), devuélvelos en refuerzos: {hora, tina, cantidad (con unidad), quimico}.
+Responde SOLO JSON: {"mediciones":[{"fecha":null,"hora":null,"tina":null,"ascorbico":null,"peracetico":null,"ph":null}],"refuerzos":[{"hora":null,"tina":null,"cantidad":null,"quimico":null}],"observaciones":null}`;
+const OCR_MODELS = ['gemini-flash-latest', 'gemini-3-flash-preview', 'gemini-3.1-flash-lite-preview', 'gemini-flash-lite-latest'];
+async function fileToPart(file) {
+  const bmp = await createImageBitmap(file); const sc = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return { inlineData: { mimeType: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.88).split(',')[1] } };
+}
+export async function cgOcr(file, prompt, { getApp, onStatus = () => {} } = {}) {
+  const [{ getAI, getGenerativeModel, GoogleAIBackend }, part] = await Promise.all([import('https://www.gstatic.com/firebasejs/12.19.0/firebase-ai.js'), fileToPart(file)]);
+  const ai = getAI(getApp(), { backend: new GoogleAIBackend() }); const tried = [];
+  for (const [i, model] of OCR_MODELS.entries()) {
+    try {
+      onStatus(i ? `Gemini ocupado, probando otro modelo (${i + 1} de ${OCR_MODELS.length})…` : 'Leyendo la planilla con Gemini…');
+      const m = getGenerativeModel(ai, { model, generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 16384 } });
+      const r = await Promise.race([m.generateContent([prompt, part]), new Promise((_, j) => setTimeout(() => j(new Error('tardó más de 60 s')), 60000))]);
+      return JSON.parse(r.response.text().replace(/^```(json)?|```$/g, '').trim());
+    } catch (e) { tried.push(`${model}: ${/high demand|overloaded|50[03]/i.test(String(e.message)) ? 'ocupado' : String(e.message).slice(0, 80)}`); }
+  }
+  throw new Error('Gemini no pudo leer la planilla ahora (' + tried.join(' · ') + '). Intenta de nuevo en unos minutos.');
+}
+/** Una fila leída de la foto → datos de análisis PT (porcentajes escritos como fracción 0,02 → 2). */
+export function cgOcrPtRow(a) {
+  const out = {};
+  for (const k of PT_KEYS) { if (a[k] == null || a[k] === '') continue; out[k] = String(a[k]).trim(); }
+  if (out.hora) out.hora = hhmm(out.hora);
+  const pct = ['cal20', 'color', 'sobremaduro', 'inmaduro', 'podrida', 'mellizas', 'oxidado', 'aplastado', 'otros'];
+  const fracs = pct.map((k) => cgNum(out[k])).filter((v) => v !== null);
+  if (fracs.length && fracs.every((v) => v <= 1) && (cgNum(out.cal20) ?? 0) <= 1) for (const k of pct) { const v = cgNum(out[k]); if (v !== null) out[k] = String(Math.round(v * 10000) / 100).replace('.', ','); }
+  if (out.cal20 === undefined && cgNum(a.cal20menos) !== null) { const m = cgNum(a.cal20menos); out.cal20 = String(Math.round((m <= 1 ? 100 - m * 100 : 100 - m) * 100) / 100).replace('.', ','); }
+  return out;
+}
+
 /** Estado del día: procesos con encabezado vigente y eventos vivos (sin reemplazados ni anulados). */
 export function cgState(events) {
   const dead = new Set(events.map((e) => e.reemplaza).filter(Boolean));
@@ -212,15 +259,18 @@ export function mountCongelado(host, api) {
   host.innerHTML = `<div class="nx cg">
     <div class="pp-head"><div class="pp-title"><p class="pp-crumb">Procesos</p><h1>Cereza congelada <span class="nx-live" id="cgLive"><i></i>En vivo</span></h1>
       <p class="pp-sub">Recepción (DC-CL-001a), tinas de la línea (RG-CL-079) y producto terminado (RG-CL-078). Se ve en todos los equipos apenas se guarda.</p></div>
-      <div class="pp-actions"><button type="button" class="primary" id="cgNew">+ Nuevo día de proceso</button></div>
+      <div class="pp-actions" id="cgActs"><label class="secondary cg-photo">📷 Foto RG-CL-078<input type="file" accept="image/*" id="cgPh78" hidden></label><label class="secondary cg-photo">📷 Foto tinas RG-CL-079<input type="file" accept="image/*" id="cgPh79" hidden></label><button type="button" class="primary" id="cgNew">+ Nuevo día de proceso</button></div>
     </div>
-    <nav class="nx-tabs" role="tablist"><button type="button" data-mode="procesos" class="on">Procesos</button><button type="button" data-mode="linea">Línea y tinas</button><button type="button" data-mode="guia">Medir ascórbico</button><button type="button" data-mode="spec">Especificación</button></nav>
+    <section class="cg3d" id="cg3d" aria-label="Línea de cereza congelada en 3D"><div class="cg3d-cap"><b>Línea en vivo</b><span id="cg3dSub">Cargando 3D…</span></div><div class="cg3d-hint">Arrastra para girar · pellizca para acercar</div><button type="button" class="cg3d-reset" id="cg3dReset" title="Volver a la vista inicial">⟲</button><aside class="cg3d-info" id="cg3dInfo" hidden></aside></section>
+    <nav class="nx-tabs" role="tablist"><button type="button" data-mode="procesos" class="on">Procesos</button><button type="button" data-mode="linea">Tinas</button><button type="button" data-mode="guia">Medir ascórbico</button><button type="button" data-mode="spec">Especificación</button></nav>
     <div id="cgBody"></div>
     <dialog class="nx-dialog" id="cgDialog"><form method="dialog" id="cgForm"></form></dialog>
   </div>`;
   const dlg = () => q('#cgDialog'), form = () => q('#cgForm');
   host.querySelectorAll('[data-mode]').forEach((b) => b.onclick = () => { mode = b.dataset.mode; host.querySelectorAll('[data-mode]').forEach((x) => x.classList.toggle('on', x === b)); render(); });
   q('#cgNew').onclick = () => openProc();
+  q('#cgPh78').onchange = (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void fromPhoto(f, '078'); };
+  q('#cgPh79').onchange = (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void fromPhoto(f, '079'); };
 
   function openDialog(html, onSave, okText = 'Guardar') {
     form().innerHTML = html + `<div class="nx-dfoot"><span class="nx-err" id="cgErr"></span><button value="cancel" class="nx-btn" formnovalidate>Cancelar</button><button value="ok" class="nx-btn nx-primary" id="cgOk">${okText}</button></div>`;
@@ -311,6 +361,100 @@ export function mountCongelado(host, api) {
     }, 'Anular');
   }
 
+  /* ── Foto de la planilla → revisar → guardar ── */
+  async function fromPhoto(file, kind) {
+    openDialog(`<h3>Leyendo la foto…</h3><p class="nx-muted" id="cgOcrStatus">Preparando la imagen…</p><div class="cg-spin"></div>`, async () => { throw new Error('Espera a que termine la lectura.'); }, 'Esperar');
+    let out;
+    try { out = await cgOcr(file, kind === '078' ? CG_OCR_078 : CG_OCR_079, { getApp: api.getApp, onStatus: (t) => { const s = q('#cgOcrStatus'); if (s) s.textContent = t; } }); }
+    catch (e) { const s = q('#cgOcrStatus'); if (s) { s.textContent = e.message; s.classList.add('bad'); } return; }
+    return kind === '078' ? review078(out) : review079(out);
+  }
+  const cellIn = (name, v, w = 64) => `<input name="${name}" value="${esc(v ?? '')}" style="width:${w}px" inputmode="decimal" autocomplete="off">`;
+  function review078(out) {
+    const e = out.encabezado || {}, rows = (out.analisis || []).map(cgOcrPtRow).filter((r) => Object.keys(r).length > 1), procs = cgState(events);
+    const fecha = /^\d{4}-\d{2}-\d{2}$/.test(e.diaProceso || '') ? e.diaProceso : today();
+    const match = procs.find((p) => p.head.fecha === fecha && (!e.cliente || String(p.head.cliente || '').toLowerCase().slice(0, 6) === String(e.cliente).toLowerCase().slice(0, 6)));
+    const cols = [['hora', 'Hora', 58], ['linea', 'Lín.', 36], ['brix', 'Brix', 48], ['tcaja', 'T° caja', 52], ...CG_PT.map(([k, , c]) => [k, c, 50])];
+    openDialog(`<h3>Revisa lo leído <small>RG-CL-078 · ${rows.length} análisis</small></h3><p class="nx-muted">Corrige lo que esté mal antes de guardar. La foto complementa; lo que guardes queda firmado y con historial.</p>
+      <div class="nx-dgrid">${inp('fecha', 'Día de proceso', fecha, 'type="date" required')}${inp('cliente', 'Cliente', match?.head.cliente || e.cliente || '', 'required')}${inp('producto', 'Producto', e.producto || 'FROZEN CHERRY')}${inp('loteCliente', 'Lote cliente', e.loteCliente)}${inp('loteInterno', 'Lote interno', e.loteInterno)}${inp('fechaEnvasado', 'Envasado', /^\d{4}-/.test(e.fechaEnvasado || '') ? e.fechaEnvasado : '', 'type="date"')}${inp('fechaVencimiento', 'Vencimiento', /^\d{4}-/.test(e.fechaVencimiento || '') ? e.fechaVencimiento : '', 'type="date"')}${inp('especificacion', 'N° especificación', e.especificacion)}</div>
+      ${match ? `<p class="cg-why">Se agregará al día de proceso existente ${esc(dmy(match.head.fecha))} · ${esc(match.head.cliente)}.</p>` : ''}
+      <div class="nx-tablewrap cg-ocr"><table class="nx-table"><thead><tr><th>✓</th>${cols.map(([, l]) => `<th>${l}</th>`).join('')}</tr></thead><tbody>${rows.map((r, i) => `<tr><td><input type="checkbox" name="ok_${i}" checked></td>${cols.map(([k, , w]) => `<td>${cellIn(`r${i}_${k}`, r[k], w)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      ${(out.pesos || []).filter(Boolean).length ? inp('pesos', 'Pesos de caja (kg)', (out.pesos || []).filter(Boolean).join(' ')) : ''}
+      <label class="nx-f"><span>Observaciones</span><textarea name="observaciones" rows="2">${esc(out.observaciones || '')}</textarea></label>`, async (fd) => {
+      const head = pick(fd, ['fecha', 'cliente', 'producto', 'loteCliente', 'loteInterno', 'fechaEnvasado', 'fechaVencimiento', 'especificacion', 'observaciones']);
+      const key = match ? match.proceso : procKey(`${head.fecha}-${head.cliente}`);
+      const prev = match?.head || {};
+      const changed = Object.fromEntries(Object.entries(head).filter(([k, v]) => String(prev[k] || '') !== v));
+      if (!match || Object.keys(changed).length) await push('proceso', key, match ? changed : head, { origen: 'foto' });
+      let n = 0;
+      for (let i = 0; i < rows.length; i++) {
+        if (!fd.get('ok_' + i)) continue;
+        const d = Object.fromEntries(cols.map(([k]) => [k, String(fd.get(`r${i}_${k}`) ?? '').trim()]).filter(([, v]) => v !== ''));
+        if (!d.hora) throw new Error(`Falta la hora en la fila ${i + 1}.`);
+        d.hora = hhmm(d.hora); await push('pt', key, { ...d, fecha: head.fecha, origen: 'foto' }); n++;
+      }
+      for (const peso of String(fd.get('pesos') || '').split(/[\s;]+/).map(cgNum).filter((x) => x !== null)) await push('peso', key, { hora: '', peso, origen: 'foto' });
+      sel = key; tab = 'pt'; mode = 'procesos';
+      if (!n) throw new Error('No marcaste ningún análisis.');
+    }, 'Guardar lo revisado');
+  }
+  function review079(out) {
+    const rows = (out.mediciones || []).filter((m) => m && (m.tina || m.ph || m.peracetico || m.ascorbico)), refs = (out.refuerzos || []).filter((r) => r && r.cantidad), procs = cgState(events);
+    const f0 = rows.find((m) => /^\d{4}-/.test(m.fecha || ''))?.fecha;
+    const def = procs.find((p) => p.head.fecha === f0) || procs.find((p) => p.proceso === sel) || procs[0];
+    if (!procs.length) { openDialog('<h3>Primero crea el día de proceso</h3><p class="nx-muted">Las mediciones de tinas van dentro de un día de proceso. Créalo y vuelve a cargar la foto.</p>', async () => {}, 'Entendido'); return; }
+    openDialog(`<h3>Revisa lo leído <small>Tinas · ${rows.length} mediciones${refs.length ? ` · ${refs.length} refuerzos` : ''}</small></h3>
+      <label class="nx-f"><span>Día de proceso</span><select name="proc">${procs.slice(0, 30).map((p) => `<option value="${esc(p.proceso)}" ${p === def ? 'selected' : ''}>${esc(dmy(p.head.fecha))} · ${esc(p.head.cliente || '')}</option>`).join('')}</select></label>
+      <div class="nx-tablewrap cg-ocr"><table class="nx-table"><thead><tr><th>✓</th><th>Hora</th><th>Tina</th><th>Ascórbico (gotas)</th><th>Peracético (ppm)</th><th>pH</th></tr></thead><tbody>${rows.map((m, i) => `<tr><td><input type="checkbox" name="ok_${i}" checked></td><td>${cellIn(`m${i}_hora`, hhmm(m.hora), 64)}</td><td>${cellIn(`m${i}_tina`, m.tina, 40)}</td><td>${cellIn(`m${i}_gotas`, m.ascorbico, 70)}</td><td>${cellIn(`m${i}_peracetico`, m.peracetico, 70)}</td><td>${cellIn(`m${i}_ph`, m.ph, 54)}</td></tr>`).join('')}</tbody></table></div>
+      ${refs.length ? `<p class="nx-sec">Refuerzos</p><div class="nx-tablewrap cg-ocr"><table class="nx-table"><thead><tr><th>✓</th><th>Hora</th><th>Tina</th><th>Cantidad</th><th>Químico</th></tr></thead><tbody>${refs.map((r, i) => `<tr><td><input type="checkbox" name="rok_${i}" checked></td><td>${cellIn(`f${i}_hora`, hhmm(r.hora), 64)}</td><td>${cellIn(`f${i}_tina`, r.tina, 50)}</td><td>${cellIn(`f${i}_cantidad`, r.cantidad, 110)}</td><td>${cellIn(`f${i}_quimico`, r.quimico, 110)}</td></tr>`).join('')}</tbody></table></div>` : ''}`, async (fd) => {
+      const key = String(fd.get('proc')), p = procs.find((x) => x.proceso === key); let n = 0;
+      for (let i = 0; i < rows.length; i++) {
+        if (!fd.get('ok_' + i)) continue;
+        const t = Number(fd.get(`m${i}_tina`)); if (!CG_TINAS[t]) throw new Error(`Fila ${i + 1}: la tina debe ser 1 a 6.`);
+        const d = { hora: hhmm(fd.get(`m${i}_hora`)), tina: t, fecha: p?.head.fecha, origen: 'foto' };
+        for (const k of ['gotas', 'peracetico', 'ph']) { const v = cgNum(fd.get(`m${i}_${k}`)); if (v !== null) d[k] = String(v).replace('.', ','); }
+        await push('tina', key, d); n++;
+      }
+      for (let i = 0; i < refs.length; i++) { if (!fd.get('rok_' + i)) continue; await push('refuerzo', key, { hora: hhmm(fd.get(`f${i}_hora`)), tina: String(fd.get(`f${i}_tina`) || '').replace(/\D/g, '') || 'bins', cantidad: String(fd.get(`f${i}_cantidad`) || ''), quimico: String(fd.get(`f${i}_quimico`) || ''), origen: 'foto' }); n++; }
+      sel = key; tab = 'tinas'; mode = 'procesos';
+      if (!n) throw new Error('No marcaste ninguna fila.');
+    }, 'Guardar lo revisado');
+  }
+
+  /* ── Portada 3D en vivo ── */
+  let v3 = null, v3loading = false;
+  function estadosTinas(p) {
+    const out = {};
+    for (const n of Object.keys(CG_TINAS)) {
+      const m = p ? [...p.tinas].reverse().find((x) => String(x.tina) === n) : null;
+      if (!m) continue;
+      const ev = cgTinaEval(m), t = CG_TINAS[n];
+      const val = t.quim === 'peracetico' ? (cgNum(m.peracetico) !== null ? `${fmt(cgNum(m.peracetico))} ppm` : '') : (cgNum(m.gotas) !== null ? `${m.gotas} gotas` : '');
+      out[n] = { estado: ev.ok === null ? 'idle' : ev.ok ? 'ok' : 'bad', texto: `${[val, cgNum(m.ph) !== null ? 'pH ' + fmt(cgNum(m.ph), 2) : ''].filter(Boolean).join(' · ')} · ${hhmm(m.hora)}`, m, ev };
+    }
+    return out;
+  }
+  function update3d(p) {
+    const sub = q('#cg3dSub');
+    if (sub) sub.textContent = p ? `${dmy(p.head.fecha)} · ${p.head.cliente || ''} · tinas al día` : 'Crea un día de proceso para ver las tinas';
+    if (v3) v3.update(estadosTinas(p));
+    else if (!v3loading) {
+      v3loading = true;
+      import('./congelado-3d.js?v=20261211-2').then((mod) => { v3 = mod.mount3d(q('#cg3d'), { onPick: (n) => pick3d(n, mod) }); v3.update(estadosTinas(current())); q('#cg3dReset').onclick = () => { v3.reset(); q('#cg3dInfo').hidden = true; }; })
+        .catch((e) => { console.warn('3D', e); if (sub) sub.textContent = 'Este equipo no puede mostrar el 3D.'; q('#cg3d').classList.add('no3d'); });
+    }
+  }
+  const current = () => { const procs = cgState(events); return procs.find((x) => x.proceso === sel) || procs[0]; };
+  function pick3d(n, mod) {
+    const st = mod.STATIONS.find((s) => s[0] === n), info = q('#cg3dInfo'), p = current(), est = estadosTinas(p);
+    const tinas = [].concat(st[5] || []);
+    v3.focus(n);
+    info.innerHTML = `<button type="button" class="cg3d-x" aria-label="Cerrar">✕</button><p class="cg3d-n">Estación ${n} de 12</p><h4>${esc(st[1])}</h4><p>${esc(mod.STATION_INFO[n] || '')}</p>${tinas.map((t) => { const e = est[t], c = CG_TINAS[t]; return `<div class="cg3d-t ${e?.estado || 'idle'}"><b>Tina ${t}</b><span>${esc(c.dosis)}</span><small>${c.ppm ? `Peracético ${c.ppm[0]}–${c.ppm[1]} ppm` : `Ascórbico ≈${CG_GOTAS_OK} gotas`}${c.ph ? ` · pH ${fmt(c.ph[0])}–${fmt(c.ph[1])}` : ''}</small><em>${e ? `${e.estado === 'ok' ? '✔ Aprobada' : e.estado === 'bad' ? '✘ ' + esc(e.ev.motivos.join(' · ')) : 'Sin dato'} · ${esc(e.texto)}` : 'Sin medir en este proceso'}</em>${W() && p ? `<button type="button" class="nx-btn nx-primary" data-m3="${t}">+ Medir Tina ${t}</button>` : ''}</div>`; }).join('')}`;
+    info.hidden = false;
+    info.querySelector('.cg3d-x').onclick = () => { info.hidden = true; };
+    info.querySelectorAll('[data-m3]').forEach((b) => b.onclick = () => openTina(p, null, b.dataset.m3));
+  }
+
   /* ── Render ── */
   const badge = (ok) => ok === null ? '<span class="cg-b na">—</span>' : ok ? '<span class="cg-b ok">Aprobado</span>' : '<span class="cg-b bad">Rechazado</span>';
   function render() {
@@ -319,7 +463,8 @@ export function mountCongelado(host, api) {
     const live = q('#cgLive'), pend = pendingOwn().length, offline = !navigator.onLine || !!err;
     live.classList.toggle('off', offline); live.classList.toggle('wait', !offline && pend > 0);
     live.innerHTML = offline ? `<i></i>Sin internet${pend ? ` · ${pend} por subir` : ''}` : pend ? `<i></i>Subiendo ${pend}…` : '<i></i>En vivo';
-    q('#cgNew').hidden = !W();
+    q('#cgActs').hidden = !W();
+    update3d(procs.find((x) => x.proceso === sel) || procs[0]);
     const body = q('#cgBody');
     if (mode === 'guia') { body.innerHTML = guiaHtml(); bindGuia(); return; }
     if (mode === 'spec') { body.innerHTML = specHtml(); return; }
@@ -417,14 +562,11 @@ export function mountCongelado(host, api) {
     setTimeout(() => window.print(), 60);
   }
   function lineaHtml(p) {
-    const last = (n) => p ? [...p.tinas].reverse().find((m) => String(m.tina) === String(n)) : null;
-    const st = CG_ESTACIONES.map((name, i) => {
-      const tinas = Object.entries(EST_TINA).filter(([, e]) => e === i).map(([n]) => n);
-      const marks = tinas.map((n) => { const m = last(n), ev = m ? cgTinaEval(m) : null; return `<span class="cg-tmark ${!ev || ev.ok === null ? '' : ev.ok ? 'ok' : 'bad'}">T${n}${m ? ' · ' + esc(hhmm(m.hora)) : ''}</span>`; }).join('');
-      return `<li class="${tinas.length ? 'has' : ''}"><i>${i + 1}</i><div><b>${esc(name)}</b>${tinas.map((n) => `<small>${esc(CG_TINAS[n].dosis)}</small>`).join('')}${marks ? `<div class="cg-tm">${marks}</div>` : ''}</div></li>`;
-    }).join('');
-    return `<section class="nx-card"><h3>Línea de cereza congelada <small>${p ? 'Última medición de cada tina · ' + esc(dmy(p.head.fecha)) : 'Crea un día de proceso para ver las tinas'}</small></h3><ol class="cg-linea">${st}</ol></section>
-      <section class="nx-card"><h3>Rangos de las tinas</h3><div class="nx-tablewrap"><table class="nx-table"><thead><tr><th>Tina</th><th>Químico</th><th>Dosis</th><th>Peracético</th><th>pH</th><th>Ascórbico</th></tr></thead><tbody>${Object.entries(CG_TINAS).map(([n, t]) => `<tr><td>Tina ${n}</td><td>${t.quim === 'peracetico' ? 'Peracético' : 'Ascórbico'}</td><td>${esc(t.dosis)}</td><td>${t.ppm ? `${t.ppm[0]}–${t.ppm[1]} ppm` : '—'}</td><td>${t.ph ? `${fmt(t.ph[0])}–${fmt(t.ph[1])}` : '—'}</td><td>${t.quim === 'ascorbico' ? `≈${CG_GOTAS_OK} gotas` : '—'}</td></tr>`).join('')}</tbody></table></div></section>`;
+    const est = estadosTinas(p);
+    return `<section class="nx-card"><h3>Estado de las tinas <small>${p ? esc(dmy(p.head.fecha)) + ' · ' + esc(p.head.cliente || '') : 'Crea un día de proceso para ver las tinas'}</small></h3>
+      <div class="nx-tablewrap"><table class="nx-table cg-est"><thead><tr><th>Tina</th><th>Estación</th><th>Químico y dosis</th><th>Rango</th><th>Última medición</th><th>Estado</th></tr></thead><tbody>
+      ${Object.entries(CG_TINAS).map(([n, t]) => { const e = est[n]; return `<tr><td><b>Tina ${n}</b></td><td>${EST_TINA[n] + 1}. ${esc(CG_ESTACIONES[EST_TINA[n]])}</td><td>${esc(t.dosis)}</td><td>${t.ppm ? `${t.ppm[0]}–${t.ppm[1]} ppm` : `≈${CG_GOTAS_OK} gotas`}${t.ph ? ` · pH ${fmt(t.ph[0])}–${fmt(t.ph[1])}` : ''}</td><td>${e ? esc(e.texto) : '—'}</td><td>${e ? badge(e.estado === 'idle' ? null : e.estado === 'ok') : '<span class="cg-b na">Sin medir</span>'}</td></tr>`; }).join('')}</tbody></table></div>
+      <p class="nx-muted">El dibujo 3D de arriba muestra la línea completa: toca un número para ver la estación.</p></section>`;
   }
   function bindLinea() {}
   function guiaHtml() {
