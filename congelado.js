@@ -396,7 +396,14 @@ export function mountCongelado(host, api) {
   /* ── Un solo botón: ¿qué vas a registrar? ── */
   function openRegistrar() {
     const p = current();
-    if (!p) return openProc();
+    if (!p) {
+      openDialog(`<h3>¿Qué vas a registrar?</h3><p class="nx-muted">Aún no hay un día de proceso. Créalo a mano o sácale una foto a la planilla y la app lo arma.</p>
+        <div class="cg-opts"><button type="button" class="cg-opt" data-o="new"><span>📅</span><b>Nuevo día de proceso</b><small>Cliente, lotes y fechas</small></button><button type="button" class="cg-opt" data-o="f78"><span>📷</span><b>Foto planilla producto terminado</b><small>La app lee la RG-CL-078, crea el día y tú revisas</small></button></div>`, async () => {}, 'Cerrar');
+      q('#cgOk').style.display = 'none'; form().querySelector('[value="cancel"]').textContent = 'Cerrar';
+      form().querySelector('[data-o="new"]').onclick = () => openProc();
+      form().querySelector('[data-o="f78"]').onclick = () => { dlg().close(); q('#cgPh78').click(); };
+      return;
+    }
     const opt = (k, ic, t, s) => `<button type="button" class="cg-opt" data-o="${k}"><span>${ic}</span><b>${t}</b><small>${s}</small></button>`;
     openDialog(`<h3>¿Qué vas a registrar?</h3><p class="nx-muted">Día de proceso <b>${esc(dmy(p.head.fecha))} · ${esc(p.head.cliente || '')}</b></p>
       <div class="cg-opts">${opt('tina', '💧', 'Medición de tina', 'PPM, pH o gotas de ascórbico')}${opt('pt', '🍒', 'Análisis producto terminado', 'Muestra de 13,2 kg, cada hora')}${opt('peso', '⚖️', 'Peso de cajas', 'Objetivo 13,6 kg')}${opt('ref', '🧪', 'Refuerzo o cambio de agua', 'Químico agregado a una tina')}${opt('mp', '📥', 'Recepción de materia prima', 'Según especificación DC-CL-001a')}${opt('f78', '📷', 'Foto planilla producto terminado', 'La app lee la RG-CL-078 y tú revisas')}${opt('f79', '📷', 'Foto planilla de tinas', 'La app lee la RG-CL-079 y tú revisas')}</div>`, async () => {}, 'Cerrar');
@@ -496,20 +503,42 @@ export function mountCongelado(host, api) {
   function staticHtml(p) {
     const est = estadosTinas(p);
     return `<div class="c3s"><div class="c3s-head"><h2>Línea de cereza congelada</h2><p>De la Tina 1 al envasado${p ? ` · ${esc(dmy(p.head.fecha))} · ${esc(p.head.cliente || '')}` : ''}</p></div>
-      <img src="assets/congelado/linea3d-estatica.jpg?v=20261211-5" alt="Maqueta de la línea de cereza congelada, de la Tina 1 al envasado en cajas">
+      <div class="c3s-spin" role="img" aria-label="Maqueta de la línea de cereza congelada, de la Tina 1 al envasado en cajas"><img src="assets/congelado/giro/f12.jpg" alt="" draggable="false"><span class="c3s-hint">↔ Arrastra para girar la línea</span></div>
       <div class="c3s-live"><span>En vivo</span>${Object.keys(CG_TINAS).map((n) => { const e = est[n]; return `<button type="button" class="c3s-t ${e ? e.estado : 'idle'}" data-c3t="${n}"><b>Tina ${n}</b><small>${e ? (e.estado === 'ok' ? '✔ ' : e.estado === 'bad' ? '✘ ' : '') + esc(e.texto) : 'Sin medir'}</small></button>`; }).join('')}</div>
-      <p class="c3s-note">Este equipo tiene apagada la aceleración gráfica, por eso se ve la foto de la maqueta en vez del 3D que se puede girar.</p></div>`;
+      <p class="c3s-note">Toca una tina para medirla. Los colores cambian solos con cada medición.</p></div>`;
+  }
+  // Sin WebGL: 25 vistas de la maqueta; se gira arrastrando y se mece sola mientras nadie la toca.
+  const SPIN_N = 25; let spinFrames = null, spinTimer = null;
+  function spin(el, start) {
+    if (!el) return;
+    const img = el.querySelector('img'), src = (i) => `assets/congelado/giro/f${String(i).padStart(2, '0')}.jpg`;
+    if (!spinFrames) spinFrames = Array.from({ length: SPIN_N }, (_, i) => { const im = new Image(); im.src = src(i); return im; });
+    let f = Number(start ?? 12), dir = 1, drag = null, idle = 0;
+    const show = (i) => { f = Math.max(0, Math.min(SPIN_N - 1, Math.round(i))); img.src = src(f); img.dataset.f = f; };
+    show(f);
+    el.onpointerdown = (e) => { drag = { x: e.clientX, f }; idle = Date.now(); el.setPointerCapture(e.pointerId); el.classList.add('on'); };
+    el.onpointermove = (e) => { if (!drag) return; show(drag.f - (e.clientX - drag.x) / (el.clientWidth / (SPIN_N * 1.2))); };
+    el.onpointerup = el.onpointercancel = () => { drag = null; idle = Date.now(); el.classList.remove('on'); };
+    clearInterval(spinTimer);
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduce) spinTimer = setInterval(() => { if (!el.isConnected) return clearInterval(spinTimer); if (drag || Date.now() - idle < 4000 || document.hidden) return; if (f >= SPIN_N - 1) dir = -1; if (f <= 0) dir = 1; show(f + dir); }, 140);
   }
   function update3d(p) {
-    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261211-5'; document.head.appendChild(l); }
-    if (!hasWebGL) { const box = q('#cg3d'); box.innerHTML = staticHtml(p); box.querySelectorAll('[data-c3t]').forEach((b) => b.onclick = () => { if (p && W()) openTina(p, null, b.dataset.c3t); }); return; }
+    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261211-6'; document.head.appendChild(l); }
+    if (!hasWebGL) {
+      const box = q('#cg3d'), keep = box.querySelector('.c3s-spin img')?.dataset.f;
+      box.innerHTML = staticHtml(p);
+      box.querySelectorAll('[data-c3t]').forEach((b) => b.onclick = () => { if (p && W()) openTina(p, null, b.dataset.c3t); });
+      spin(box.querySelector('.c3s-spin'), keep);
+      return;
+    }
     if (v3) { window.CG3D_LIVE?.(estadosTinas(p)); return; }
     if (v3loading) return;
     v3loading = true;
     const box = q('#cg3d');
     (async () => {
-      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261211-5')).text();
-      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261211-5']) await loadScript(src);
+      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261211-6')).text();
+      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261211-6']) await loadScript(src);
       window.CG3D_MOUNT();
       v3 = true; window.CG3D_LIVE?.(estadosTinas(current()));
     })().catch((e) => {

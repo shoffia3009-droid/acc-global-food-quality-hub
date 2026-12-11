@@ -273,6 +273,7 @@ function liveDet(i){det.querySelector('.lvbox')?.remove();const ts=Object.keys(L
   box.innerHTML='<span>En vivo</span>'+ts.map(t=>{const e=LIVE_EST[t];return `<div class="lvt ${e?e.estado:'idle'}"><b>Tina ${t}</b> ${e?(e.estado==='ok'?'✔ Aprobada':e.estado==='bad'?'✘ Rechazada':'Sin dato')+' · '+e.texto:'Sin medir hoy'}</div>`}).join('');
   const nav=det.querySelector('.nav');det.insertBefore(box,nav)}
 window.CG3D_PICK=(i)=>{stopTour();pick(i)};
+window.CG3D_VIEW=(deg)=>{const t=OV.t.clone(),o=OV.p.clone().sub(t),r=Math.hypot(o.x,o.z),a0=Math.atan2(o.x,o.z)+deg*Math.PI/180;tw=null;cam.position.set(t.x+r*Math.sin(a0),OV.p.y,t.z+r*Math.cos(a0));ctl.target.copy(t);ctl.update()};
 pick(0,false);
 
 const v=new THREE.Vector3(),clock=new THREE.Clock();
