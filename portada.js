@@ -104,11 +104,19 @@
       slides.forEach((s,k)=>s.classList.toggle('is-active',k===n));
       slides[n].querySelector('img')?.removeAttribute('loading');
       dots.forEach((d,k)=>{d.classList.toggle('is-active',k===n);d.classList.toggle('is-done',k<n);d.setAttribute('aria-selected',String(k===n));const bar=d.querySelector('i');bar.style.animation='none';void bar.offsetWidth;bar.style.animation=''});
+      const d=slides[n].dataset,kick=$('q4Kick'),phr=$('q4Phrase'),cta=$('q4Cta');
+      if(kick&&d.kick)kick.textContent=d.kick;
+      if(phr&&d.phrase){phr.textContent=d.phrase;phr.classList.remove('q4-in');void phr.offsetWidth;phr.classList.add('q4-in');}
+      if(cta&&d.go){cta.dataset.go=d.go;cta.firstChild.textContent=(d.cta||'Abrir')+' ';}
       i=n;restart();
       const next=slides[(n+1)%slides.length].querySelector('img');if(next)next.removeAttribute('loading');
     }
     function restart(){clearTimeout(timer);if(visible&&!document.hidden&&!reduce)timer=setTimeout(()=>show(i+1),DUR)}
     dots.forEach((d,k)=>d.addEventListener('click',()=>show(k)));
+    // Deslizar con el dedo para cambiar de foto (celular).
+    let x0=null;
+    hero.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});
+    hero.addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>45)show(i+(dx<0?1:-1))},{passive:true});
     document.addEventListener('visibilitychange',restart);
     if('IntersectionObserver' in window)new IntersectionObserver(es=>{visible=es[0].isIntersecting;restart()}).observe(hero);
     if(reduce)hero.classList.add('is-paused');

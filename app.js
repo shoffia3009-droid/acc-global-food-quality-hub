@@ -3,7 +3,7 @@ import {initAlmondDashboard,refreshAlmondDashboard} from './almond-analytics.js?
 import {initReclamos,render as renderReclamos} from './reclamos-ui.js?v=20261110-3';
 import {buildInbox,allowedDecisions,needsReason,signDecision,POLICY as REVIEW_POLICY} from './review-inbox.js?v=20261109-1';
 let reviewTab='porFirmar';
-import {openRecordDetail,openWorkbookViewer,openEvidenceViewer,searchByLot,globalSearch,computeDashboard,roleInfo,ROLE_MATRIX,columnChart,mergeAnalyses,openBookViewer} from './quality-hub-views.js?v=20261117-1';
+import {openRecordDetail,openWorkbookViewer,openEvidenceViewer,searchByLot,globalSearch,computeDashboard,roleInfo,ROLE_MATRIX,columnChart,mergeAnalyses,openBookViewer} from './quality-hub-views.js?v=20261212-12';
 let receptionAnalysesCache=[];
 import {analysisId,parseRg001Sheet} from './reception-analytics.js';
 import {readXlsx,XLSX_LITE} from './xlsx-lite.js';
@@ -11,10 +11,11 @@ import {parseRg063Sheet,rg063Rows} from './almond-analytics.js?v=20261116-1';
 import {openDailyMail} from './daily-mail.js?v=20261116-1';
 import {personKey,reviewAuthors} from './review-identity.js';
 import {chileToday, lifeStatus} from './life-engine.js';
-import {mountPools} from './piscinas.js?v=20261202-2';
-import {mountNsc} from './nsc-proceso.js?v=20261212-11';
-import {mountCongelado} from './congelado.js?v=20261212-11';
-import {initVozGlobal} from './voz.js?v=20261212-11';
+import {mountPools} from './piscinas.js?v=20261212-12';
+import {mountNsc} from './nsc-proceso.js?v=20261212-12';
+import {mountCongelado} from './congelado.js?v=20261212-12';
+import {initVozGlobal} from './voz.js?v=20261212-12';
+import {compartirWhatsApp} from './compartir.js?v=20261212-12';
 import {resolveAqlInspection, decideAqlInspection, resolveAqlForLetter, recommendInspectionSwitch} from './aql-engine.js';
 import {enqueue, pending, acknowledge, removeJobs} from './sync-store.js';
 import {buildExpertAnswer} from './ai-expert.js';
@@ -94,7 +95,10 @@ const congeladoLive=mountCongelado($('#congelado'),{
  push:(id,data)=>{requireWriteAccess();return setDoc(doc(db,'piscinasEventos',id),{...data,modulo:'congelado',createdAtServer:serverTimestamp()})},
  pull:async()=>{const result=await getDocs(collection(db,'piscinasEventos'));return result.docs.map(d=>({...d.data(),id:d.id})).filter(e=>e.modulo==='congelado')},
  firma:()=>firmaToken(),firmante:()=>firmaActual()?.nombre||'',ensureFirma:()=>ensureFirma(),
- JSZip:()=>window.JSZip,download:(blob,name)=>downloadBlob(blob,name),getApp:()=>firebaseApp
+ JSZip:()=>window.JSZip,download:(blob,name)=>downloadBlob(blob,name),getApp:()=>firebaseApp,
+ // 12-12-2026: foto de evidencia adjunta a un registro guardado (mismo camino que Piscinas).
+ evidence:async(eventId,file)=>{const meta={name:file.name,type:file.type,size:file.blob?.size||0,storagePath:`congelado/${eventId}/${file.id}_${clean(file.name)}`,localPhotoId:file.id};const next=await uploadLocalMedia({...meta,_blob:file.blob},{parentCollection:'piscinasEventos',parentId:eventId});if(next.storageRef||next.driveFileId)await saveEvidenceLink('piscinasEventos',eventId,next,{label:'Evidencia Cereza congelada'});return next},
+ evidenceCount:(eventId)=>evidenceFor('piscinasEventos',eventId).length
 });
 try{initVozGlobal({getApp:()=>firebaseApp})}catch(e){console.warn('dictado',e)}
 const pools=mountPools($('#piscinas'),{
@@ -676,7 +680,7 @@ const navStack=[];let navFromPop=false;
 function syncBackBtn(){const b=$('#backBtn');if(b)b.hidden=navStack.length<2;const m=document.querySelector('#mBar [data-m="atras"]');if(m)m.disabled=navStack.length<2;document.querySelectorAll('#mBar [data-m]').forEach(x=>x.classList.toggle('on',x.dataset.m==='home'&&navStack.at(-1)==='home'))}
 // Teléfono: barra fija abajo (Inicio · Registrar · Menú · Atrás).
 document.querySelectorAll('#mBar [data-m]').forEach(b=>b.addEventListener('click',()=>{const m=b.dataset.m;
- if(m==='home'||m==='registrar'){go('home');if(m==='registrar')requestAnimationFrame(()=>{const l=$('#mLaunch');l?.scrollIntoView({behavior:'smooth',block:'start'});l?.classList.remove('m-flash');void l?.offsetWidth;l?.classList.add('m-flash')});return}
+ if(m==='home'||m==='registrar'){go('home');if(m==='registrar')requestAnimationFrame(()=>{const l=$('#q5Go');l?.scrollIntoView({behavior:'smooth',block:'start'});l?.classList.remove('m-flash');void l?.offsetWidth;l?.classList.add('m-flash')});return}
  if(m==='menu'){document.body.classList.toggle('menu-open');return}
  if(m==='atras'&&navStack.length>1)history.back();
 }));
@@ -1885,8 +1889,10 @@ function retailEvidenceCount(record,label){return (record?.evidencias||[]).filte
 function renderRetailHistory(){const host=$('#retailHistory');if(!host)return;const q=($('#retailSearch')?.value||'').trim().toLowerCase();const rows=records.filter(r=>r.type==='retail').filter(r=>`${r.productoVariedad||''} ${r.lote||''} ${r.cliente||''} ${r.productor||''} ${r.fechaProceso||''}`.toLowerCase().includes(q)).sort((a,b)=>String(b.fechaProceso||'').localeCompare(String(a.fechaProceso||''))||String(a.productoVariedad||'').localeCompare(String(b.productoVariedad||''),'es'));
  const fmt=d=>{const m=String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?`${m[3]}-${m[2]}-${m[1]}`:(d||'—')};
  {const t=$('#retailTabCount');if(t)t.textContent=rows.length?String(rows.length):''}if(!rows.length){host.innerHTML='<p class="muted">No hay registros Retail guardados.</p>';return}
- host.innerHTML=`<div class="rh-wrap"><table class="rh-table"><thead><tr><th>Fecha</th><th>Producto / variedad</th><th>Lote</th><th>Cliente · envase</th><th class="num">Controles</th><th class="num">Obs.</th><th class="num">Fotos</th><th>Estado</th><th class="rh-act"></th></tr></thead><tbody>${rows.map(r=>{const c=r.controls||[],obs=c.filter(x=>x.estado!=='Conforme'||retailHasNC(x)).length,ev=(r.evidencias||[]).filter(e=>String(e.status||'').toLowerCase()!=='retirada'),secs=RETAIL_PHOTO_SECTIONS.filter(([n])=>ev.some(e=>e.section===n)).length,cls=r.estado==='Conforme'?'ok':r.estado==='Pendiente'?'':'bad';return `<tr><td class="rh-date">${esc(fmt(r.fechaProceso))}</td><td><b>${esc(r.productoVariedad||'Retail')}</b><small>${esc(r.productor||'')}</small></td><td>${esc(r.lote||'—')}</td><td>${esc(r.cliente||'—')}<small>${esc(r.tipoEnvase||'')}</small></td><td class="num">${c.length}</td><td class="num">${obs?`<span class="rh-obs">${obs}</span>`:'0'}</td><td class="num">${ev.length}<small>${secs}/7 secciones</small></td><td><span class="retail-badge ${cls}">${esc(r.estado||'Pendiente')}</span></td><td class="rh-act"><button class="primary" data-retail-view="${esc(r.id)}">Ver</button><button class="ghost" data-retail-pdf="${esc(r.id)}">PDF</button><button class="ghost" data-retail-xlsx="${esc(r.id)}">Excel</button><button class="ghost" data-retail-edit="${esc(r.id)}">Editar</button></td></tr>`}).join('')}</tbody></table></div>`;
- host.querySelectorAll('[data-retail-view]').forEach(b=>b.onclick=()=>openRetailView(b.dataset.retailView));host.querySelectorAll('[data-retail-edit]').forEach(b=>b.onclick=()=>loadRetailRecord(b.dataset.retailEdit));host.querySelectorAll('[data-retail-pdf]').forEach(b=>b.onclick=()=>exportRetailPdf(records.find(r=>r.id===b.dataset.retailPdf)));host.querySelectorAll('[data-retail-xlsx]').forEach(b=>b.onclick=()=>exportRetailExcel(records.find(r=>r.id===b.dataset.retailXlsx)))}
+ host.innerHTML=`<div class="rh-wrap"><table class="rh-table"><thead><tr><th>Fecha</th><th>Producto / variedad</th><th>Lote</th><th>Cliente · envase</th><th class="num">Controles</th><th class="num">Obs.</th><th class="num">Fotos</th><th>Estado</th><th class="rh-act"></th></tr></thead><tbody>${rows.map(r=>{const c=r.controls||[],obs=c.filter(x=>x.estado!=='Conforme'||retailHasNC(x)).length,ev=(r.evidencias||[]).filter(e=>String(e.status||'').toLowerCase()!=='retirada'),secs=RETAIL_PHOTO_SECTIONS.filter(([n])=>ev.some(e=>e.section===n)).length,cls=r.estado==='Conforme'?'ok':r.estado==='Pendiente'?'':'bad';return `<tr><td class="rh-date">${esc(fmt(r.fechaProceso))}</td><td><b>${esc(r.productoVariedad||'Retail')}</b><small>${esc(r.productor||'')}</small></td><td>${esc(r.lote||'—')}</td><td>${esc(r.cliente||'—')}<small>${esc(r.tipoEnvase||'')}</small></td><td class="num">${c.length}</td><td class="num">${obs?`<span class="rh-obs">${obs}</span>`:'0'}</td><td class="num">${ev.length}<small>${secs}/7 secciones</small></td><td><span class="retail-badge ${cls}">${esc(r.estado||'Pendiente')}</span></td><td class="rh-act"><button class="primary" data-retail-view="${esc(r.id)}">Ver</button><button class="ghost" data-retail-pdf="${esc(r.id)}">PDF</button><button class="ghost" data-retail-xlsx="${esc(r.id)}">Excel</button><button class="ghost" data-retail-edit="${esc(r.id)}">Editar</button><button class="ghost rh-wa" data-retail-wa="${esc(r.id)}" title="Compartir por WhatsApp">🟢 WhatsApp</button></td></tr>`}).join('')}</tbody></table></div>`;
+ host.querySelectorAll('[data-retail-view]').forEach(b=>b.onclick=()=>openRetailView(b.dataset.retailView));host.querySelectorAll('[data-retail-edit]').forEach(b=>b.onclick=()=>loadRetailRecord(b.dataset.retailEdit));host.querySelectorAll('[data-retail-pdf]').forEach(b=>b.onclick=()=>exportRetailPdf(records.find(r=>r.id===b.dataset.retailPdf)));host.querySelectorAll('[data-retail-xlsx]').forEach(b=>b.onclick=()=>exportRetailExcel(records.find(r=>r.id===b.dataset.retailXlsx)));
+ // 12-12-2026: compartir el registro guardado por WhatsApp (la persona elige el chat y confirma).
+ host.querySelectorAll('[data-retail-wa]').forEach(b=>b.onclick=()=>{const r=records.find(x=>x.id===b.dataset.retailWa);if(!r)return;const c=r.controls||[],obs=c.filter(x=>x.estado!=='Conforme'||retailHasNC(x)).length;void compartirWhatsApp([`*Retail* · ${fmt(r.fechaProceso)}`,[r.productoVariedad,r.lote?'lote '+r.lote:'',r.cliente].filter(Boolean).join(' · '),`Estado: ${r.estado||'Pendiente'} · ${c.length} control(es)${obs?` · ${obs} con observación`:''}`,r.observaciones?`Obs.: ${r.observaciones}`:'','— ACC Global Food · Calidad'].filter(Boolean).join('\n'))})}
 // 16-11-2026 · Ver un registro Retail completo dentro de la app (datos, controles y fotos por sección), sin descargar.
 function retailNeto(row){const b=Number(row.pesoBrutoEnvase),e=Number(row.pesoEnvase);return Number.isFinite(b)&&b>0?(b-(Number.isFinite(e)?e:0)):null}
 function openRetailView(id){

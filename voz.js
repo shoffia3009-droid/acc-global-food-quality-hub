@@ -23,6 +23,14 @@ export function vozLocal(texto, campos) {
     const r = l.match(/^(.+?) remuestreo$/); if (r) labels.push([k, `remuestreo de ${r[1]}`], [k, `remuestreo ${r[1]}`]);
     const tn = l.match(/^tina (\d)/); if (tn) labels.push([k, `tina ${tn[1]}`]);
   }
+  // Atajos: la primera palabra (o las dos primeras) de una etiqueta, si no se repite en otra casilla.
+  // «humedad 6,5» llena «Humedad materia prima (%)» cuando es la única casilla que parte con «humedad».
+  const STOPW = new Set(['de', 'del', 'la', 'el', 'los', 'las', 'por', 'en', 'y', 'o', 'n', 'no', 'si', 'con', 'sin']);
+  for (const n of [1, 2]) {
+    const pref = {};
+    for (const [k, l] of labels) { const w = l.split(/[ /]+/); if (w.length <= n) continue; const p = w.slice(0, n).join(' '); if (p.length < 4 || STOPW.has(w[n - 1])) continue; (pref[p] ||= new Set()).add(k); }
+    for (const [p, ks] of Object.entries(pref)) if (ks.size === 1 && !labels.some(([, l]) => l === p)) labels.push([[...ks][0], p]);
+  }
   for (const [syn, real] of Object.entries(SIN)) { const hit = labels.find(([, l]) => l.startsWith(real)); if (hit && !labels.some(([, l]) => l === syn)) labels.push([hit[0], syn]); }
   if (labels.some(([k]) => k === 'podridaUn')) { for (let i = labels.length - 1; i >= 0; i--) if (labels[i][0] === 'podrida') labels[i] = ['podrida', 'porcentaje de fruta podrida']; labels.push(['podridaUn', 'podrida'], ['podridaUn', 'pudricion'], ['podridaUn', 'fruta podrida']); }
   labels.sort((a, b) => b[1].length - a[1].length);
@@ -64,11 +72,22 @@ Responde SOLO un JSON plano {clave:"valor"}.`;
 }
 
 const keyOf = (el) => el.name || el.id;
+/** Etiqueta de una casilla dentro de una tabla: encabezado de su columna (+ «porcentaje» en la fila de %). */
+function celdaDe(el) {
+  const td = el.closest('td'), tr = td?.parentElement, table = td?.closest('table');
+  if (!td || !table) return '';
+  const head = table.tHead?.rows[0]?.cells[td.cellIndex]?.textContent.trim() || '';
+  if (!head) return '';
+  const fila = (tr.cells[0]?.textContent || '').trim();
+  const grupo = (table.closest('[class*="wrap"]')?.parentElement?.querySelector('h5,h4')?.textContent || '').trim();
+  const base = /^total$/i.test(head) ? `total ${grupo}`.trim() : head;
+  return fila === '%' ? `${base} porcentaje` : base;
+}
 function camposDe(form) {
   return [...form.querySelectorAll('input,select,textarea')].filter((el) => keyOf(el) && !el.closest('.cg-voz') && !['hidden', 'file', 'radio', 'checkbox', 'submit', 'button', 'password', 'date', 'datetime-local'].includes(el.type) && el.name !== 'motivo' && !el.disabled && !el.readOnly).map((el) => {
-    const lab = el.closest('label') || (el.id && form.querySelector(`label[for="${CSS.escape(el.id)}"]`));
+    const lab = el.closest('label') || (el.id ? form.querySelector(`label[for="${CSS.escape(el.id)}"]`) : null);
     const span = lab?.querySelector('span');
-    const txt = (span ? (span.childNodes[0]?.textContent || span.textContent) : lab ? [...lab.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' ') : '') || el.getAttribute('aria-label') || el.placeholder || keyOf(el);
+    const txt = (span ? (span.childNodes[0]?.textContent || span.textContent) : lab ? [...lab.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' ') : '') || el.getAttribute('aria-label') || celdaDe(el) || el.placeholder || keyOf(el);
     return [keyOf(el), txt.replace(/\s+/g, ' ').trim(), el.tagName === 'TEXTAREA' ? 'textarea' : el.tagName === 'SELECT' ? 'select-one' : (el.getAttribute('inputmode') === 'decimal' || el.getAttribute('inputmode') === 'numeric' || el.type === 'number') ? 'number' : el.type];
   }).filter(([, l]) => l);
 }
@@ -128,7 +147,7 @@ export function attachVoz(form, { getApp, before = null } = {}) {
 }
 
 /** Activa el dictado en todos los formularios de procesos: diálogos que se abren y formularios de página. */
-export function initVozGlobal({ getApp, sections = ['recepcion', 'despacho', 'procesos', 'piscinas', 'nsc', 'congelado', 'retail'], pageForms = ['recepcionForm', 'despachoForm'] } = {}) {
+export function initVozGlobal({ getApp, sections = ['recepcion', 'despacho', 'procesos', 'piscinas', 'nsc', 'congelado', 'retail'], pageForms = ['recepcionForm', 'despachoForm', 'retailForm'] } = {}) {
   const visible = (id) => { const s = document.getElementById(id); return s && !s.hidden && s.offsetParent !== null; };
   const orig = HTMLDialogElement.prototype.showModal;
   if (!orig.__voz) {
@@ -136,7 +155,7 @@ export function initVozGlobal({ getApp, sections = ['recepcion', 'despacho', 'pr
       const r = orig.apply(this, a);
       try {
         const enProceso = sections.some((id) => this.closest('#' + id)) || sections.some(visible);
-        if (enProceso) setTimeout(() => { const f = this.querySelector('form') || this; if (f && !f.querySelector('.cg-voz') && !f.querySelector('table')) attachVoz(f, { getApp }); }, 30);
+        if (enProceso) setTimeout(() => { const f = this.querySelector('form') || this; if (f && !f.querySelector('.cg-voz') && !f.closest('[data-novoz]')) attachVoz(f, { getApp }); }, 30);
       } catch { /* sin dictado */ }
       return r;
     };
