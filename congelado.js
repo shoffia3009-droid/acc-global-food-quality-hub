@@ -877,8 +877,8 @@ export function mountCongelado(host, api) {
   }
   function recImagen(r) { if (r) imagenDialog(`Recepcion cereza ${String(r.productor || '').replace(/[^\wáéíóúñÁÉÍÓÚÑ .-]/g, '')} ${dmy(r.fecha)}`, (o) => recCardSvg(r, o)); }
   function imagenDialog(base, buildSvg) {
-    openDialog(`<h3>Imagen para WhatsApp</h3><p class="nx-muted">Si quieres, agrega una foto de la fruta recibida; va grande en la tarjeta. Si no, se arma sin foto.</p>
-      <div class="cg-imgopts"><label class="nx-btn">📷 Agregar foto de la fruta<input type="file" accept="image/*" id="cgRecFoto" data-photo-ui-attached="1" hidden></label><span id="cgRecFotoN" class="nx-muted"></span></div>
+    openDialog(`<h3>Imagen para WhatsApp</h3><p class="nx-muted">Lleva de portada la foto de cereza congelada de la planta. Si quieres, cámbiala por una foto de este lote.</p>
+      <div class="cg-imgopts"><label class="nx-btn">📷 Usar foto de este lote<input type="file" accept="image/*" id="cgRecFoto" data-photo-ui-attached="1" hidden></label><span id="cgRecFotoN" class="nx-muted"></span></div>
       <div class="cg-imgprev" id="cgRecPrev"><i>Armando la tarjeta…</i></div>`, async () => {
       if (!png) throw new Error('Espera a que termine de armarse.');
       const name = `${base}.png`;
@@ -886,12 +886,13 @@ export function mountCongelado(host, api) {
       if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: name }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
       if (api.download) api.download(png, name); else { const a = document.createElement('a'); a.href = URL.createObjectURL(png); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
     }, navigator.canShare ? 'Compartir / descargar' : 'Descargar imagen');
-    let png = null, foto = null, logo = null;
+    let png = null, foto = null, logo = null, fotoBase = null;
     const build = async () => {
       png = null; const prev = q('#cgRecPrev'); prev.innerHTML = '<i>Armando la tarjeta…</i>';
       logo ??= await logoDataUrl();
       const font = await fontDataUrl();
-      const { svg, w, h } = buildSvg({ foto, logo, font });
+      if (!foto && !fotoBase) { try { const bl = await (await fetch('assets/congelado/cereza-congelada.jpg')).blob(); fotoBase = await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(bl); }); } catch { fotoBase = null; } }
+      const { svg, w, h } = buildSvg({ foto: foto || fotoBase, logo, font });
       const img = new Image();
       await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error('No se pudo dibujar la tarjeta.')); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
       const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0);
@@ -1103,7 +1104,7 @@ export function mountCongelado(host, api) {
     fbSelect(box, fb.sel, p);
   }
   function update3d(p) {
-    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261212-9'; document.head.appendChild(l); }
+    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261212-10'; document.head.appendChild(l); }
     if (!hasWebGL) {
       const box = q('#cg3d'); box._p = p;
       if (!box.querySelector('#c3sView')) fbMount(box, p);
@@ -1115,8 +1116,8 @@ export function mountCongelado(host, api) {
     v3loading = true;
     const box = q('#cg3d');
     (async () => {
-      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261212-9')).text();
-      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261212-9']) await loadScript(src);
+      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261212-10')).text();
+      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261212-10']) await loadScript(src);
       window.CG3D_MOUNT();
       v3 = true; window.CG3D_LIVE?.(estadosTinas(current()));
     })().catch((e) => {
