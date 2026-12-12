@@ -12,8 +12,9 @@ import {openDailyMail} from './daily-mail.js?v=20261116-1';
 import {personKey,reviewAuthors} from './review-identity.js';
 import {chileToday, lifeStatus} from './life-engine.js';
 import {mountPools} from './piscinas.js?v=20261202-2';
-import {mountNsc} from './nsc-proceso.js?v=20261212-10';
-import {mountCongelado} from './congelado.js?v=20261212-10';
+import {mountNsc} from './nsc-proceso.js?v=20261212-11';
+import {mountCongelado} from './congelado.js?v=20261212-11';
+import {initVozGlobal} from './voz.js?v=20261212-11';
 import {resolveAqlInspection, decideAqlInspection, resolveAqlForLetter, recommendInspectionSwitch} from './aql-engine.js';
 import {enqueue, pending, acknowledge, removeJobs} from './sync-store.js';
 import {buildExpertAnswer} from './ai-expert.js';
@@ -95,6 +96,7 @@ const congeladoLive=mountCongelado($('#congelado'),{
  firma:()=>firmaToken(),firmante:()=>firmaActual()?.nombre||'',ensureFirma:()=>ensureFirma(),
  JSZip:()=>window.JSZip,download:(blob,name)=>downloadBlob(blob,name),getApp:()=>firebaseApp
 });
+try{initVozGlobal({getApp:()=>firebaseApp})}catch(e){console.warn('dictado',e)}
 const pools=mountPools($('#piscinas'),{
  user:()=>currentUser,
  receptions:()=>records,
