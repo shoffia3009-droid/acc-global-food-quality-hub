@@ -249,7 +249,7 @@ function size(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(
 const ro=new ResizeObserver(size);ro.observe(stage);size();
 cam.position.copy(OV.p);ctl.target.copy(OV.t);ctl.update();
 // ── En vivo (Quality Hub): color de cada tina según su última medición ──
-const LIVE_POS={1:[[2.5,5.5]],2:[[-5.4,1.6]],3:[[.9,-1.0]],4:[[4.6,-1.0],[6.6,-1.0]],6:[[9.8,1.25]],5:[[9.8,7.0]]};
+const LIVE_POS={1:[[2.5,5.5]],2:[[-5.4,1.6]],3:[[.9,-1.0]],4:[[4.6,-1.0],[6.6,-1.0]],6:[[9.8,7.0]],5:[[9.8,1.25]]};
 const LIVE_LB={1:0,2:3,3:9,4:9,6:10,5:10};
 const waterOf={};
 W.traverse(o=>{const g=o.geometry&&o.geometry.parameters;if(!o.isMesh||!g||Math.abs((g.height||0)-.04)>.001)return;
