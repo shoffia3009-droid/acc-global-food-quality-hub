@@ -199,6 +199,52 @@ export function cgOcrPtRow(a) {
 }
 
 
+/* ── Dictado por voz: el texto dictado se ordena en las casillas del formulario ── */
+const VOZ_SIN = { 'fuera de color': 'desviación de color', 'color': 'desviación de color', 'partida': 'aplastado y partido', 'aplastada': 'aplastado y partido', 'podrida': 'fruta podrida', 'pudrición': 'fruta podrida', 'c/p': 'con pedicelo', 's/p': 'sin pedicelo', 'p/c': 'pedicelo corto', 'p/d': 'pedicelo deshidratado' };
+const vozNorm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+/** Lectura local (sin internet): busca «etiqueta número» en el texto. */
+export function cgVozLocal(texto, campos) {
+  let t = ' ' + vozNorm(texto).replace(/(\d),(\d)/g, '$1.$2').replace(/ coma /g, '.').replace(/por ciento/g, '%') + ' ';
+  const out = {}, esc2 = (v) => v.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+  const labels = campos.map(([k, l]) => [k, vozNorm(l).replace(/\(.*?\)/g, '').replace(/[·:]/g, ' ').replace(/\s+/g, ' ').trim()]);
+  // «remuestreo de carozo» = «carozo remuestreo»
+  for (const [k, l] of [...labels]) { const m = l.match(/^(.+?) remuestreo$/); if (m) labels.push([k, `remuestreo de ${m[1]}`], [k, `remuestreo ${m[1]}`]); }
+  for (const [syn, real] of Object.entries(VOZ_SIN)) { const hit = labels.find(([, l]) => l.startsWith(vozNorm(real))); if (hit && !labels.some(([, l]) => l === vozNorm(syn))) labels.push([hit[0], vozNorm(syn)]); }
+  // En producto terminado la podrida se dicta en unidades: va a la casilla de unidades
+  if (labels.some(([k]) => k === 'podridaUn')) { for (let i = labels.length - 1; i >= 0; i--) if (labels[i][0] === 'podrida') labels[i] = ['podrida', 'porcentaje de fruta podrida']; labels.push(['podridaUn', 'podrida'], ['podridaUn', 'pudricion'], ['podridaUn', 'fruta podrida']); }
+  labels.sort((a, b) => b[1].length - a[1].length);
+  for (const [k, l] of labels) {
+    if (out[k] !== undefined || !l) continue;
+    const re = new RegExp(`([^a-z])${esc2(l)}[^0-9a-z]{0,6}(?:(?:de|en|un|una|es|son)\\s+)?(-?\\d+(?:\\.\\d+)?)\\s*(?:%|unidades?\\b|un\\b)?`);
+    const m = t.match(re); if (!m) continue;
+    out[k] = m[2].replace('.', ',');
+    t = t.slice(0, m.index + 1) + ' '.repeat(m[0].length - 1) + t.slice(m.index + m[0].length);
+  }
+  return out;
+}
+export async function cgVoz(texto, campos, { getApp } = {}) {
+  const prompt = `Eres digitador de control de calidad de cereza. Te dictaron por voz este texto (en español de Chile, puede tener errores de reconocimiento):
+"""${texto}"""
+Asigna cada valor dicho a UNA de estas casillas (clave: etiqueta):
+${campos.map(([k, l]) => `${k}: ${l}`).join('\n')}
+Reglas: solo valores que se dijeron; no inventes ni calcules. Si existe la casilla podridaUn, la fruta podrida dicha en unidades va ahí. Números con coma decimal ("cuatro coma tres" → "4,3"). "fuera de color" = desviación de color; "partida" = aplastado y partido o partida; "podrida/pudrición" = fruta podrida o pudrición; C/P, S/P, P/C, P/D = con pedicelo, sin pedicelo, pedicelo corto, pedicelo deshidratado. Horas como "HH:MM". Texto (productor, guía, variedad) tal cual.
+Responde SOLO un JSON plano {clave: "valor"} con las claves de la lista.`;
+  try {
+    const { getAI, getGenerativeModel, GoogleAIBackend } = await import('https://www.gstatic.com/firebasejs/12.19.0/firebase-ai.js');
+    const ai = getAI(getApp(), { backend: new GoogleAIBackend() });
+    for (const model of OCR_MODELS) {
+      try {
+        const m = getGenerativeModel(ai, { model, generationConfig: { temperature: 0, responseMimeType: 'application/json' } });
+        const r = await Promise.race([m.generateContent(prompt), new Promise((_, j) => setTimeout(() => j(new Error('lento')), 25000))]);
+        const o = JSON.parse(r.response.text().replace(/^```(json)?|```$/g, '').trim());
+        const ok = new Set(campos.map(([k]) => k));
+        return Object.fromEntries(Object.entries(o).filter(([k, v]) => ok.has(k) && v !== null && v !== '').map(([k, v]) => [k, String(v)]));
+      } catch { /* siguiente modelo */ }
+    }
+  } catch { /* sin IA: lectura local */ }
+  return cgVozLocal(texto, campos);
+}
+
 /* ── Recepción de cereza (formato de planta 12-12-2026) ── */
 export const REC_PROC = 'REC';
 export const REC_CAL = [['c1416', '14–16'], ['c1618', '16–18'], ['c1820', '18–20'], ['c2022', '20–22'], ['c2224', '22–24'], ['c2426', '24–26'], ['c2628', '26–28'], ['c2830', '28–30'], ['c3032', '30–32'], ['c3234', '32–34']];
@@ -566,7 +612,7 @@ export function mountCongelado(host, api) {
   }
   function openPt(p, edit) {
     const a = edit || {};
-    openDialog(`<h3>${edit ? 'Corregir análisis' : 'Análisis producto terminado'}</h3><p class="nx-muted">Muestra de 13,2 kg. Los % se escriben como número (ej. 2 = 2%).</p>
+    openDialog(`<h3>${edit ? 'Corregir análisis' : 'Análisis producto terminado'}</h3>${vozBox()}<p class="nx-muted">Muestra de 13,2 kg. Los % se escriben como número (ej. 2 = 2%).</p>
       <div class="nx-dgrid">${inp('hora', 'Hora', a.hora || nowHM(), 'type="time" required')}${num('linea', 'Línea', a.linea ?? 1)}${num('brix', 'Brix', a.brix, '°')}${num('tcaja', 'T° caja', a.tcaja, '°C')}</div>
       <div class="nx-dgrid">${CG_PT.map(([k, l, , lim, tipo, u]) => num(k, l, a[k], (u === 'un' ? 'unid.' : '%') + (tipo ? ` · ${tipo === 'max' ? 'máx' : 'mín'} ${lim}` : ''))).join('')}</div>
       <details class="cg-more" ${a.carozoRem || a.pediceloRem ? 'open' : ''}><summary>Remuestreo <small>(si se volvió a muestrear)</small></summary><div class="nx-dgrid">${num('carozoRem', 'Carozo · remuestreo', a.carozoRem, 'unid. · máx 3')}${num('pediceloRem', 'Pedicelo · remuestreo', a.pediceloRem, 'unid. · máx 5')}</div></details>
@@ -575,8 +621,9 @@ export function mountCongelado(host, api) {
       for (const [k, v] of Object.entries(d)) if (k !== 'hora' && cgNum(v) === null) throw new Error(`Valor no numérico en ${k}.`);
       await push('pt', p.proceso, { ...d, fecha: p.head.fecha }, needMotivo(fd, edit));
       const fuera = cgPtEval(d);
-      if (fuera.length) setTimeout(() => alertaAccion('Análisis fuera de límite', fuera.map((k) => CG_PT.find((x) => x[0] === k)[1]).join(', '), CG_PT_ACCION), 50);
+      if (fuera.length) setTimeout(() => alertaAccion('Análisis fuera de límite', fuera.map((k) => ({ carozoRem: 'Carozo (remuestreo)', pediceloRem: 'Pedicelo (remuestreo)' })[k] || CG_PT.find((x) => x[0] === k)[1]).join(', '), CG_PT_ACCION), 50);
     });
+    bindVoz();
   }
   function openPeso(p) {
     openDialog(`<h3>Peso de cajas</h3><p class="nx-muted">Objetivo ${fmt(CG_CAJA_KG)} kg. Puedes anotar varias separadas por espacio (ej. 13,6 13,7 13,6).</p>
@@ -588,7 +635,7 @@ export function mountCongelado(host, api) {
   }
   function openTina(p, edit, tinaN) {
     const a = edit || {}; const t0 = a.tina || tinaN || 1;
-    openDialog(`<h3>${edit ? 'Corregir medición' : 'Medición de tina'}</h3>
+    openDialog(`<h3>${edit ? 'Corregir medición' : 'Medición de tina'}</h3>${vozBox()}
       <div class="nx-dgrid">${inp('hora', 'Hora', a.hora || nowHM(), 'type="time" required')}<label class="nx-f"><span>N° de tina</span><select name="tina" id="cgTinaSel">${Object.keys(CG_TINAS).map((n) => `<option value="${n}" ${String(n) === String(t0) ? 'selected' : ''}>Tina ${n} · ${CG_TINAS[n].quim === 'peracetico' ? 'Peracético' : 'Ascórbico'}</option>`).join('')}</select></label></div>
       <div class="nx-dgrid" id="cgTinaFields"></div><p class="nx-muted" id="cgTinaHint"></p>${motivoField(edit)}`, async (fd) => {
       const n = Number(fd.get('tina')); const d = { ...pick(fd, ['hora', 'peracetico', 'ph', 'gotas']), tina: n, fecha: p.head.fecha };
@@ -602,7 +649,7 @@ export function mountCongelado(host, api) {
       q('#cgTinaFields').innerHTML = (t.quim === 'peracetico' ? num('peracetico', 'Ácido peracético', a.peracetico, `ppm · ${t.ppm[0]}–${t.ppm[1]}`) : num('gotas', 'Ácido ascórbico', a.gotas, `gotas HI3850C-0 · ≈${CG_GOTAS_OK}`)) + num('ph', 'pH', a.ph, t.ph ? `${fmt(t.ph[0])}–${fmt(t.ph[1])}` : '');
       q('#cgTinaHint').textContent = `${t.dosis}.`;
     };
-    q('#cgTinaSel').onchange = fields; fields();
+    q('#cgTinaSel').onchange = fields; fields(); bindVoz();
   }
   function openRefuerzo(p) {
     openDialog(`<h3>Refuerzo / adición</h3><div class="nx-dgrid">${inp('hora', 'Hora', nowHM(), 'type="time" required')}
@@ -641,12 +688,44 @@ export function mountCongelado(host, api) {
     }, 'Anular');
   }
 
+
+  /* Panel de dictado dentro de los formularios */
+  const vozBox = () => `<div class="cg-voz"><div class="cg-voz-h"><button type="button" class="cg-mic" id="cgMic"><span>🎤</span><b>Dictar</b></button><p>Habla seguido, por ejemplo: <i>«pedicelo 4 unidades, carozo 3, podrida 2, fuera de color 5 %»</i>. La app lo ordena en las casillas; tú revisas y guardas.</p></div>
+    <textarea id="cgVozTxt" rows="2" placeholder="Aquí aparece lo dictado. También puedes escribir o usar el micrófono del teclado."></textarea><div class="cg-voz-f"><span id="cgVozSt" class="nx-muted"></span><button type="button" class="nx-btn nx-primary" id="cgVozGo">Ordenar en casillas</button></div></div>`;
+  function bindVoz() {
+    const f = form(), mic = q('#cgMic'), txt = q('#cgVozTxt'), st = q('#cgVozSt');
+    if (!mic) return;
+    const campos = [...f.querySelectorAll('input[name]:not([type=hidden]):not([type=radio]):not([type=checkbox]),select[name],textarea[name]')].filter((el) => el.name !== 'motivo' && el.id !== 'cgVozTxt').map((el) => [el.name, (el.closest('label')?.querySelector('span')?.childNodes[0]?.textContent || el.name).replace(/\s+/g, ' ').trim()]);
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let rec = null, base = '';
+    if (!SR) { mic.disabled = true; mic.title = 'Este navegador no permite dictar; usa el micrófono del teclado'; st.textContent = 'Dictado directo no disponible aquí: usa el micrófono del teclado en el cuadro.'; }
+    mic.onclick = () => {
+      if (rec) { rec.stop(); return; }
+      rec = new SR(); rec.lang = 'es-CL'; rec.continuous = true; rec.interimResults = true; base = txt.value ? txt.value + ' ' : '';
+      rec.onresult = (e) => { let fin = '', tmp = ''; for (let i = 0; i < e.results.length; i++) (e.results[i].isFinal ? (fin += e.results[i][0].transcript + ' ') : (tmp += e.results[i][0].transcript)); txt.value = (base + fin + tmp).trim(); };
+      rec.onerror = (e) => { st.textContent = e.error === 'not-allowed' ? 'El micrófono está bloqueado en este equipo.' : 'No se pudo escuchar (' + e.error + ').'; };
+      rec.onend = () => { rec = null; mic.classList.remove('on'); mic.querySelector('b').textContent = 'Dictar'; if (txt.value.trim()) go(); };
+      rec.start(); mic.classList.add('on'); mic.querySelector('b').textContent = 'Escuchando… toca para terminar'; st.textContent = '';
+    };
+    const go = async () => {
+      const t = txt.value.trim(); if (!t) { st.textContent = 'Primero dicta o escribe algo.'; return; }
+      st.textContent = 'Ordenando…'; q('#cgVozGo').disabled = true;
+      try {
+        const vals = await cgVoz(t, campos, { getApp: api.getApp });
+        let n = 0;
+        for (const [k, v] of Object.entries(vals)) { const el = f.elements[k]; if (!el || el.type === 'file') continue; el.value = el.type === 'time' ? hhmm(v) : v; el.classList.add('cg-vozok'); const det = el.closest('details'); if (det) det.open = true; n++; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }
+        st.textContent = n ? `✔ ${n} casilla(s) llenadas. Revisa las marcadas en verde y guarda.` : 'No reconocí valores. Di el nombre y luego el número, ej. «carozo 3».';
+        f.querySelector('.cg-vozok')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      } finally { q('#cgVozGo').disabled = false; }
+    };
+    q('#cgVozGo').onclick = go;
+  }
   /* ── Recepciones de cereza ── */
   const recs = () => recState(events);
   function openRec(edit) {
     const a = edit || {};
     const grid = (list) => `<div class="nx-dgrid cg-rgrid">${list.map(([k, l]) => num(k, l, a[k], '%')).join('')}</div>`;
-    openDialog(`<h3>${edit ? 'Corregir recepción' : 'Nueva recepción de cereza'}</h3>
+    openDialog(`<h3>${edit ? 'Corregir recepción' : 'Nueva recepción de cereza'}</h3>${vozBox()}
       <div class="nx-dgrid">${inp('productor', 'Productor', a.productor, 'required placeholder="ej. El Porvenir"')}${inp('fecha', 'Fecha', a.fecha || today(), 'type="date" required')}${inp('hora', 'Hora', a.hora || nowHM(), 'type="time"')}${num('brix', '°Brix', a.brix, '°')}</div>
       <details class="cg-more" ${a.camion || a.guia || a.kilos || a.variedad || a.tipo ? 'open' : ''}><summary>Camión, guía, kilos y variedad <small>(opcional)</small></summary><div class="nx-dgrid">${inp('camion', 'N° camión', a.camion)}${inp('guia', 'N° guía', a.guia)}${num('kilos', 'Kilos', a.kilos, 'kg')}${inp('variedad', 'Variedad', a.variedad)}${inp('tipo', 'Tipo', a.tipo, 'placeholder="ej. Precalibre"')}</div></details>
       <p class="nx-sec">Calibres (%) <em class="cg-sum" data-sum="cal"></em></p>${grid(REC_CAL.map(([k, l]) => [k, l + ' mm']))}
@@ -670,7 +749,7 @@ export function mountCongelado(host, api) {
         el.textContent = vals.length ? `suma ${fmt(t)}%` : ''; el.className = 'cg-sum ' + (!vals.length ? '' : Math.abs(t - 100) <= 0.6 ? 'ok' : 'warn');
       }
     };
-    f.addEventListener('input', sums); sums();
+    f.addEventListener('input', sums); sums(); bindVoz();
   }
   function recHtml() {
     const list = recs(), w = W();
@@ -945,7 +1024,7 @@ export function mountCongelado(host, api) {
     fbSelect(box, fb.sel, p);
   }
   function update3d(p) {
-    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261212-5'; document.head.appendChild(l); }
+    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261212-6'; document.head.appendChild(l); }
     if (!hasWebGL) {
       const box = q('#cg3d'); box._p = p;
       if (!box.querySelector('#c3sView')) fbMount(box, p);
@@ -957,8 +1036,8 @@ export function mountCongelado(host, api) {
     v3loading = true;
     const box = q('#cg3d');
     (async () => {
-      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261212-5')).text();
-      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261212-5']) await loadScript(src);
+      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261212-6')).text();
+      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261212-6']) await loadScript(src);
       window.CG3D_MOUNT();
       v3 = true; window.CG3D_LIVE?.(estadosTinas(current()));
     })().catch((e) => {
