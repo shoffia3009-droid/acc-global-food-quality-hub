@@ -163,118 +163,149 @@ export function recResumen(r) {
 
 /** Tarjeta vertical (1080 px) para WhatsApp, en SVG. Fuentes del sistema: se ve igual en Windows y Android. */
 export function recCardSvg(r, { foto = null, logo = null, font = null } = {}) {
-  const R = recResumen(r), W = 1080, P = 48;
-  const x = (s) => esc(s);
-  const f1 = (n) => fmt(n, 1);
-  const HF = "AntonCard,Impact,'Arial Black','Roboto Condensed',sans-serif", TF = "'Segoe UI',Roboto,Arial,sans-serif";
+  const R = recResumen(r), W = 1080, P = 54;
+  const x = (s) => esc(s), f1 = (n) => fmt(n, 1);
+  const HF = "AntonCard,Impact,'Arial Black',sans-serif", TF = "'Segoe UI',Roboto,Arial,sans-serif";
+  const O = '#f26522', RED = '#e8213f', INK = '#121212';
   const parts = []; let y = 0;
-  // Portada: hielo + naranjo
-  const hdH = 470;
-  let flakes = '';
-  let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
-  for (let i = 0; i < 70; i++) {
-    const cx = 780 + rnd() * (W - 780), cy = rnd() * hdH, s = 4 + rnd() * 16, o = .06 + rnd() * .22, rot = rnd() * 60;
-    if (cy < 200 && cx < 930) continue;
-    flakes += `<g transform="translate(${cx.toFixed(0)} ${cy.toFixed(0)}) rotate(${rot.toFixed(0)})" stroke="#dff3ff" stroke-opacity="${o.toFixed(2)}" stroke-width="${(s / 7).toFixed(1)}" stroke-linecap="round">${[0, 60, 120].map((a) => `<line x1="${-s}" y1="0" x2="${s}" y2="0" transform="rotate(${a})"/>`).join('')}</g>`;
+  const T = (tx, ty, s, size, { fam = TF, w = 800, fill = INK, anchor = 'start', ls = 0, op = 1 } = {}) => `<text x="${tx}" y="${ty}" font-family="${fam}" font-weight="${w}" font-size="${size}" fill="${fill}" text-anchor="${anchor}" letter-spacing="${ls}" opacity="${op}">${s}</text>`;
+  const seedR = (n) => { let s = n; return () => (s = (s * 9301 + 49297) % 233280) / 233280; };
+
+  /* 1 · PORTADA a página completa */
+  const HH = 980, rnd = seedR(11);
+  let frost = '';
+  for (let i = 0; i < 46; i++) {
+    const cx = rnd() * W, cy = rnd() * 330, s = 5 + rnd() * 14, o = .12 + rnd() * .3;
+    frost += `<g transform="translate(${cx.toFixed(0)} ${cy.toFixed(0)}) rotate(${(rnd() * 60).toFixed(0)})" stroke="#e6f6ff" stroke-opacity="${o.toFixed(2)}" stroke-width="${(s / 6).toFixed(1)}" stroke-linecap="round">${[0, 60, 120].map((a) => `<line x1="${-s}" y1="0" x2="${s}" y2="0" transform="rotate(${a})"/>`).join('')}</g>`;
   }
-  parts.push(`<rect width="${W}" height="${hdH}" fill="url(#hdg)"/><circle cx="${W - 120}" cy="150" r="330" fill="url(#glow)"/>${flakes}
-    <rect x="0" y="${hdH - 10}" width="${W}" height="10" fill="#f26522"/>
-    ${logo ? `<image href="${logo}" x="${P}" y="40" height="62" width="250" preserveAspectRatio="xMinYMid meet"/>` : `<text x="${P}" y="86" font-family="${TF}" font-weight="800" font-size="36" fill="#fff">ACC Global Food</text>`}
-    <text x="${P}" y="150" font-family="${TF}" font-weight="800" font-size="24" letter-spacing="5" fill="#9fdcff">CONTROL DE CALIDAD · CEREZA PARA CONGELADO</text>
-    <text x="${P}" y="300" font-family="${HF}" font-size="128" fill="#fff" letter-spacing="1">RECEPCIÓN DE</text>
-    <text x="${P}" y="415" font-family="${HF}" font-size="128" fill="#f26522" letter-spacing="1">CEREZA <tspan fill="#9fdcff" font-size="64" dx="10">❄</tspan></text>`);
-  y = hdH + 30;
-  // Datos principales
-  const tiles = [['Productor', r.productor || '—'], [`Fecha${r.hora ? ' · ' + hhmm(r.hora) : ''}`, dmy(r.fecha)]];
-  const tw = [400, W - 2 * P - 400 - 250 - 40], bx = [P, P + 420];
-  tiles.forEach(([l, v], i) => parts.push(`<rect x="${bx[i]}" y="${y}" width="${tw[i]}" height="150" rx="26" fill="#fff" filter="url(#sh)"/><text x="${bx[i] + 30}" y="${y + 46}" font-family="${TF}" font-weight="800" font-size="20" letter-spacing="3" fill="#8a8a8a">${l.toUpperCase()}</text><text x="${bx[i] + 30}" y="${y + 115}" font-family="${HF}" font-size="${i === 1 ? 52 : String(v).length > 14 ? 44 : 58}" fill="#141414">${x(v)}</text>`));
-  const brx = R.brix, gx = W - P - 250;
-  parts.push(`<rect x="${gx}" y="${y}" width="250" height="150" rx="26" fill="#111" filter="url(#sh)"/><text x="${gx + 28}" y="${y + 46}" font-family="${TF}" font-weight="800" font-size="20" letter-spacing="3" fill="#f26522">°BRIX</text>
-    <text x="${gx + 28}" y="${y + 116}" font-family="${HF}" font-size="64" fill="#fff">${brx === null ? '—' : f1(brx)}</text>
-    <rect x="${gx + 28}" y="${y + 128}" width="194" height="8" rx="4" fill="#3a3a3a"/>${brx === null ? '' : `<rect x="${gx + 28}" y="${y + 128}" width="${Math.min(194, brx / 25 * 194).toFixed(0)}" height="8" rx="4" fill="${R.gerencia ? '#e8213f' : '#f26522'}"/>`}<rect x="${gx + 28 + 194 * 16 / 25}" y="${y + 122}" width="3" height="20" fill="#fff"/>`);
-  y += 174;
-  const extra = [['Camión', r.camion], ['Guía', r.guia], ['Kilos', r.kilos ? `${fmt(cgNum(r.kilos), 0)} kg` : ''], ['Variedad', r.variedad], ['Tipo', r.tipo]].filter(([, v]) => v);
-  if (extra.length) {
-    const cw = (W - 2 * P) / extra.length;
-    parts.push(`<rect x="${P}" y="${y}" width="${W - 2 * P}" height="96" rx="22" fill="#fff7f1" stroke="#f9d2bb" stroke-width="2"/>${extra.map(([l, v], i) => `<text x="${P + cw * i + cw / 2}" y="${y + 38}" text-anchor="middle" font-family="${TF}" font-weight="800" font-size="18" letter-spacing="2" fill="#c05a1c">${l.toUpperCase()}</text><text x="${P + cw * i + cw / 2}" y="${y + 76}" text-anchor="middle" font-family="${TF}" font-weight="800" font-size="30" fill="#141414">${x(v)}</text>`).join('')}`);
-    y += 120;
-  }
+  parts.push(foto
+    ? `<image href="${foto}" x="0" y="0" width="${W}" height="${HH}" preserveAspectRatio="xMidYMid slice"/>`
+    : `<rect width="${W}" height="${HH}" fill="url(#ice)"/><circle cx="${W * .78}" cy="${HH * .38}" r="420" fill="url(#glow)"/>`);
+  parts.push(`<rect width="${W}" height="${HH}" fill="url(#shade)"/><rect width="${W}" height="360" fill="url(#topfrost)"/>${frost}`);
+  parts.push(logo ? `<image href="${logo}" x="${P}" y="46" height="64" width="260" preserveAspectRatio="xMinYMid meet"/>` : T(P, 92, 'ACC Global Food', 36, { fill: '#fff' }));
+  parts.push(`<rect x="${W - P - 420}" y="50" width="420" height="58" rx="29" fill="#0b1d2a" fill-opacity=".72" stroke="#bfe8ff" stroke-opacity=".7" stroke-width="2"/>${T(W - P - 210, 89, '❄  CEREZA PARA CONGELADO', 23, { fill: '#dff4ff', anchor: 'middle', ls: 3 })}`);
+  const prod = String(r.productor || '—').toUpperCase(), ps = prod.length > 14 ? 104 : prod.length > 10 ? 128 : 150;
+  parts.push(`<rect x="${P}" y="${HH - 392}" width="10" height="44" fill="${O}"/>${T(P + 26, HH - 358, 'RECEPCIÓN DE CEREZA', 34, { fill: '#fff', ls: 6 })}
+    ${T(P - 4, HH - 210, x(prod), ps, { fam: HF, w: 400, fill: '#fff', ls: 1 })}
+    ${T(P, HH - 140, `${x(dmy(r.fecha))}${r.hora ? '  ·  ' + x(hhmm(r.hora)) + ' h' : ''}`, 40, { fill: O, ls: 2 })}`);
+  const ex = [['Camión', r.camion], ['Guía', r.guia], ['Kilos', r.kilos ? fmt(cgNum(r.kilos), 0) + ' kg' : ''], ['Variedad', r.variedad], ['Tipo', r.tipo]].filter(([, v]) => v);
+  if (ex.length) parts.push(T(P, HH - 82, ex.map(([l, v]) => `${l} ${x(v)}`).join('   ·   '), 28, { fill: '#e8e8e8', w: 600 }));
+  // Brix: medidor circular
+  const gx = W - P - 150, gy = HH - 250, gr = 120, brx = R.brix, frac = brx === null ? 0 : Math.min(1, brx / 25), arc = 2 * Math.PI * gr * .75;
+  parts.push(`<circle cx="${gx}" cy="${gy}" r="${gr + 34}" fill="#0d0d0d" fill-opacity=".62"/>
+    <circle cx="${gx}" cy="${gy}" r="${gr}" fill="none" stroke="#ffffff" stroke-opacity=".18" stroke-width="22" stroke-linecap="round" stroke-dasharray="${arc.toFixed(1)} 999" transform="rotate(135 ${gx} ${gy})"/>
+    <circle cx="${gx}" cy="${gy}" r="${gr}" fill="none" stroke="${R.gerencia ? RED : O}" stroke-width="22" stroke-linecap="round" stroke-dasharray="${(arc * frac).toFixed(1)} 999" transform="rotate(135 ${gx} ${gy})"/>
+    ${T(gx, gy + 6, brx === null ? '—' : f1(brx), 92, { fam: HF, w: 400, fill: '#fff', anchor: 'middle' })}${T(gx, gy + 54, '°BRIX', 24, { fill: '#ffd7c2', anchor: 'middle', ls: 4 })}`);
+  y = HH;
+  parts.push(`<rect x="0" y="${y}" width="${W}" height="12" fill="${O}"/>`); y += 12;
+
+  /* 2 · Aviso de Gerencia (Brix 16 o más) */
   if (R.gerencia) {
-    const d = r.decision;
-    parts.push(`<rect x="${P}" y="${y}" width="${W - 2 * P}" height="86" rx="22" fill="${d ? (d.decision === 'aprobado' ? '#1f9d55' : '#c0161f') : '#c0161f'}"/><text x="${P + 32}" y="${y + 55}" font-family="${TF}" font-weight="800" font-size="30" fill="#fff">${d ? (d.decision === 'aprobado' ? '✔ Aprobado por Gerencia' : '✘ Rechazado por Gerencia') + (d.autoriza ? ' · ' + x(d.autoriza) : '') : `Brix ${f1(brx)}° (16° o más): decide Gerencia`}</text>`);
+    const d = r.decision, ok = d?.decision === 'aprobado';
+    parts.push(`<rect x="0" y="${y}" width="${W}" height="110" fill="${d ? (ok ? '#1f9d55' : '#b3121c') : '#b3121c'}"/>${T(W / 2, y + 70, d ? `${ok ? '✔ APROBADO' : '✘ RECHAZADO'} POR GERENCIA${d.autoriza ? ' · ' + x(d.autoriza).toUpperCase() : ''}` : `BRIX ${f1(brx)}° · DECIDE GERENCIA`, 40, { fam: HF, w: 400, fill: '#fff', anchor: 'middle', ls: 2 })}`);
     y += 110;
   }
-  if (foto) {
-    parts.push(`<clipPath id="fc"><rect x="${P}" y="${y}" width="${W - 2 * P}" height="520" rx="30"/></clipPath><image href="${foto}" x="${P}" y="${y}" width="${W - 2 * P}" height="520" preserveAspectRatio="xMidYMid slice" clip-path="url(#fc)"/>
-      <rect x="${P + 24}" y="${y + 446}" width="340" height="52" rx="26" fill="#111" fill-opacity=".82"/><text x="${P + 50}" y="${y + 481}" font-family="${TF}" font-weight="800" font-size="24" fill="#fff">Fruta recibida</text>`);
-    y += 550;
-  }
-  const card = (h, title, sub = '') => { const s = `<rect x="${P}" y="${y}" width="${W - 2 * P}" height="${h}" rx="30" fill="#fff" filter="url(#sh)"/><rect x="${P + 34}" y="${y + 38}" width="12" height="36" rx="4" fill="#f26522"/><text x="${P + 60}" y="${y + 70}" font-family="${HF}" font-size="40" fill="#141414">${title}</text>${sub ? `<text x="${W - P - 34}" y="${y + 68}" text-anchor="end" font-family="${TF}" font-weight="700" font-size="22" fill="#8a8a8a">${sub}</text>` : ''}`; return s; };
-  // Calibres: aro a escala del calibre + barra
+
+  /* 3 · Lo esencial en 3 números grandes */
+  y += 44;
+  const oscuro = cgNum(r.oscuro), kpi = [
+    ['CALIBRE PRINCIPAL', R.top ? `${R.top[1]}` : '—', R.top ? `mm · ${f1(R.top[2])}% de la fruta` : '', O],
+    ['COLOR OSCURO', oscuro === null ? '—' : `${f1(oscuro)}%`, cgNum(r.rojo) !== null ? `rojo ${f1(cgNum(r.rojo))}%` : '', '#3a0610'],
+    ['DEFECTOS', R.defs.length ? `${f1(R.totalDef)}%` : '—', R.conDef[0] ? `mayor: ${R.conDef[0][1].toLowerCase()}` : '', RED]];
+  const kw = (W - 2 * P - 2 * 20) / 3;
+  kpi.forEach(([l, v, s, c], i) => {
+    const kx = P + i * (kw + 20);
+    parts.push(`<rect x="${kx}" y="${y}" width="${kw}" height="230" rx="28" fill="${INK}"/><rect x="${kx}" y="${y}" width="${kw}" height="10" rx="5" fill="${c === '#3a0610' ? '#7a1426' : c}"/>
+      ${T(kx + 28, y + 62, l, 20, { fill: '#9a9a9a', ls: 3 })}${T(kx + 26, y + 158, v, String(v).length > 6 ? 66 : 84, { fam: HF, w: 400, fill: c === '#3a0610' ? '#ff6b81' : c })}${T(kx + 28, y + 202, x(s), 22, { fill: '#d0d0d0', w: 600 })}`);
+  });
+  y += 230 + 44;
+
+  const head = (title, sub = '') => `<rect x="${P}" y="${y}" width="12" height="44" rx="3" fill="${O}"/>${T(P + 28, y + 40, title, 50, { fam: HF, w: 400 })}${sub ? T(W - P, y + 38, sub, 24, { fill: '#8a8a8a', w: 700, anchor: 'end' }) : ''}`;
+
+  /* 4 · Calibres */
   if (R.cal.length) {
-    const h = 470; parts.push(card(h, 'CALIBRES'));
-    const n = R.cal.length, cw = (W - 2 * P - 60) / n, base = y + h - 70, max = Math.max(...R.cal.map((c) => c[2]), 1);
+    parts.push(head('CALIBRES', 'porcentaje por rango, en mm')); y += 80;
+    const n = R.cal.length, cw = (W - 2 * P) / n, base = y + 330, max = Math.max(...R.cal.map((c) => c[2]), 1);
+    parts.push(`<rect x="${P}" y="${y}" width="${W - 2 * P}" height="400" rx="30" fill="#fff"/>`);
     R.cal.forEach(([k, l, v], i) => {
-      const cx = P + 30 + cw * i + cw / 2, hot = R.top && k === R.top[0], mm = Number(l.split('–')[1] || 20), rr = Math.max(8, mm * .9 * Math.min(1, cw / 80));
-      const bh = v / max * 150, col = hot ? '#f26522' : v ? '#2b2b2b' : '#d9d9d9';
-      parts.push(`<circle cx="${cx}" cy="${y + 130}" r="${rr.toFixed(1)}" fill="${hot ? '#fff1e8' : '#f6f6f6'}" stroke="${col}" stroke-width="${hot ? 5 : 3}"/>
-        ${hot ? `<rect x="${cx - 62}" y="${y + 88 - rr - 30}" width="124" height="30" rx="15" fill="#f26522"/><text x="${cx}" y="${y + 88 - rr - 9}" text-anchor="middle" font-family="${TF}" font-weight="800" font-size="16" letter-spacing="2" fill="#fff">PRINCIPAL</text>` : ''}
-        <rect x="${cx - cw * .3}" y="${base - bh}" width="${cw * .6}" height="${Math.max(4, bh)}" rx="10" fill="${col}"/>
-        <text x="${cx}" y="${base - bh - 14}" text-anchor="middle" font-family="${HF}" font-size="${hot ? 40 : 30}" fill="${hot ? '#f26522' : v ? '#141414' : '#b5b5b5'}">${f1(v)}%</text>
-        <text x="${cx}" y="${base + 36}" text-anchor="middle" font-family="${TF}" font-weight="800" font-size="21" fill="#666">${l} mm</text>`);
+      const cx = P + cw * i + cw / 2, hot = R.top && k === R.top[0], bh = Math.max(6, v / max * 230), bw = cw * .62;
+      parts.push(`${hot ? `<rect x="${cx - bw / 2 - 10}" y="${base - bh - 10}" width="${bw + 20}" height="${bh + 10}" rx="18" fill="${O}" opacity=".18"/>` : ''}
+        <rect x="${cx - bw / 2}" y="${base - bh}" width="${bw}" height="${bh}" rx="14" fill="${hot ? 'url(#og)' : v ? '#262626' : '#e3e3e3'}"/>
+        ${T(cx, base - bh - 18, `${f1(v)}%`, hot ? 46 : 32, { fam: HF, w: 400, fill: hot ? O : v ? INK : '#bdbdbd', anchor: 'middle' })}
+        ${T(cx, base + 44, l, 22, { fill: hot ? O : '#666', anchor: 'middle' })}`);
     });
-    y += h + 24;
+    y += 400 + 44;
   }
-  // Pedicelo y color
-  const ped = REC_PED.map(([k, l]) => [l, cgNum(r[k])]).filter(([, v]) => v !== null), col = REC_COLOR.map(([k, l]) => [l, cgNum(r[k])]).filter(([, v]) => v !== null);
-  if (ped.length || col.length) {
-    const h = 380, half = (W - 2 * P - 24) / 2;
-    const box = (bx0, title) => `<rect x="${bx0}" y="${y}" width="${half}" height="${h}" rx="30" fill="#fff" filter="url(#sh)"/><rect x="${bx0 + 34}" y="${y + 38}" width="12" height="36" rx="4" fill="#f26522"/><text x="${bx0 + 60}" y="${y + 70}" font-family="${HF}" font-size="40" fill="#141414">${title}</text>`;
-    parts.push(box(P, 'PEDICELO') + ped.map(([l, v], i) => { const yy = y + 130 + i * 62; return `<text x="${P + 34}" y="${yy}" font-family="${TF}" font-weight="700" font-size="24" fill="#333">${l}</text><text x="${P + half - 34}" y="${yy}" text-anchor="end" font-family="${HF}" font-size="32" fill="#141414">${f1(v)}%</text><rect x="${P + 34}" y="${yy + 14}" width="${half - 68}" height="12" rx="6" fill="#eee"/><rect x="${P + 34}" y="${yy + 14}" width="${((half - 68) * Math.min(100, v) / 100).toFixed(0)}" height="12" rx="6" fill="#2b2b2b"/>`; }).join(''));
-    const cx0 = P + half + 24, ccx = cx0 + half / 2, ccy = y + 215, rr = 92, C = 2 * Math.PI * rr;
-    const rojo = col.find(([l]) => l === 'Rojo')?.[1] ?? 0, osc = col.find(([l]) => l === 'Oscuro')?.[1] ?? 0, tot = rojo + osc || 1;
-    parts.push(box(cx0, 'COLOR') + `<circle cx="${ccx}" cy="${ccy}" r="${rr}" fill="none" stroke="#3a0610" stroke-width="40"/><circle cx="${ccx}" cy="${ccy}" r="${rr}" fill="none" stroke="#e8213f" stroke-width="40" stroke-dasharray="${(C * rojo / tot).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${ccx} ${ccy})"/>
-      <text x="${ccx}" y="${ccy + 10}" text-anchor="middle" font-family="${HF}" font-size="40" fill="#141414">${f1(osc)}%</text><text x="${ccx}" y="${ccy + 40}" text-anchor="middle" font-family="${TF}" font-weight="800" font-size="17" letter-spacing="2" fill="#8a8a8a">OSCURO</text>
-      <circle cx="${cx0 + 52}" cy="${y + h - 36}" r="11" fill="#e8213f"/><text x="${cx0 + 70}" y="${y + h - 28}" font-family="${TF}" font-weight="800" font-size="22" fill="#333">Rojo ${f1(rojo)}%</text>
-      <circle cx="${cx0 + half / 2 + 30}" cy="${y + h - 36}" r="11" fill="#3a0610"/><text x="${cx0 + half / 2 + 48}" y="${y + h - 28}" font-family="${TF}" font-weight="800" font-size="22" fill="#333">Oscuro ${f1(osc)}%</text>`);
-    y += h + 24;
-  }
-  // Defectos
+
+  /* 5 · Defectos: los 3 mayores en grande + resto */
   if (R.defs.length) {
-    const rows = R.conDef, chips = R.sinDef.map(([, l]) => l);
-    const chipRows = []; { let line = [], lw = 0; for (const c of chips) { const w = c.length * 13 + 44; if (lw + w > W - 2 * P - 68) { chipRows.push(line); line = []; lw = 0; } line.push([c, w]); lw += w + 10; } if (line.length) chipRows.push(line); }
-    const h = 110 + rows.length * 66 + (chips.length ? 70 + chipRows.length * 54 : 0) + 20;
-    parts.push(card(h, 'DEFECTOS', `total ${f1(R.totalDef)}%`));
-    const max = Math.max(...rows.map((d) => d[2]), 1);
-    rows.forEach(([, l, v], i) => {
-      const yy = y + 130 + i * 66, top3 = i < 3, c = top3 ? '#e8213f' : '#2b2b2b';
-      parts.push(`<text x="${P + 34}" y="${yy + 10}" font-family="${TF}" font-weight="800" font-size="27" fill="${top3 ? '#c0161f' : '#222'}">${l}</text>
-        <rect x="${P + 330}" y="${yy - 8}" width="${W - 2 * P - 330 - 170}" height="16" rx="8" fill="#f1f1f1"/><rect x="${P + 330}" y="${yy - 8}" width="${((W - 2 * P - 500) * v / max).toFixed(0)}" height="16" rx="8" fill="${c}"/>
-        <text x="${W - P - 34}" y="${yy + 14}" text-anchor="end" font-family="${HF}" font-size="40" fill="${top3 ? '#c0161f' : '#141414'}">${f1(v)}%</text>`);
-    });
-    if (chips.length) {
-      let yy = y + 130 + rows.length * 66 + 10;
-      parts.push(`<line x1="${P + 34}" y1="${yy}" x2="${W - P - 34}" y2="${yy}" stroke="#e6e6e6" stroke-width="2" stroke-dasharray="8 8"/><text x="${P + 34}" y="${yy + 44}" font-family="${TF}" font-weight="800" font-size="20" letter-spacing="3" fill="#1f9d55">SIN HALLAZGOS (0%)</text>`);
-      yy += 66;
-      chipRows.forEach((line) => { let xx = P + 34; line.forEach(([c, w]) => { parts.push(`<rect x="${xx}" y="${yy}" width="${w}" height="42" rx="21" fill="#eef7f1"/><text x="${xx + w / 2}" y="${yy + 29}" text-anchor="middle" font-family="${TF}" font-weight="800" font-size="21" fill="#1f6b3d">${c}</text>`); xx += w + 10; }); yy += 54; });
+    parts.push(head('DEFECTOS', `total ${f1(R.totalDef)}%`)); y += 80;
+    const top = R.conDef.slice(0, 3), rest = R.conDef.slice(3);
+    if (top.length) {
+      const tw = (W - 2 * P - 20 * (top.length - 1)) / top.length;
+      top.forEach(([, l, v], i) => {
+        const tx = P + i * (tw + 20);
+        parts.push(`<rect x="${tx}" y="${y}" width="${tw}" height="200" rx="28" fill="${i === 0 ? 'url(#rg)' : '#fff'}"/>${i ? `<rect x="${tx}" y="${y}" width="${tw}" height="200" rx="28" fill="none" stroke="#f3c2c9" stroke-width="3"/>` : ''}
+          ${T(tx + 28, y + 128, `${f1(v)}%`, 92, { fam: HF, w: 400, fill: i === 0 ? '#fff' : RED })}${T(tx + 30, y + 172, x(l).toUpperCase(), 22, { fill: i === 0 ? '#ffe3e7' : '#9b1b2b', ls: 2 })}`);
+      });
+      y += 200 + 20;
     }
-    y += h + 24;
+    if (rest.length) {
+      const h = 40 + rest.length * 64, max = Math.max(...R.conDef.map((d) => d[2]), 1);
+      parts.push(`<rect x="${P}" y="${y}" width="${W - 2 * P}" height="${h}" rx="28" fill="#fff"/>`);
+      rest.forEach(([, l, v], i) => {
+        const yy = y + 58 + i * 64;
+        parts.push(`${T(P + 32, yy + 9, x(l), 28, { w: 700, fill: '#222' })}<rect x="${P + 330}" y="${yy - 7}" width="${W - 2 * P - 330 - 170}" height="14" rx="7" fill="#f0f0f0"/><rect x="${P + 330}" y="${yy - 7}" width="${((W - 2 * P - 500) * v / max).toFixed(0)}" height="14" rx="7" fill="#262626"/>${T(W - P - 32, yy + 14, `${f1(v)}%`, 40, { fam: HF, w: 400, anchor: 'end' })}`);
+      });
+      y += h + 20;
+    }
+    const zeros = R.sinDef.map(([, l]) => l);
+    if (zeros.length) {
+      const rows = []; let line = [], lw = 0;
+      for (const c of zeros) { const w = c.length * 13 + 46; if (lw + w > W - 2 * P - 64) { rows.push(line); line = []; lw = 0; } line.push([c, w]); lw += w + 10; }
+      if (line.length) rows.push(line);
+      const h = 80 + rows.length * 56;
+      parts.push(`<rect x="${P}" y="${y}" width="${W - 2 * P}" height="${h}" rx="28" fill="#eaf6ee"/>${T(P + 32, y + 50, '✔  SIN HALLAZGOS', 22, { fill: '#1f7a44', ls: 3 })}`);
+      rows.forEach((ln, ri) => { let xx = P + 32; ln.forEach(([c, w]) => { parts.push(`<rect x="${xx}" y="${y + 72 + ri * 56}" width="${w}" height="42" rx="21" fill="#fff"/>${T(xx + w / 2, y + 101 + ri * 56, x(c), 21, { fill: '#1f6b3d', anchor: 'middle' })}`); xx += w + 10; }); });
+      y += h;
+    }
+    y += 44;
   }
+
+  /* 6 · Pedicelo y color en barras de 100 % */
+  const stack = (title, items, colors) => {
+    const tot = items.reduce((s, [, v]) => s + v, 0) || 1; let sx = P + 32; const bw = W - 2 * P - 64;
+    let svg = `<rect x="${P}" y="${y}" width="${W - 2 * P}" height="250" rx="28" fill="#fff"/>${T(P + 32, y + 58, title, 40, { fam: HF, w: 400 })}`;
+    svg += `<clipPath id="cl${title}"><rect x="${P + 32}" y="${y + 86}" width="${bw}" height="54" rx="27"/></clipPath><g clip-path="url(#cl${title})">`;
+    items.forEach(([, v], i) => { const w = bw * v / tot; svg += `<rect x="${sx}" y="${y + 86}" width="${w}" height="54" fill="${colors[i]}"/>`; sx += w; });
+    svg += '</g>';
+    const lw = bw / items.length;
+    items.forEach(([l, v], i) => { const lx = P + 32 + i * lw; svg += `<circle cx="${lx + 12}" cy="${y + 186}" r="11" fill="${colors[i]}"/>${T(lx + 32, y + 194, x(l), 22, { w: 700, fill: '#444' })}${T(lx + 32, y + 230, `${f1(v)}%`, 34, { fam: HF, w: 400 })}`; });
+    return svg;
+  };
+  const ped = REC_PED.map(([k, l]) => [l.replace('Pedicelo ', 'P. '), cgNum(r[k])]).filter(([, v]) => v !== null);
+  if (ped.length) { parts.push(stack('PEDICELO', ped, ['#262626', '#8d8d8d', O, '#c9c9c9'])); y += 250 + 24; }
+  const col = REC_COLOR.map(([k, l]) => [l, cgNum(r[k])]).filter(([, v]) => v !== null);
+  if (col.length) { parts.push(stack('COLOR', col, [RED, '#3a0610'])); y += 250 + 24; }
+
   if (r.obs) {
     const words = String(r.obs).split(/\s+/), lines = []; let ln = '';
-    for (const w of words) { if ((ln + ' ' + w).length > 62) { lines.push(ln); ln = w; } else ln = ln ? ln + ' ' + w : w; } if (ln) lines.push(ln);
-    const h = 100 + lines.length * 38;
-    parts.push(card(h, 'OBSERVACIÓN') + lines.map((l, i) => `<text x="${P + 34}" y="${y + 120 + i * 38}" font-family="${TF}" font-weight="600" font-size="26" fill="#333">${x(l)}</text>`).join(''));
+    for (const w of words) { if ((ln + ' ' + w).length > 58) { lines.push(ln); ln = w; } else ln = ln ? ln + ' ' + w : w; } if (ln) lines.push(ln);
+    const h = 96 + lines.length * 40;
+    parts.push(`<rect x="${P}" y="${y}" width="${W - 2 * P}" height="${h}" rx="28" fill="#fff7f1" stroke="#f9d2bb" stroke-width="2"/>${T(P + 32, y + 56, 'OBSERVACIÓN', 22, { fill: '#c05a1c', ls: 3 })}${lines.map((l, i) => T(P + 32, y + 100 + i * 40, x(l), 28, { w: 600, fill: '#333' })).join('')}`);
     y += h + 24;
   }
-  y += 10;
-  parts.push(`<rect x="0" y="${y}" width="${W}" height="90" fill="#111"/><text x="${P}" y="${y + 55}" font-family="${TF}" font-weight="600" font-size="22" fill="#bdbdbd">Registró: ${x(String(r.by || '—').replace(/\s*✍$/, ''))}</text><text x="${W - P}" y="${y + 55}" text-anchor="end" font-family="${TF}" font-weight="800" font-size="22" fill="#f26522">ACC Global Food · Calidad</text>`);
-  const H = y + 90;
+  y += 20;
+  parts.push(`<rect x="0" y="${y}" width="${W}" height="110" fill="${INK}"/><rect x="0" y="${y}" width="${W}" height="6" fill="${O}"/>${T(P, y + 66, `Registró: ${x(String(r.by || '—').replace(/\s*✍$/, ''))}`, 24, { fill: '#bdbdbd', w: 600 })}${T(W - P, y + 66, 'ACC GLOBAL FOOD · CALIDAD', 24, { fill: O, anchor: 'end', ls: 2 })}`);
+  const H = y + 110;
   return { w: W, h: H, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${font ? `<style>@font-face{font-family:AntonCard;src:url(${font}) format('woff')}</style>` : ''}<defs>
-    <linearGradient id="hdg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d1b26"/><stop offset=".55" stop-color="#121417"/><stop offset="1" stop-color="#1b0e08"/></linearGradient>
-    <radialGradient id="glow"><stop offset="0" stop-color="#f26522" stop-opacity=".75"/><stop offset=".5" stop-color="#f26522" stop-opacity=".25"/><stop offset="1" stop-color="#f26522" stop-opacity="0"/></radialGradient>
-    <filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000" flood-opacity=".09"/></filter></defs>
-    <rect width="${W}" height="${H}" fill="#f4f1ec"/>${parts.join('')}</svg>` };
+    <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset=".35" stop-color="#000" stop-opacity=".05"/><stop offset=".62" stop-color="#000" stop-opacity=".45"/><stop offset="1" stop-color="#000" stop-opacity=".92"/></linearGradient>
+    <linearGradient id="topfrost" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfefff" stop-opacity=".28"/><stop offset="1" stop-color="#cfefff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="ice" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0e2433"/><stop offset=".6" stop-color="#141618"/><stop offset="1" stop-color="#2a1208"/></linearGradient>
+    <radialGradient id="glow"><stop offset="0" stop-color="${O}" stop-opacity=".8"/><stop offset="1" stop-color="${O}" stop-opacity="0"/></radialGradient>
+    <linearGradient id="og" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a5c"/><stop offset="1" stop-color="${O}"/></linearGradient>
+    <linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff3b55"/><stop offset="1" stop-color="#a50f23"/></linearGradient></defs>
+    <rect width="${W}" height="${H}" fill="#f2efea"/>${parts.join('')}</svg>` };
 }
 
 /** Estado del día: procesos con encabezado vigente y eventos vivos (sin reemplazados ni anulados). */
@@ -845,7 +876,7 @@ export function mountCongelado(host, api) {
     fbSelect(box, fb.sel, p);
   }
   function update3d(p) {
-    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261212-2'; document.head.appendChild(l); }
+    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261212-3'; document.head.appendChild(l); }
     if (!hasWebGL) {
       const box = q('#cg3d'); box._p = p;
       if (!box.querySelector('#c3sView')) fbMount(box, p);
@@ -857,8 +888,8 @@ export function mountCongelado(host, api) {
     v3loading = true;
     const box = q('#cg3d');
     (async () => {
-      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261212-2')).text();
-      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261212-2']) await loadScript(src);
+      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261212-3')).text();
+      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261212-3']) await loadScript(src);
       window.CG3D_MOUNT();
       v3 = true; window.CG3D_LIVE?.(estadosTinas(current()));
     })().catch((e) => {
