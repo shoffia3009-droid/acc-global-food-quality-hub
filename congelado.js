@@ -130,10 +130,156 @@ export function cgOcrPtRow(a) {
   return out;
 }
 
+
+/* ── Recepción de cereza (formato de planta 12-12-2026) ── */
+export const REC_PROC = 'REC';
+export const REC_CAL = [['c1416', '14–16'], ['c1618', '16–18'], ['c1820', '18–20'], ['c2022', '20–22'], ['c2224', '22–24'], ['c2426', '24–26'], ['c2628', '26–28'], ['c2830', '28–30'], ['c3032', '30–32'], ['c3234', '32–34']];
+export const REC_PED = [['cp', 'Con pedicelo'], ['sp', 'Sin pedicelo'], ['pc', 'Pedicelo corto'], ['pd', 'Pedicelo deshidratado']];
+export const REC_COLOR = [['rojo', 'Rojo'], ['oscuro', 'Oscuro']];
+export const REC_DEF = [['pitting', 'Pitting'], ['partida', 'Partida'], ['insecto', 'Daño insecto'], ['doble', 'Doble'], ['medialuna', 'Medialuna'], ['cicatriz', 'Cicatriz'], ['golpeSol', 'Golpe de sol'], ['russet', 'Russet'], ['herida', 'Herida abierta'], ['hijuelo', 'Hijuelo'], ['hongo', 'Hongo'], ['pudricion', 'Pudrición'], ['deshidratada', 'Deshidratada'], ['blanda', 'Blanda'], ['machucon', 'Machucón'], ['pajaro', 'Daño pájaro'], ['deforme', 'Deforme']];
+export const REC_INFO = ['fecha', 'hora', 'productor', 'camion', 'guia', 'kilos', 'variedad', 'tipo', 'brix', 'obs'];
+export const REC_KEYS = [...REC_INFO, ...REC_CAL.map(([k]) => k), ...REC_PED.map(([k]) => k), ...REC_COLOR.map(([k]) => k), ...REC_DEF.map(([k]) => k)];
+
+/** Recepciones vivas (sin reemplazadas ni anuladas), la más nueva primero, con su decisión de Gerencia. */
+export function recState(events) {
+  const ev = events.filter((e) => e.proceso === REC_PROC);
+  const dead = new Set(ev.map((e) => e.reemplaza).filter(Boolean));
+  const live = ev.filter((e) => !dead.has(e.id) && e.kind !== 'anulacion');
+  const dec = {};
+  for (const e of live) if (e.kind === 'decision') dec[e.data.mpId] = { ...e.data, by: e.by };
+  return live.filter((e) => e.kind === 'recepcion').map((e) => ({ ...e.data, id: e.id, at: e.at, by: e.firmadoPor ? e.firmadoPor + ' ✍' : e.by, editado: !!e.reemplaza, decision: dec[e.id] || null }))
+    .sort((a, b) => `${b.fecha || ''}${b.hora || ''}${b.at}`.localeCompare(`${a.fecha || ''}${a.hora || ''}${a.at}`));
+}
+export function recResumen(r) {
+  const v = (k) => cgNum(r[k]);
+  const cal = REC_CAL.map(([k, l]) => [k, l, v(k)]).filter(([, , x]) => x !== null);
+  const top = cal.reduce((m, x) => (x[2] > (m?.[2] ?? -1) ? x : m), null);
+  const defs = REC_DEF.map(([k, l]) => [k, l, v(k)]).filter(([, , x]) => x !== null);
+  const conDef = defs.filter(([, , x]) => x > 0).sort((a, b) => b[2] - a[2]);
+  const sum = (list) => list.reduce((s, [k]) => s + (v(k) ?? 0), 0);
+  const brix = v('brix');
+  return { cal, top, defs, conDef, sinDef: defs.filter(([, , x]) => x === 0), totalDef: conDef.reduce((s, x) => s + x[2], 0), sumCal: sum(REC_CAL), sumPed: sum(REC_PED), sumColor: sum(REC_COLOR), brix, gerencia: brix !== null && brix >= 16 };
+}
+
+/** Tarjeta vertical (1080 px) para WhatsApp, en SVG. Fuentes del sistema: se ve igual en Windows y Android. */
+export function recCardSvg(r, { foto = null, logo = null, font = null } = {}) {
+  const R = recResumen(r), W = 1080, P = 48;
+  const x = (s) => esc(s);
+  const f1 = (n) => fmt(n, 1);
+  const HF = "AntonCard,Impact,'Arial Black','Roboto Condensed',sans-serif", TF = "'Segoe UI',Roboto,Arial,sans-serif";
+  const parts = []; let y = 0;
+  // Portada: hielo + naranjo
+  const hdH = 470;
+  let flakes = '';
+  let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  for (let i = 0; i < 70; i++) {
+    const cx = 780 + rnd() * (W - 780), cy = rnd() * hdH, s = 4 + rnd() * 16, o = .06 + rnd() * .22, rot = rnd() * 60;
+    flakes += `<g transform="translate(${cx.toFixed(0)} ${cy.toFixed(0)}) rotate(${rot.toFixed(0)})" stroke="#dff3ff" stroke-opacity="${o.toFixed(2)}" stroke-width="${(s / 7).toFixed(1)}" stroke-linecap="round">${[0, 60, 120].map((a) => `<line x1="${-s}" y1="0" x2="${s}" y2="0" transform="rotate(${a})"/>`).join('')}</g>`;
+  }
+  parts.push(`<rect width="${W}" height="${hdH}" fill="url(#hdg)"/><circle cx="${W - 120}" cy="150" r="330" fill="url(#glow)"/>${flakes}
+    <rect x="0" y="${hdH - 10}" width="${W}" height="10" fill="#f26522"/>
+    ${logo ? `<image href="${logo}" x="${P}" y="40" height="62" width="250" preserveAspectRatio="xMinYMid meet"/>` : `<text x="${P}" y="86" font-family="${TF}" font-weight="800" font-size="36" fill="#fff">ACC Global Food</text>`}
+    <text x="${P}" y="170" font-family="${TF}" font-weight="800" font-size="24" letter-spacing="5" fill="#9fdcff">CONTROL DE CALIDAD · CEREZA PARA CONGELADO</text>
+    <text x="${P}" y="290" font-family="${HF}" font-size="128" fill="#fff" letter-spacing="1">RECEPCIÓN DE</text>
+    <text x="${P}" y="405" font-family="${HF}" font-size="128" fill="#f26522" letter-spacing="1">CEREZA <tspan fill="#9fdcff" font-size="64" dx="10">❄</tspan></text>`);
+  y = hdH + 30;
+  // Datos principales
+  const tiles = [['Productor', r.productor || '—'], [`Fecha${r.hora ? ' · ' + hhmm(r.hora) : ''}`, dmy(r.fecha)]];
+  const tw = [400, W - 2 * P - 400 - 250 - 40], bx = [P, P + 420];
+  tiles.forEach(([l, v], i) => parts.push(`<rect x="${bx[i]}" y="${y}" width="${tw[i]}" height="150" rx="26" fill="#fff" filter="url(#sh)"/><text x="${bx[i] + 30}" y="${y + 46}" font-family="${TF}" font-weight="800" font-size="20" letter-spacing="3" fill="#8a8a8a">${l.toUpperCase()}</text><text x="${bx[i] + 30}" y="${y + 115}" font-family="${HF}" font-size="${i === 1 ? 52 : String(v).length > 14 ? 44 : 58}" fill="#141414">${x(v)}</text>`));
+  const brx = R.brix, gx = W - P - 250;
+  parts.push(`<rect x="${gx}" y="${y}" width="250" height="150" rx="26" fill="#111" filter="url(#sh)"/><text x="${gx + 28}" y="${y + 46}" font-family="${TF}" font-weight="800" font-size="20" letter-spacing="3" fill="#f26522">°BRIX</text>
+    <text x="${gx + 28}" y="${y + 116}" font-family="${HF}" font-size="64" fill="#fff">${brx === null ? '—' : f1(brx)}</text>
+    <rect x="${gx + 28}" y="${y + 128}" width="194" height="8" rx="4" fill="#3a3a3a"/>${brx === null ? '' : `<rect x="${gx + 28}" y="${y + 128}" width="${Math.min(194, brx / 25 * 194).toFixed(0)}" height="8" rx="4" fill="${R.gerencia ? '#e8213f' : '#f26522'}"/>`}<rect x="${gx + 28 + 194 * 16 / 25}" y="${y + 122}" width="3" height="20" fill="#fff"/>`);
+  y += 174;
+  const extra = [['Camión', r.camion], ['Guía', r.guia], ['Kilos', r.kilos ? `${fmt(cgNum(r.kilos), 0)} kg` : ''], ['Variedad', r.variedad], ['Tipo', r.tipo]].filter(([, v]) => v);
+  if (extra.length) {
+    const cw = (W - 2 * P) / extra.length;
+    parts.push(`<rect x="${P}" y="${y}" width="${W - 2 * P}" height="96" rx="22" fill="#fff7f1" stroke="#f9d2bb" stroke-width="2"/>${extra.map(([l, v], i) => `<text x="${P + cw * i + cw / 2}" y="${y + 38}" text-anchor="middle" font-family="${TF}" font-weight="800" font-size="18" letter-spacing="2" fill="#c05a1c">${l.toUpperCase()}</text><text x="${P + cw * i + cw / 2}" y="${y + 76}" text-anchor="middle" font-family="${TF}" font-weight="800" font-size="30" fill="#141414">${x(v)}</text>`).join('')}`);
+    y += 120;
+  }
+  if (R.gerencia) {
+    const d = r.decision;
+    parts.push(`<rect x="${P}" y="${y}" width="${W - 2 * P}" height="86" rx="22" fill="${d ? (d.decision === 'aprobado' ? '#1f9d55' : '#c0161f') : '#c0161f'}"/><text x="${P + 32}" y="${y + 55}" font-family="${TF}" font-weight="800" font-size="30" fill="#fff">${d ? (d.decision === 'aprobado' ? '✔ Aprobado por Gerencia' : '✘ Rechazado por Gerencia') + (d.autoriza ? ' · ' + x(d.autoriza) : '') : `Brix ${f1(brx)}° (16° o más): decide Gerencia`}</text>`);
+    y += 110;
+  }
+  if (foto) {
+    parts.push(`<clipPath id="fc"><rect x="${P}" y="${y}" width="${W - 2 * P}" height="520" rx="30"/></clipPath><image href="${foto}" x="${P}" y="${y}" width="${W - 2 * P}" height="520" preserveAspectRatio="xMidYMid slice" clip-path="url(#fc)"/>
+      <rect x="${P + 24}" y="${y + 446}" width="340" height="52" rx="26" fill="#111" fill-opacity=".82"/><text x="${P + 50}" y="${y + 481}" font-family="${TF}" font-weight="800" font-size="24" fill="#fff">Fruta recibida</text>`);
+    y += 550;
+  }
+  const card = (h, title, sub = '') => { const s = `<rect x="${P}" y="${y}" width="${W - 2 * P}" height="${h}" rx="30" fill="#fff" filter="url(#sh)"/><rect x="${P + 34}" y="${y + 38}" width="12" height="36" rx="4" fill="#f26522"/><text x="${P + 60}" y="${y + 70}" font-family="${HF}" font-size="40" fill="#141414">${title}</text>${sub ? `<text x="${W - P - 34}" y="${y + 68}" text-anchor="end" font-family="${TF}" font-weight="700" font-size="22" fill="#8a8a8a">${sub}</text>` : ''}`; return s; };
+  // Calibres: aro a escala del calibre + barra
+  if (R.cal.length) {
+    const h = 470; parts.push(card(h, 'CALIBRES'));
+    const n = R.cal.length, cw = (W - 2 * P - 60) / n, base = y + h - 70, max = Math.max(...R.cal.map((c) => c[2]), 1);
+    R.cal.forEach(([k, l, v], i) => {
+      const cx = P + 30 + cw * i + cw / 2, hot = R.top && k === R.top[0], mm = Number(l.split('–')[1] || 20), rr = Math.max(8, mm * .9 * Math.min(1, cw / 80));
+      const bh = v / max * 150, col = hot ? '#f26522' : v ? '#2b2b2b' : '#d9d9d9';
+      parts.push(`<circle cx="${cx}" cy="${y + 130}" r="${rr.toFixed(1)}" fill="${hot ? '#fff1e8' : '#f6f6f6'}" stroke="${col}" stroke-width="${hot ? 5 : 3}"/>
+        ${hot ? `<rect x="${cx - 62}" y="${y + 88 - rr - 30}" width="124" height="30" rx="15" fill="#f26522"/><text x="${cx}" y="${y + 88 - rr - 9}" text-anchor="middle" font-family="${TF}" font-weight="800" font-size="16" letter-spacing="2" fill="#fff">PRINCIPAL</text>` : ''}
+        <rect x="${cx - cw * .3}" y="${base - bh}" width="${cw * .6}" height="${Math.max(4, bh)}" rx="10" fill="${col}"/>
+        <text x="${cx}" y="${base - bh - 14}" text-anchor="middle" font-family="${HF}" font-size="${hot ? 40 : 30}" fill="${hot ? '#f26522' : v ? '#141414' : '#b5b5b5'}">${f1(v)}%</text>
+        <text x="${cx}" y="${base + 36}" text-anchor="middle" font-family="${TF}" font-weight="800" font-size="21" fill="#666">${l} mm</text>`);
+    });
+    y += h + 24;
+  }
+  // Pedicelo y color
+  const ped = REC_PED.map(([k, l]) => [l, cgNum(r[k])]).filter(([, v]) => v !== null), col = REC_COLOR.map(([k, l]) => [l, cgNum(r[k])]).filter(([, v]) => v !== null);
+  if (ped.length || col.length) {
+    const h = 380, half = (W - 2 * P - 24) / 2;
+    const box = (bx0, title) => `<rect x="${bx0}" y="${y}" width="${half}" height="${h}" rx="30" fill="#fff" filter="url(#sh)"/><rect x="${bx0 + 34}" y="${y + 38}" width="12" height="36" rx="4" fill="#f26522"/><text x="${bx0 + 60}" y="${y + 70}" font-family="${HF}" font-size="40" fill="#141414">${title}</text>`;
+    parts.push(box(P, 'PEDICELO') + ped.map(([l, v], i) => { const yy = y + 130 + i * 62; return `<text x="${P + 34}" y="${yy}" font-family="${TF}" font-weight="700" font-size="24" fill="#333">${l}</text><text x="${P + half - 34}" y="${yy}" text-anchor="end" font-family="${HF}" font-size="32" fill="#141414">${f1(v)}%</text><rect x="${P + 34}" y="${yy + 14}" width="${half - 68}" height="12" rx="6" fill="#eee"/><rect x="${P + 34}" y="${yy + 14}" width="${((half - 68) * Math.min(100, v) / 100).toFixed(0)}" height="12" rx="6" fill="#2b2b2b"/>`; }).join(''));
+    const cx0 = P + half + 24, ccx = cx0 + half / 2, ccy = y + 215, rr = 92, C = 2 * Math.PI * rr;
+    const rojo = col.find(([l]) => l === 'Rojo')?.[1] ?? 0, osc = col.find(([l]) => l === 'Oscuro')?.[1] ?? 0, tot = rojo + osc || 1;
+    parts.push(box(cx0, 'COLOR') + `<circle cx="${ccx}" cy="${ccy}" r="${rr}" fill="none" stroke="#3a0610" stroke-width="40"/><circle cx="${ccx}" cy="${ccy}" r="${rr}" fill="none" stroke="#e8213f" stroke-width="40" stroke-dasharray="${(C * rojo / tot).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${ccx} ${ccy})"/>
+      <text x="${ccx}" y="${ccy + 10}" text-anchor="middle" font-family="${HF}" font-size="40" fill="#141414">${f1(osc)}%</text><text x="${ccx}" y="${ccy + 40}" text-anchor="middle" font-family="${TF}" font-weight="800" font-size="17" letter-spacing="2" fill="#8a8a8a">OSCURO</text>
+      <circle cx="${cx0 + 52}" cy="${y + h - 36}" r="11" fill="#e8213f"/><text x="${cx0 + 70}" y="${y + h - 28}" font-family="${TF}" font-weight="800" font-size="22" fill="#333">Rojo ${f1(rojo)}%</text>
+      <circle cx="${cx0 + half / 2 + 30}" cy="${y + h - 36}" r="11" fill="#3a0610"/><text x="${cx0 + half / 2 + 48}" y="${y + h - 28}" font-family="${TF}" font-weight="800" font-size="22" fill="#333">Oscuro ${f1(osc)}%</text>`);
+    y += h + 24;
+  }
+  // Defectos
+  if (R.defs.length) {
+    const rows = R.conDef, chips = R.sinDef.map(([, l]) => l);
+    const chipRows = []; { let line = [], lw = 0; for (const c of chips) { const w = c.length * 13 + 44; if (lw + w > W - 2 * P - 68) { chipRows.push(line); line = []; lw = 0; } line.push([c, w]); lw += w + 10; } if (line.length) chipRows.push(line); }
+    const h = 110 + rows.length * 66 + (chips.length ? 70 + chipRows.length * 54 : 0) + 20;
+    parts.push(card(h, 'DEFECTOS', `total ${f1(R.totalDef)}%`));
+    const max = Math.max(...rows.map((d) => d[2]), 1);
+    rows.forEach(([, l, v], i) => {
+      const yy = y + 130 + i * 66, top3 = i < 3, c = top3 ? '#e8213f' : '#2b2b2b';
+      parts.push(`<text x="${P + 34}" y="${yy + 10}" font-family="${TF}" font-weight="800" font-size="27" fill="${top3 ? '#c0161f' : '#222'}">${l}</text>
+        <rect x="${P + 330}" y="${yy - 8}" width="${W - 2 * P - 330 - 170}" height="16" rx="8" fill="#f1f1f1"/><rect x="${P + 330}" y="${yy - 8}" width="${((W - 2 * P - 500) * v / max).toFixed(0)}" height="16" rx="8" fill="${c}"/>
+        <text x="${W - P - 34}" y="${yy + 14}" text-anchor="end" font-family="${HF}" font-size="40" fill="${top3 ? '#c0161f' : '#141414'}">${f1(v)}%</text>`);
+    });
+    if (chips.length) {
+      let yy = y + 130 + rows.length * 66 + 10;
+      parts.push(`<line x1="${P + 34}" y1="${yy}" x2="${W - P - 34}" y2="${yy}" stroke="#e6e6e6" stroke-width="2" stroke-dasharray="8 8"/><text x="${P + 34}" y="${yy + 44}" font-family="${TF}" font-weight="800" font-size="20" letter-spacing="3" fill="#1f9d55">SIN HALLAZGOS (0%)</text>`);
+      yy += 66;
+      chipRows.forEach((line) => { let xx = P + 34; line.forEach(([c, w]) => { parts.push(`<rect x="${xx}" y="${yy}" width="${w}" height="42" rx="21" fill="#eef7f1"/><text x="${xx + w / 2}" y="${yy + 29}" text-anchor="middle" font-family="${TF}" font-weight="800" font-size="21" fill="#1f6b3d">${c}</text>`); xx += w + 10; }); yy += 54; });
+    }
+    y += h + 24;
+  }
+  if (r.obs) {
+    const words = String(r.obs).split(/\s+/), lines = []; let ln = '';
+    for (const w of words) { if ((ln + ' ' + w).length > 62) { lines.push(ln); ln = w; } else ln = ln ? ln + ' ' + w : w; } if (ln) lines.push(ln);
+    const h = 100 + lines.length * 38;
+    parts.push(card(h, 'OBSERVACIÓN') + lines.map((l, i) => `<text x="${P + 34}" y="${y + 120 + i * 38}" font-family="${TF}" font-weight="600" font-size="26" fill="#333">${x(l)}</text>`).join(''));
+    y += h + 24;
+  }
+  y += 10;
+  parts.push(`<rect x="0" y="${y}" width="${W}" height="90" fill="#111"/><text x="${P}" y="${y + 55}" font-family="${TF}" font-weight="600" font-size="22" fill="#bdbdbd">Registró: ${x(String(r.by || '—').replace(/\s*✍$/, ''))}</text><text x="${W - P}" y="${y + 55}" text-anchor="end" font-family="${TF}" font-weight="800" font-size="22" fill="#f26522">ACC Global Food · Calidad</text>`);
+  const H = y + 90;
+  return { w: W, h: H, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${font ? `<style>@font-face{font-family:AntonCard;src:url(${font}) format('woff')}</style>` : ''}<defs>
+    <linearGradient id="hdg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d1b26"/><stop offset=".55" stop-color="#121417"/><stop offset="1" stop-color="#1b0e08"/></linearGradient>
+    <radialGradient id="glow"><stop offset="0" stop-color="#f26522" stop-opacity=".75"/><stop offset=".5" stop-color="#f26522" stop-opacity=".25"/><stop offset="1" stop-color="#f26522" stop-opacity="0"/></radialGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000" flood-opacity=".09"/></filter></defs>
+    <rect width="${W}" height="${H}" fill="#f4f1ec"/>${parts.join('')}</svg>` };
+}
+
 /** Estado del día: procesos con encabezado vigente y eventos vivos (sin reemplazados ni anulados). */
 export function cgState(events) {
   const dead = new Set(events.map((e) => e.reemplaza).filter(Boolean));
-  const live = events.filter((e) => !dead.has(e.id) && e.kind !== 'anulacion').sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  const live = events.filter((e) => !dead.has(e.id) && e.kind !== 'anulacion' && e.proceso !== REC_PROC).sort((a, b) => String(a.at).localeCompare(String(b.at)));
   const procs = new Map();
   const get = (k) => { if (!procs.has(k)) procs.set(k, { proceso: k, head: {}, mp: [], tinas: [], refuerzos: [], pt: [], pesos: [], ultimo: '' }); return procs.get(k); };
   for (const e of live) {
@@ -238,7 +384,7 @@ export async function buildRg079(bytes, p, JSZip, parte = 0, firmas = {}) {
 
 /* ═════════════ Vista ═════════════ */
 export function mountCongelado(host, api) {
-  let events = [], sel = '', tab = 'pt', mode = 'procesos', lastPull = 0, busy = false, err = '';
+  let events = [], sel = '', tab = 'tinas', mode = 'recep', recSel = '', lastPull = 0, busy = false, err = '';
   const q = (s) => host.querySelector(s);
   const who = () => api.user()?.displayName || api.user()?.email || '';
   const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '_' + Math.random().toString(36).slice(2));
@@ -272,17 +418,18 @@ export function mountCongelado(host, api) {
 
   host.innerHTML = `<div class="nx cg">
     <div class="pp-head"><div class="pp-title"><p class="pp-crumb">Procesos</p><h1>Cereza congelada <span class="nx-live" id="cgLive"><i></i>En vivo</span></h1>
-      <p class="pp-sub">Toca <b>＋ Registrar</b> para anotar una medición o subir la foto de la planilla. Lo que guardas se ve al instante en todos los equipos.</p></div>
-      <div class="pp-actions" id="cgActs"><button type="button" class="secondary" id="cgNew">+ Nuevo día</button><button type="button" class="primary cg-main" id="cgReg">＋ Registrar</button><input type="file" accept="image/*" id="cgPh78" data-photo-ui-attached="1" hidden><input type="file" accept="image/*" id="cgPh79" data-photo-ui-attached="1" hidden></div>
+      <p class="pp-sub">1 · <b>Recepción</b> de la fruta → 2 · <b>Tinas</b> → 3 · <b>Producto terminado</b>. Lo que guardas se ve al instante en todos los equipos.</p></div>
+      <div class="pp-actions" id="cgActs"><button type="button" class="primary cg-main" id="cgRec">＋ Nueva recepción</button><button type="button" class="secondary" id="cgReg">＋ Registrar en el proceso</button><button type="button" class="secondary" id="cgNew">+ Nuevo día</button><input type="file" accept="image/*" id="cgPh78" data-photo-ui-attached="1" hidden><input type="file" accept="image/*" id="cgPh79" data-photo-ui-attached="1" hidden></div>
     </div>
     <section class="cg3dw" id="cg3d" aria-label="Línea de cereza congelada en 3D"></section>
-    <nav class="nx-tabs" role="tablist"><button type="button" data-mode="procesos" class="on">Procesos</button><button type="button" data-mode="linea">Tinas</button><button type="button" data-mode="guia">Medir ascórbico</button><button type="button" data-mode="spec">Especificación</button></nav>
+    <nav class="nx-tabs cg-steps" role="tablist"><button type="button" data-mode="recep" class="on"><i>1</i>Recepciones</button><button type="button" data-mode="procesos"><i>2</i>Día de proceso <small>tinas y producto terminado</small></button><button type="button" data-mode="linea">Estado de tinas</button><button type="button" data-mode="guia">Medir ascórbico</button></nav>
     <div id="cgBody"></div>
     <dialog class="nx-dialog" id="cgDialog"><form method="dialog" id="cgForm"></form></dialog>
   </div>`;
   const dlg = () => q('#cgDialog'), form = () => q('#cgForm');
   host.querySelectorAll('[data-mode]').forEach((b) => b.onclick = () => { mode = b.dataset.mode; host.querySelectorAll('[data-mode]').forEach((x) => x.classList.toggle('on', x === b)); render(); });
   q('#cgNew').onclick = () => openProc();
+  q('#cgRec').onclick = () => openRec();
   q('#cgReg').onclick = () => openRegistrar();
   q('#cgPh78').onchange = (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void fromPhoto(f, '078'); };
   q('#cgPh79').onchange = (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void fromPhoto(f, '079'); };
@@ -393,6 +540,109 @@ export function mountCongelado(host, api) {
     }, 'Anular');
   }
 
+  /* ── Recepciones de cereza ── */
+  const recs = () => recState(events);
+  function openRec(edit) {
+    const a = edit || {};
+    const grid = (list) => `<div class="nx-dgrid cg-rgrid">${list.map(([k, l]) => num(k, l, a[k], '%')).join('')}</div>`;
+    openDialog(`<h3>${edit ? 'Corregir recepción' : 'Nueva recepción de cereza'}</h3>
+      <div class="nx-dgrid">${inp('productor', 'Productor', a.productor, 'required placeholder="ej. El Porvenir"')}${inp('fecha', 'Fecha', a.fecha || today(), 'type="date" required')}${inp('hora', 'Hora', a.hora || nowHM(), 'type="time"')}${num('brix', '°Brix', a.brix, '°')}</div>
+      <details class="cg-more" ${a.camion || a.guia || a.kilos || a.variedad || a.tipo ? 'open' : ''}><summary>Camión, guía, kilos y variedad <small>(opcional)</small></summary><div class="nx-dgrid">${inp('camion', 'N° camión', a.camion)}${inp('guia', 'N° guía', a.guia)}${num('kilos', 'Kilos', a.kilos, 'kg')}${inp('variedad', 'Variedad', a.variedad)}${inp('tipo', 'Tipo', a.tipo, 'placeholder="ej. Precalibre"')}</div></details>
+      <p class="nx-sec">Calibres (%) <em class="cg-sum" data-sum="cal"></em></p>${grid(REC_CAL.map(([k, l]) => [k, l + ' mm']))}
+      <p class="nx-sec">Pedicelo (%) <em class="cg-sum" data-sum="ped"></em></p>${grid(REC_PED)}
+      <p class="nx-sec">Color (%) <em class="cg-sum" data-sum="col"></em></p>${grid(REC_COLOR)}
+      <p class="nx-sec">Defectos (%) <small class="nx-muted">deja en blanco lo que no se midió</small></p>${grid(REC_DEF)}
+      <label class="nx-f"><span>Observación</span><textarea name="obs" rows="2" maxlength="600">${esc(a.obs || '')}</textarea></label>${motivoField(edit)}`, async (fd) => {
+      const d = pick(fd, REC_KEYS);
+      if (!d.productor) throw new Error('Falta el productor.');
+      const ev = await push('recepcion', REC_PROC, d, needMotivo(fd, edit));
+      recSel = ev?.id || ''; mode = 'recep'; host.querySelectorAll('[data-mode]').forEach((x) => x.classList.toggle('on', x.dataset.mode === 'recep'));
+      const R = recResumen(d);
+      if (R.gerencia) setTimeout(() => alertaAccion(`Brix ${fmt(R.brix)}°`, 'Brix de 16° o más.', 'Avisa a Gerencia y registra su decisión en la recepción.'), 50);
+    }, edit ? 'Guardar corrección' : 'Guardar recepción');
+    const f = form();
+    const sums = () => {
+      for (const [k, list] of [['cal', REC_CAL], ['ped', REC_PED], ['col', REC_COLOR]]) {
+        const vals = list.map(([n]) => cgNum(f.elements[n]?.value)).filter((v) => v !== null);
+        const el = f.querySelector(`[data-sum="${k}"]`); if (!el) continue;
+        const t = vals.reduce((s, v) => s + v, 0);
+        el.textContent = vals.length ? `suma ${fmt(t)}%` : ''; el.className = 'cg-sum ' + (!vals.length ? '' : Math.abs(t - 100) <= 0.6 ? 'ok' : 'warn');
+      }
+    };
+    f.addEventListener('input', sums); sums();
+  }
+  function recHtml() {
+    const list = recs(), w = W();
+    if (!list.length) return `<section class="nx-card cg-rempty"><span>🍒</span><h3>Aún no hay recepciones</h3><p>Toca <b>＋ Nueva recepción</b> y anota calibres, pedicelo, color y defectos. Después la descargas como imagen para WhatsApp.</p>${w ? '<button type="button" class="nx-btn nx-primary" id="cgRecAdd">＋ Nueva recepción</button>' : ''}</section>`;
+    const r = list.find((x) => x.id === recSel) || list[0]; recSel = r.id;
+    const R = recResumen(r);
+    const byDay = list.reduce((m, x) => ((m[x.fecha || '—'] ||= []).push(x), m), {});
+    const side = Object.entries(byDay).slice(0, 30).map(([d, xs]) => `<div class="nx-plh">${esc(dmy(d))} <span>${xs.length}</span></div>${xs.map((x) => { const S = recResumen(x); return `<button type="button" class="nx-proc ${x.id === r.id ? 'on' : ''}" data-rec="${esc(x.id)}"><b>${esc(x.productor || '—')}</b><span>${esc(hhmm(x.hora) || '')}${x.camion ? ' · Camión ' + esc(x.camion) : ''}${S.brix !== null ? ' · ' + fmt(S.brix) + '°Bx' : ''}</span><em class="${S.gerencia && !x.decision ? 'bad' : ''}">${S.top ? 'Cal. ' + esc(S.top[1]) : ''}${S.conDef[0] ? ' · ' + esc(S.conDef[0][1]) + ' ' + fmt(S.conDef[0][2]) + '%' : ''}</em></button>`; }).join('')}`).join('');
+    const max = Math.max(...R.cal.map((c) => c[2]), 1), dmax = Math.max(...R.conDef.map((d) => d[2]), 1);
+    const ger = R.gerencia ? `<div class="cg-ger">${r.decision ? `<b>${r.decision.decision === 'aprobado' ? '✔ Aprobado' : '✘ Rechazado'} por Gerencia</b><span>${esc(r.decision.autoriza || '')}${r.decision.motivo ? ' · ' + esc(r.decision.motivo) : ''}</span>` : `<b>Brix ${fmt(R.brix)}° (16° o más): decide Gerencia</b>${w ? `<button type="button" class="nx-btn" data-recger="${esc(r.id)}">Registrar decisión</button>` : ''}`}</div>` : '';
+    return `<div class="nx-layout"><aside class="nx-procs">${side}</aside><div>
+      <section class="nx-card cg-rhead"><div class="cg-rh1"><div><span class="cg-kick">Recepción de cereza</span><h2>${esc(r.productor || '—')}</h2><p>${esc(dmy(r.fecha))}${r.hora ? ' · ' + esc(hhmm(r.hora)) : ''}${[['Camión', r.camion], ['Guía', r.guia], ['Variedad', r.variedad], ['Tipo', r.tipo]].filter(([, v]) => v).map(([l, v]) => ` · ${l} ${esc(v)}`).join('')}${r.kilos ? ` · ${fmt(cgNum(r.kilos), 0)} kg` : ''}</p></div>
+        <div class="cg-brix"><small>°Brix</small><b>${R.brix === null ? '—' : fmt(R.brix)}</b></div></div>${ger}
+        <div class="cg-racts"><button type="button" class="nx-btn nx-primary" data-recimg="${esc(r.id)}">🖼 Imagen para WhatsApp</button>${w ? `<button type="button" class="nx-btn" data-reced="${esc(r.id)}">✎ Corregir</button><button type="button" class="nx-btn" data-recan="${esc(r.id)}">Anular</button>` : ''}</div></section>
+      ${R.cal.length ? `<section class="nx-card"><h3>Calibres <small>%${R.sumCal ? ' · suma ' + fmt(R.sumCal) + '%' : ''}</small></h3><div class="cg-rcal">${R.cal.map(([k, l, v]) => `<div class="${R.top && k === R.top[0] ? 'hot' : ''}${v ? '' : ' z'}"><b>${fmt(v)}%</b><i style="height:${Math.max(3, v / max * 100)}%"></i><span>${esc(l)}</span></div>`).join('')}</div></section>` : ''}
+      <div class="cg-r2">${R.sumPed ? `<section class="nx-card"><h3>Pedicelo</h3>${REC_PED.filter(([k]) => cgNum(r[k]) !== null).map(([k, l]) => `<div class="cg-rbar"><span>${l}</span><div><i style="width:${Math.min(100, cgNum(r[k]))}%"></i></div><b>${fmt(cgNum(r[k]))}%</b></div>`).join('')}</section>` : ''}
+        ${R.sumColor ? `<section class="nx-card"><h3>Color</h3>${REC_COLOR.filter(([k]) => cgNum(r[k]) !== null).map(([k, l]) => `<div class="cg-rbar ${k}"><span>${l}</span><div><i style="width:${Math.min(100, cgNum(r[k]))}%"></i></div><b>${fmt(cgNum(r[k]))}%</b></div>`).join('')}</section>` : ''}</div>
+      ${R.defs.length ? `<section class="nx-card"><h3>Defectos <small>total ${fmt(R.totalDef)}%</small></h3>${R.conDef.map(([, l, v], i) => `<div class="cg-rbar def ${i < 3 ? 'hi' : ''}"><span>${l}</span><div><i style="width:${v / dmax * 100}%"></i></div><b>${fmt(v)}%</b></div>`).join('') || '<p class="nx-muted">Sin defectos.</p>'}${R.sinDef.length ? `<p class="cg-rzero"><b>Sin hallazgos:</b> ${R.sinDef.map(([, l]) => esc(l)).join(' · ')}</p>` : ''}</section>` : ''}
+      ${r.obs ? `<section class="nx-card"><h3>Observación</h3><p>${esc(r.obs)}</p></section>` : ''}
+      <p class="nx-muted">Registró ${esc(r.by || '—')}${r.editado ? ' · editado' : ''}</p></div></div>`;
+  }
+  function bindRec() {
+    const b = q('#cgBody');
+    q('#cgRecAdd') && (q('#cgRecAdd').onclick = () => openRec());
+    b.querySelectorAll('[data-rec]').forEach((x) => x.onclick = () => { recSel = x.dataset.rec; render(); });
+    const find = (id) => recs().find((r) => r.id === id);
+    b.querySelectorAll('[data-reced]').forEach((x) => x.onclick = () => openRec(find(x.dataset.reced)));
+    b.querySelectorAll('[data-recan]').forEach((x) => x.onclick = () => anular({ proceso: REC_PROC }, find(x.dataset.recan), 'recepción'));
+    b.querySelectorAll('[data-recger]').forEach((x) => x.onclick = () => openDecision({ proceso: REC_PROC }, x.dataset.recger));
+    b.querySelectorAll('[data-recimg]').forEach((x) => x.onclick = () => recImagen(find(x.dataset.recimg)));
+  }
+  const fileToDataUrl = (file, maxW = 1400) => new Promise((ok, no) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => { const s = Math.min(1, maxW / img.width), c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', .86)); };
+    img.onerror = () => { URL.revokeObjectURL(url); no(new Error('No se pudo leer la foto.')); };
+    img.src = url;
+  });
+  async function logoDataUrl() {
+    try { const t = await (await fetch('assets/globalfood-logo.svg')).text(); return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(t.replace('<rect width="760" height="190" fill="white"/>', '').replace('fill="#4c4d52"', 'fill="#ffffff"')); } catch { return null; }
+  }
+  let fontUrl = null;
+  async function fontDataUrl() {
+    if (fontUrl) return fontUrl;
+    try { const b = await (await fetch('assets/fonts/anton-sub.woff')).blob(); fontUrl = await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(b); }); } catch { fontUrl = null; }
+    return fontUrl;
+  }
+  function recImagen(r) {
+    if (!r) return;
+    openDialog(`<h3>Imagen para WhatsApp</h3><p class="nx-muted">Si quieres, agrega una foto de la fruta recibida; va grande en la tarjeta. Si no, se arma sin foto.</p>
+      <div class="cg-imgopts"><label class="nx-btn">📷 Agregar foto de la fruta<input type="file" accept="image/*" id="cgRecFoto" data-photo-ui-attached="1" hidden></label><span id="cgRecFotoN" class="nx-muted"></span></div>
+      <div class="cg-imgprev" id="cgRecPrev"><i>Armando la tarjeta…</i></div>`, async () => {
+      if (!png) throw new Error('Espera a que termine de armarse.');
+      const name = `Recepcion cereza ${String(r.productor || '').replace(/[^\wáéíóúñÁÉÍÓÚÑ .-]/g, '')} ${dmy(r.fecha)}.png`;
+      const file = new File([png], name, { type: 'image/png' });
+      if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: name }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
+      if (api.download) api.download(png, name); else { const a = document.createElement('a'); a.href = URL.createObjectURL(png); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+    }, navigator.canShare ? 'Compartir / descargar' : 'Descargar imagen');
+    let png = null, foto = null, logo = null;
+    const build = async () => {
+      png = null; const prev = q('#cgRecPrev'); prev.innerHTML = '<i>Armando la tarjeta…</i>';
+      logo ??= await logoDataUrl();
+      const font = await fontDataUrl();
+      const { svg, w, h } = recCardSvg(r, { foto, logo, font });
+      const img = new Image();
+      await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error('No se pudo dibujar la tarjeta.')); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+      const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0);
+      png = await new Promise((ok) => c.toBlob(ok, 'image/png'));
+      prev.innerHTML = ''; const im = new Image(); im.src = URL.createObjectURL(png); im.alt = 'Vista previa de la tarjeta'; prev.appendChild(im);
+    };
+    q('#cgRecFoto').onchange = async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; try { foto = await fileToDataUrl(f); q('#cgRecFotoN').textContent = '✔ Foto agregada'; await build(); } catch (er) { alert(er.message); } };
+    build().catch((e) => { q('#cgRecPrev').innerHTML = `<b class="bad">${esc(e.message)}</b>`; });
+  }
+
   /* ── Un solo botón: ¿qué vas a registrar? ── */
   function openRegistrar() {
     const p = current();
@@ -412,7 +662,7 @@ export function mountCongelado(host, api) {
       const o = b.dataset.o;
       if (o === 'f78') { dlg().close(); return q('#cgPh78').click(); }
       if (o === 'f79') { dlg().close(); return q('#cgPh79').click(); }
-      ({ tina: () => openTina(p), pt: () => openPt(p), peso: () => openPeso(p), ref: () => openRefuerzo(p), mp: () => openMp(p) })[o]();
+      ({ tina: () => openTina(p), pt: () => openPt(p), peso: () => openPeso(p), ref: () => openRefuerzo(p), mp: () => openRec() })[o]();
     });
   }
   /** Resumen de hoy para la portada. */
@@ -594,7 +844,7 @@ export function mountCongelado(host, api) {
     fbSelect(box, fb.sel, p);
   }
   function update3d(p) {
-    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261211-11'; document.head.appendChild(l); }
+    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261212-1'; document.head.appendChild(l); }
     if (!hasWebGL) {
       const box = q('#cg3d'); box._p = p;
       if (!box.querySelector('#c3sView')) fbMount(box, p);
@@ -606,8 +856,8 @@ export function mountCongelado(host, api) {
     v3loading = true;
     const box = q('#cg3d');
     (async () => {
-      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261211-11')).text();
-      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261211-11']) await loadScript(src);
+      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261212-1')).text();
+      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261212-1']) await loadScript(src);
       window.CG3D_MOUNT();
       v3 = true; window.CG3D_LIVE?.(estadosTinas(current()));
     })().catch((e) => {
@@ -629,6 +879,7 @@ export function mountCongelado(host, api) {
     q('#cgActs').hidden = !W();
     update3d(procs.find((x) => x.proceso === sel) || procs[0]);
     const body = q('#cgBody');
+    if (mode === 'recep') { body.innerHTML = recHtml(); bindRec(); return; }
     if (mode === 'guia') { body.innerHTML = guiaHtml(); bindGuia(); return; }
     if (mode === 'spec') { body.innerHTML = specHtml(); return; }
     const p = procs.find((x) => x.proceso === sel) || procs[0];
@@ -643,7 +894,8 @@ export function mountCongelado(host, api) {
   }
   function procHtml(p) {
     const h = p.head, w = W();
-    const sub = [['pt', `Producto terminado · ${p.pt.length}`], ['tinas', `Tinas · ${p.tinas.length}`], ['mp', `Recepción MP · ${p.mp.length}`]];
+    const sub = [['tinas', `Tinas · ${p.tinas.length}`], ['pt', `Producto terminado · ${p.pt.length}`], ...(p.mp.length ? [['mp', `Recepción (formato antiguo) · ${p.mp.length}`]] : [])];
+    if (tab === 'mp' && !p.mp.length) tab = 'tinas';
     return `<div class="nx-card nx-head cg-head"><div class="nx-id"><span>Día de proceso</span><b>${esc(dmy(h.fecha))}</b>${w ? '<button type="button" class="nx-link" id="cgEditProc">✎ Editar datos</button>' : ''}</div>
       <dl class="cg-dl"><div><dt>Cliente</dt><dd>${esc(h.cliente || '—')}</dd></div><div><dt>Producto</dt><dd>${esc(h.producto || '—')}</dd></div><div><dt>Lote cliente</dt><dd>${esc(h.loteCliente || '—')}</dd></div><div><dt>Lote interno</dt><dd>${esc(h.loteInterno || '—')}</dd></div><div><dt>Envasado</dt><dd>${esc(dmy(h.fechaEnvasado) || '—')}</dd></div><div><dt>Vencimiento</dt><dd>${esc(dmy(h.fechaVencimiento) || '—')}</dd></div></dl>
       <div class="cg-dl-actions"><button type="button" class="nx-btn" data-x="078">⬇ Excel RG-CL-078</button><button type="button" class="nx-btn" data-x="079">⬇ Excel RG-CL-079</button><button type="button" class="nx-btn nx-dark" data-x="pdf">⬇ Informe PDF</button></div></div>
