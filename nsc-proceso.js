@@ -587,7 +587,7 @@ export function mountNsc(host, api) {
       const b = ev.currentTarget, t = b.textContent; b.disabled = true; b.textContent = 'Armando Excel…';
       try {
         const JSZip = api.JSZip?.() || window.JSZip; if (!JSZip) throw new Error('Falta el componente de Excel; recarga la página.');
-        const bytes = await (await fetch('assets/nsc/TEMPLATE_RG-CL-044.xlsx?v=20261212-7')).arrayBuffer();
+        const bytes = await (await fetch('assets/nsc/TEMPLATE_RG-CL-044.xlsx?v=20261212-8')).arrayBuffer();
         const partes = Math.max(1, Math.ceil(p.impurezas.length / RG044_FILAS));
         for (let i = 0; i < partes; i++) {
           const out = await buildRg044(bytes, p, JSZip, i);
