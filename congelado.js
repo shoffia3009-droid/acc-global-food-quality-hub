@@ -151,6 +151,63 @@ export function cgPtCardSvg(head = {}, a = {}, { foto = null, logo = null, font 
     <rect width="${W}" height="${H}" fill="#f2efea"/>${parts.join('')}</svg>` };
 }
 
+
+/** Tarjeta (1080 px) de una revisión de carozo por descarozadora. */
+export function cgCaroCardSvg(head = {}, r = {}, { foto = null, logo = null, font = null, ejemplo = false } = {}) {
+  const W = 1080, P = 54, O = '#f26522', RED = '#e8213f', INK = '#121212';
+  const x = (s) => esc(s), f0 = (n) => fmt(n, 1);
+  const HF = "AntonCard,Impact,'Arial Black',sans-serif", TF = "'Segoe UI',Roboto,Arial,sans-serif";
+  const T = (tx, ty, s, size, { fam = TF, w = 800, fill = INK, anchor = 'start', ls = 0 } = {}) => `<text x="${tx}" y="${ty}" font-family="${fam}" font-weight="${w}" font-size="${size}" fill="${fill}" text-anchor="${anchor}" letter-spacing="${ls}">${s}</text>`;
+  const ds = [1, 2, 3, 4, 5].map((n) => ({ n, v: cgNum(r['d' + n]) }));
+  const med = ds.filter((d) => d.v !== null), tot = med.reduce((s, d) => s + d.v, 0), mx = Math.max(...med.map((d) => d.v), 0);
+  const parts = []; let y = 0; const HH = 760;
+  parts.push(foto ? `<image href="${foto}" x="0" y="0" width="${W}" height="${HH}" preserveAspectRatio="xMidYMid slice"/>` : `<rect width="${W}" height="${HH}" fill="url(#ice)"/><circle cx="${W * .8}" cy="${HH * .35}" r="400" fill="url(#glow)"/>`);
+  parts.push(`<rect width="${W}" height="${HH}" fill="url(#shade)"/>`);
+  parts.push(logo ? `<image href="${logo}" x="${P}" y="46" height="64" width="260" preserveAspectRatio="xMinYMid meet"/>` : T(P, 92, 'ACC Global Food', 36, { fill: '#fff' }));
+  parts.push(`<rect x="${W - P - 380}" y="50" width="380" height="58" rx="29" fill="#0b1d2a" fill-opacity=".72" stroke="#bfe8ff" stroke-opacity=".7" stroke-width="2"/>${T(W - P - 190, 89, '❄  CEREZA CONGELADA', 23, { fill: '#dff4ff', anchor: 'middle', ls: 3 })}`);
+  if (ejemplo) parts.push(`<rect x="${P}" y="140" width="190" height="50" rx="25" fill="${O}"/>${T(P + 95, 174, 'EJEMPLO', 24, { fill: '#fff', anchor: 'middle', ls: 4 })}`);
+  parts.push(`<rect x="${P}" y="${HH - 352}" width="10" height="44" fill="${O}"/>${T(P + 26, HH - 318, 'CONTROL DE PROCESO', 30, { fill: '#fff', ls: 5 })}
+    ${T(P - 4, HH - 196, 'REVISIÓN', 116, { fam: HF, w: 400, fill: '#fff' })}${T(P - 4, HH - 90, 'DE CAROZO', 116, { fam: HF, w: 400, fill: O })}
+    ${T(P, HH - 34, [dmy(head.fecha || r.fecha), r.hora ? hhmm(r.hora) + ' h' : '', head.cliente].filter(Boolean).map(x).join('  ·  '), 32, { fill: '#e8e8e8', ls: 1 })}`);
+  const gx = W - P - 140, gy = HH - 220;
+  parts.push(`<circle cx="${gx}" cy="${gy}" r="140" fill="#0d0d0d" fill-opacity=".62"/><circle cx="${gx}" cy="${gy}" r="114" fill="none" stroke="${O}" stroke-width="12"/>${T(gx, gy + 28, f0(tot), 104, { fam: HF, w: 400, fill: '#fff', anchor: 'middle' })}${T(gx, gy + 70, 'CAROZOS EN TOTAL', 17, { fill: '#ffd7c2', anchor: 'middle', ls: 2 })}`);
+  y = HH; parts.push(`<rect x="0" y="${y}" width="${W}" height="12" fill="${O}"/>`); y += 12 + 44;
+  parts.push(`<rect x="${P}" y="${y}" width="12" height="44" rx="3" fill="${O}"/>${T(P + 28, y + 40, 'CAROZO POR DESCAROZADORA', 48, { fam: HF, w: 400 })}${T(W - P, y + 38, 'unidades', 24, { fill: '#8a8a8a', anchor: 'end', w: 700 })}`); y += 80;
+  // 5 columnas grandes
+  const cw = (W - 2 * P - 4 * 16) / 5, ch = 470;
+  ds.forEach((d, i) => {
+    const cx = P + i * (cw + 16), hot = d.v !== null && d.v === mx && mx > 0, none = d.v === null;
+    const bh = none ? 0 : Math.max(10, (d.v / Math.max(mx, 1)) * 230);
+    parts.push(`<rect x="${cx}" y="${y}" width="${cw}" height="${ch}" rx="26" fill="${hot ? 'url(#rg)' : '#fff'}"/>
+      ${T(cx + cw / 2, y + 60, `D${d.n}`, 44, { fam: HF, w: 400, fill: hot ? '#fff' : INK, anchor: 'middle' })}${T(cx + cw / 2, y + 92, 'DESCAROZADORA', 13, { fill: hot ? '#ffe3e7' : '#9a9a9a', anchor: 'middle', ls: 1 })}
+      <rect x="${cx + cw * .22}" y="${y + 120}" width="${cw * .56}" height="230" rx="14" fill="${hot ? '#ffffff' : '#f1f1f1'}" fill-opacity="${hot ? .22 : 1}"/>
+      ${none ? '' : `<rect x="${cx + cw * .22}" y="${y + 350 - bh}" width="${cw * .56}" height="${bh}" rx="14" fill="${hot ? '#fff' : d.v ? '#262626' : '#cfcfcf'}"/>`}
+      ${T(cx + cw / 2, y + 430, none ? '—' : f0(d.v), 64, { fam: HF, w: 400, fill: hot ? '#fff' : none ? '#bdbdbd' : INK, anchor: 'middle' })}`);
+  });
+  y += ch + 24;
+  if (mx > 0) {
+    const peores = med.filter((d) => d.v === mx).map((d) => 'D' + d.n).join(', ');
+    parts.push(`<rect x="${P}" y="${y}" width="${W - 2 * P}" height="96" rx="26" fill="${INK}"/>${T(P + 32, y + 60, `Mayor carozo: <tspan fill="${O}">${peores} · ${f0(mx)} un</tspan>`, 32, { fill: '#fff' })}${T(W - P - 32, y + 60, `${med.length} de 5 revisadas`, 24, { fill: '#bdbdbd', anchor: 'end', w: 600 })}`);
+    y += 96 + 24;
+  }
+  if (r.obs) {
+    const words = String(r.obs).split(/\s+/), lines = []; let ln = '';
+    for (const w of words) { if ((ln + ' ' + w).length > 58) { lines.push(ln); ln = w; } else ln = ln ? ln + ' ' + w : w; } if (ln) lines.push(ln);
+    const h = 96 + lines.length * 40;
+    parts.push(`<rect x="${P}" y="${y}" width="${W - 2 * P}" height="${h}" rx="26" fill="#fff7f1" stroke="#f9d2bb" stroke-width="2"/>${T(P + 32, y + 56, 'OBSERVACIÓN', 22, { fill: '#c05a1c', ls: 3 })}${lines.map((l, i) => T(P + 32, y + 100 + i * 40, x(l), 28, { w: 600, fill: '#333' })).join('')}`);
+    y += h + 24;
+  }
+  y += 16;
+  parts.push(`<rect x="0" y="${y}" width="${W}" height="110" fill="${INK}"/><rect x="0" y="${y}" width="${W}" height="6" fill="${O}"/>${T(P, y + 66, `Registró: ${x(String(r.by || '—').replace(/\s*✍$/, ''))}`, 24, { fill: '#bdbdbd', w: 600 })}${T(W - P, y + 66, 'ACC GLOBAL FOOD · CALIDAD', 24, { fill: O, anchor: 'end', ls: 2 })}`);
+  const H = y + 110;
+  return { w: W, h: H, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${font ? `<style>@font-face{font-family:AntonCard;src:url(${font}) format('woff')}</style>` : ''}<defs>
+    <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset=".35" stop-color="#000" stop-opacity=".05"/><stop offset=".6" stop-color="#000" stop-opacity=".5"/><stop offset="1" stop-color="#000" stop-opacity=".93"/></linearGradient>
+    <linearGradient id="ice" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0e2433"/><stop offset=".6" stop-color="#141618"/><stop offset="1" stop-color="#2a1208"/></linearGradient>
+    <radialGradient id="glow"><stop offset="0" stop-color="${O}" stop-opacity=".8"/><stop offset="1" stop-color="${O}" stop-opacity="0"/></radialGradient>
+    <linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff3b55"/><stop offset="1" stop-color="#a50f23"/></linearGradient></defs>
+    <rect width="${W}" height="${H}" fill="#f2efea"/>${parts.join('')}</svg>` };
+}
+
 /* ── Carga por foto de las planillas en papel (Gemini, igual que NSC): se revisa antes de guardar ── */
 const PT_KEYS = ['linea', 'hora', 'brix', 'tcaja', ...CG_PT.map(([k]) => k)];
 export const CG_OCR_078 = `Eres un digitador de control de calidad. La imagen es la planilla RG-CL-078 «Registro calidad producto terminado cereza congelada», llenada a mano. Puede venir girada.
@@ -1046,7 +1103,7 @@ export function mountCongelado(host, api) {
     fbSelect(box, fb.sel, p);
   }
   function update3d(p) {
-    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261212-8'; document.head.appendChild(l); }
+    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261212-9'; document.head.appendChild(l); }
     if (!hasWebGL) {
       const box = q('#cg3d'); box._p = p;
       if (!box.querySelector('#c3sView')) fbMount(box, p);
@@ -1058,8 +1115,8 @@ export function mountCongelado(host, api) {
     v3loading = true;
     const box = q('#cg3d');
     (async () => {
-      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261212-8')).text();
-      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261212-8']) await loadScript(src);
+      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261212-9')).text();
+      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261212-9']) await loadScript(src);
       window.CG3D_MOUNT();
       v3 = true; window.CG3D_LIVE?.(estadosTinas(current()));
     })().catch((e) => {
@@ -1143,7 +1200,7 @@ export function mountCongelado(host, api) {
     const max = Math.max(...tot, 1), peor = tot.indexOf(Math.max(...tot));
     return `${w ? `<div class="cg-add"><button type="button" class="nx-btn nx-primary" id="cgAddCaro">+ Revisión de carozo</button></div>` : ''}
       ${rows.length ? `<section class="nx-card"><h3>Carozo por descarozadora <small>total del día · ${rows.length} revisión(es)</small></h3><div class="cg-dz">${DESC.map((n, i) => `<div class="${i === peor && tot[i] > 0 ? 'hot' : ''}"><b>${fmt(tot[i])}</b><i style="height:${Math.max(4, tot[i] / max * 100)}%"></i><span>D${n}</span><small>${revis[i]} rev.</small></div>`).join('')}</div></section>
-      <section class="nx-card"><h3>Revisiones</h3><div class="nx-tablewrap"><table class="nx-table"><thead><tr><th>Hora</th>${DESC.map((n) => `<th>D${n}</th>`).join('')}<th>Total</th><th>Observación</th><th>Registró</th><th></th></tr></thead><tbody>${rows.map((r) => { const t = DESC.reduce((s, n) => s + (cgNum(r['d' + n]) ?? 0), 0); return `<tr><td>${esc(hhmm(r.hora))}</td>${DESC.map((n) => `<td>${cgNum(r['d' + n]) === null ? '—' : fmt(cgNum(r['d' + n]))}</td>`).join('')}<td><b>${fmt(t)}</b></td><td>${esc(r.obs || '')}</td><td class="nx-muted">${esc(r.by || '')}${r.editado ? ' · editado' : ''}</td><td>${w ? `<button type="button" class="nx-link" data-caroed="${esc(r.id)}">Corregir</button> <button type="button" class="nx-link bad" data-caroan="${esc(r.id)}">Anular</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div></section>`
+      <section class="nx-card"><h3>Revisiones</h3><div class="nx-tablewrap"><table class="nx-table"><thead><tr><th>Hora</th>${DESC.map((n) => `<th>D${n}</th>`).join('')}<th>Total</th><th>Observación</th><th>Registró</th><th></th></tr></thead><tbody>${rows.map((r) => { const t = DESC.reduce((s, n) => s + (cgNum(r['d' + n]) ?? 0), 0); return `<tr><td>${esc(hhmm(r.hora))}</td>${DESC.map((n) => `<td>${cgNum(r['d' + n]) === null ? '—' : fmt(cgNum(r['d' + n]))}</td>`).join('')}<td><b>${fmt(t)}</b></td><td>${esc(r.obs || '')}</td><td class="nx-muted">${esc(r.by || '')}${r.editado ? ' · editado' : ''}</td><td><button type="button" class="nx-link" data-caroimg="${esc(r.id)}">🖼 Imagen</button> ${w ? `<button type="button" class="nx-link" data-caroed="${esc(r.id)}">Corregir</button> <button type="button" class="nx-link bad" data-caroan="${esc(r.id)}">Anular</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div></section>`
       : '<section class="nx-card"><p class="nx-muted">Sin revisiones de carozo en este día. Toca «+ Revisión de carozo» y anota cuántos carozos tiene cada descarozadora.</p></section>'}`;
   }
   function tinasHtml(p) {
@@ -1172,6 +1229,7 @@ export function mountCongelado(host, api) {
     q('#cgAddTina') && (q('#cgAddTina').onclick = () => openTina(p));
     q('#cgAddRef') && (q('#cgAddRef').onclick = () => openRefuerzo(p));
     q('#cgAddCaro') && (q('#cgAddCaro').onclick = () => openCarozo(p));
+    b.querySelectorAll('[data-caroimg]').forEach((x) => x.onclick = () => { const r = p.carozos.find((c) => c.id === x.dataset.caroimg); if (r) imagenDialog(`Revision carozo ${dmy(p.head.fecha)}${r.hora ? ' ' + hhmm(r.hora).replace(':', 'h') : ''}`, (o) => cgCaroCardSvg(p.head, r, o)); });
     b.querySelectorAll('[data-caroed]').forEach((x) => x.onclick = () => openCarozo(p, p.carozos.find((r) => r.id === x.dataset.caroed)));
     b.querySelectorAll('[data-caroan]').forEach((x) => x.onclick = () => anular(p, p.carozos.find((r) => r.id === x.dataset.caroan), 'revisión de carozo'));
     q('#cgAddMp') && (q('#cgAddMp').onclick = () => openMp(p));
