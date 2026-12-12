@@ -18,7 +18,7 @@ export const CG_PT = [
   // [clave, etiqueta, corta, límite, tipo: 'max' | 'min' | null, unidad]
   ['cal20', 'Calibre > 20 mm', '>20', 95, 'min', '%'], ['pedicelo', 'Pedicelo', 'Pedic.', 5, 'max', 'un'], ['carozo', 'Carozo', 'Carozo', 3, 'max', 'un'],
   ['color', 'Desviación de color', 'Color', 10, 'max', '%'], ['sobremaduro', 'Sobremaduro', 'Sobrem.', 4, 'max', '%'], ['inmaduro', 'Inmaduro', 'Inmad.', 4, 'max', '%'],
-  ['podrida', 'Fruta podrida', 'Podrida %', null, null, '%'], ['podridaUn', 'Fruta podrida (unidades en 13,2 kg)', 'Podrida un', 8, 'max', 'un'], ['mellizas', 'Mellizas', 'Mellizas', 1, 'max', '%'], ['oxidado', 'Oxidado', 'Oxidado', null, null, '%'],
+  ['podrida', 'Fruta podrida', 'Podrida %', null, null, '%'], ['podridaUn', 'Fruta podrida (unidades por caja de 30 lb)', 'Podrida un', 8, 'max', 'un'], ['mellizas', 'Mellizas', 'Mellizas', 1, 'max', '%'], ['oxidado', 'Oxidado', 'Oxidado', null, null, '%'],
   ['aplastado', 'Aplastado y partido', 'Aplast.', 2, 'max', '%'], ['otros', 'Otros daños', 'Otros', 1, 'max', '%']
 ];
 export const CG_CAJA_KG = 13.6;
@@ -83,6 +83,72 @@ export function cgPtEval(a) {
   for (const [k, l, , lim, tipo] of CG_PT) { const v = cgNum(a[k]); if (v === null || !tipo) continue; if (tipo === 'max' ? v > lim : v < lim) fuera.push(k); }
   return fuera;
 }
+
+/** Tarjeta (1080 px) de una muestra de producto terminado, comparada con la ficha (CG_PT). */
+export function cgPtCardSvg(head = {}, a = {}, { foto = null, logo = null, font = null } = {}) {
+  const W = 1080, P = 54, O = '#f26522', RED = '#e8213f', GREEN = '#1f9d55', INK = '#121212';
+  const x = (s) => esc(s), f1 = (n) => fmt(n, 1);
+  const HF = "AntonCard,Impact,'Arial Black',sans-serif", TF = "'Segoe UI',Roboto,Arial,sans-serif";
+  const T = (tx, ty, s, size, { fam = TF, w = 800, fill = INK, anchor = 'start', ls = 0 } = {}) => `<text x="${tx}" y="${ty}" font-family="${fam}" font-weight="${w}" font-size="${size}" fill="${fill}" text-anchor="${anchor}" letter-spacing="${ls}">${s}</text>`;
+  const fuera = new Set(cgPtEval(a));
+  const items = CG_PT.filter(([, , , lim]) => lim !== null).map(([k, l, , lim, tipo, u]) => ({ k, l: k === 'podridaUn' ? 'Fruta podrida' : k === 'cal20' ? 'Calibre sobre 20 mm' : l, lim, tipo, u, v: cgNum(a[k]) }));
+  const med = items.filter((i) => i.v !== null), sin = items.filter((i) => i.v === null), malos = med.filter((i) => fuera.has(i.k));
+  const parts = []; let y = 0;
+  const HH = 860;
+  parts.push(foto ? `<image href="${foto}" x="0" y="0" width="${W}" height="${HH}" preserveAspectRatio="xMidYMid slice"/>` : `<rect width="${W}" height="${HH}" fill="url(#ice)"/><circle cx="${W * .78}" cy="${HH * .38}" r="420" fill="url(#glow)"/>`);
+  parts.push(`<rect width="${W}" height="${HH}" fill="url(#shade)"/><rect width="${W}" height="330" fill="url(#topfrost)"/>`);
+  parts.push(logo ? `<image href="${logo}" x="${P}" y="46" height="64" width="260" preserveAspectRatio="xMinYMid meet"/>` : T(P, 92, 'ACC Global Food', 36, { fill: '#fff' }));
+  parts.push(`<rect x="${W - P - 380}" y="50" width="380" height="58" rx="29" fill="#0b1d2a" fill-opacity=".72" stroke="#bfe8ff" stroke-opacity=".7" stroke-width="2"/>${T(W - P - 190, 89, '❄  CEREZA CONGELADA', 23, { fill: '#dff4ff', anchor: 'middle', ls: 3 })}`);
+  parts.push(`<rect x="${P}" y="${HH - 372}" width="10" height="44" fill="${O}"/>${T(P + 26, HH - 338, 'CONTROL DE PROCESO', 34, { fill: '#fff', ls: 6 })}
+    ${T(P - 4, HH - 210, 'PRODUCTO', 120, { fam: HF, w: 400, fill: '#fff' })}${T(P - 4, HH - 100, 'TERMINADO', 120, { fam: HF, w: 400, fill: O })}
+    ${T(P, HH - 40, [dmy(head.fecha || a.fecha), a.hora ? hhmm(a.hora) + ' h' : '', head.cliente].filter(Boolean).map(x).join('  ·  '), 34, { fill: '#e8e8e8', ls: 1 })}`);
+  // sello de resultado
+  const sx = W - P - 150, sy = HH - 230, ok = !malos.length;
+  parts.push(`<circle cx="${sx}" cy="${sy}" r="150" fill="#0d0d0d" fill-opacity=".62"/><circle cx="${sx}" cy="${sy}" r="122" fill="none" stroke="${ok ? GREEN : RED}" stroke-width="14"/>
+    ${T(sx, sy + 26, ok ? '✔' : String(malos.length), 96, { fam: HF, w: 400, fill: ok ? '#7be0a5' : '#ff6b81', anchor: 'middle' })}${T(sx, sy + 72, ok ? 'EN NORMA' : malos.length === 1 ? 'FUERA DE NORMA' : 'FUERA DE NORMA', 20, { fill: '#fff', anchor: 'middle', ls: 3 })}`);
+  y = HH; parts.push(`<rect x="0" y="${y}" width="${W}" height="12" fill="${O}"/>`); y += 12;
+  if (malos.length) {
+    parts.push(`<rect x="0" y="${y}" width="${W}" height="104" fill="#b3121c"/>${T(W / 2, y + 66, `${malos.map((i) => i.l.toUpperCase()).join(' · ')} SOBRE EL LÍMITE`, malos.length > 2 ? 28 : 36, { fam: HF, w: 400, fill: '#fff', anchor: 'middle', ls: 1 })}`);
+    y += 104;
+  }
+  y += 44;
+  parts.push(`<rect x="${P}" y="${y}" width="12" height="44" rx="3" fill="${O}"/>${T(P + 28, y + 40, 'RESULTADOS DE LA MUESTRA', 50, { fam: HF, w: 400 })}`); y += 80;
+  // tarjetas de parámetros, 2 por fila
+  const cw = (W - 2 * P - 20) / 2, ch = 210;
+  med.forEach((i, n) => {
+    const cx = P + (n % 2) * (cw + 20), cy = y + Math.floor(n / 2) * (ch + 20), bad = fuera.has(i.k), c = bad ? RED : GREEN;
+    const unit = i.u === 'un' ? ' un' : '%', lim = `${i.tipo === 'min' ? 'mín.' : 'máx.'} ${f1(i.lim)}${unit}`;
+    const scale = i.tipo === 'min' ? 100 : Math.max(i.lim * 2, i.v * 1.1, 1), bw = cw - 64, fill = Math.min(1, i.v / scale), mark = Math.min(1, i.lim / scale);
+    parts.push(`<rect x="${cx}" y="${cy}" width="${cw}" height="${ch}" rx="28" fill="${bad ? 'url(#rg)' : '#fff'}"/>
+      ${T(cx + 32, cy + 52, x(i.l).toUpperCase(), 20, { fill: bad ? '#ffe3e7' : '#8a8a8a', ls: 2 })}
+      ${T(cx + 30, cy + 132, `${f1(i.v)}<tspan font-size="44">${i.u === 'un' ? ' un' : '%'}</tspan>`, 84, { fam: HF, w: 400, fill: bad ? '#fff' : INK })}
+      ${T(cx + cw - 32, cy + 128, lim, 24, { fill: bad ? '#fff' : '#8a8a8a', anchor: 'end', w: 700 })}
+      <rect x="${cx + 32}" y="${cy + 160}" width="${bw}" height="14" rx="7" fill="${bad ? '#ffffff' : '#eeeeee'}" fill-opacity="${bad ? .3 : 1}"/><rect x="${cx + 32}" y="${cy + 160}" width="${(bw * fill).toFixed(0)}" height="14" rx="7" fill="${bad ? '#fff' : c}"/>
+      <rect x="${(cx + 32 + bw * mark - 2).toFixed(0)}" y="${cy + 152}" width="4" height="30" rx="2" fill="${bad ? '#fff' : O}"/>`);
+  });
+  y += Math.ceil(med.length / 2) * (ch + 20) + 10;
+  if (sin.length) {
+    const rows = []; let line = [], lw = 0;
+    for (const i of sin) { const w = i.l.length * 13 + 46; if (lw + w > W - 2 * P - 64) { rows.push(line); line = []; lw = 0; } line.push([i.l, w]); lw += w + 10; }
+    if (line.length) rows.push(line);
+    const h = 80 + rows.length * 56;
+    parts.push(`<rect x="${P}" y="${y}" width="${W - 2 * P}" height="${h}" rx="28" fill="#ececec"/>${T(P + 32, y + 50, 'SIN DATO EN ESTA MUESTRA', 22, { fill: '#777', ls: 3 })}`);
+    rows.forEach((ln, ri) => { let xx = P + 32; ln.forEach(([c, w]) => { parts.push(`<rect x="${xx}" y="${y + 72 + ri * 56}" width="${w}" height="42" rx="21" fill="#fff"/>${T(xx + w / 2, y + 101 + ri * 56, x(c), 21, { fill: '#666', anchor: 'middle' })}`); xx += w + 10; }); });
+    y += h + 24;
+  }
+  parts.push(T(P, y + 30, 'Límites de la ficha técnica de producto terminado · pedicelo, carozo y fruta podrida por caja de 30 lb', 20, { fill: '#8a8a8a', w: 600 }));
+  y += 70;
+  parts.push(`<rect x="0" y="${y}" width="${W}" height="110" fill="${INK}"/><rect x="0" y="${y}" width="${W}" height="6" fill="${O}"/>${T(P, y + 66, `Registró: ${x(String(a.by || '—').replace(/\s*✍$/, ''))}`, 24, { fill: '#bdbdbd', w: 600 })}${T(W - P, y + 66, 'ACC GLOBAL FOOD · CALIDAD', 24, { fill: O, anchor: 'end', ls: 2 })}`);
+  const H = y + 110;
+  return { w: W, h: H, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${font ? `<style>@font-face{font-family:AntonCard;src:url(${font}) format('woff')}</style>` : ''}<defs>
+    <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset=".35" stop-color="#000" stop-opacity=".05"/><stop offset=".6" stop-color="#000" stop-opacity=".5"/><stop offset="1" stop-color="#000" stop-opacity=".93"/></linearGradient>
+    <linearGradient id="topfrost" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfefff" stop-opacity=".28"/><stop offset="1" stop-color="#cfefff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="ice" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0e2433"/><stop offset=".6" stop-color="#141618"/><stop offset="1" stop-color="#2a1208"/></linearGradient>
+    <radialGradient id="glow"><stop offset="0" stop-color="${O}" stop-opacity=".8"/><stop offset="1" stop-color="${O}" stop-opacity="0"/></radialGradient>
+    <linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff3b55"/><stop offset="1" stop-color="#a50f23"/></linearGradient></defs>
+    <rect width="${W}" height="${H}" fill="#f2efea"/>${parts.join('')}</svg>` };
+}
+
 /* ── Carga por foto de las planillas en papel (Gemini, igual que NSC): se revisa antes de guardar ── */
 const PT_KEYS = ['linea', 'hora', 'brix', 'tcaja', ...CG_PT.map(([k]) => k)];
 export const CG_OCR_078 = `Eres un digitador de control de calidad. La imagen es la planilla RG-CL-078 «Registro calidad producto terminado cereza congelada», llenada a mano. Puede venir girada.
@@ -648,13 +714,13 @@ export function mountCongelado(host, api) {
     try { const b = await (await fetch('assets/fonts/anton-sub.woff')).blob(); fontUrl = await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(b); }); } catch { fontUrl = null; }
     return fontUrl;
   }
-  function recImagen(r) {
-    if (!r) return;
+  function recImagen(r) { if (r) imagenDialog(`Recepcion cereza ${String(r.productor || '').replace(/[^\wáéíóúñÁÉÍÓÚÑ .-]/g, '')} ${dmy(r.fecha)}`, (o) => recCardSvg(r, o)); }
+  function imagenDialog(base, buildSvg) {
     openDialog(`<h3>Imagen para WhatsApp</h3><p class="nx-muted">Si quieres, agrega una foto de la fruta recibida; va grande en la tarjeta. Si no, se arma sin foto.</p>
       <div class="cg-imgopts"><label class="nx-btn">📷 Agregar foto de la fruta<input type="file" accept="image/*" id="cgRecFoto" data-photo-ui-attached="1" hidden></label><span id="cgRecFotoN" class="nx-muted"></span></div>
       <div class="cg-imgprev" id="cgRecPrev"><i>Armando la tarjeta…</i></div>`, async () => {
       if (!png) throw new Error('Espera a que termine de armarse.');
-      const name = `Recepcion cereza ${String(r.productor || '').replace(/[^\wáéíóúñÁÉÍÓÚÑ .-]/g, '')} ${dmy(r.fecha)}.png`;
+      const name = `${base}.png`;
       const file = new File([png], name, { type: 'image/png' });
       if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: name }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
       if (api.download) api.download(png, name); else { const a = document.createElement('a'); a.href = URL.createObjectURL(png); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
@@ -664,7 +730,7 @@ export function mountCongelado(host, api) {
       png = null; const prev = q('#cgRecPrev'); prev.innerHTML = '<i>Armando la tarjeta…</i>';
       logo ??= await logoDataUrl();
       const font = await fontDataUrl();
-      const { svg, w, h } = recCardSvg(r, { foto, logo, font });
+      const { svg, w, h } = buildSvg({ foto, logo, font });
       const img = new Image();
       await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error('No se pudo dibujar la tarjeta.')); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
       const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0);
@@ -876,7 +942,7 @@ export function mountCongelado(host, api) {
     fbSelect(box, fb.sel, p);
   }
   function update3d(p) {
-    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261212-3'; document.head.appendChild(l); }
+    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261212-4'; document.head.appendChild(l); }
     if (!hasWebGL) {
       const box = q('#cg3d'); box._p = p;
       if (!box.querySelector('#c3sView')) fbMount(box, p);
@@ -888,8 +954,8 @@ export function mountCongelado(host, api) {
     v3loading = true;
     const box = q('#cg3d');
     (async () => {
-      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261212-3')).text();
-      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261212-3']) await loadScript(src);
+      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261212-4')).text();
+      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261212-4']) await loadScript(src);
       window.CG3D_MOUNT();
       v3 = true; window.CG3D_LIVE?.(estadosTinas(current()));
     })().catch((e) => {
@@ -939,7 +1005,7 @@ export function mountCongelado(host, api) {
     const w = W();
     const rows = p.pt.map((a) => {
       const fuera = new Set(cgPtEval(a)); const cal = cgNum(a.cal20);
-      return `<tr><td>${esc(hhmm(a.hora))}</td><td>${esc(a.linea ?? '')}</td><td>${fmt(cgNum(a.brix))}</td><td>${fmt(cgNum(a.tcaja))}</td><td class="${fuera.has('cal20') ? 'bad' : ''}">${fmt(cal)}</td><td>${cal === null ? '—' : fmt(100 - cal)}</td>${CG_PT.slice(1).map(([k]) => `<td class="${fuera.has(k) ? 'bad' : ''}">${fmt(cgNum(a[k]), 2)}</td>`).join('')}<td class="cg-by">${esc(a.by || '')}${a.editado ? ' · editado' : ''}</td><td>${acts('pt', a)}</td></tr>`;
+      return `<tr><td>${esc(hhmm(a.hora))}</td><td>${esc(a.linea ?? '')}</td><td>${fmt(cgNum(a.brix))}</td><td>${fmt(cgNum(a.tcaja))}</td><td class="${fuera.has('cal20') ? 'bad' : ''}">${fmt(cal)}</td><td>${cal === null ? '—' : fmt(100 - cal)}</td>${CG_PT.slice(1).map(([k]) => `<td class="${fuera.has(k) ? 'bad' : ''}">${fmt(cgNum(a[k]), 2)}</td>`).join('')}<td class="cg-by">${esc(a.by || '')}${a.editado ? ' · editado' : ''}</td><td>${`<button type="button" class="nx-link" data-ptimg="${esc(a.id)}">🖼 Imagen</button>` + acts('pt', a)}</td></tr>`;
     }).join('');
     const avg = (k) => { const v = p.pt.map((a) => cgNum(a[k])).filter((x) => x !== null); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; };
     const pesos = p.pesos.map((x) => cgNum(x.peso)).filter((x) => x !== null), bajos = pesos.filter((x) => x < CG_CAJA_KG).length;
@@ -981,6 +1047,7 @@ export function mountCongelado(host, api) {
     b.querySelectorAll('[data-an]').forEach((x) => x.onclick = () => { const [k, id] = x.dataset.an.split(':'); const l = { pt: p.pt, tina: p.tinas, mp: p.mp, refuerzo: p.refuerzos }[k]; anular(p, find(l, id), { pt: 'análisis', tina: 'medición', mp: 'recepción', refuerzo: 'refuerzo' }[k]); });
     b.querySelectorAll('[data-x]').forEach((x) => x.onclick = () => void exportar(p, x.dataset.x, x));
     b.querySelectorAll('[data-ger]').forEach((x) => x.onclick = () => openDecision(p, x.dataset.ger));
+    b.querySelectorAll('[data-ptimg]').forEach((x) => x.onclick = () => { const a = find(p.pt, x.dataset.ptimg); if (a) imagenDialog(`Producto terminado ${dmy(p.head.fecha)}${a.hora ? ' ' + hhmm(a.hora).replace(':', 'h') : ''}`, (o) => cgPtCardSvg(p.head, a, o)); });
   }
   async function exportar(p, kind, btn) {
     if (kind === 'pdf') return printReport(p);
