@@ -174,14 +174,15 @@ export function recCardSvg(r, { foto = null, logo = null, font = null } = {}) {
   let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
   for (let i = 0; i < 70; i++) {
     const cx = 780 + rnd() * (W - 780), cy = rnd() * hdH, s = 4 + rnd() * 16, o = .06 + rnd() * .22, rot = rnd() * 60;
+    if (cy < 200 && cx < 930) continue;
     flakes += `<g transform="translate(${cx.toFixed(0)} ${cy.toFixed(0)}) rotate(${rot.toFixed(0)})" stroke="#dff3ff" stroke-opacity="${o.toFixed(2)}" stroke-width="${(s / 7).toFixed(1)}" stroke-linecap="round">${[0, 60, 120].map((a) => `<line x1="${-s}" y1="0" x2="${s}" y2="0" transform="rotate(${a})"/>`).join('')}</g>`;
   }
   parts.push(`<rect width="${W}" height="${hdH}" fill="url(#hdg)"/><circle cx="${W - 120}" cy="150" r="330" fill="url(#glow)"/>${flakes}
     <rect x="0" y="${hdH - 10}" width="${W}" height="10" fill="#f26522"/>
     ${logo ? `<image href="${logo}" x="${P}" y="40" height="62" width="250" preserveAspectRatio="xMinYMid meet"/>` : `<text x="${P}" y="86" font-family="${TF}" font-weight="800" font-size="36" fill="#fff">ACC Global Food</text>`}
-    <text x="${P}" y="170" font-family="${TF}" font-weight="800" font-size="24" letter-spacing="5" fill="#9fdcff">CONTROL DE CALIDAD · CEREZA PARA CONGELADO</text>
-    <text x="${P}" y="290" font-family="${HF}" font-size="128" fill="#fff" letter-spacing="1">RECEPCIÓN DE</text>
-    <text x="${P}" y="405" font-family="${HF}" font-size="128" fill="#f26522" letter-spacing="1">CEREZA <tspan fill="#9fdcff" font-size="64" dx="10">❄</tspan></text>`);
+    <text x="${P}" y="150" font-family="${TF}" font-weight="800" font-size="24" letter-spacing="5" fill="#9fdcff">CONTROL DE CALIDAD · CEREZA PARA CONGELADO</text>
+    <text x="${P}" y="300" font-family="${HF}" font-size="128" fill="#fff" letter-spacing="1">RECEPCIÓN DE</text>
+    <text x="${P}" y="415" font-family="${HF}" font-size="128" fill="#f26522" letter-spacing="1">CEREZA <tspan fill="#9fdcff" font-size="64" dx="10">❄</tspan></text>`);
   y = hdH + 30;
   // Datos principales
   const tiles = [['Productor', r.productor || '—'], [`Fecha${r.hora ? ' · ' + hhmm(r.hora) : ''}`, dmy(r.fecha)]];
@@ -844,7 +845,7 @@ export function mountCongelado(host, api) {
     fbSelect(box, fb.sel, p);
   }
   function update3d(p) {
-    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261212-1'; document.head.appendChild(l); }
+    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261212-2'; document.head.appendChild(l); }
     if (!hasWebGL) {
       const box = q('#cg3d'); box._p = p;
       if (!box.querySelector('#c3sView')) fbMount(box, p);
@@ -856,8 +857,8 @@ export function mountCongelado(host, api) {
     v3loading = true;
     const box = q('#cg3d');
     (async () => {
-      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261212-1')).text();
-      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261212-1']) await loadScript(src);
+      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261212-2')).text();
+      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261212-2']) await loadScript(src);
       window.CG3D_MOUNT();
       v3 = true; window.CG3D_LIVE?.(estadosTinas(current()));
     })().catch((e) => {
