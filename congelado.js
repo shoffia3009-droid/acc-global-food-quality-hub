@@ -204,7 +204,8 @@ const VOZ_SIN = { 'fuera de color': 'desviación de color', 'color': 'desviació
 const vozNorm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 /** Lectura local (sin internet): busca «etiqueta número» en el texto. */
 export function cgVozLocal(texto, campos) {
-  let t = ' ' + vozNorm(texto).replace(/(\d),(\d)/g, '$1.$2').replace(/ coma /g, '.').replace(/por ciento/g, '%') + ' ';
+  const NUM = { cero: 0, un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, trece: 13, catorce: 14, quince: 15, dieciseis: 16, diecisiete: 17, dieciocho: 18, diecinueve: 19, veinte: 20 };
+  let t = ' ' + vozNorm(texto).replace(/\b(cero|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieciseis|diecisiete|dieciocho|diecinueve|veinte)\b/g, (w) => NUM[w]).replace(/(\d)\s*coma\s*(\d)/g, '$1.$2').replace(/(\d),(\d)/g, '$1.$2').replace(/por ciento/g, '%') + ' ';
   const out = {}, esc2 = (v) => v.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
   const labels = campos.map(([k, l]) => [k, vozNorm(l).replace(/\(.*?\)/g, '').replace(/[·:]/g, ' ').replace(/\s+/g, ' ').trim()]);
   // «remuestreo de carozo» = «carozo remuestreo»
@@ -690,34 +691,53 @@ export function mountCongelado(host, api) {
 
 
   /* Panel de dictado dentro de los formularios */
-  const vozBox = () => `<div class="cg-voz"><div class="cg-voz-h"><button type="button" class="cg-mic" id="cgMic"><span>🎤</span><b>Dictar</b></button><p>Habla seguido, por ejemplo: <i>«pedicelo 4 unidades, carozo 3, podrida 2, fuera de color 5 %»</i>. La app lo ordena en las casillas; tú revisas y guardas.</p></div>
-    <textarea id="cgVozTxt" rows="2" placeholder="Aquí aparece lo dictado. También puedes escribir o usar el micrófono del teclado."></textarea><div class="cg-voz-f"><span id="cgVozSt" class="nx-muted"></span><button type="button" class="nx-btn nx-primary" id="cgVozGo">Ordenar en casillas</button></div></div>`;
+  const vozBox = () => `<div class="cg-voz"><div class="cg-voz-h"><button type="button" class="cg-mic" id="cgMic"><span>🎤</span><b>Dictar</b></button><p>Toca y habla seguido, rápido, como le dictas a alguien: <i>«pedicelo 4, carozo 3, podrida 2, fuera de color 5»</i>. Las casillas se llenan mientras hablas.</p></div>
+    <textarea id="cgVozTxt" rows="2" placeholder="Aquí aparece lo dictado. También puedes escribir o usar el micrófono del teclado."></textarea><div class="cg-voz-f"><span id="cgVozSt" class="nx-muted"></span><button type="button" class="nx-btn" id="cgVozGo">Ordenar de nuevo</button></div></div>`;
   function bindVoz() {
     const f = form(), mic = q('#cgMic'), txt = q('#cgVozTxt'), st = q('#cgVozSt');
     if (!mic) return;
     const campos = [...f.querySelectorAll('input[name]:not([type=hidden]):not([type=radio]):not([type=checkbox]),select[name],textarea[name]')].filter((el) => el.name !== 'motivo' && el.id !== 'cgVozTxt').map((el) => [el.name, (el.closest('label')?.querySelector('span')?.childNodes[0]?.textContent || el.name).replace(/\s+/g, ' ').trim()]);
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    let rec = null, base = '';
+    let rec = null, base = '', escuchar = false, filled = new Set();
+    const put = (vals) => {
+      for (const [k, v] of Object.entries(vals)) {
+        const el = f.elements[k]; if (!el || el.type === 'file') continue;
+        const nv = el.type === 'time' ? hhmm(v) : v; if (el.value === nv) continue;
+        el.value = nv; el.classList.add('cg-vozok'); const det = el.closest('details'); if (det) det.open = true; filled.add(k);
+        el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      st.textContent = filled.size ? `✔ ${filled.size} casilla(s) llenadas` : '';
+    };
+    // Lectura instantánea (sin esperar): se llena a medida que hablas
+    const rapido = () => put(cgVozLocal(txt.value, campos));
+    // Después, la IA completa solo lo que faltó (en segundo plano)
+    let iaTimer = null;
+    const completar = () => {
+      clearTimeout(iaTimer);
+      iaTimer = setTimeout(async () => {
+        const t = txt.value.trim(); if (!t) return;
+        const nums = (t.match(/\d+(?:[.,]\d+)?/g) || []).length; if (nums <= filled.size) return;
+        st.textContent = `✔ ${filled.size} casilla(s) · completando con IA…`;
+        try { const vals = await cgVoz(t, campos, { getApp: api.getApp }); put(Object.fromEntries(Object.entries(vals).filter(([k]) => !filled.has(k) && !f.elements[k]?.value))); } catch { /* queda lo rápido */ }
+        st.textContent = `✔ ${filled.size} casilla(s) llenadas. Revisa las verdes y guarda.`;
+      }, 600);
+    };
+    txt.addEventListener('input', () => { rapido(); completar(); });
     if (!SR) { mic.disabled = true; mic.title = 'Este navegador no permite dictar; usa el micrófono del teclado'; st.textContent = 'Dictado directo no disponible aquí: usa el micrófono del teclado en el cuadro.'; }
-    mic.onclick = () => {
-      if (rec) { rec.stop(); return; }
+    const start = () => {
       rec = new SR(); rec.lang = 'es-CL'; rec.continuous = true; rec.interimResults = true; base = txt.value ? txt.value + ' ' : '';
-      rec.onresult = (e) => { let fin = '', tmp = ''; for (let i = 0; i < e.results.length; i++) (e.results[i].isFinal ? (fin += e.results[i][0].transcript + ' ') : (tmp += e.results[i][0].transcript)); txt.value = (base + fin + tmp).trim(); };
-      rec.onerror = (e) => { st.textContent = e.error === 'not-allowed' ? 'El micrófono está bloqueado en este equipo.' : 'No se pudo escuchar (' + e.error + ').'; };
-      rec.onend = () => { rec = null; mic.classList.remove('on'); mic.querySelector('b').textContent = 'Dictar'; if (txt.value.trim()) go(); };
-      rec.start(); mic.classList.add('on'); mic.querySelector('b').textContent = 'Escuchando… toca para terminar'; st.textContent = '';
+      rec.onresult = (e) => { let fin = '', tmp = ''; for (let i = 0; i < e.results.length; i++) (e.results[i].isFinal ? (fin += e.results[i][0].transcript + ' ') : (tmp += e.results[i][0].transcript)); txt.value = (base + fin + tmp).trim(); rapido(); };
+      rec.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { escuchar = false; st.textContent = 'El micrófono está bloqueado en este equipo.'; } };
+      rec.onend = () => { rec = null; if (escuchar) { try { start(); } catch { escuchar = false; } return; } mic.classList.remove('on'); mic.querySelector('b').textContent = 'Dictar'; completar(); };
+      rec.start();
     };
-    const go = async () => {
-      const t = txt.value.trim(); if (!t) { st.textContent = 'Primero dicta o escribe algo.'; return; }
-      st.textContent = 'Ordenando…'; q('#cgVozGo').disabled = true;
-      try {
-        const vals = await cgVoz(t, campos, { getApp: api.getApp });
-        let n = 0;
-        for (const [k, v] of Object.entries(vals)) { const el = f.elements[k]; if (!el || el.type === 'file') continue; el.value = el.type === 'time' ? hhmm(v) : v; el.classList.add('cg-vozok'); const det = el.closest('details'); if (det) det.open = true; n++; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }
-        st.textContent = n ? `✔ ${n} casilla(s) llenadas. Revisa las marcadas en verde y guarda.` : 'No reconocí valores. Di el nombre y luego el número, ej. «carozo 3».';
-        f.querySelector('.cg-vozok')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      } finally { q('#cgVozGo').disabled = false; }
+    mic.onclick = () => {
+      if (escuchar) { escuchar = false; rec?.stop(); return; }
+      escuchar = true; mic.classList.add('on'); mic.querySelector('b').textContent = 'Escuchando… toca para parar'; st.textContent = 'Habla seguido; se va llenando solo.';
+      try { start(); } catch { escuchar = false; }
     };
+    dlg().addEventListener('close', () => { escuchar = false; rec?.stop(); }, { once: true });
+    const go = () => { rapido(); completar(); };
     q('#cgVozGo').onclick = go;
   }
   /* ── Recepciones de cereza ── */
@@ -1024,7 +1044,7 @@ export function mountCongelado(host, api) {
     fbSelect(box, fb.sel, p);
   }
   function update3d(p) {
-    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261212-6'; document.head.appendChild(l); }
+    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261212-7'; document.head.appendChild(l); }
     if (!hasWebGL) {
       const box = q('#cg3d'); box._p = p;
       if (!box.querySelector('#c3sView')) fbMount(box, p);
@@ -1036,8 +1056,8 @@ export function mountCongelado(host, api) {
     v3loading = true;
     const box = q('#cg3d');
     (async () => {
-      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261212-6')).text();
-      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261212-6']) await loadScript(src);
+      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261212-7')).text();
+      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261212-7']) await loadScript(src);
       window.CG3D_MOUNT();
       v3 = true; window.CG3D_LIVE?.(estadosTinas(current()));
     })().catch((e) => {
