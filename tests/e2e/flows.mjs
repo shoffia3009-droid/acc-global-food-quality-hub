@@ -22,7 +22,9 @@ const clean=e=>e.filter(x=>!/open-meteo|ERR_FAILED|DIALOG: (Recepción|Registro)
  await page.click('.qhv-detail [data-edit]');await page.waitForTimeout(600);
  const got=await page.evaluate(k=>Object.fromEntries(k.map(n=>[n,document.querySelector(`#rg001Form [name="${n}"]`)?.value])),Object.keys(vals));
  ok('Editar · recupera exactamente los datos guardados',JSON.stringify(got)===JSON.stringify(vals));ok('Editar · indica qué registro se edita',await page.isVisible('#rg001Form .qh-editing'));
- await page.fill('#rg001Form [name="rg001_observaciones"]','Corrección E2E');await page.click('#rg001Form button[type="submit"]');await page.waitForTimeout(1500);
+ await page.fill('#rg001Form [name="rg001_observaciones"]','Corrección E2E');await page.click('#rg001Form button[type="submit"]');
+ // BRC 3.3: corregir un registro guardado pide motivo (se agregó después de escribir esta prueba).
+ await page.waitForSelector('dialog.reason-dialog[open]',{timeout:5000});ok('Editar · pide motivo del cambio (BRC 3.3)',true);await page.fill('dialog.reason-dialog textarea','Corrección de prueba E2E');await page.click('dialog.reason-dialog button[type="submit"]');await page.waitForTimeout(1500);
  const after=[...h.data.values()].filter(d=>d.collection==='qualityRecords');ok('Editar · actualiza el mismo registro (no crea otro)',after.length===1&&after[0].data.rg001_observaciones==='Corrección E2E'&&after[0].data.revision===2);
  // búsqueda por lote: exacto vs falso positivo
  await page.fill('#qhGlobalSearch','E2E-2710');await page.waitForTimeout(300);ok('Buscador global · encuentra el lote',(await page.locator('#qhGlobalResults .qh-gs-item').count())===1);
@@ -30,14 +32,15 @@ const clean=e=>e.filter(x=>!/open-meteo|ERR_FAILED|DIALOG: (Recepción|Registro)
  await page.fill('#qhGlobalSearch','1000');await page.waitForTimeout(300);ok('Buscador · un peso (1000 g) no se confunde con lote',(await page.locator('#qhGlobalResults .qh-gs-item').count())===0);
  await page.fill('#qhGlobalSearch','');await page.click('.side button[data-view="recepcion"]');await page.click('[data-reception-section="dashboard"]');await page.waitForTimeout(800);ok('Recepciones → Dashboard RG-CL-001 visible con indicadores',await page.isVisible('#rgAnalyticsKpis'));
  const rgd=await page.textContent('#rgAnalyticsPanel');ok('Dashboard RG-CL-001 incluye recepciones ingresadas en la app (no solo Excel importados)',/E2E-2710/.test(rgd)||!/Sin lotes|0 lotes/.test(rgd),rgd.slice(0,160).replace(/\s+/g,' '));
- await page.click('.side button[data-view="home"]');await page.waitForTimeout(300);const dash=await page.textContent('#qhDashboard');ok('Dashboard Calidad · cifras de registros reales',dash.includes('Dashboard de Calidad')&&/1\s*Registros/.test(dash.replace(/\s+/g,' ')));
+ await page.click('.side button[data-view="tablero"]');await page.waitForTimeout(300);const dash=await page.textContent('#qhDashboard');ok('Dashboard Calidad · cifras de registros reales',dash.includes('Dashboard de Calidad')&&/1\s*Registros/.test(dash.replace(/\s+/g,' ')));
  await page.fill('#qhdProveedor','NO-EXISTE');await page.waitForTimeout(200);ok('Dashboard · filtros sin datos muestran «Sin datos disponibles»',(await page.textContent('#qhDashboard')).includes('Sin datos disponibles'));
  await page.fill('#qhdProveedor','');await page.waitForTimeout(200);await page.locator('#qhDashboard').scrollIntoViewIfNeeded();await page.screenshot({path:process.env.SHOTS+'/calidad-dashboard.png',fullPage:false});
  console.log('errores calidad',clean(errors));await page.context().close();}
 // ---- Gerencia: dashboard ejecutivo, sin edición (interfaz + servidor)
 {const {page,errors}=await h.open('ug');await page.waitForTimeout(2500);const dash=await page.textContent('#qhDashboard');
  ok('Gerencia · ingresa y ve Dashboard ejecutivo',dash.includes('Dashboard ejecutivo'),errors.filter(e=>e.startsWith('DIALOG')).join('|'));
- ok('Gerencia · ve Recepciones (dashboard) pero no Despacho',(await page.isVisible('.side button[data-view="recepcion"]'))&&!(await page.isVisible('.side button[data-view="despacho"]')));
+ // La matriz de perfiles (quality-hub-views.js) da a Gerencia lectura de Recepciones y Despachos; Usuarios no.
+ ok('Gerencia · ve Recepciones y Despachos (solo lectura) pero no Usuarios',(await page.isVisible('.side button[data-view="recepcion"]'))&&(await page.isVisible('.side button[data-view="despacho"]'))&&!(await page.isVisible('.side button[data-view="usuarios"]')));
  ok('Gerencia · no puede guardar recepciones',await page.$eval('#rg001Form button[type="submit"]',b=>b.disabled));
  await page.click('.side button[data-view="registros"]');await page.waitForTimeout(300);ok('Gerencia · botón Editar deshabilitado',await page.locator('.rec-card [data-edit]').first().isDisabled());
  const before=h.writes.length;const res=await page.evaluate(async()=>{const r=await fetch('/api/data/commit',{method:'POST',headers:{authorization:'Bearer test-token:ug','content-type':'application/json'},body:JSON.stringify({operations:[{op:'set',collection:'qualityRecords',id:'x',data:{a:1},version:0}]})});return r.status});

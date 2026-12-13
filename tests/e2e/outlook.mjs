@@ -18,13 +18,13 @@ const {page,errors}=await h.open('uq');await page.waitForTimeout(2500);
 // El texto del PDF se simula: la app lo lee del original guardado y con eso confirma que es una OV.
 await page.addInitScript(()=>{window.__pdfText='NOTA DE VENTA SM-3657 Cliente: SUPERMERCADO NORTE'});
 await page.route('**/pdf.min.mjs',r=>r.fulfill({contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:'export const GlobalWorkerOptions={};export function getDocument(){return {promise:Promise.resolve({numPages:1,getPage:async()=>({getTextContent:async()=>({items:[{str:window.__pdfText}]})})})}}'}));
-await page.click('.side button[data-view="despacho"]');await page.click('[data-dispatch-kind="nacional"]');await page.waitForTimeout(1500);
+await page.click('.side button[data-view="despacho"]');await page.click('[data-dispatch-kind="nacional"]');await page.click('[data-dispatch-tab="form"]');await page.waitForTimeout(1500);
 ok('Tarjeta Outlook visible para Calidad',await page.isVisible('#outlookCard'));
 ok('Sin conectar: ofrece «Conectar Outlook» y no «Revisar»',await page.isVisible('#outlookConnect')&&!(await page.isVisible('#outlookSync')),await page.textContent('#outlookConnState'));
 
 await page.click('#outlookConnect');await page.waitForTimeout(3000);connected=true;
 ok('«Conectar Outlook» lleva a Microsoft y vuelve a la app limpia',!/outlook=/.test(page.url()),page.url());
-await page.reload();await page.waitForTimeout(2500);await page.click('.side button[data-view="despacho"]');await page.click('[data-dispatch-kind="nacional"]');await page.waitForTimeout(3500);
+await page.reload();await page.waitForTimeout(2500);await page.click('.side button[data-view="despacho"]');await page.click('[data-dispatch-kind="nacional"]');await page.click('[data-dispatch-tab="form"]');await page.waitForTimeout(3500);
 ok('Conectado: muestra la cuenta y solo lectura',/cparraguez@acc-globalfood\.com · solo lectura/.test(await page.textContent('#outlookConnState')),await page.textContent('#outlookConnState'));
 ok('Al abrir Despachos revisa Outlook sola',syncs>=1,syncs+' revisión(es)');
 const inbox=await page.textContent('#ovInbox').catch(()=>'');

@@ -1,4 +1,5 @@
-import { compartirWhatsApp } from './compartir.js?v=20261212-12';
+import { compartirWhatsApp } from './compartir.js?v=20261212-13';
+import { turnoHtml, bindTurno } from './turno.js?v=20261212-13';
 // 02-12-2026 · Proceso NSC en vivo (registro de calidad de nueces sin cáscara partidas mecánicamente).
 // Cada análisis (cada 20–30 min) se guarda como evento propio y aparece en todos los equipos sin recargar.
 // Carga por foto: Gemini (Firebase AI Logic, plan gratuito) lee la ficha; la persona revisa y confirma.
@@ -248,6 +249,7 @@ export function mountNsc(host, api) {
       <div class="pp-actions"${CLI ? ' hidden' : ''}><button type="button" class="secondary" id="nxNewProc">+ Nuevo proceso</button>
         <label class="primary nx-photo">📷 Cargar ficha<input type="file" accept="image/*" id="nxPhoto" data-photo-ui-attached="1" hidden></label><label class="secondary nx-photo">📷 Foto impurezas RG-CL-044<input type="file" accept="image/*" id="nxPhoto44" data-photo-ui-attached="1" hidden></label></div>
     </div>
+    ${CLI ? '' : '<section id="nxTurno" aria-label="Turno de nuez sin cáscara"></section><input type="file" accept="image/*" id="nxEv" data-photo-ui-attached="1" hidden>'}
     <nav class="nx-tabs" role="tablist" aria-label="Secciones"><button type="button" role="tab" data-mode="procesos" class="on" aria-selected="true">Procesos</button><button type="button" role="tab" data-mode="norma" aria-selected="false">Norma de presentación</button></nav>
     <div class="nx-layout" id="nxLayout"><aside class="nx-procs" id="nxProcs" aria-label="Procesos"></aside><div id="nxView"></div></div>
     <dialog class="nx-dialog" id="nxDialog"><form method="dialog" id="nxDialogForm"></form></dialog>
@@ -273,10 +275,50 @@ export function mountNsc(host, api) {
     const p = procs.find((x) => x.proceso === sel);
     host.querySelectorAll('[data-mode]').forEach((b) => { const on = b.dataset.mode === mode; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
     q('#nxProcs').hidden = mode === 'norma'; q('#nxLayout').classList.toggle('solo', mode === 'norma');
+    if (!CLI) turno(p);
     if (mode === 'norma') { q('#nxView').innerHTML = viewNorma(procs, p); bindNorma(); return; }
     q('#nxView').innerHTML = p ? viewProc(p) : '';
     bindView(p);
   }
+
+  /* ── Turno: 1 Proceso del día → 2 Análisis → 3 Pesaje e impurezas → 4 Informe ── */
+  let tuStep = '';
+  function turno(p) {
+    const box = q('#nxTurno'); if (!box) return;
+    const hoy = p && p.fecha === today(), A = p?.analisis || [], last = A.at(-1), min = p?.minHalves ? nscNum(p.minHalves) : null;
+    const lastBad = last && (last.condicion === 'R' || (min !== null && last.p.halves !== null && last.p.halves < min));
+    const paso = tuStep || (!p || !hoy ? 'proc' : 'ana');
+    const ahora = !p ? { t: 'Crea el proceso del día o carga la foto de la ficha: la app lo arma.' }
+      : !hoy ? { t: `El proceso abierto es del ${dmy(p.fecha)}. Si hoy hay otro, créalo con «+ Nuevo proceso».` }
+      : lastBad ? { t: `El análisis de las ${last.hora || '—'} quedó ${last.condicion === 'R' ? 'rechazado' : 'bajo el mínimo de halves'}. Revisa y registra el siguiente.`, bad: true }
+      : !A.length ? { t: 'Registra el primer análisis: dicta, saca foto a la ficha o escríbelo.' }
+      : { t: `Último análisis a las ${last.hora || '—'}. Registra el siguiente cuando tomes la muestra.` };
+    const W = api.canWrite();
+    box.innerHTML = turnoHtml({ activo: paso, ahora, pasos: [
+      { k: 'proc', label: 'Proceso del día', info: p ? `N° ${fmtProc(p.proceso)}${hoy ? ' · hoy' : ''}` : 'sin proceso', acciones: W ? [{ id: 'nuevo', label: '＋ Nuevo proceso', primary: true }, { id: 'ficha', label: '📷 Foto de la ficha' }] : [] },
+      { k: 'ana', label: 'Análisis', info: `${A.length} registrado${A.length === 1 ? '' : 's'}`, bad: !!lastBad, acciones: W && p ? [{ id: 'ana', label: '＋ Análisis (dictar o escribir)', primary: true }, { id: 'ficha', label: '📷 Foto de la ficha' }, ...(last ? [{ id: 'ev', label: '📎 Foto al último análisis' }] : [])] : [] },
+      { k: 'pes', label: 'Pesaje e impurezas', info: p ? `${p.pesajes.length} pesaje(s) · ${p.impurezas.length} toma(s)` : '—', acciones: W && p ? [{ id: 'pes', label: '＋ Pesaje', primary: true }, { id: 'imp', label: '＋ Impurezas' }, { id: 'f44', label: '📷 Foto RG-CL-044' }] : [] },
+      { k: 'inf', label: 'Informe', info: A.length ? 'listo para compartir' : '—', acciones: p ? [{ id: 'pdf', label: '⬇ Informe PDF' }, { id: 'wa', label: '🟢 Compartir por WhatsApp', attrs: 'class="tu-btn tu-wa"' }] : [] }
+    ] });
+    bindTurno(box, { onStep: (k) => { tuStep = k; render(); }, acciones: {
+      nuevo: () => q('#nxNewProc').click(), ficha: () => q('#nxPhoto').click(), f44: () => q('#nxPhoto44').click(),
+      ana: () => openAnalysis(p), pes: () => openWeigh(p), imp: () => openImpureza(p), pdf: () => printReport(p),
+      wa: () => q('#nxShare')?.click(), ev: () => { evFor = last?.id; q('#nxEv').click(); }
+    } });
+  }
+  // Foto de evidencia adjunta a un análisis ya guardado (no se vuelven a escribir los datos).
+  let evFor = null;
+  q('#nxEv') && (q('#nxEv').onchange = (e) => {
+    const file = e.target.files?.[0]; e.target.value = ''; if (!file || !evFor) return;
+    const url = URL.createObjectURL(file), id = evFor;
+    openDialog(`<h2>Adjuntar foto al análisis</h2><img src="${url}" alt="Foto a adjuntar" style="max-width:100%;border-radius:10px"><p class="nx-muted">El análisis no cambia: solo queda la foto como evidencia.</p>`, async () => {
+      if (!api.evidence) throw new Error('Esta versión no puede guardar fotos de evidencia.');
+      if (!navigator.onLine) throw new Error('Sin internet: la foto no se puede subir ahora.');
+      const meta = await api.evidence(id, { id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())), name: file.name || `foto_${Date.now()}.jpg`, type: file.type || 'image/jpeg', blob: file });
+      if (meta?.uploadPending) throw new Error('La foto no se pudo subir. ' + (meta.uploadError || ''));
+      URL.revokeObjectURL(url);
+    }, 'Adjuntar foto');
+  });
 
   /* ── Norma de presentación (NCh529/2:2015) ── */
   let mode = 'procesos';
@@ -519,7 +561,7 @@ export function mountNsc(host, api) {
         return `<article class="nx-mcard${low ? ' low' : ''}"><header><b>${esc(a.hora || '—')}</b><span>${esc([a.linea && 'Línea ' + a.linea, a.selladora].filter(Boolean).join(' · '))}</span>${pend ? '<span class="nx-pend">● por subir</span>' : ''}${a.condicion ? `<span class="nx-cond ${a.condicion === 'R' ? 'r' : 'a'}">${esc(a.condicion)}</span>` : ''}</header>
           <div class="nx-mgrid"><div class="hv"><small>Halves</small><b>${a.p.halves === null ? '—' : fmt(a.p.halves) + '<i>%</i>'}</b></div><div><small>T. grande</small><b>${a.p.trozoGrande === null ? '—' : fmt(a.p.trozoGrande) + '<i>%</i>'}</b></div><div><small>Defectos</small><b>${dt === null ? '—' : fmt(dt) + '<i>%</i>'}</b></div><div><small>Color</small><b class="t">${top ? esc(top[0]) : '—'}</b></div></div>
           ${isOpen ? detail(a) : ''}
-          <footer><button type="button" class="nx-btn" data-toggle="${esc(a.id)}">${isOpen ? 'Ocultar detalle' : 'Ver detalle'}</button>${CLI ? '' : `<button type="button" class="nx-btn nx-wa" data-wa="${esc(a.id)}">🟢 WhatsApp</button>`}${W ? `<button type="button" class="nx-ic" data-edit="${esc(a.id)}" title="Editar análisis">✎</button><button type="button" class="nx-ic x" data-anular="${esc(a.id)}" title="Anular análisis">✕</button>` : ''}</footer></article>`; }).join('') || '<p class="nx-muted">Sin análisis todavía.</p>'}</div></section>
+          <footer><button type="button" class="nx-btn" data-toggle="${esc(a.id)}">${isOpen ? 'Ocultar detalle' : 'Ver detalle'}</button>${CLI ? '' : `<button type="button" class="nx-btn nx-wa" data-wa="${esc(a.id)}">🟢 WhatsApp</button>`}${W ? `<button type="button" class="nx-btn" data-evid="${esc(a.id)}">📎 Foto${api.evidenceCount?.(a.id) ? ' · ' + api.evidenceCount(a.id) : ''}</button>` : ''}${W ? `<button type="button" class="nx-ic" data-edit="${esc(a.id)}" title="Editar análisis">✎</button><button type="button" class="nx-ic x" data-anular="${esc(a.id)}" title="Anular análisis">✕</button>` : ''}</footer></article>`; }).join('') || '<p class="nx-muted">Sin análisis todavía.</p>'}</div></section>
     ${!CLI && p.pesajes.length ? `<section class="nx-card"><h3>Verificación de pesaje <small>gramos por caja</small></h3><div class="nx-pesos">${p.pesajes.map((w) => `<div><small>${esc(w.hora || '—')}</small><b>${fmt(w.peso, 0)} g</b>${W ? `<span><button type="button" class="nx-ic" data-wedit="${esc(w.id)}" title="Editar pesaje">✎</button><button type="button" class="nx-ic x" data-anular="${esc(w.id)}" title="Anular pesaje">✕</button></span>` : ''}</div>`).join('')}</div></section>` : ''}
     ${!CLI && p.impurezas.length ? `<section class="nx-card nx-imp"><h3>Impurezas <small>RG-CL-044 · unidades por toma</small><button type="button" class="nx-btn nx-xls44" id="nxXls44">⬇ Excel RG-CL-044</button></h3>
       <div class="nx-impk"><div><span>Tomas</span><b>${p.impurezas.length}</b></div><div><span>Total impurezas</span><b>${fmt(p.impurezas.reduce((t, x) => t + (x.unidades || 0), 0), 0)}</b></div><div><span>Promedio por toma</span><b>${fmt(p.impurezas.reduce((t, x) => t + (x.unidades || 0), 0) / p.impurezas.length, 1)}</b></div><div><span>Máximo</span><b>${fmt(Math.max(...p.impurezas.map((x) => x.unidades || 0)), 0)}</b></div></div>
@@ -588,7 +630,7 @@ export function mountNsc(host, api) {
       const b = ev.currentTarget, t = b.textContent; b.disabled = true; b.textContent = 'Armando Excel…';
       try {
         const JSZip = api.JSZip?.() || window.JSZip; if (!JSZip) throw new Error('Falta el componente de Excel; recarga la página.');
-        const bytes = await (await fetch('assets/nsc/TEMPLATE_RG-CL-044.xlsx?v=20261212-12')).arrayBuffer();
+        const bytes = await (await fetch('assets/nsc/TEMPLATE_RG-CL-044.xlsx?v=20261212-13')).arrayBuffer();
         const partes = Math.max(1, Math.ceil(p.impurezas.length / RG044_FILAS));
         for (let i = 0; i < partes; i++) {
           const out = await buildRg044(bytes, p, JSZip, i);
@@ -607,6 +649,7 @@ export function mountNsc(host, api) {
     const linea = (a) => `${a.hora || '—'}${a.linea ? ' · línea ' + a.linea : ''} · halves ${a.p.halves === null ? '—' : fmt(a.p.halves) + ' %'} · T. grande ${a.p.trozoGrande === null ? '—' : fmt(a.p.trozoGrande) + ' %'}${nscDefTotal(a) === null ? '' : ' · defectos ' + fmt(nscDefTotal(a)) + ' %'}${a.condicion ? ' · ' + (a.condicion === 'R' ? 'Rechazado' : 'Aprobado') : ''}`;
     q('#nxShare') && (q('#nxShare').onclick = () => { const A = p.analisis, H = avg(A.map((a) => a.p.halves)); void compartirWhatsApp(`${cab()}\nHalves promedio ${H === null ? '—' : fmt(H) + ' %'} · ${A.length} análisis${A.length ? '\nÚltimo: ' + linea(A.at(-1)) : ''}\n— ACC Global Food · Calidad`); });
     host.querySelectorAll('[data-wa]').forEach((b) => b.onclick = () => { const a = p.analisis.find((x) => x.id === b.dataset.wa); if (a) void compartirWhatsApp(`${cab()}\nAnálisis ${linea(a)}\n— ACC Global Food · Calidad`); });
+    host.querySelectorAll('[data-evid]').forEach((b) => b.onclick = () => { evFor = b.dataset.evid; q('#nxEv').click(); });
     host.querySelectorAll('[data-toggle]').forEach((b) => b.onclick = () => { const id = b.dataset.toggle; open.has(id) ? open.delete(id) : open.add(id); render(); });
     host.querySelectorAll('[data-edit]').forEach((b) => b.onclick = () => openAnalysis(p, p.analisis.find((a) => a.id === b.dataset.edit)));
     host.querySelectorAll('[data-wedit]').forEach((b) => b.onclick = () => openWeigh(p, p.pesajes.find((w) => w.id === b.dataset.wedit)));

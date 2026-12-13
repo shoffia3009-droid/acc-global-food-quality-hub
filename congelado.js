@@ -1,3 +1,4 @@
+import { vozNumeros, marcarRangos, vozRangos } from './voz.js?v=20261212-13';
 // 11-12-2026 · Proceso Congelado (cereza congelada), en vivo como NSC.
 // Recepción de materia prima (DC-CL-001a), tinas de la línea (RG-CL-079) y producto terminado (RG-CL-078).
 // Eventos solo se agregan en piscinasEventos (modulo:'congelado'); corregir o anular crea un evento nuevo con motivo.
@@ -18,7 +19,7 @@ export const CG_PT = [
   // [clave, etiqueta, corta, límite, tipo: 'max' | 'min' | null, unidad]
   ['cal20', 'Calibre > 20 mm', '>20', 95, 'min', '%'], ['pedicelo', 'Pedicelo', 'Pedic.', 5, 'max', 'un'], ['carozo', 'Carozo', 'Carozo', 3, 'max', 'un'],
   ['color', 'Desviación de color', 'Color', 10, 'max', '%'], ['sobremaduro', 'Sobremaduro', 'Sobrem.', 4, 'max', '%'], ['inmaduro', 'Inmaduro', 'Inmad.', 4, 'max', '%'],
-  ['podrida', 'Fruta podrida', 'Podrida %', null, null, '%'], ['podridaUn', 'Fruta podrida (unidades por caja de 30 lb)', 'Podrida un', 8, 'max', 'un'], ['mellizas', 'Mellizas', 'Mellizas', 1, 'max', '%'], ['oxidado', 'Oxidado', 'Oxidado', null, null, '%'],
+  ['podrida', 'Fruta podrida', 'Podrida %', null, null, '%'], ['podridaUn', 'Fruta podrida (unidades en 13,2 kg)', 'Podrida un', 8, 'max', 'un'], ['mellizas', 'Mellizas', 'Mellizas', 1, 'max', '%'], ['oxidado', 'Oxidado', 'Oxidado', null, null, '%'],
   ['aplastado', 'Aplastado y partido', 'Aplast.', 2, 'max', '%'], ['otros', 'Otros daños', 'Otros', 1, 'max', '%']
 ];
 export const CG_CAJA_KG = 13.6;
@@ -138,7 +139,7 @@ export function cgPtCardSvg(head = {}, a = {}, { foto = null, logo = null, font 
     rows.forEach((ln, ri) => { let xx = P + 32; ln.forEach(([c, w]) => { parts.push(`<rect x="${xx}" y="${y + 72 + ri * 56}" width="${w}" height="42" rx="21" fill="#fff"/>${T(xx + w / 2, y + 101 + ri * 56, x(c), 21, { fill: '#666', anchor: 'middle' })}`); xx += w + 10; }); });
     y += h + 24;
   }
-  parts.push(T(P, y + 30, 'Límites de la ficha técnica de producto terminado · pedicelo, carozo y fruta podrida por caja de 30 lb', 20, { fill: '#8a8a8a', w: 600 }));
+  parts.push(T(P, y + 30, 'Límites de la ficha técnica de producto terminado · pedicelo, carozo y fruta podrida en muestra de 13,2 kg', 20, { fill: '#8a8a8a', w: 600 }));
   y += 70;
   parts.push(`<rect x="0" y="${y}" width="${W}" height="110" fill="${INK}"/><rect x="0" y="${y}" width="${W}" height="6" fill="${O}"/>${T(P, y + 66, `Registró: ${x(String(a.by || '—').replace(/\s*✍$/, ''))}`, 24, { fill: '#bdbdbd', w: 600 })}${T(W - P, y + 66, 'ACC GLOBAL FOOD · CALIDAD', 24, { fill: O, anchor: 'end', ls: 2 })}`);
   const H = y + 110;
@@ -262,15 +263,25 @@ const vozNorm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[
 /** Lectura local (sin internet): busca «etiqueta número» en el texto. */
 export function cgVozLocal(texto, campos) {
   const NUM = { cero: 0, un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, trece: 13, catorce: 14, quince: 15, dieciseis: 16, diecisiete: 17, dieciocho: 18, diecinueve: 19, veinte: 20 };
-  let t = ' ' + vozNorm(texto).replace(/\b(cero|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieciseis|diecisiete|dieciocho|diecinueve|veinte)\b/g, (w) => NUM[w]).replace(/(\d)\s*coma\s*(\d)/g, '$1.$2').replace(/(\d),(\d)/g, '$1.$2').replace(/por ciento/g, '%') + ' ';
+  let t = vozNumeros(texto);
   const out = {}, esc2 = (v) => v.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
-  const labels = campos.map(([k, l]) => [k, vozNorm(l).replace(/\(.*?\)/g, '').replace(/[·:]/g, ' ').replace(/\s+/g, ' ').trim()]);
+  const labels = campos.map(([k, l]) => [k, vozNorm(l).replace(/\(.*?\)/g, '').replace(/[·:°º]/g, ' ').replace(/\s+/g, ' ').trim()]);
+  // Calibre sobre 20 mm (producto terminado): se dice de varias formas.
+  if (labels.some(([k]) => k === 'cal20')) for (const al of ['calibre sobre 20', 'calibre mayor a 20', 'calibre mas de 20', 'sobre 20', 'mayor a 20', 'mas de 20', 'calibre 20 arriba', 'mayores de 20', 'calibre > 20']) labels.push(['cal20', al]);
   // «remuestreo de carozo» = «carozo remuestreo»
   for (const [k, l] of [...labels]) { const d = l.match(/^descarozadora (\d)$/); if (d) labels.push([k, `desc ${d[1]}`], [k, `d${d[1]}`], [k, `la ${d[1]}`], [k, `maquina ${d[1]}`], [k, `descarozador ${d[1]}`]); }
   for (const [k, l] of [...labels]) { const m = l.match(/^(.+?) remuestreo$/); if (m) labels.push([k, `remuestreo de ${m[1]}`], [k, `remuestreo ${m[1]}`]); }
   for (const [syn, real] of Object.entries(VOZ_SIN)) { const hit = labels.find(([, l]) => l.startsWith(vozNorm(real))); if (hit && !labels.some(([, l]) => l === vozNorm(syn))) labels.push([hit[0], vozNorm(syn)]); }
   // En producto terminado la podrida se dicta en unidades: va a la casilla de unidades
   if (labels.some(([k]) => k === 'podridaUn')) { for (let i = labels.length - 1; i >= 0; i--) if (labels[i][0] === 'podrida') labels[i] = ['podrida', 'porcentaje de fruta podrida']; labels.push(['podridaUn', 'podrida'], ['podridaUn', 'pudricion'], ['podridaUn', 'fruta podrida']); }
+  t = marcarRangos(t, labels);
+  const tipos = Object.fromEntries(campos.map(([k, , ty]) => [k, ty || 'number']));
+  const stopL = labels.map(([, l]) => esc2(l)).filter(Boolean).join('|');
+  for (const [k, l] of [...labels].sort((x, y) => y[1].length - x[1].length)) {
+    if (out[k] !== undefined || !l || !['text', 'textarea'].includes(tipos[k])) continue;
+    const mt = t.match(new RegExp(`([^a-z])${esc2(l)}\\s*(?:es|:)?\\s+(.+?)(?=\\s*(?:[,;]|$)|\\s(?:${stopL})\\b)`));
+    if (mt && mt[2].trim() && !/^\d+([.,]\d+)?$/.test(mt[2].trim())) { out[k] = mt[2].trim().replace(/(^|\s)\S/g, (c) => c.toUpperCase()); t = t.slice(0, mt.index + 1) + ' '.repeat(mt[0].length - 1) + t.slice(mt.index + mt[0].length); }
+  }
   labels.sort((a, b) => b[1].length - a[1].length);
   for (const [k, l] of labels) {
     if (out[k] !== undefined || !l) continue;
@@ -286,7 +297,7 @@ export async function cgVoz(texto, campos, { getApp } = {}) {
 """${texto}"""
 Asigna cada valor dicho a UNA de estas casillas (clave: etiqueta):
 ${campos.map(([k, l]) => `${k}: ${l}`).join('\n')}
-Reglas: solo valores que se dijeron; no inventes ni calcules. Si existe la casilla podridaUn, la fruta podrida dicha en unidades va ahí. Números con coma decimal ("cuatro coma tres" → "4,3"). "fuera de color" = desviación de color; "partida" = aplastado y partido o partida; "podrida/pudrición" = fruta podrida o pudrición; C/P, S/P, P/C, P/D = con pedicelo, sin pedicelo, pedicelo corto, pedicelo deshidratado. Horas como "HH:MM". Texto (productor, guía, variedad) tal cual.
+Reglas: solo valores que se dijeron; no inventes ni calcules. Calibres: se dictan como rango («18-20», «18 a 20», «dieciocho veinte») y van a la casilla de ese rango; el número que sigue es su porcentaje. Calibres, color y defectos van en %, salvo casillas en unidades. Si existe la casilla podridaUn, la fruta podrida dicha en unidades va ahí. Números con coma decimal ("cuatro coma tres" → "4,3"). "fuera de color" = desviación de color; "partida" = aplastado y partido o partida; "podrida/pudrición" = fruta podrida o pudrición; C/P, S/P, P/C, P/D = con pedicelo, sin pedicelo, pedicelo corto, pedicelo deshidratado. Horas como "HH:MM". Texto (productor, guía, variedad) tal cual.
 Responde SOLO un JSON plano {clave: "valor"} con las claves de la lista.`;
   try {
     const { getAI, getGenerativeModel, GoogleAIBackend } = await import('https://www.gstatic.com/firebasejs/12.19.0/firebase-ai.js');
@@ -745,7 +756,7 @@ export function mountCongelado(host, api) {
   function bindVoz() {
     const f = form(), mic = q('#cgMic'), txt = q('#cgVozTxt'), st = q('#cgVozSt');
     if (!mic) return;
-    const campos = [...f.querySelectorAll('input[name]:not([type=hidden]):not([type=radio]):not([type=checkbox]),select[name],textarea[name]')].filter((el) => el.name !== 'motivo' && el.id !== 'cgVozTxt').map((el) => [el.name, (el.closest('label')?.querySelector('span')?.childNodes[0]?.textContent || el.name).replace(/\s+/g, ' ').trim()]);
+    const campos = [...f.querySelectorAll('input[name]:not([type=hidden]):not([type=radio]):not([type=checkbox]),select[name],textarea[name]')].filter((el) => el.name !== 'motivo' && el.id !== 'cgVozTxt').map((el) => [el.name, (el.closest('label')?.querySelector('span')?.childNodes[0]?.textContent || el.name).replace(/\s+/g, ' ').trim(), el.tagName === 'TEXTAREA' ? 'textarea' : (el.inputMode === 'decimal' || el.type === 'number') ? 'number' : el.type]);
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     let rec = null, base = '', escuchar = false, filled = new Set();
     const put = (vals) => {
@@ -775,7 +786,7 @@ export function mountCongelado(host, api) {
     if (!SR) { mic.disabled = true; mic.title = 'Este navegador no permite dictar; usa el micrófono del teclado'; st.textContent = 'Dictado directo no disponible aquí: usa el micrófono del teclado en el cuadro.'; }
     const start = () => {
       rec = new SR(); rec.lang = 'es-CL'; rec.continuous = true; rec.interimResults = true; base = txt.value ? txt.value + ' ' : '';
-      rec.onresult = (e) => { let fin = '', tmp = ''; for (let i = 0; i < e.results.length; i++) (e.results[i].isFinal ? (fin += e.results[i][0].transcript + ' ') : (tmp += e.results[i][0].transcript)); txt.value = (base + fin + tmp).trim(); rapido(); };
+      rec.onresult = (e) => { let fin = '', tmp = ''; for (let i = 0; i < e.results.length; i++) (e.results[i].isFinal ? (fin += e.results[i][0].transcript + ' ') : (tmp += e.results[i][0].transcript)); txt.value = vozRangos((base + fin + tmp).trim(), campos); rapido(); };
       rec.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { escuchar = false; st.textContent = 'El micrófono está bloqueado en este equipo.'; } };
       rec.onend = () => { rec = null; if (escuchar) { try { start(); } catch { escuchar = false; } return; } mic.classList.remove('on'); mic.querySelector('b').textContent = 'Dictar'; completar(); };
       rec.start();
@@ -1069,7 +1080,7 @@ export function mountCongelado(host, api) {
     fbSelect(box, fb.sel, p);
   }
   function update3d(p) {
-    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261212-12'; document.head.appendChild(l); }
+    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261212-13'; document.head.appendChild(l); }
     if (!hasWebGL) {
       const box = q('#cg3d'); box._p = p;
       if (!box.querySelector('#c3sView')) fbMount(box, p);
@@ -1081,8 +1092,8 @@ export function mountCongelado(host, api) {
     v3loading = true;
     const box = q('#cg3d');
     (async () => {
-      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261212-12')).text();
-      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261212-12']) await loadScript(src);
+      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261212-13')).text();
+      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261212-13']) await loadScript(src);
       window.CG3D_MOUNT();
       v3 = true; window.CG3D_LIVE?.(estadosTinas(current()));
     })().catch((e) => {
