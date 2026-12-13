@@ -1,4 +1,4 @@
-import { turnoHtml, bindTurno } from './turno.js?v=20261212-13';
+import { turnoHtml, bindTurno } from './turno.js?v=20261213-2';
 const escape = (s) =>
   String(s ?? "").replace(
     /[&<>"']/g,
@@ -410,7 +410,7 @@ export function mountPools(host, api) {
   let faBannerData = [];
 
   /* ── Turno: 1 Recepción de cereza → 2 Revisión diaria → 3 Controles → 4 Resumen (12-12-2026) ── */
-  let tuStep = "";
+  let tuStep = "", lastSum = null;
   function turno(reviewProgress, today) {
     const box = q("#poolTurno"); if (!box) return;
     const dia = (e) => e.data?.fecha || String(e.at || "").slice(0, 10);
@@ -421,6 +421,7 @@ export function mountPools(host, api) {
       : pend ? { t: `Faltan ${pend} piscina(s) por revisar hoy. Toca «Ir a la revisión diaria».` }
       : !rxHoy ? { t: "Si llegó fruta, registra la recepción de cereza (dictar, Excel o a mano)." }
       : { t: `Revisión diaria al día y ${rxHoy} recepción(es) hoy. Registra los controles o envía el resumen.` };
+    lastSum = { pend, late: late.length, rxHoy, ctlHoy };
     const W = !!owner;
     const paso = tuStep || (late.length || pend ? "rev" : "rx");
     box.innerHTML = turnoHtml({ activo: paso, ahora, pasos: [
@@ -1485,6 +1486,7 @@ export function mountPools(host, api) {
     else if (navigator.onLine && !q("#poolDialog").open) void sync();
   }, 30000);
   return {
+    summary: () => lastSum,
     refresh: refreshSession,
     sync,
     pending: () => events.filter((e) => !e.synced).length,

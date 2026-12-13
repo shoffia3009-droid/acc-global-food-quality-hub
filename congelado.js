@@ -1,4 +1,4 @@
-import { vozNumeros, marcarRangos, vozRangos } from './voz.js?v=20261212-13';
+import { vozNumeros, marcarRangos, vozRangos } from './voz.js?v=20261213-2';
 // 11-12-2026 · Proceso Congelado (cereza congelada), en vivo como NSC.
 // Recepción de materia prima (DC-CL-001a), tinas de la línea (RG-CL-079) y producto terminado (RG-CL-078).
 // Eventos solo se agregan en piscinasEventos (modulo:'congelado'); corregir o anular crea un evento nuevo con motivo.
@@ -1080,7 +1080,7 @@ export function mountCongelado(host, api) {
     fbSelect(box, fb.sel, p);
   }
   function update3d(p) {
-    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261212-13'; document.head.appendChild(l); }
+    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261213-2'; document.head.appendChild(l); }
     if (!hasWebGL) {
       const box = q('#cg3d'); box._p = p;
       if (!box.querySelector('#c3sView')) fbMount(box, p);
@@ -1092,8 +1092,8 @@ export function mountCongelado(host, api) {
     v3loading = true;
     const box = q('#cg3d');
     (async () => {
-      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261212-13')).text();
-      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261212-13']) await loadScript(src);
+      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261213-2')).text();
+      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261213-2']) await loadScript(src);
       window.CG3D_MOUNT();
       v3 = true; window.CG3D_LIVE?.(estadosTinas(current()));
     })().catch((e) => {
@@ -1131,76 +1131,87 @@ export function mountCongelado(host, api) {
     };
   }
   /** Qué toca ahora: una sola frase, sacada de lo ya registrado (no de reglas nuevas). */
+  /** Qué toca ahora: una sola tarea con su botón, sacada de lo ya registrado (no de reglas nuevas). */
   function ahora(p) {
-    const r = recsDia(p), est = estadosTinas(p), med = Object.keys(est).length;
+    const r = recsDia(p), est = estadosTinas(p);
     const rech = Object.entries(est).filter(([, e]) => e.estado === 'bad').map(([n]) => n);
     const falta = Object.keys(CG_TINAS).filter((n) => !est[n]);
     const ger = r.find((x) => recResumen(x).gerencia && !x.decision);
     if (step === 'rec') {
-      if (ger) return { t: `Falta la decisión de Gerencia para ${ger.productor || 'una recepción'} (Brix ${fmt(recResumen(ger).brix)}°).`, bad: true };
-      return r.length ? { t: `${r.length} recepción(es) hoy. Si llega otro camión, regístralo; si no, sigue con Tinas.` } : { t: 'Registra la recepción del camión que llegó: dicta, saca foto a la planilla o llénala a mano.' };
+      if (ger) return { t: `Falta la decisión de Gerencia para ${ger.productor || 'una recepción'} (°Brix ${fmt(recResumen(ger).brix)}).`, bad: true, btn: 'Registrar decisión', act: 'ger', id: ger.id };
+      return r.length ? { t: r.length === 1 ? 'Hay 1 camión registrado hoy. Si llega otro, regístralo.' : `Hay ${r.length} camiones registrados hoy. Si llega otro, regístralo.`, btn: 'Registrar recepción', act: 'add' } : { t: 'Registra el primer camión del día. Puedes dictarlo.', btn: 'Registrar recepción', act: 'add' };
     }
     if (step === 'tinas') {
-      if (rech.length) return { t: `Tina ${rech.join(', ')} fuera de rango en la última medición. Vuelve a medir y registra.`, bad: true };
-      return falta.length ? { t: `Faltan por medir: tina ${falta.join(', ')}. Toca la tina para registrar.` } : { t: `Las 6 tinas tienen medición (${med}). Sigue con Producto terminado.` };
+      if (rech.length) { const e = est[rech[0]]; return { t: `Tina ${rech[0]} quedó fuera de rango (${e.texto}). Vuelve a medirla.`, bad: true, btn: `Medir tina ${rech[0]}`, act: 'tina', id: rech[0] }; }
+      return falta.length ? { t: `Faltan por medir: tina ${falta.join(', ')}.`, btn: `Medir tina ${falta[0]}`, act: 'tina', id: falta[0] } : { t: 'Las 6 tinas están medidas y en rango.', btn: 'Nueva medición', act: 'add' };
     }
     const last = p.pt.at(-1);
-    if (last && cgPtEval(last).length) return { t: `El último análisis (${hhmm(last.hora)}) quedó fuera de límite: ${cgPtEval(last).map(ptLabel).join(', ')}.`, bad: true };
-    return p.pt.length ? { t: `Último análisis a las ${hhmm(last.hora)}. Registra el siguiente cuando tomes la muestra.` } : { t: 'Antes del PT revisa el carozo por descarozadora; luego registra el primer análisis.' };
+    if (last && cgPtEval(last).length) return { t: `El análisis de las ${hhmm(last.hora)} quedó fuera: ${cgPtEval(last).map(ptLabel).join(', ')}.`, bad: true, btn: 'Registrar análisis', act: 'add' };
+    if (!p.carozos.length) return { t: 'Antes del producto terminado, revisa el carozo en las 5 descarozadoras.', btn: 'Revisar carozo', act: 'caro' };
+    return { t: p.pt.length ? `Último análisis a las ${hhmm(last.hora)}. Registra el siguiente al sacar la muestra.` : 'Registra el primer análisis de producto terminado.', btn: 'Registrar análisis', act: 'add' };
   }
-  const shareBtn = (k, id) => `<button type="button" class="cg-wa" data-wa="${k}:${esc(id)}"><span aria-hidden="true">🟢</span>Compartir por WhatsApp</button>`;
-  const editBtns = (k, id) => W() ? `<button type="button" class="nx-link" data-fe="${k}:${esc(id)}">✎ Corregir</button><button type="button" class="nx-link bad" data-fa="${k}:${esc(id)}">Anular</button>` : '';
-  const evBtn = (k, id) => W() ? `<button type="button" class="nx-link" data-fev="${k}:${esc(id)}">📎 Foto</button>` : '';
-  const fotoBtns = (k) => W() ? `<button type="button" class="cg-fbtn" data-cam="${k}">📷 Tomar foto</button><button type="button" class="cg-fbtn" data-gal="${k}">🖼 Subir imagen</button>` : '';
-  const leerBtn = (k, code) => W() ? `<button type="button" class="cg-fbtn cg-fread" data-read="${k}">📄 Leer planilla ${code} con foto</button>` : '';
+  const shareBtn = (k, id) => `<button type="button" class="cg-act wa" data-wa="${k}:${esc(id)}">Compartir</button>`;
+  const editBtns = (k, id) => W() ? `<button type="button" class="cg-act" data-fe="${k}:${esc(id)}">Corregir</button><button type="button" class="cg-act mal" data-fa="${k}:${esc(id)}">Anular</button>` : '';
+  const evBtn = (k, id) => W() ? `<button type="button" class="cg-act" data-fev="${k}:${esc(id)}">Foto${evCount(id)}</button>` : '';
+  const leerBtn = (k, code) => W() ? `<button type="button" class="cg-leer" data-read="${k}">Leer la planilla ${code} con una foto</button>` : '';
+  const evCount = (id) => { const n = api.evidenceCount ? api.evidenceCount(id) : 0; return n ? ` · ${n}` : ''; };
+  const IC = {
+    mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+    cam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+    mas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  };
+  const pct = (n, d) => Math.max(0, Math.min(100, d ? Math.round(100 * n / d) : 0));
   function flowHtml(p) {
-    const h = p.head, info = stepInfo(p), d = dias();
-    const idx = STEPS.findIndex(([k]) => k === step), next = STEPS[idx + 1], now = ahora(p);
-    const daySel = `<select class="cg-daysel" id="cgDaySel" aria-label="Día de proceso">${d.slice(0, 30).map((x) => `<option value="${esc(x.proceso)}" ${x.proceso === p.proceso ? 'selected' : ''}>${x.head.fecha === today() ? 'Hoy · ' : ''}${esc(dmy(x.head.fecha))}${x.head.cliente ? ' · ' + esc(x.head.cliente) : ''}</option>`).join('')}${W() ? '<option value="__nuevo">＋ Otro cliente / otro día…</option>' : ''}</select>`;
-    const falta = !h.cliente || !h.loteCliente;
-    return `<section class="cg-reg"><div class="cg-reg-h"><span class="cg-kick">Registro del día</span>${daySel}</div>
-      <dl class="cg-reg-dl"><div><dt>Cliente</dt><dd>${esc(h.cliente || '—')}</dd></div><div><dt>Lote</dt><dd>${esc(h.loteCliente || '—')}</dd></div><div><dt>Producto</dt><dd>${esc(h.producto || 'Cereza congelada')}</dd></div></dl>
-      ${W() ? `<button type="button" class="nx-link cg-reg-ed" id="cgEditDia">${falta ? '✎ Completar cliente y lote (una vez por día)' : '✎ Datos del día'}</button>` : ''}</section>
-      <nav class="cg-stepper" aria-label="Pasos del turno">${STEPS.map(([k, l], i) => `<button type="button" data-step="${k}" class="${k === step ? 'on' : ''} ${info.bad[k] ? 'bad' : ''}" ${k === step ? 'aria-current="step"' : ''}><i>${i + 1}</i><b>${l}</b><small>${info[k]}</small></button>`).join('')}</nav>
-      <p class="cg-now ${now.bad ? 'bad' : ''}"><b>Ahora:</b> ${esc(now.t)}</p>
-      <div class="cg-stepbody">${step === 'rec' ? recStep(p) : step === 'tinas' ? tinasStep(p) : ptStep(p)}</div>
-      ${next ? `<button type="button" class="cg-next" data-step="${next[0]}"><span>Siguiente paso</span><b>${idx + 2} · ${next[1]} →</b></button>`
-        : `<div class="cg-next done"><span>Cierre del turno</span><b>Descarga las planillas del día</b><div class="cg-dl-actions"><button type="button" class="nx-btn" data-x="078">⬇ Excel RG-CL-078</button><button type="button" class="nx-btn" data-x="079">⬇ Excel RG-CL-079</button><button type="button" class="nx-btn nx-dark" data-x="pdf">⬇ Informe PDF</button></div></div>`}`;
+    const h = p.head, info = stepInfo(p), d = dias(), now = ahora(p), w = W();
+    const est = estadosTinas(p), med = Object.keys(est).length;
+    const prog = { rec: recsDia(p).length ? 100 : 0, tinas: pct(med, 6), pt: p.pt.length ? Math.min(100, 20 * p.pt.length) : (p.carozos.length ? 10 : 0) };
+    const daySel = `<select class="cg-daysel" id="cgDaySel" aria-label="Día de proceso">${d.slice(0, 30).map((x) => `<option value="${esc(x.proceso)}" ${x.proceso === p.proceso ? 'selected' : ''}>${x.head.fecha === today() ? 'Hoy' : esc(dmy(x.head.fecha))}${x.head.cliente ? ' · ' + esc(x.head.cliente) : ''}</option>`).join('')}${w ? '<option value="__nuevo">Otro cliente u otro día…</option>' : ''}</select>`;
+    const [dd, mm] = [String(h.fecha || today()).slice(8, 10), ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][Number(String(h.fecha || today()).slice(5, 7)) - 1] || ''];
+    const accion = { rec: 'Otra recepción', tinas: 'Otra medición', pt: 'Otro análisis' }[step];
+    return `<div class="cg-cols"><div class="cg-col1">
+      <section class="cg-dia"><span class="cg-cal" aria-hidden="true"><b>${esc(dd)}</b><small>${esc(mm)}</small></span>
+        <span class="cg-dia-t"><label class="sr-only" for="cgDaySel">Día de proceso</label>${daySel}<small>${h.cliente ? esc(h.cliente) : 'Cliente sin indicar'} · ${h.loteCliente ? 'lote ' + esc(h.loteCliente) : 'lote sin indicar'}</small></span>
+        ${w ? `<button type="button" class="cg-dia-ed" id="cgEditDia">${!h.cliente || !h.loteCliente ? 'Completar' : 'Editar'}</button>` : ''}</section>
+      <nav class="cg-etapas" aria-label="Pasos del turno">${STEPS.map(([k, l]) => `<button type="button" data-step="${k}" class="${k === step ? 'on' : ''} ${info.bad[k] ? 'bad' : ''}" ${k === step ? 'aria-current="step"' : ''}><span class="cg-bar"><i style="width:${prog[k]}%"></i></span><b>${l}</b><small>${info[k]}</small></button>`).join('')}</nav>
+      ${step === 'tinas' ? lineaTinas(p) : ''}
+      <section class="cg-foco ${now.bad ? 'bad' : ''}" aria-live="polite"><p>Ahora</p><h2>${esc(now.t)}</h2>${w ? `<div class="cg-foco-a">${now.act === 'add' ? `<button type="button" class="cg-foco-b" id="cgFlowAdd" data-fab>${esc(now.btn)}</button>` : `<button type="button" class="cg-foco-b" id="cgFoco">${esc(now.btn)}</button>`}<div class="cg-foco-o"><button type="button" id="cgDictar">${IC.mic}Dictar</button><button type="button" data-gal="${step}">${IC.cam}Foto</button>${now.act === 'add' ? '' : `<button type="button" id="cgFlowAdd" data-fab>${IC.mas}${esc(accion)}</button>`}</div></div>` : ''}</section>
+      ${step === 'rec' ? recExtra(p) : step === 'tinas' ? tinasExtra(p) : ptExtra(p)}
+    </div><div class="cg-col2">
+      <h3 class="cg-listh">${step === 'rec' ? 'Camiones de hoy' : step === 'tinas' ? 'Mediciones de hoy' : 'Producto terminado de hoy'}</h3>
+      ${step === 'rec' ? recLista(p) : step === 'tinas' ? tinasLista(p) : ptLista(p)}
+      ${STEPS[STEPS.findIndex(([k]) => k === step) + 1] ? `<button type="button" class="cg-sig" data-step="${STEPS[STEPS.findIndex(([k]) => k === step) + 1][0]}">Siguiente paso: ${STEPS[STEPS.findIndex(([k]) => k === step) + 1][1]}</button>` : `<section class="cg-cierre"><h3>Cierre del turno</h3><div><button type="button" class="nx-btn" data-x="078">Excel RG-CL-078</button><button type="button" class="nx-btn" data-x="079">Excel RG-CL-079</button><button type="button" class="nx-btn nx-dark" data-x="pdf">Informe PDF</button></div></section>`}
+    </div></div>`;
   }
-  const evCount = (id) => { const n = api.evidenceCount ? api.evidenceCount(id) : 0; return n ? ` · 📎 ${n}` : ''; };
-  function recStep(p) {
-    const rows = recsDia(p), w = W();
-    return `<div class="cg-acts2">${w ? '<button type="button" class="cg-main2" id="cgFlowAdd">＋ Nueva recepción</button>' : ''}${fotoBtns('rec')}</div>
-      ${rows.length ? `<h3 class="cg-listh">Registradas hoy <small>${rows.length}</small></h3>` + rows.map((r) => { const R = recResumen(r); return `<article class="cg-item"><div class="cg-ih"><b>${esc(r.productor || '—')}</b><time>${esc(hhmm(r.hora) || '')}${evCount(r.id)}</time></div>
-        <p class="cg-item-m"><span>°Brix <b>${R.brix === null ? '—' : fmt(R.brix)}</b></span><span>Calibre <b>${R.top ? esc(R.top[1]) + ' mm' : '—'}</b></span><span>Mayor defecto <b>${R.conDef[0] ? esc(R.conDef[0][1]) + ' ' + fmt(R.conDef[0][2]) + '%' : '—'}</b></span></p>
-        ${R.gerencia ? `<p class="cg-item-w">${r.decision ? (r.decision.decision === 'aprobado' ? '✔ Aprobado por Gerencia' : '✘ Rechazado por Gerencia') : `Brix ${fmt(R.brix)}° · falta decisión de Gerencia ${w ? `<button type="button" class="nx-link" data-ger2="${esc(r.id)}">Registrar decisión</button>` : ''}`}</p>` : ''}
-        <div class="cg-if">${shareBtn('rec', r.id)}${evBtn('rec', r.id)}${editBtns('rec', r.id)}</div></article>`; }).join('')
-      : '<p class="cg-empty2">Aún no hay recepciones este día. Toca <b>＋ Nueva recepción</b>: puedes dictar los datos o escribirlos.</p>'}
-      ${p.mp.length ? `<details class="cg-more"><summary>${p.mp.length} recepción(es) en formato antiguo (solo lectura)</summary>${mpHtml(p).replace(/<div class="cg-add">.*?<\/div>/s, '').replace(/<span class="cg-acts">.*?<\/span>/gs, '')}</details>` : ''}`;
+  /** La línea de tinas: un tanque por tina con su última medición. */
+  function lineaTinas(p) {
+    const est = estadosTinas(p), now = ahora(p), w = W();
+    return `<section class="cg-planta" aria-label="Línea de tinas"><div class="cg-planta-h"><b>Línea de tinas</b><span>toca una tina para medirla</span></div>
+      <div class="cg-cinta">${Object.keys(CG_TINAS).map((n) => { const e = est[n], t = CG_TINAS[n]; const cls = e ? (e.estado === 'bad' ? 'mal' : e.estado === 'ok' ? 'ok' : '') : ''; return `<button type="button" class="cg-tq ${cls} ${now.act === 'tina' && String(now.id) === n ? 'ahora' : ''}" data-tn="${n}" ${w ? '' : 'disabled'} aria-label="Tina ${n}, ${t.quim === 'peracetico' ? 'peracético' : 'ascórbico'}: ${e ? esc(e.texto) : 'sin medir'}"><span class="cg-tanque"><i></i><b>${n}</b></span><strong>${t.quim === 'peracetico' ? 'Peracético' : 'Ascórbico'}</strong><small>${e ? esc(e.texto) : 'sin medir'}</small></button>`; }).join('')}</div>
+      <div class="cg-ley"><span><i class="ok"></i>En rango</span><span><i class="mal"></i>Fuera de rango</span><span><i></i>Sin medir</span></div></section>`;
   }
-  function tinasStep(p) {
-    const w = W(), est = estadosTinas(p);
-    const tiles = Object.keys(CG_TINAS).map((n) => { const e = est[n], t = CG_TINAS[n]; return `<button type="button" class="cg-tile ${e ? e.estado : ''}" data-tn="${n}" ${w ? '' : 'disabled'}><b>Tina ${n}</b><span>${t.quim === 'peracetico' ? 'Peracético' : 'Ascórbico'}</span><em>${e ? (e.estado === 'ok' ? '✔ ' : e.estado === 'bad' ? '✘ ' : '') + esc(e.texto) : 'Sin medir · tocar'}</em></button>`; }).join('');
+  const hecho = (hora, titulo, estado, malo, detalle, acciones) => `<article class="cg-hecho"><time>${esc(hora || '—')}</time><div class="cg-carta"><div class="cg-ch"><b>${titulo}</b>${estado ? `<span class="cg-est ${malo ? 'mal' : ''}">${estado}</span>` : ''}</div>${detalle ? `<p>${detalle}</p>` : ''}<div class="cg-acts">${acciones}</div></div></article>`;
+  function recLista(p) {
+    const rows = [...recsDia(p)].reverse();
+    if (!rows.length) return '<p class="cg-vacio">Aún no hay camiones registrados este día.</p>';
+    return `<div class="cg-tiempo">${rows.map((r) => { const R = recResumen(r); const ger = R.gerencia && !r.decision; return hecho(hhmm(r.hora), esc(r.productor || 'Recepción'), r.decision ? (r.decision.decision === 'aprobado' ? 'Aprobada por Gerencia' : 'Rechazada por Gerencia') : ger ? 'Falta Gerencia' : '', ger || r.decision?.decision === 'rechazado', `°Brix ${R.brix === null ? '—' : fmt(R.brix)} · calibre ${R.top ? esc(R.top[1]) + ' mm' : '—'}${R.conDef[0] ? ' · ' + esc(R.conDef[0][1]) + ' ' + fmt(R.conDef[0][2]) + '%' : ''}`, `${shareBtn('rec', r.id)}${evBtn('rec', r.id)}${ger && W() ? `<button type="button" class="cg-act" data-ger2="${esc(r.id)}">Decisión</button>` : ''}${editBtns('rec', r.id)}`); }).join('')}</div>`;
+  }
+  function tinasLista(p) {
     const rows = [...p.tinas].reverse();
-    return `<div class="cg-acts2">${w ? '<button type="button" class="cg-main2" id="cgFlowAdd">＋ Medición de tina</button>' : ''}${fotoBtns('tinas')}${leerBtn('tinas', 'RG-CL-079')}</div>
-      <div class="cg-tiles">${tiles}</div>
-      <p class="cg-src">Rangos: los que Calidad cargó en la app. El procedimiento aprobado y la ficha técnica del peracético aún no están cargados en la app, por eso no se muestran dosis ni acciones correctivas.</p>
-      <div class="cg-acts3">${w ? '<button type="button" class="nx-btn" id="cgAddRef">＋ Refuerzo / cambio de agua</button>' : ''}<button type="button" class="nx-btn" id="cgMap" aria-expanded="${mapOpen}">🗺 ${mapOpen ? 'Ocultar' : 'Ver'} mapa de la línea</button><button type="button" class="nx-btn" id="cgGuia">Cómo medir ascórbico</button>${p.tinas.length ? shareBtn('tinas', p.proceso) : ''}</div>
-      ${rows.length ? `<h3 class="cg-listh">Mediciones de este día <small>RG-CL-079 · la más nueva arriba</small></h3><div class="cg-rows">${rows.map((m) => { const ev = cgTinaEval(m); return `<div class="cg-row ${ev.ok === false ? 'bad' : ev.ok ? 'ok' : ''}"><time>${esc(hhmm(m.hora))}</time><b>Tina ${esc(m.tina)}</b><span>${[cgNum(m.peracetico) !== null ? fmt(cgNum(m.peracetico)) + ' ppm' : '', cgNum(m.gotas) !== null ? fmt(cgNum(m.gotas)) + ' gotas' : '', cgNum(m.ph) !== null ? 'pH ' + fmt(cgNum(m.ph), 2) : ''].filter(Boolean).join(' · ')}${evCount(m.id)}</span><em>${ev.ok === false ? 'Fuera de rango' : ev.ok ? 'En rango' : ''}</em><span class="cg-row-a">${evBtn('tina', m.id)}${editBtns('tina', m.id)}</span></div>`; }).join('')}</div>` : ''}
-      ${p.refuerzos.length ? `<h3 class="cg-listh">Refuerzos y cambios de agua</h3><div class="cg-rows">${p.refuerzos.map((r) => `<div class="cg-row"><time>${esc(hhmm(r.hora))}</time><b>${r.tina === 'bins' ? 'Bins' : 'Tina ' + esc(r.tina)}</b><span>${esc(r.cantidad)} · ${esc(r.quimico)}</span><em></em><span class="cg-row-a">${W() ? `<button type="button" class="nx-link bad" data-fa="ref:${esc(r.id)}">Anular</button>` : ''}</span></div>`).join('')}</div>` : ''}`;
+    const refs = p.refuerzos.length ? `<h3 class="cg-listh">Refuerzos y cambios de agua</h3><div class="cg-tiempo">${[...p.refuerzos].reverse().map((r) => hecho(hhmm(r.hora), `${r.tina === 'bins' ? 'Bins' : 'Tina ' + esc(r.tina)} · refuerzo`, '', false, `${esc(r.cantidad)} · ${esc(r.quimico)}`, W() ? `<button type="button" class="cg-act mal" data-fa="ref:${esc(r.id)}">Anular</button>` : '')).join('')}</div>` : '';
+    if (!rows.length) return '<p class="cg-vacio">Aún no hay mediciones este día. Toca una tina para empezar.</p>' + refs;
+    return `<div class="cg-tiempo">${rows.map((m) => { const ev = cgTinaEval(m); const q = CG_TINAS[m.tina]?.quim === 'peracetico' ? 'peracético' : 'ascórbico'; return hecho(hhmm(m.hora), `Tina ${esc(m.tina)} · ${q}`, ev.ok === false ? 'Fuera de rango' : ev.ok ? 'En rango' : '', ev.ok === false, [cgNum(m.peracetico) !== null ? fmt(cgNum(m.peracetico)) + ' ppm' : '', cgNum(m.gotas) !== null ? fmt(cgNum(m.gotas)) + ' gotas' : '', cgNum(m.ph) !== null ? 'pH ' + fmt(cgNum(m.ph), 2) : '', m.by ? esc(m.by) : ''].filter(Boolean).join(' · '), `${evBtn('tina', m.id)}${editBtns('tina', m.id)}`); }).join('')}</div>` + refs;
   }
-  function ptStep(p) {
-    const w = W(), lim = CG_PT.filter(([, , , l]) => l !== null && l !== undefined);
-    const caro = p.carozos.map((r) => { const t = DESC.reduce((s, n) => s + (cgNum(r['d' + n]) ?? 0), 0); return `<article class="cg-item"><div class="cg-ih"><b>Revisión de carozo</b><time>${esc(hhmm(r.hora))}${evCount(r.id)}</time></div><p class="cg-item-m">${DESC.map((n) => `<span>D${n} <b>${cgNum(r['d' + n]) === null ? '—' : fmt(cgNum(r['d' + n]))}</b></span>`).join('')}<span>Total <b>${fmt(t)}</b></span></p><div class="cg-if">${shareBtn('caro', r.id)}${evBtn('caro', r.id)}${editBtns('caro', r.id)}</div></article>`; }).join('');
-    const pts = [...p.pt].reverse().map((a) => { const f = cgPtEval(a); return `<article class="cg-item ${f.length ? 'bad' : 'ok'}"><div class="cg-ih"><b>${f.length ? `✘ ${f.length} fuera de límite` : '✔ En norma'}</b><time>${esc(hhmm(a.hora))} · línea ${esc(a.linea ?? '')}${evCount(a.id)}</time></div>
-      <p class="cg-item-m"><span>&gt;20 mm <b>${fmt(cgNum(a.cal20))}%</b></span><span>Pedicelo <b>${fmt(cgNum(a.pedicelo))}</b></span><span>Carozo <b>${fmt(cgNum(a.carozo))}</b></span><span>Brix <b>${fmt(cgNum(a.brix))}</b></span></p>
-      ${f.length ? `<p class="cg-item-w">${f.map((k) => esc(ptLabel(k))).join(' · ')}</p>` : ''}<div class="cg-if">${shareBtn('pt', a.id)}${evBtn('pt', a.id)}${editBtns('pt', a.id)}</div></article>`; }).join('');
-    return `<section class="cg-sub2"><h3 class="cg-listh">Antes del PT · revisión de carozo <small>descarozadoras 1 a 5</small></h3><div class="cg-acts2">${w ? '<button type="button" class="nx-btn nx-primary" id="cgAddCaro">＋ Revisión de carozo</button>' : ''}</div>${caro || '<p class="cg-empty2">Sin revisiones de carozo este día.</p>'}</section>
-      <section class="cg-sub2"><h3 class="cg-listh">Producto terminado <small>RG-CL-078</small></h3><div class="cg-acts2">${w ? '<button type="button" class="cg-main2" id="cgFlowAdd">＋ Análisis</button>' : ''}${fotoBtns('pt')}${leerBtn('pt', 'RG-CL-078')}${w ? '<button type="button" class="cg-fbtn" id="cgAddPeso">⚖️ Peso de cajas</button>' : ''}</div>
-      <button type="button" class="nx-link" id="cgLim" aria-expanded="${limOpen}">${limOpen ? 'Ocultar' : 'Ver'} límites de la planilla RG-CL-078</button>
-      ${limOpen ? `<div class="cg-lim">${lim.map(([, l, , v, t, u]) => `<span>${esc(l)} <b>${t === 'max' ? 'máx.' : 'mín.'} ${fmt(v)}${u === 'un' ? ' un' : '%'}</b></span>`).join('')}<small>Fuente: planilla RG-CL-078 cargada en la app.</small></div>` : ''}
-      ${pts || '<p class="cg-empty2">Sin análisis de producto terminado este día.</p>'}</section>`;
+  function ptLista(p) {
+    const items = [...p.pt.map((a) => ['pt', a]), ...p.carozos.map((r) => ['caro', r])].sort((a, b) => String(b[1].hora || '').localeCompare(String(a[1].hora || '')));
+    if (!items.length) return '<p class="cg-vacio">Aún no hay revisiones de carozo ni análisis este día.</p>';
+    return `<div class="cg-tiempo">${items.map(([k, a]) => { if (k === 'caro') { const t = DESC.reduce((s, n) => s + (cgNum(a['d' + n]) ?? 0), 0); return hecho(hhmm(a.hora), 'Revisión de carozo', `${fmt(t)} carozo(s)`, false, DESC.map((n) => `D${n}: ${cgNum(a['d' + n]) === null ? '—' : fmt(cgNum(a['d' + n]))}`).join(' · '), `${shareBtn('caro', a.id)}${evBtn('caro', a.id)}${editBtns('caro', a.id)}`); }
+      const f = cgPtEval(a); return hecho(hhmm(a.hora), `Producto terminado · línea ${esc(a.linea ?? '—')}`, f.length ? `${f.length} fuera de límite` : 'En norma', f.length > 0, f.length ? f.map((x) => esc(ptLabel(x))).join(' · ') : `&gt;20 mm ${fmt(cgNum(a.cal20))}% · pedicelo ${fmt(cgNum(a.pedicelo))} · carozo ${fmt(cgNum(a.carozo))}`, `${shareBtn('pt', a.id)}${evBtn('pt', a.id)}${editBtns('pt', a.id)}`); }).join('')}</div>`;
   }
+  const recExtra = (p) => (p.mp.length ? `<details class="cg-more"><summary>${p.mp.length} recepción(es) en formato antiguo (solo lectura)</summary>${mpHtml(p).replace(/<div class="cg-add">.*?<\/div>/s, '').replace(/<span class="cg-acts">.*?<\/span>/gs, '')}</details>` : '');
+  const tinasExtra = (p) => `<p class="cg-src">Rangos: los que Calidad cargó en la app. La ficha técnica y el procedimiento aprobado del peracético aún no están cargados; por eso no se muestran dosis ni acciones correctivas.</p>
+      <div class="cg-otros">${W() ? '<button type="button" class="nx-btn" id="cgAddRef">Refuerzo o cambio de agua</button>' : ''}<button type="button" class="nx-btn" id="cgGuia">Cómo medir ascórbico</button><button type="button" class="nx-btn" id="cgMap" aria-expanded="${mapOpen}">${mapOpen ? 'Ocultar' : 'Ver'} plano 3D</button>${p.tinas.length ? `<button type="button" class="nx-btn nx-wa" data-wa="tinas:${esc(p.proceso)}">Compartir tinas</button>` : ''}</div>${leerBtn('tinas', 'RG-CL-079')}`;
+  const ptExtra = (p) => `<div class="cg-otros">${W() ? '<button type="button" class="nx-btn" id="cgAddCaro">Revisión de carozo</button><button type="button" class="nx-btn" id="cgAddPeso">Peso de cajas</button>' : ''}<button type="button" class="nx-btn" id="cgLim" aria-expanded="${limOpen}">${limOpen ? 'Ocultar' : 'Ver'} límites RG-CL-078</button></div>
+      ${limOpen ? `<div class="cg-lim">${CG_PT.filter(([, , , l]) => l !== null && l !== undefined).map(([, l, , v, t, u]) => `<span>${esc(l)} <b>${t === 'max' ? 'máx.' : 'mín.'} ${fmt(v)}${u === 'un' ? ' un' : '%'}</b></span>`).join('')}<small>Fuente: planilla RG-CL-078 cargada en la app.</small></div>` : ''}${leerBtn('pt', 'RG-CL-078')}`;
   /* Resumen en texto para WhatsApp (sale de lo guardado; no se vuelve a escribir) */
   function resumenTxt(kind, row, p) {
     const h = p.head, cab = [dmy(h.fecha), h.cliente, h.loteCliente ? 'lote ' + h.loteCliente : ''].filter(Boolean).join(' · ');
@@ -1277,12 +1288,17 @@ export function mountCongelado(host, api) {
     else if (['refuerzo', 'peso', 'decision', 'anulacion', 'proceso'].includes(e.kind)) lastSaved = { kind: e.kind, label: { refuerzo: 'Refuerzo guardado', peso: 'Peso guardado', decision: 'Decisión guardada', anulacion: 'Registro anulado', proceso: 'Datos del día guardados' }[e.kind] };
   }
   function bindFlow(p) {
-    const b = q('#cgBody'), go = (s) => { step = s; lastSaved = null; render(); const st = q('.cg-stepper'); if (st) window.scrollTo({ top: st.getBoundingClientRect().top + scrollY - 80, behavior: 'smooth' }); };
+    const b = q('#cgBody'), go = (s) => { step = s; lastSaved = null; render(); const st = q('.cg-etapas'); if (st) window.scrollTo({ top: st.getBoundingClientRect().top + scrollY - 80, behavior: 'smooth' }); };
     q('#cgDaySel').onchange = (e) => { if (e.target.value === '__nuevo') { e.target.value = p.proceso; return openProc(); } sel = e.target.value; lastSaved = null; render(); };
     q('#cgEditDia') && (q('#cgEditDia').onclick = () => openProc(p.virtual ? { ...p, head: { ...p.head } } : p));
     host.querySelectorAll('[data-step]').forEach((x) => x.onclick = () => go(x.dataset.step));
     q('#cgFlowAdd') && (q('#cgFlowAdd').onclick = async () => { if (step === 'rec') return openRec(null, null, p); await ensureDia(p); return step === 'tinas' ? openTina(p) : openPt(p); });
     b.querySelectorAll('[data-tn]').forEach((x) => x.onclick = async () => { await ensureDia(p); openTina(p, null, x.dataset.tn); });
+    const abrir = async () => { if (step === 'rec') return openRec(null, null, p); await ensureDia(p); return step === 'tinas' ? openTina(p) : openPt(p); };
+    // La tarea de «Ahora» se resuelve con un toque.
+    q('#cgFoco') && (q('#cgFoco').onclick = async () => { const a = ahora(p); if (a.act === 'ger') return openDecision({ proceso: REC_PROC }, a.id); if (a.act === 'tina') { await ensureDia(p); return openTina(p, null, a.id); } if (a.act === 'caro') { await ensureDia(p); return openCarozo(p); } return abrir(); });
+    // Dictar: abre el registro del paso con el micrófono ya escuchando.
+    q('#cgDictar') && (q('#cgDictar').onclick = async () => { await abrir(); setTimeout(() => q('#cgMic')?.click(), 120); });
     q('#cgAddRef') && (q('#cgAddRef').onclick = async () => { await ensureDia(p); openRefuerzo(p); });
     q('#cgAddCaro') && (q('#cgAddCaro').onclick = async () => { await ensureDia(p); openCarozo(p); });
     q('#cgAddPeso') && (q('#cgAddPeso').onclick = async () => { await ensureDia(p); openPeso(p); });
@@ -1446,7 +1462,7 @@ export function mountCongelado(host, api) {
   function guiaHtml() {
     return `<section class="nx-card cg-guia"><h3>Medir ácido ascórbico <small>Kit Hanna HI3850</small></h3>
       <div class="cg-frascos"><div><i>1</i><b>HI3850A-0</b><span>1 ml</span></div><div><i>2</i><b>Almidón</b><span>Starch indicator · 4 gotas</span></div><div><i>3</i><b>HI3850C-0</b><span>se cuenta gota a gota</span></div></div>
-      <ol class="cg-pasos"><li><b>Toma 50 ml de muestra</b> del agua de la tina.</li><li><b>Agrega 1 ml de HI3850A-0</b> (frasco 1) y <b>4 gotas de almidón</b> (frasco 2). Mezcla.</li><li><b>Agrega gotas de HI3850C-0</b> (frasco 3) una por una, contando, hasta que cambie el color.</li><li><b>Anota el número de gotas.</b> Lo normal es ≈ ${CG_GOTAS_OK} gotas. <b>Si da menos, está bajo</b>: hay que agregar un poco más de ácido ascórbico a la tina.</li></ol>
+      <ol class="cg-etapas"><li><b>Toma 50 ml de muestra</b> del agua de la tina.</li><li><b>Agrega 1 ml de HI3850A-0</b> (frasco 1) y <b>4 gotas de almidón</b> (frasco 2). Mezcla.</li><li><b>Agrega gotas de HI3850C-0</b> (frasco 3) una por una, contando, hasta que cambie el color.</li><li><b>Anota el número de gotas.</b> Lo normal es ≈ ${CG_GOTAS_OK} gotas. <b>Si da menos, está bajo</b>: hay que agregar un poco más de ácido ascórbico a la tina.</li></ol>
       <div class="cg-counter"><p>Contador de gotas</p><b id="cgDrops">0</b><div><button type="button" class="nx-btn" id="cgDropMinus">− 1</button><button type="button" class="nx-btn nx-primary cg-big" id="cgDropPlus">+ 1 gota</button><button type="button" class="nx-btn" id="cgDropReset">Reiniciar</button></div><p id="cgDropMsg" class="nx-muted">Toca «+ 1 gota» cada vez que cae una.</p></div></section>`;
   }
   function bindGuia() {

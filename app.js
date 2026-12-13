@@ -3,7 +3,7 @@ import {initAlmondDashboard,refreshAlmondDashboard} from './almond-analytics.js?
 import {initReclamos,render as renderReclamos} from './reclamos-ui.js?v=20261110-3';
 import {buildInbox,allowedDecisions,needsReason,signDecision,POLICY as REVIEW_POLICY} from './review-inbox.js?v=20261109-1';
 let reviewTab='porFirmar';
-import {openRecordDetail,openWorkbookViewer,openEvidenceViewer,searchByLot,globalSearch,computeDashboard,roleInfo,ROLE_MATRIX,columnChart,mergeAnalyses,openBookViewer} from './quality-hub-views.js?v=20261212-13';
+import {openRecordDetail,openWorkbookViewer,openEvidenceViewer,searchByLot,globalSearch,computeDashboard,roleInfo,ROLE_MATRIX,columnChart,mergeAnalyses,openBookViewer} from './quality-hub-views.js?v=20261213-2';
 let receptionAnalysesCache=[];
 import {analysisId,parseRg001Sheet} from './reception-analytics.js';
 import {readXlsx,XLSX_LITE} from './xlsx-lite.js';
@@ -11,12 +11,12 @@ import {parseRg063Sheet,rg063Rows} from './almond-analytics.js?v=20261116-1';
 import {openDailyMail} from './daily-mail.js?v=20261116-1';
 import {personKey,reviewAuthors} from './review-identity.js';
 import {chileToday, lifeStatus} from './life-engine.js';
-import {mountPools} from './piscinas.js?v=20261212-13';
-import {mountNsc} from './nsc-proceso.js?v=20261212-13';
-import {mountCongelado} from './congelado.js?v=20261212-13';
-import {initVozGlobal} from './voz.js?v=20261212-13';
-import {compartirWhatsApp} from './compartir.js?v=20261212-13';
-import {turnoHtml,bindTurno} from './turno.js?v=20261212-13';
+import {mountPools} from './piscinas.js?v=20261213-2';
+import {mountNsc} from './nsc-proceso.js?v=20261213-2';
+import {mountCongelado} from './congelado.js?v=20261213-2';
+import {initVozGlobal} from './voz.js?v=20261213-2';
+import {compartirWhatsApp} from './compartir.js?v=20261213-2';
+import {turnoHtml,bindTurno} from './turno.js?v=20261213-2';
 import {resolveAqlInspection, decideAqlInspection, resolveAqlForLetter, recommendInspectionSwitch} from './aql-engine.js';
 import {enqueue, pending, acknowledge, removeJobs} from './sync-store.js';
 import {buildExpertAnswer} from './ai-expert.js';
@@ -684,17 +684,46 @@ const navStack=[];let navFromPop=false;
 function syncBackBtn(){const b=$('#backBtn');if(b)b.hidden=navStack.length<2;const m=document.querySelector('#mBar [data-m="atras"]');if(m)m.disabled=navStack.length<2;document.querySelectorAll('#mBar [data-m]').forEach(x=>x.classList.toggle('on',x.dataset.m==='home'&&navStack.at(-1)==='home'))}
 // Teléfono: barra fija abajo (Inicio · Registrar · Menú · Atrás).
 document.querySelectorAll('#mBar [data-m]').forEach(b=>b.addEventListener('click',()=>{const m=b.dataset.m;
- if(m==='home'||m==='registrar'){go('home');if(m==='registrar')requestAnimationFrame(()=>{const l=$('#q5Go');l?.scrollIntoView({behavior:'smooth',block:'start'});l?.classList.remove('m-flash');void l?.offsetWidth;l?.classList.add('m-flash')});return}
+ if(m==='registrar'){const f=document.querySelector('.active-view [data-fab]');if(f){f.click();return}}if(m==='home'||m==='registrar'){go('home');if(m==='registrar')requestAnimationFrame(()=>{const l=$('#q5Go');l?.scrollIntoView({behavior:'smooth',block:'start'});l?.classList.remove('m-flash');void l?.offsetWidth;l?.classList.add('m-flash')});return}
  if(m==='menu'){document.body.classList.toggle('menu-open');return}
+ if(m==='procesos'){go('procesos');return}
+ // Buscar: abre el buscador general arriba (lote, producto, proveedor, OV) y deja el teclado listo.
+ if(m==='buscar'){document.body.classList.add('ds-buscar');const i=$('#qhGlobalSearch');i?.focus();i?.select?.();return}
  if(m==='atras'&&navStack.length>1)history.back();
 }));
 window.addEventListener('popstate',()=>{if(navStack.length<2)return;navStack.pop();navFromPop=true;try{go(navStack.at(-1))}finally{navFromPop=false}});
 $('#backBtn')?.addEventListener('click',()=>{if(navStack.length>1)history.back()});
+$('#qhGlobalSearch')?.addEventListener('blur',()=>setTimeout(()=>{if(!$('#qhGlobalResults:not([hidden])'))document.body.classList.remove('ds-buscar')},250));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('ds-buscar')});
+// Título de la pantalla en la barra superior (celular y tablet): el mismo nombre del menú.
+const DS_TITULOS={congelado:'Cereza congelada',piscinas:'Piscinas',nsc:'Nuez sin cáscara',retail:'Retail',home:'Inicio'};
+function dsTitulo(id){const t=$('#dsTitle');if(!t)return;const b=document.querySelector(`.side button[data-view="${id}"]`);t.textContent=DS_TITULOS[id]||(b?b.textContent.replace(/\s+/g,' ').trim():'Calidad');document.body.dataset.vista=id||''}
+// Portada: saludo, fecha y la línea del turno (una estación por proceso, con su estado de hoy).
+function renderTurnoLinea(){
+ const host=$('#dsTurno');if(!host)return;
+ const hoy=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Santiago'});
+ const h=Number(new Date().toLocaleTimeString('en-GB',{hour:'2-digit',hour12:false,timeZone:'America/Santiago'}));
+ const nombre=String(currentUser?.displayName||currentUser?.email?.split('@')[0]||'').trim().split(/[\s._-]+/)[0]||'';
+ const sal=$('#dsSaludo');if(sal)sal.textContent=`${h<12?'Buenos días':h<20?'Buenas tardes':'Buenas noches'}${nombre?', '+nombre.charAt(0).toUpperCase()+nombre.slice(1):''}`;
+ const fe=$('#dsFecha');if(fe){const t=new Date().toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long',timeZone:'America/Santiago'});fe.textContent=t.charAt(0).toUpperCase()+t.slice(1)}
+ const recs=Array.isArray(records)?records:[],delDia=r=>String(r.fecha||r.fechaRecepcion||r.fechaDespacho||r.createdAt||'').slice(0,10)===hoy;
+ const nRec=recs.filter(r=>r.type==='recepcion'&&delDia(r)).length,nDes=recs.filter(r=>r.type==='despacho'&&delDia(r)).length;
+ let c=null,n=null,pz=null;try{c=congeladoLive.summary?.()}catch{}try{n=nscLive.summary?.()}catch{}try{pz=pools.summary?.()}catch{}
+ const est=[
+  {go:'recepcion',l:'Recepción',v:nRec,e:nRec?'ok':'',s:nRec?'registradas hoy':'sin registros'},
+  {go:'congelado',l:'Cereza',v:c?.hay?(c.tinasRech.length+(c.ptFuera||0)||c.pt+c.tinasMedidas):0,e:c?.hay?(c.tinasRech.length||c.ptFuera?'mal':'ok'):'',s:c?.hay?(c.tinasRech.length?`tina ${c.tinasRech.join(', ')} fuera`:c.ptFuera?'PT fuera':'en norma'):'sin proceso'},
+  {go:'piscinas',l:'Piscinas',v:pz?(pz.late||pz.pend||pz.rxHoy):0,e:pz?(pz.late?'mal':pz.pend?'ahora':'ok'):'',s:pz?(pz.late?'1er análisis':pz.pend?'por revisar':'al día'):'—'},
+  {go:'nsc',l:'Nuez',v:n?.n?(n.bajo||n.n):0,e:n?.n?(n.bajo?'mal':'ok'):'',s:n?.n?(n.bajo?'bajo mínimo':'en norma'):'sin análisis'},
+  {go:'despacho',l:'Despacho',v:nDes,e:nDes?'ok':'',s:nDes?'registrados hoy':'sin cargas'}];
+ host.innerHTML=`<div class="ds-th"><b>Tu turno hoy</b><span>toca una estación</span></div><div class="ds-est">${est.map(x=>`<button type="button" class="ds-e ${x.e}" data-go="${x.go}" aria-label="${esc(x.l)}: ${esc(x.s)}"><i>${x.e==='mal'?'!':esc(String(x.v))}</i><b>${esc(x.l)}</b><small>${esc(x.s)}</small></button>`).join('')}</div>`;
+ host.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+}
 // Portada · «Hoy»: una frase que dice si el día va bien y qué revisar, con acceso directo a cada cosa.
 let hoyTimer=null;
 async function renderHoy(sync=false){
  const host=$('#hoyResumen');if(!host||!currentUser||clientMode)return;
- if(sync){await Promise.allSettled([nscLive.sync?.(),congeladoLive.sync?.()])}
+ renderTurnoLinea();
+ if(sync){await Promise.allSettled([nscLive.sync?.(),congeladoLive.sync?.()]);renderTurnoLinea()}
  const items=[];
  try{const c=congeladoLive.summary?.();if(c?.hay){
   if(c.tinasRech.length)items.push({t:'bad',go:'congelado',txt:`Cereza congelada: ${c.tinasRech.length===1?'la Tina '+c.tinasRech[0]+' está fuera de rango':'las tinas '+c.tinasRech.join(', ')+' están fuera de rango'}. Hay que corregir y volver a medir.`});
@@ -702,6 +731,7 @@ async function renderHoy(sync=false){
   if(!c.tinasRech.length&&!c.ptFuera)items.push({t:'ok',go:'congelado',txt:`Cereza congelada (${c.cliente||'proceso de hoy'}): ${c.pt} análisis y ${c.tinasMedidas} tinas medidas, todo dentro de norma.`});
  }}catch(e){console.warn('Hoy congelado',e)}
  try{const n=nscLive.summary?.();if(n?.n){items.push(n.bajo?{t:'bad',go:'nsc',txt:`Nuez sin cáscara: ${n.bajo} de ${n.n} análisis de hoy bajo el mínimo de halves del cliente.`}:{t:'ok',go:'nsc',txt:`Nuez sin cáscara: ${n.n} análisis hoy en ${n.procesos} proceso${n.procesos>1?'s':''}, todos sobre el mínimo del cliente.`})}}catch(e){console.warn('Hoy NSC',e)}
+ try{const pz=pools.summary?.();if(pz?.late)items.push({t:'bad',go:'piscinas',txt:`Piscinas: primer análisis de cereza sulfitada pendiente en ${pz.late} piscina${pz.late>1?'s':''}.`});else if(pz?.pend)items.push({t:'warn',go:'piscinas',txt:`Piscinas: faltan ${pz.pend} por revisar hoy.`})}catch{}
  try{const life=[...allLifeRows('materia'),...allLifeRows('terminado')].filter(x=>x.alert).length;if(life)items.push({t:'warn',go:'vida',txt:`Vida útil: ${life} producto${life>1?'s':''} por vencer o vencido${life>1?'s':''}. Revisa y decide qué hacer.`})}catch{}
  const pend=Number(($('#firebaseStatus')?.textContent||'').match(/(\d+)\s*pendiente/)?.[1]||0);
  if(pend)items.push({t:'warn',go:'',txt:`Este equipo tiene ${pend} registro${pend>1?'s':''} sin subir. Se suben solos cuando hay internet; no cierres sesión hasta que diga «Datos sincronizados».`});
@@ -713,7 +743,7 @@ async function renderHoy(sync=false){
  host.hidden=false;
  host.querySelectorAll('[data-hoy]').forEach(b=>b.onclick=()=>go(b.dataset.hoy));
 }
-function go(id){if(id==='home')void renderHoy(true);if(!navFromPop&&id&&navStack.at(-1)!==id){navStack.push(id);if(navStack.length>30)navStack.splice(0,navStack.length-30);try{history.pushState({qhView:id},'')}catch{}}queueMicrotask(syncBackBtn);if(id==='usuarios'){void renderPendingUsers();void renderFirmaAdmin();void renderBrcStatus()}if(id==='nsc')nscLive.refresh();if(id==='congelado')congeladoLive.refresh();if(id==='auditoria')void loadAudit();$$('.view').forEach(v=>v.classList.remove('active-view'));$('#'+id)?.classList.add('active-view');const activeKind=id==='despacho'?($('#despachoForm [name=\"kind\"]')?.value||'nacional'):(id==='recepcion'?($('#recepcionForm [name=\"kind\"]')?.value||'materiales'):'');$$('.side button').forEach(b=>{const processGroup=['procesos','piscinas','retail','nsc','congelado'].includes(id)&&b.dataset.view==='procesos';const sameView=b.dataset.view===id||processGroup;const sameKind=!b.dataset.kind||!activeKind||b.dataset.kind===activeKind;b.classList.toggle('active',sameView&&sameKind)});document.body.classList.remove('menu-open');scrollTo(0,0);renderAll()}
+function go(id){if(id==='home')void renderHoy(true);dsTitulo(id);document.body.classList.remove('ds-buscar');if(!navFromPop&&id&&navStack.at(-1)!==id){navStack.push(id);if(navStack.length>30)navStack.splice(0,navStack.length-30);try{history.pushState({qhView:id},'')}catch{}}queueMicrotask(syncBackBtn);if(id==='usuarios'){void renderPendingUsers();void renderFirmaAdmin();void renderBrcStatus()}if(id==='nsc')nscLive.refresh();if(id==='congelado')congeladoLive.refresh();if(id==='auditoria')void loadAudit();$$('.view').forEach(v=>v.classList.remove('active-view'));$('#'+id)?.classList.add('active-view');const activeKind=id==='despacho'?($('#despachoForm [name=\"kind\"]')?.value||'nacional'):(id==='recepcion'?($('#recepcionForm [name=\"kind\"]')?.value||'materiales'):'');$$('.side button').forEach(b=>{const processGroup=['procesos','piscinas','retail','nsc','congelado'].includes(id)&&b.dataset.view==='procesos';const sameView=b.dataset.view===id||processGroup;const sameKind=!b.dataset.kind||!activeKind||b.dataset.kind===activeKind;b.classList.toggle('active',sameView&&sameKind)});document.body.classList.remove('menu-open');scrollTo(0,0);renderAll()}
 
 // Asistente de Calidad e Inocuidad basado en datos sincronizados
 function qualityAiSnapshot(){
