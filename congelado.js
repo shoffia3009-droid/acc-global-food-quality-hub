@@ -1,4 +1,4 @@
-import { vozNumeros, marcarRangos, vozRangos } from './voz.js?v=20261213-7';
+import { vozNumeros, marcarRangos, vozRangos } from './voz.js?v=20261214-1';
 // 11-12-2026 · Proceso Congelado (cereza congelada), en vivo como NSC.
 // Recepción de materia prima (DC-CL-001a), tinas de la línea (RG-CL-079) y producto terminado (RG-CL-078).
 // Eventos solo se agregan en piscinasEventos (modulo:'congelado'); corregir o anular crea un evento nuevo con motivo.
@@ -636,8 +636,8 @@ export function mountCongelado(host, api) {
   host.innerHTML = `<div class="nx cg cg-flow">
     <div class="pp-head"><div class="pp-title"><p class="pp-crumb">Procesos</p><h1>Cereza congelada <span class="nx-live" id="cgLive"><i></i>En vivo</span></h1>
       <p class="pp-sub">Un registro por día: <b>1 Recepción</b> → <b>2 Tinas</b> → <b>3 Producto terminado</b>. Lo que guardas se ve al instante en todos los equipos.</p></div></div>
-    <div id="cgBody"></div>
     <section class="cg3dw" id="cg3d" aria-label="Mapa de la línea de cereza congelada" hidden></section>
+    <div id="cgBody"></div>
     <div class="cg-toast" id="cgToast" role="status" aria-live="polite" hidden></div>
     <input type="file" accept="image/*" capture="environment" id="cgCam" data-photo-ui-attached="1" hidden><input type="file" accept="image/*" id="cgGal" data-photo-ui-attached="1" hidden><input type="file" accept="image/*,application/pdf" id="cgRead" data-photo-ui-attached="1" hidden>
     <dialog class="nx-dialog" id="cgDialog"><form method="dialog" id="cgForm"></form></dialog>
@@ -1080,7 +1080,7 @@ export function mountCongelado(host, api) {
     fbSelect(box, fb.sel, p);
   }
   function update3d(p) {
-    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261213-7'; document.head.appendChild(l); }
+    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261214-1'; document.head.appendChild(l); }
     if (!hasWebGL) {
       const box = q('#cg3d'); box._p = p;
       if (!box.querySelector('#c3sView')) fbMount(box, p);
@@ -1092,8 +1092,8 @@ export function mountCongelado(host, api) {
     v3loading = true;
     const box = q('#cg3d');
     (async () => {
-      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261213-7')).text();
-      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261213-7']) await loadScript(src);
+      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261214-1')).text();
+      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261214-1']) await loadScript(src);
       window.CG3D_MOUNT();
       v3 = true; window.CG3D_LIVE?.(estadosTinas(current()));
     })().catch((e) => {
@@ -1178,6 +1178,7 @@ export function mountCongelado(host, api) {
       ${step === 'tinas' ? lineaTinas(p) : step === 'pt' ? lineaDesc(p) + analisisPt(p) : ''}
       <section class="cg-foco ${now.bad ? 'bad' : ''}" aria-live="polite"><p>Ahora</p><h2>${esc(now.t)}</h2>${w ? `<div class="cg-foco-a">${now.act === 'add' ? `<button type="button" class="cg-foco-b" id="cgFlowAdd" data-fab>${esc(now.btn)}</button>` : `<button type="button" class="cg-foco-b" id="cgFoco">${esc(now.btn)}</button>`}<div class="cg-foco-o"><button type="button" id="cgDictar">${IC.mic}Dictar</button><button type="button" data-cam="${step}">${IC.cam}Tomar foto</button><button type="button" data-gal="${step}">${IC.sub}Subir foto</button>${step === 'rec' ? '' : `<button type="button" data-read="${step}">${IC.doc}Subir planilla</button>`}<button type="button" ${now.act === 'add' ? 'data-man' : 'id="cgFlowAdd" data-fab'}>${IC.mas}A mano</button></div></div>` : ''}</section>
       ${step === 'rec' ? recExtra(p) : step === 'tinas' ? tinasExtra(p) : ptExtra(p)}
+      ${step === 'rec' ? `<details class="cg-param" open><summary>Parámetros de recepción</summary>${specHtml()}</details>` : step === 'tinas' ? paramTinas() : ''}
     </div><div class="cg-col2">
       <h3 class="cg-listh">${step === 'rec' ? 'Camiones de hoy' : step === 'tinas' ? 'Mediciones de hoy' : 'Producto terminado de hoy'}</h3>
       ${step === 'rec' ? recLista(p) : step === 'tinas' ? tinasLista(p) : ptLista(p)}
@@ -1207,6 +1208,8 @@ export function mountCongelado(host, api) {
     }).join('');
     return `<section class="cg-an"><div class="cg-an-h"><div><b>Análisis de producto terminado</b><span>${a ? `último a las ${esc(hhmm(a.hora))} · línea ${esc(a.linea ?? '—')} · ${p.pt.length} hoy` : 'aún no hay análisis hoy'}</span></div><div class="cg-an-bs">${a ? `<button type="button" class="cg-an-wa" data-wa="pt:${esc(a.id)}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.1.1.6-.1 1.2z"/></svg>WhatsApp + imagen</button>` : ''}${w ? '<button type="button" class="cg-an-b" data-ptadd>Registrar análisis</button>' : ''}</div></div><div class="cg-an-g">${filas}</div></section>`;
   }
+  /** Parámetros de las tinas cargados en la app (rangos de control). */
+  const paramTinas = () => `<details class="cg-param" open><summary>Parámetros de las tinas</summary><div class="nx-tablewrap"><table class="nx-table"><thead><tr><th>Tina</th><th>Químico</th><th>Concentración</th><th>pH</th></tr></thead><tbody>${Object.entries(CG_TINAS).map(([n, t]) => `<tr><td><b>${n}</b></td><td>${t.quim === 'peracetico' ? 'Peracético' : 'Ascórbico'}</td><td>${t.ppm ? `${fmt(t.ppm[0])}–${fmt(t.ppm[1])} ppm` : `${CG_GOTAS_OK} gotas o más`}</td><td>${t.ph ? `${fmt(t.ph[0], 1)}–${fmt(t.ph[1], 1)}` : '—'}</td></tr>`).join('')}</tbody></table></div></details>`;
   const hecho = (hora, titulo, estado, malo, detalle, acciones) => `<article class="cg-hecho"><time>${esc(hora || '—')}</time><div class="cg-carta"><div class="cg-ch"><b>${titulo}</b>${estado ? `<span class="cg-est ${malo ? 'mal' : ''}">${estado}</span>` : ''}</div>${detalle ? `<p>${detalle}</p>` : ''}<div class="cg-acts">${acciones}</div></div></article>`;
   function recLista(p) {
     const rows = [...recsDia(p)].reverse();
@@ -1227,7 +1230,7 @@ export function mountCongelado(host, api) {
   }
   const recExtra = (p) => (p.mp.length ? `<details class="cg-more"><summary>${p.mp.length} recepción(es) en formato antiguo (solo lectura)</summary>${mpHtml(p).replace(/<div class="cg-add">.*?<\/div>/s, '').replace(/<span class="cg-acts">.*?<\/span>/gs, '')}</details>` : '');
   const tinasExtra = (p) => `<p class="cg-src">Rangos: los que Calidad cargó en la app. La ficha técnica y el procedimiento aprobado del peracético aún no están cargados; por eso no se muestran dosis ni acciones correctivas.</p>
-      <div class="cg-otros">${W() ? '<button type="button" class="nx-btn" id="cgAddRef">Refuerzo o cambio de agua</button>' : ''}<button type="button" class="nx-btn" id="cgGuia">Cómo medir ascórbico</button><button type="button" class="nx-btn" id="cgMap" aria-expanded="${mapOpen}">${mapOpen ? 'Ocultar' : 'Ver'} plano 3D</button>${p.tinas.length ? `<button type="button" class="nx-btn nx-wa" data-wa="tinas:${esc(p.proceso)}">Compartir tinas</button>` : ''}</div>`;
+      <div class="cg-otros">${W() ? '<button type="button" class="nx-btn" id="cgAddRef">Refuerzo o cambio de agua</button>' : ''}<button type="button" class="nx-btn" id="cgGuia">Cómo medir ascórbico</button>${p.tinas.length ? `<button type="button" class="nx-btn nx-wa" data-wa="tinas:${esc(p.proceso)}">Compartir tinas</button>` : ''}</div>`;
   const ptExtra = (p) => `<div class="cg-otros">${W() ? '<button type="button" class="nx-btn" id="cgAddCaro">Revisión de carozo</button><button type="button" class="nx-btn" id="cgAddPeso">Peso de cajas</button>' : ''}<button type="button" class="nx-btn" id="cgLim" aria-expanded="${limOpen}">${limOpen ? 'Ocultar' : 'Ver'} límites RG-CL-078</button></div>
       ${limOpen ? `<div class="cg-lim">${CG_PT.filter(([, , , l]) => l !== null && l !== undefined).map(([, l, , v, t, u]) => `<span>${esc(l)} <b>${t === 'max' ? 'máx.' : 'mín.'} ${fmt(v)}${u === 'un' ? ' un' : '%'}</b></span>`).join('')}<small>Fuente: planilla RG-CL-078 cargada en la app.</small></div>` : ''}`;
   /* Resumen en texto para WhatsApp (sale de lo guardado; no se vuelve a escribir) */
@@ -1351,8 +1354,8 @@ export function mountCongelado(host, api) {
     live.classList.toggle('off', offline); live.classList.toggle('wait', !offline && pend > 0);
     live.innerHTML = offline ? `<i></i>Sin internet${pend ? ` · ${pend} por subir` : ''}` : pend ? `<i></i>Subiendo ${pend}…` : '<i></i>En vivo';
     const body = q('#cgBody'), p = dia(); sel = p.proceso;
-    q('#cg3d').hidden = !(mode !== 'guia' && step === 'tinas' && mapOpen);
-    if (!q('#cg3d').hidden) update3d(p);
+    q('#cg3d').hidden = mode === 'guia';
+    if (!q('#cg3d').hidden && host.closest('.view')?.classList.contains('active-view')) update3d(p);
     if (mode === 'guia') { body.innerHTML = `<button type="button" class="nx-link" id="cgBack">← Volver a Tinas</button>${guiaHtml()}`; bindGuia(); q('#cgBack').onclick = () => { mode = 'flujo'; render(); }; toast(); return; }
     body.innerHTML = flowHtml(p); toast(); bindFlow(p);
   }
@@ -1516,6 +1519,7 @@ export function mountCongelado(host, api) {
       events = [...local.values()]; void lput(fresh); lastPull = Date.now(); err = '';
     } catch (e) { err = e.message || String(e); } finally { busy = false; if (host.closest('.view')?.classList.contains('active-view') && !dlg().open) render(); }
   }
+  { const vw = host.closest('.view'); if (vw) new MutationObserver(() => { if (vw.classList.contains('active-view') && !q('#cg3d').hidden && !v3 && !v3loading) update3d(dia()); }).observe(vw, { attributes: true, attributeFilter: ['class'] }); }
   window.addEventListener('online', () => { err = ''; void pull(); if (!v3 && !v3loading && !q('#cg3d').hidden) update3d(dia()); });
   setInterval(() => { if (pendingOwn().length) void syncOut(); if (host.closest('.view')?.classList.contains('active-view')) void pull(); }, 10000);
   void loadLocal();

@@ -370,3 +370,10 @@ html body #congelado .cg-an-wa,html body #congelado .cg-act.wa{display:inline-fl
 html body #congelado .cg-an-wa{min-height:48px!important;padding:0 16px!important;border:0!important;border-radius:14px!important;background:#1FA855!important;color:#fff!important;font-weight:750!important;font-size:15px!important}
 #congelado .cg-an-wa svg,#congelado .cg-act.wa svg{width:19px;height:19px;flex:none}
 @media (max-width:759px){html body #congelado .cg-an-wa{width:100%;justify-content:center}html body #congelado .cg-foco-o button{flex:1 1 calc(50% - 8px)}}
+#congelado .cg-param{border-radius:var(--ds-r2);background:var(--ds-blanco);border:1px solid var(--ds-linea);overflow:hidden}
+#congelado .cg-param>summary{padding:14px 16px;font-weight:750;font-size:16px;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
+#congelado .cg-param>summary::after{content:"Ocultar";font-size:13px;color:var(--ds-naranjo2);font-weight:700}
+#congelado .cg-param:not([open])>summary::after{content:"Ver"}
+#congelado .cg-param .nx-card{border:0!important;margin:0!important;padding:0 16px 14px!important;box-shadow:none!important}
+#congelado .cg-param>.nx-tablewrap{padding:0 16px 14px}
+#congelado .cg3dw:not([hidden]){display:block;margin-bottom:18px;border-radius:var(--ds-r3);overflow:hidden}
