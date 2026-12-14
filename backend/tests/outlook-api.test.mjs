@@ -4,6 +4,8 @@ import test from 'node:test';import assert from 'node:assert/strict';import {cre
 import {handleOutlookApi,syncOutlook,outlookConfig,signState,verifyState,seal,unseal,hintKind,hintNumber,authorizeUrl} from '../outlook-api.mjs';
 const ENV={MS_CLIENT_ID:'cid',MS_CLIENT_SECRET:'secreto-de-prueba-de-la-app-microsoft',MS_TENANT_ID:'tenant-acc',CRON_SECRET:'c'.repeat(40)};
 const cfg=outlookConfig(ENV);
+// Reloj fijo: los correos de prueba son de noviembre 2026 y la revisión mira 30 días atrás (sin esto la prueba vence sola).
+const RELOJ=()=>Date.parse('2026-11-10T12:00:00Z');
 function memStore(){const m=new Map(),files=new Map();return {m,files,
  async get(c,i){return m.get(c+'/'+i)||null},async put(c,i,d,v){m.set(c+'/'+i,{data:d,version:v})},
  async query(c,f,cmp,val,l){return [...m.entries()].filter(([k,r])=>k.startsWith(c+'/')&&(cmp==='eq'?r.data[f]===val:r.data[f]<val)).slice(0,l).map(([k,r])=>({id:k.slice(c.length+1),data:r.data}))},
@@ -41,7 +43,7 @@ test('sincroniza: solo remitentes autorizados, solo PDF/Excel, original en Neon 
   msg('A1','mfarias@acc-globalfood.com','DESPACHOS 10/11','2026-11-09T15:42:01Z',[pdf({name:'SM-3657.pdf',text:'Nota de venta SM-3657'}),pdf({name:'SM-3658.pdf',text:'Nota de venta SM-3658'}),{'@odata.type':'#microsoft.graph.fileAttachment',name:'logo.png',isInline:true,contentBytes:'AA=='}]),
   msg('B1','ventas@chilefood.com','Factura 99','2026-11-09T16:00:00Z',[pdf({name:'Factura 99.pdf',text:'FACTURA 99'})]),
   msg('C1','calvarado@acc-globalfood.com','RE: oc - F1864 GIBBS','2026-11-09T17:00:00Z',[pdf({name:'Factura 445566.pdf',text:'FACTURA ELECTRONICA 445566'})])]}));
- const r=await syncOutlook({cfg,store,fetchImpl:ms.fetchImpl});
+ const r=await syncOutlook({cfg,store,fetchImpl:ms.fetchImpl,now:RELOJ});
  assert.equal(r.status,'ok');assert.equal(r.guardados,3);assert.equal(r.revisados,2,'el remitente externo no se revisa');
  const inbox=[...store.m.entries()].filter(([k])=>k.startsWith('mailInbox/')).map(([,v])=>v.data);
  assert.equal(inbox.length,3);assert.ok(inbox.every(d=>/^neon:/.test(d.storageRef)&&d.source==='Outlook'&&d.senderVerification==='m365-interno'));
@@ -51,12 +53,12 @@ test('sincroniza: solo remitentes autorizados, solo PDF/Excel, original en Neon 
  assert.equal((await store.get('systemStatus','mailBridge')).data.source,'Outlook');
  // Token rotado y guardado cifrado; cursor avanzado: la segunda revisión no duplica.
  const conn=(await store.get('mailProcessing','outlook_connection')).data;assert.equal(unseal(cfg,conn.token),'RT1');assert.equal(conn.cursor,'2026-11-09T17:00:00Z');
- const r2=await syncOutlook({cfg,store,fetchImpl:ms.fetchImpl});assert.equal(r2.guardados,0);assert.equal(inbox.length,[...store.m.keys()].filter(k=>k.startsWith('mailInbox/')).length);assert.equal(store.files.size,3)});
+ const r2=await syncOutlook({cfg,store,fetchImpl:ms.fetchImpl,now:RELOJ});assert.equal(r2.guardados,0);assert.equal(inbox.length,[...store.m.keys()].filter(k=>k.startsWith('mailInbox/')).length);assert.equal(store.files.size,3)});
 test('PDF grande (varios bloques) se reconstruye idéntico',async()=>{const store=memStore();const big='x'.repeat(700000);
  const ms=await connected(store,microsoft({messages:[msg('G1','mdiaz@acc-globalfood.com','Factura 1','2026-11-09T10:00:00Z',[pdf({name:'Factura 1.pdf',text:big})])]}));
- await syncOutlook({cfg,store,fetchImpl:ms.fetchImpl});const f=[...store.files.values()][0];assert.equal(f.parts.length,3);assert.equal(f.bytes.length,Buffer.from('%PDF-1.4 '+big).length)});
+ await syncOutlook({cfg,store,fetchImpl:ms.fetchImpl,now:RELOJ});const f=[...store.files.values()][0];assert.equal(f.parts.length,3);assert.equal(f.bytes.length,Buffer.from('%PDF-1.4 '+big).length)});
 test('permiso vencido en Microsoft: estado de error claro y pide reconectar',async()=>{const store=memStore();const ms=await connected(store,microsoft({tokenOk:false}));
- await assert.rejects(syncOutlook({cfg,store,fetchImpl:ms.fetchImpl}),/Microsoft rechazó/);const st=(await store.get('systemStatus','mailBridge')).data;assert.equal(st.status,'error');assert.match(st.error,/Reconectar Outlook/)});
+ await assert.rejects(syncOutlook({cfg,store,fetchImpl:ms.fetchImpl,now:RELOJ}),/Microsoft rechazó/);const st=(await store.get('systemStatus','mailBridge')).data;assert.equal(st.status,'error');assert.match(st.error,/Reconectar Outlook/)});
 test('sin conexión: 409 con instrucción',async()=>{await assert.rejects(syncOutlook({cfg,store:memStore(),fetchImpl:microsoft().fetchImpl}),/Conectar Outlook/)});
 
 // ---- Rutas ----
