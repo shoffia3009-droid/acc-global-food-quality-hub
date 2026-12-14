@@ -1,4 +1,4 @@
-import { vozNumeros, marcarRangos, vozRangos } from './voz.js?v=20261213-4';
+import { vozNumeros, marcarRangos, vozRangos } from './voz.js?v=20261213-6';
 // 11-12-2026 · Proceso Congelado (cereza congelada), en vivo como NSC.
 // Recepción de materia prima (DC-CL-001a), tinas de la línea (RG-CL-079) y producto terminado (RG-CL-078).
 // Eventos solo se agregan en piscinasEventos (modulo:'congelado'); corregir o anular crea un evento nuevo con motivo.
@@ -1080,7 +1080,7 @@ export function mountCongelado(host, api) {
     fbSelect(box, fb.sel, p);
   }
   function update3d(p) {
-    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261213-4'; document.head.appendChild(l); }
+    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261213-6'; document.head.appendChild(l); }
     if (!hasWebGL) {
       const box = q('#cg3d'); box._p = p;
       if (!box.querySelector('#c3sView')) fbMount(box, p);
@@ -1092,8 +1092,8 @@ export function mountCongelado(host, api) {
     v3loading = true;
     const box = q('#cg3d');
     (async () => {
-      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261213-4')).text();
-      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261213-4']) await loadScript(src);
+      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261213-6')).text();
+      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261213-6']) await loadScript(src);
       window.CG3D_MOUNT();
       v3 = true; window.CG3D_LIVE?.(estadosTinas(current()));
     })().catch((e) => {
@@ -1173,7 +1173,7 @@ export function mountCongelado(host, api) {
         <span class="cg-dia-t"><label class="sr-only" for="cgDaySel">Día de proceso</label>${daySel}<small>${h.cliente ? esc(h.cliente) : 'Cliente sin indicar'} · ${h.loteCliente ? 'lote ' + esc(h.loteCliente) : 'lote sin indicar'}</small></span>
         ${w ? `<button type="button" class="cg-dia-ed" id="cgEditDia">${!h.cliente || !h.loteCliente ? 'Completar' : 'Editar'}</button>` : ''}</section>
       <nav class="cg-etapas" aria-label="Pasos del turno">${STEPS.map(([k, l]) => `<button type="button" data-step="${k}" class="${k === step ? 'on' : ''} ${info.bad[k] ? 'bad' : ''}" ${k === step ? 'aria-current="step"' : ''}><span class="cg-bar"><i style="width:${prog[k]}%"></i></span><b>${l}</b><small>${info[k]}</small></button>`).join('')}</nav>
-      ${step === 'tinas' ? lineaTinas(p) : step === 'pt' ? lineaDesc(p) : ''}
+      ${step === 'tinas' ? lineaTinas(p) : step === 'pt' ? lineaDesc(p) + analisisPt(p) : ''}
       <section class="cg-foco ${now.bad ? 'bad' : ''}" aria-live="polite"><p>Ahora</p><h2>${esc(now.t)}</h2>${w ? `<div class="cg-foco-a">${now.act === 'add' ? `<button type="button" class="cg-foco-b" id="cgFlowAdd" data-fab>${esc(now.btn)}</button>` : `<button type="button" class="cg-foco-b" id="cgFoco">${esc(now.btn)}</button>`}<div class="cg-foco-o"><button type="button" id="cgDictar">${IC.mic}Dictar</button><button type="button" data-gal="${step}">${IC.cam}Foto</button>${now.act === 'add' ? '' : `<button type="button" id="cgFlowAdd" data-fab>${IC.mas}${esc(accion)}</button>`}</div></div>` : ''}</section>
       ${step === 'rec' ? recExtra(p) : step === 'tinas' ? tinasExtra(p) : ptExtra(p)}
     </div><div class="cg-col2">
@@ -1195,6 +1195,15 @@ export function mountCongelado(host, api) {
     return `<section class="cg-planta" aria-label="Descarozadoras"><div class="cg-planta-h"><b>Descarozadoras</b><span>${u ? 'última revisión ' + esc(hhmm(u.hora)) : 'toca una para revisar el carozo'}</span></div>
       <div class="cg-cinta">${DESC.map((n) => { const v = u ? cgNum(u['d' + n]) : null; const cls = v === null ? '' : v > 0 ? 'mal' : 'ok'; return `<button type="button" class="cg-tq ${cls}" data-desc="${n}" ${w ? '' : 'disabled'} aria-label="Descarozadora ${n}: ${v === null ? 'sin revisar' : fmt(v) + ' carozo(s)'}"><span class="cg-tanque"><i></i><b>D${n}</b></span><small>${v === null ? 'sin revisar' : fmt(v) + ' carozo' + (v === 1 ? '' : 's')}</small></button>`; }).join('')}</div>
       <div class="cg-ley"><span><i class="ok"></i>Sin carozo</span><span><i class="mal"></i>Con carozo</span><span><i></i>Sin revisar</span></div></section>`;
+  }
+  /** Análisis de producto terminado: último resultado contra los límites de la RG-CL-078. */
+  function analisisPt(p) {
+    const a = p.pt.at(-1), w = W();
+    const filas = CG_PT.filter(([, , , lim, tipo]) => tipo && lim !== null && lim !== undefined).map(([k, l, , lim, tipo, u]) => {
+      const v = a ? cgNum(a[k]) : null, mal = v !== null && (tipo === 'max' ? v > lim : v < lim);
+      return `<div class="cg-an-f ${v === null ? '' : mal ? 'mal' : 'ok'}"><span>${esc(l)}</span><b>${v === null ? '—' : fmt(v) + (u === 'un' ? ' un' : '%')}</b><small>${tipo === 'max' ? 'máx.' : 'mín.'} ${fmt(lim)}${u === 'un' ? ' un' : '%'}</small></div>`;
+    }).join('');
+    return `<section class="cg-an"><div class="cg-an-h"><div><b>Análisis de producto terminado</b><span>${a ? `último a las ${esc(hhmm(a.hora))} · línea ${esc(a.linea ?? '—')} · ${p.pt.length} hoy` : 'aún no hay análisis hoy'}</span></div>${w ? '<button type="button" class="cg-an-b" data-ptadd>Registrar análisis</button>' : ''}</div><div class="cg-an-g">${filas}</div></section>`;
   }
   const hecho = (hora, titulo, estado, malo, detalle, acciones) => `<article class="cg-hecho"><time>${esc(hora || '—')}</time><div class="cg-carta"><div class="cg-ch"><b>${titulo}</b>${estado ? `<span class="cg-est ${malo ? 'mal' : ''}">${estado}</span>` : ''}</div>${detalle ? `<p>${detalle}</p>` : ''}<div class="cg-acts">${acciones}</div></div></article>`;
   function recLista(p) {
@@ -1306,6 +1315,7 @@ export function mountCongelado(host, api) {
     q('#cgFoco') && (q('#cgFoco').onclick = async () => { const a = ahora(p); if (a.act === 'ger') return openDecision({ proceso: REC_PROC }, a.id); if (a.act === 'tina') { await ensureDia(p); return openTina(p, null, a.id); } if (a.act === 'caro') { await ensureDia(p); return openCarozo(p); } return abrir(); });
     // Dictar: abre el registro del paso con el micrófono ya escuchando.
     q('#cgDictar') && (q('#cgDictar').onclick = async () => { await abrir(); setTimeout(() => q('#cgMic')?.click(), 120); });
+    b.querySelectorAll('[data-ptadd]').forEach((x) => x.onclick = async () => { await ensureDia(p); openPt(p); });
     b.querySelectorAll('[data-desc]').forEach((x) => x.onclick = async () => { await ensureDia(p); openCarozo(p); });
     q('#cgAddRef') && (q('#cgAddRef').onclick = async () => { await ensureDia(p); openRefuerzo(p); });
     q('#cgAddCaro') && (q('#cgAddCaro').onclick = async () => { await ensureDia(p); openCarozo(p); });

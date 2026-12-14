@@ -244,7 +244,7 @@ html body #hoyResumen:empty::after,html body #hoyResumen[hidden]+.ds-vacio{displ
 
 /* ── Ajustes tras la primera revisión ───────────────────────────────────── */
 #appView#appView#appView #home .q3-topbar{display:none!important}
-#appView#appView#appView #home .q4-dots{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:6px!important;height:auto!important;background:none!important;border:0!important;padding:0!important;box-shadow:none!important}
+#appView#appView#appView #home .q4-dots{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:6px!important;height:auto!important;background:none!important;border:0!important;padding:0!important;box-shadow:none!important}
 #appView#appView#appView #home .q4-dot{min-height:24px!important;height:24px!important;padding:0!important;margin:0!important;border:0!important;background:none!important;box-shadow:none!important;display:flex!important;align-items:center}
 #appView#appView#appView #home .q4-dot i{display:block!important;width:100%;height:4px!important;border-radius:4px;background:rgba(255,255,255,.38)!important}
 #appView#appView#appView #home .q4-dot.is-active i,#appView#appView#appView #home .q4-dot[aria-current] i,#appView#appView#appView #home .q4-dot[aria-selected=true] i{background:#fff!important}
@@ -353,3 +353,14 @@ html body #congelado .cg-leer{width:100%;min-height:48px!important;border:1px da
   #appView#appView#appView>.workspace>header #firebaseStatus:is(.warn,.pending,.offline,.wait)::after{background:#F5A524}
   #appView#appView#appView>.workspace>header #firebaseStatus.bad::after{background:#F2654A}
 }
+#congelado .cg-an{padding:16px;border-radius:var(--ds-r3);background:var(--ds-blanco);border:1px solid var(--ds-linea)}
+#congelado .cg-an-h{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+#congelado .cg-an-h b{display:block;font-size:16.5px;font-weight:750}#congelado .cg-an-h span{font-size:13px;color:var(--ds-grafito)}
+html body #congelado .cg-an-b{min-height:48px!important;padding:0 18px!important;border:0!important;border-radius:14px!important;background:var(--ds-naranjo)!important;color:#fff!important;font-weight:750!important;font-size:15px!important}
+#congelado .cg-an-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+#congelado .cg-an-f{display:grid;gap:2px;padding:10px 12px;border-radius:12px;background:var(--ds-acero);border-left:4px solid #C7CCD1}
+#congelado .cg-an-f span{font-size:12.5px;color:var(--ds-grafito);line-height:1.2}
+#congelado .cg-an-f b{font-size:20px;font-weight:850;font-variation-settings:var(--ds-cond)}
+#congelado .cg-an-f small{font-size:11.5px;color:var(--ds-grafito)}
+#congelado .cg-an-f.ok{border-left-color:var(--ds-ok);background:var(--ds-ok-s)}#congelado .cg-an-f.mal{border-left-color:var(--ds-mal);background:var(--ds-mal-s)}#congelado .cg-an-f.mal b{color:var(--ds-mal)}
+@media (max-width:759px){#congelado .cg-an-g{grid-template-columns:repeat(2,minmax(0,1fr))}html body #congelado .cg-an-b{width:100%}}
