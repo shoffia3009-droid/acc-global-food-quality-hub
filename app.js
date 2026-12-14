@@ -3,7 +3,7 @@ import {initAlmondDashboard,refreshAlmondDashboard} from './almond-analytics.js?
 import {initReclamos,render as renderReclamos} from './reclamos-ui.js?v=20261110-3';
 import {buildInbox,allowedDecisions,needsReason,signDecision,POLICY as REVIEW_POLICY} from './review-inbox.js?v=20261109-1';
 let reviewTab='porFirmar';
-import {openRecordDetail,openWorkbookViewer,openEvidenceViewer,searchByLot,globalSearch,computeDashboard,roleInfo,ROLE_MATRIX,columnChart,mergeAnalyses,openBookViewer} from './quality-hub-views.js?v=20261214-3';
+import {openRecordDetail,openWorkbookViewer,openEvidenceViewer,searchByLot,globalSearch,computeDashboard,roleInfo,ROLE_MATRIX,columnChart,mergeAnalyses,openBookViewer} from './quality-hub-views.js?v=20261214-4';
 let receptionAnalysesCache=[];
 import {analysisId,parseRg001Sheet} from './reception-analytics.js';
 import {readXlsx,XLSX_LITE} from './xlsx-lite.js';
@@ -11,12 +11,12 @@ import {parseRg063Sheet,rg063Rows} from './almond-analytics.js?v=20261116-1';
 import {openDailyMail} from './daily-mail.js?v=20261116-1';
 import {personKey,reviewAuthors} from './review-identity.js';
 import {chileToday, lifeStatus} from './life-engine.js';
-import {mountPools} from './piscinas.js?v=20261214-3';
-import {mountNsc} from './nsc-proceso.js?v=20261214-3';
-import {mountCongelado} from './congelado.js?v=20261214-3';
-import {initVozGlobal} from './voz.js?v=20261214-3';
-import {compartirWhatsApp} from './compartir.js?v=20261214-3';
-import {turnoHtml,bindTurno} from './turno.js?v=20261214-3';
+import {mountPools} from './piscinas.js?v=20261214-4';
+import {mountNsc} from './nsc-proceso.js?v=20261214-4';
+import {mountCongelado} from './congelado.js?v=20261214-4';
+import {initVozGlobal} from './voz.js?v=20261214-4';
+import {compartirWhatsApp} from './compartir.js?v=20261214-4';
+import {turnoHtml,bindTurno} from './turno.js?v=20261214-4';
 import {resolveAqlInspection, decideAqlInspection, resolveAqlForLetter, recommendInspectionSwitch} from './aql-engine.js';
 import {enqueue, pending, acknowledge, removeJobs} from './sync-store.js';
 import {buildExpertAnswer} from './ai-expert.js';
@@ -98,6 +98,7 @@ const congeladoLive=mountCongelado($('#congelado'),{
  canWrite:()=>canCurrentUserWrite(),
  push:(id,data)=>{requireWriteAccess();return setDoc(doc(db,'piscinasEventos',id),{...data,modulo:'congelado',createdAtServer:serverTimestamp()})},
  pull:async()=>{const result=await getDocs(collection(db,'piscinasEventos'));return result.docs.map(d=>({...d.data(),id:d.id})).filter(e=>e.modulo==='congelado')},
+ logError:(e)=>logAppError(e),
  firma:()=>firmaToken(),firmante:()=>firmaActual()?.nombre||'',ensureFirma:()=>ensureFirma(),
  JSZip:()=>window.JSZip,download:(blob,name)=>downloadBlob(blob,name),getApp:()=>firebaseApp,
  // 12-12-2026: foto de evidencia adjunta a un registro guardado (mismo camino que Piscinas).
