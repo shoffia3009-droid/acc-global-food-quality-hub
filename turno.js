@@ -11,7 +11,7 @@ export function turnoHtml({ pasos, activo, ahora }) {
   return `<div class="tu" role="region" aria-label="Turno">
     <nav class="tu-steps" aria-label="Pasos del turno">${pasos.map((p, i) => `<button type="button" data-tu-step="${esc(p.k)}" class="${p.k === act.k ? 'on' : ''} ${p.bad ? 'bad' : ''}" ${p.k === act.k ? 'aria-current="step"' : ''}><i>${i + 1}</i><b>${esc(p.label)}</b><small>${esc(p.info || '')}</small></button>`).join('')}</nav>
     ${ahora ? `<p class="tu-now ${ahora.bad ? 'bad' : ''}"><b>Ahora:</b> ${esc(ahora.t)}</p>` : ''}
-    ${act.acciones?.length ? `<div class="tu-acts">${act.acciones.map((a) => `<button type="button" class="${a.primary ? 'tu-main' : 'tu-btn'}" data-tu="${esc(a.id)}" ${a.attrs || ''}>${esc(a.label)}</button>`).join('')}</div>` : ''}
+    ${act.acciones?.length ? `<div class="tu-acts">${act.acciones.map((a) => `<button type="button" class="${a.primary ? 'tu-main' : 'tu-btn'}" data-tu="${esc(a.id)}"${a.primary ? ' data-fab' : ''} ${a.attrs || ''}>${esc(a.label)}</button>`).join('')}</div>` : ''}
   </div>`;
 }
 
