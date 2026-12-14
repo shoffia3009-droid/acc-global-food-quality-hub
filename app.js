@@ -3,7 +3,7 @@ import {initAlmondDashboard,refreshAlmondDashboard} from './almond-analytics.js?
 import {initReclamos,render as renderReclamos} from './reclamos-ui.js?v=20261110-3';
 import {buildInbox,allowedDecisions,needsReason,signDecision,POLICY as REVIEW_POLICY} from './review-inbox.js?v=20261109-1';
 let reviewTab='porFirmar';
-import {openRecordDetail,openWorkbookViewer,openEvidenceViewer,searchByLot,globalSearch,computeDashboard,roleInfo,ROLE_MATRIX,columnChart,mergeAnalyses,openBookViewer} from './quality-hub-views.js?v=20261214-4';
+import {openRecordDetail,openWorkbookViewer,openEvidenceViewer,searchByLot,globalSearch,computeDashboard,roleInfo,ROLE_MATRIX,columnChart,mergeAnalyses,openBookViewer} from './quality-hub-views.js?v=20261214-6';
 let receptionAnalysesCache=[];
 import {analysisId,parseRg001Sheet} from './reception-analytics.js';
 import {readXlsx,XLSX_LITE} from './xlsx-lite.js';
@@ -11,12 +11,12 @@ import {parseRg063Sheet,rg063Rows} from './almond-analytics.js?v=20261116-1';
 import {openDailyMail} from './daily-mail.js?v=20261116-1';
 import {personKey,reviewAuthors} from './review-identity.js';
 import {chileToday, lifeStatus} from './life-engine.js';
-import {mountPools} from './piscinas.js?v=20261214-4';
-import {mountNsc} from './nsc-proceso.js?v=20261214-4';
-import {mountCongelado} from './congelado.js?v=20261214-4';
-import {initVozGlobal} from './voz.js?v=20261214-4';
-import {compartirWhatsApp} from './compartir.js?v=20261214-4';
-import {turnoHtml,bindTurno} from './turno.js?v=20261214-4';
+import {mountPools} from './piscinas.js?v=20261214-6';
+import {mountNsc} from './nsc-proceso.js?v=20261214-6';
+import {mountCongelado} from './congelado.js?v=20261214-6';
+import {initVozGlobal} from './voz.js?v=20261214-6';
+import {compartirWhatsApp} from './compartir.js?v=20261214-6';
+import {turnoHtml,bindTurno} from './turno.js?v=20261214-6';
 import {resolveAqlInspection, decideAqlInspection, resolveAqlForLetter, recommendInspectionSwitch} from './aql-engine.js';
 import {enqueue, pending, acknowledge, removeJobs} from './sync-store.js';
 import {buildExpertAnswer} from './ai-expert.js';
@@ -3283,8 +3283,9 @@ $('#backupExportBtn')?.addEventListener('click',()=>exportFullBackup().catch(e=>
 if('serviceWorker' in navigator){
  // Versión nueva publicada: se busca al volver a la pestaña y cada 15 min; si llega, aviso para recargar (no se recarga solo para no perder lo que se está escribiendo).
  const hadController=!!navigator.serviceWorker.controller;
- navigator.serviceWorker.register('./sw.js').then(reg=>{const check=()=>reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});setInterval(check,15*60*1000)}).catch(error=>console.warn('Inicio sin conexión no disponible:',error));
- navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadController||document.getElementById('qhUpdateBar'))return;const bar=document.createElement('div');bar.id='qhUpdateBar';bar.className='qh-update-bar';bar.setAttribute('role','status');bar.innerHTML='<span>Hay una versión nueva de la app.</span><button type="button" class="primary">Actualizar</button>';bar.querySelector('button').onclick=()=>location.reload();document.body.appendChild(bar)});
+ navigator.serviceWorker.register('./sw.js').then(reg=>{const check=()=>reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});setInterval(check,3*60*1000);window.addEventListener('online',check);window.addEventListener('focus',check)}).catch(error=>console.warn('Inicio sin conexión no disponible:',error));
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadController||document.getElementById('qhUpdateBar'))return;const bar=document.createElement('div');bar.id='qhUpdateBar';bar.className='qh-update-bar';bar.setAttribute('role','status');bar.innerHTML='<span>Hay una versión nueva de la app.</span><button type="button" class="primary">Actualizar</button>';bar.querySelector('button').onclick=()=>location.reload();document.body.appendChild(bar);// 14-12-2026: se actualiza sola si nadie está llenando un formulario (tablet que queda abierta todo el turno).
+ const auto=()=>{const ocupado=document.querySelector('dialog[open]')||document.activeElement?.matches?.('input,textarea,select');if(ocupado)return setTimeout(auto,20000);location.reload()};setTimeout(auto,4000)});
 }
 
 // Prevalidación de importación: no iniciar 57 escrituras si el perfil no tiene permisos.

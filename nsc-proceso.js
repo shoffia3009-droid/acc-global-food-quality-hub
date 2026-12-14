@@ -1,5 +1,5 @@
-import { compartirWhatsApp } from './compartir.js?v=20261214-4';
-import { turnoHtml, bindTurno } from './turno.js?v=20261214-4';
+import { compartirWhatsApp } from './compartir.js?v=20261214-6';
+import { turnoHtml, bindTurno } from './turno.js?v=20261214-6';
 // 02-12-2026 · Proceso NSC en vivo (registro de calidad de nueces sin cáscara partidas mecánicamente).
 // Cada análisis (cada 20–30 min) se guarda como evento propio y aparece en todos los equipos sin recargar.
 // Carga por foto: Gemini (Firebase AI Logic, plan gratuito) lee la ficha; la persona revisa y confirma.
@@ -67,6 +67,51 @@ export function nscAnalysis(a) {
   return { ...a, ...tot, hora: hhmm(a.hora), g, p, humedad: nscNum(a.humedad), mariposasKg: nscNum(a.mariposasKg), condicion: String(a.condicion || '').trim().toUpperCase().slice(0, 1) };
 }
 export const nscDefTotal = (a) => sumOf(a.p, NSC_DEF);
+
+/** 14-12-2026 · Tarjeta (1080 px) de un análisis NSC para compartir por WhatsApp, igual que Cereza congelada. */
+export function nscCardSvg(p = {}, a = {}, { foto = null, logo = null, font = null } = {}) {
+  const W = 1080, P = 54, O = '#f26522', RED = '#e8213f', GREEN = '#1f9d55', INK = '#121212';
+  const HF = "AntonCard,Impact,'Arial Black',sans-serif", TF = "'Segoe UI',Roboto,Arial,sans-serif";
+  const T = (tx, ty, t, size, { fam = TF, w = 800, fill = INK, anchor = 'start', ls = 0 } = {}) => `<text x="${tx}" y="${ty}" font-family="${fam}" font-weight="${w}" font-size="${size}" fill="${fill}" text-anchor="${anchor}" letter-spacing="${ls}">${t}</text>`;
+  const pct = (v) => v === null || v === undefined ? null : v;
+  const dmy = (d) => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : String(d || ''); };
+  const min = nscNum(p.minHalves), hv = pct(a.p?.halves), low = min !== null && hv !== null && hv < min;
+  const rech = a.condicion === 'R' || low, apr = !rech && (a.condicion === 'A' || (min !== null && hv !== null));
+  const parts = []; const HH = 760; let y;
+  parts.push(foto ? `<image href="${foto}" x="0" y="0" width="${W}" height="${HH}" preserveAspectRatio="xMidYMid slice"/>` : `<rect width="${W}" height="${HH}" fill="#3a2a1c"/>`);
+  parts.push(`<rect width="${W}" height="${HH}" fill="url(#shade)"/>`);
+  parts.push(logo ? `<image href="${logo}" x="${P}" y="46" height="64" width="260" preserveAspectRatio="xMinYMid meet"/>` : T(P, 92, 'ACC Global Food', 36, { fill: '#fff' }));
+  parts.push(`<rect x="${W - P - 380}" y="50" width="380" height="58" rx="29" fill="#1c140d" fill-opacity=".72" stroke="#f3d9bf" stroke-opacity=".7" stroke-width="2"/>${T(W - P - 190, 89, 'NUEZ SIN CÁSCARA', 23, { fill: '#fff1e2', anchor: 'middle', ls: 4 })}`);
+  parts.push(`<rect x="${P}" y="${HH - 352}" width="10" height="44" fill="${O}"/>${T(P + 26, HH - 318, 'CONTROL DE PROCESO', 30, { fill: '#fff', ls: 5 })}
+    ${T(P - 4, HH - 196, 'ANÁLISIS', 120, { fam: HF, w: 400, fill: '#fff' })}${T(P - 4, HH - 96, 'PROCESO ' + esc(Number(p.proceso) ? Number(p.proceso).toLocaleString('es-CL') : p.proceso || ''), 84, { fam: HF, w: 400, fill: O })}
+    ${T(P, HH - 40, [dmy(p.fecha), a.hora ? a.hora + ' h' : '', a.linea ? 'línea ' + a.linea : ''].filter(Boolean).map(esc).join('  ·  '), 34, { fill: '#e8e8e8', ls: 1 })}`);
+  const sx = W - P - 150, sy = HH - 230, col = rech ? RED : apr ? GREEN : '#9aa0a6';
+  parts.push(`<circle cx="${sx}" cy="${sy}" r="150" fill="#0d0d0d" fill-opacity=".62"/><circle cx="${sx}" cy="${sy}" r="122" fill="none" stroke="${col}" stroke-width="14"/>
+    ${T(sx, sy + 20, hv === null ? '—' : fmt(hv) + '%', hv !== null && hv >= 100 ? 66 : 76, { fam: HF, w: 400, fill: '#fff', anchor: 'middle' })}${T(sx, sy + 66, 'HALVES', 22, { fill: '#fff', anchor: 'middle', ls: 3 })}`);
+  y = HH; parts.push(`<rect x="0" y="${y}" width="${W}" height="12" fill="${O}"/>`); y += 12;
+  const verd = rech ? `RECHAZADO${low ? ` · HALVES BAJO EL MÍNIMO (${fmt(min, 0)}%)` : ''}` : apr ? `APROBADO${min !== null ? ` · MÍNIMO HALVES ${fmt(min, 0)}%` : ''}` : 'SIN CONDICIÓN INDICADA';
+  parts.push(`<rect x="0" y="${y}" width="${W}" height="96" fill="${rech ? '#b3121c' : apr ? '#1d7a45' : '#5b6068'}"/>${T(W / 2, y + 62, verd, 34, { fam: HF, w: 400, fill: '#fff', anchor: 'middle' })}`); y += 96 + 40;
+  const sec = (t) => { parts.push(`<rect x="${P}" y="${y}" width="12" height="44" rx="3" fill="${O}"/>${T(P + 28, y + 40, t, 46, { fam: HF, w: 400 })}`); y += 76; };
+  const grid = (items, cols, bad = () => false) => {
+    const cw = (W - 2 * P - 20 * (cols - 1)) / cols, ch = 150;
+    items.forEach(([l, v, u], n) => { const cx = P + (n % cols) * (cw + 20), cy = y + Math.floor(n / cols) * (ch + 20), b = bad(l, v);
+      parts.push(`<rect x="${cx}" y="${cy}" width="${cw}" height="${ch}" rx="24" fill="${b ? RED : '#fff'}"/>${T(cx + 26, cy + 44, esc(l).toUpperCase(), 18, { fill: b ? '#ffe3e7' : '#8a8a8a', ls: 2 })}${T(cx + 24, cy + 118, `${v === null ? '—' : fmt(v)}<tspan font-size="36">${v === null ? '' : u}</tspan>`, 64, { fam: HF, w: 400, fill: b ? '#fff' : INK })}`); });
+    y += Math.ceil(items.length / cols) * (ch + 20) + 26;
+  };
+  const conV = (list) => list.map(([k, l]) => [l, pct(a.p?.[k]), '%']).filter(([, v]) => v !== null);
+  const pres = conV(NSC_PRES), color = conV(NSC_COLOR), def = conV(NSC_DEF).filter(([, v]) => v > 0);
+  if (pres.length) { sec('PRESENTACIÓN'); grid(pres, 3, (l, v) => l.startsWith('Halves') && low); }
+  if (color.length) { sec('COLOR'); grid(color, 3); }
+  sec('DEFECTOS'); if (def.length) grid(def, 3); else { parts.push(`<rect x="${P}" y="${y}" width="${W - 2 * P}" height="96" rx="24" fill="#fff"/>${T(P + 30, y + 60, 'Sin defectos en la muestra', 32, { fill: GREEN })}`); y += 122; }
+  const chips = [['Cliente', p.cliente], ['Lote', p.lote], ['Producto', p.producto], ['Variedad', p.variedad], ['Humedad', a.humedad !== null && a.humedad !== undefined ? fmt(a.humedad) + ' %' : null]].filter(([, v]) => v);
+  if (chips.length) { const rows = Math.ceil(chips.length / 2); parts.push(`<rect x="${P}" y="${y}" width="${W - 2 * P}" height="${70 + rows * 64}" rx="24" fill="#e7e4df"/>${T(P + 30, y + 46, 'DATOS DEL PROCESO', 22, { fill: '#6b6b6b', ls: 4 })}`);
+    chips.forEach(([k, v], n) => { const cx = P + 30 + (n % 2) * ((W - 2 * P - 60) / 2), cy = y + 70 + Math.floor(n / 2) * 64; parts.push(`<rect x="${cx}" y="${cy}" width="${(W - 2 * P - 80) / 2}" height="50" rx="25" fill="#fff"/>${T(cx + 22, cy + 34, `${esc(k)} <tspan font-weight="500">${esc(v)}</tspan>`, 24)}`); });
+    y += 70 + rows * 64 + 30; }
+  parts.push(`<rect x="0" y="${y}" width="${W}" height="10" fill="${O}"/><rect x="0" y="${y + 10}" width="${W}" height="110" fill="#17181a"/>${T(P, y + 78, 'Registró: ' + esc(String(a.by || '—').replace(' ✍', '')), 30, { fill: '#fff', w: 500 })}${T(W - P, y + 78, 'ACC GLOBAL FOOD · CALIDAD', 28, { fill: O, anchor: 'end', ls: 3 })}`);
+  const H = y + 120;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs>${font ? `<style>@font-face{font-family:AntonCard;src:url(${font})}</style>` : ''}<linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset=".45" stop-color="#000" stop-opacity=".1"/><stop offset="1" stop-color="#000" stop-opacity=".85"/></linearGradient></defs><rect width="${W}" height="${H}" fill="#f1efea"/>${parts.join('')}</svg>`;
+  return { svg, w: W, h: H };
+}
 const colorTop = (a) => NSC_COLOR.map(([k, l]) => [l, a.p[k]]).filter(([, v]) => v).sort((x, y) => y[1] - x[1])[0];
 
 /** Estado vigente: aplica anulaciones y reemplazos (ediciones) sobre la lista de eventos. */
@@ -243,6 +288,27 @@ export function mountNsc(host, api) {
   const fmtProc = (k) => /^\d{4,}$/.test(k) ? Number(k).toLocaleString('es-CL') : k;
   const dmy = (d) => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : String(d || ''); };
 
+  /* Imagen del análisis para WhatsApp: vista previa, Compartir (elige chat y confirma) y Descargar imagen. */
+  async function compartirImagen(p, a, texto) {
+    const base = `NSC ${p.proceso} ${String(a.hora || '').replace(':', '')}`.trim();
+    const ov = document.createElement('div'); ov.className = 'nx-imgov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Compartir análisis');
+    ov.innerHTML = `<div class="nx-imgbox"><h3>Compartir análisis</h3><div class="nx-imgprev"><i>Armando la imagen…</i></div><div class="nx-imgacts"><button type="button" class="nx-btn nx-wa" data-x="wa" disabled>WhatsApp + imagen</button><button type="button" class="nx-btn" data-x="dl" disabled>Descargar imagen</button><button type="button" class="nx-btn" data-x="close">Cerrar</button></div></div>`;
+    document.body.append(ov); let png = null;
+    const bajar = () => { if (!png) return; if (api.download) api.download(png, `${base}.png`); else { const l = document.createElement('a'); l.href = URL.createObjectURL(png); l.download = `${base}.png`; l.click(); } };
+    ov.onclick = async (e) => { const x = e.target.closest('[data-x]')?.dataset.x; if (e.target === ov || x === 'close') return ov.remove(); if (x === 'dl') return bajar();
+      if (x === 'wa') { const file = new File([png], `${base}.png`, { type: 'image/png' }); if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], text: texto }); return; } catch (er) { if (er?.name === 'AbortError') return; } } bajar(); window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank', 'noopener'); } };
+    try {
+      const toUrl = async (u) => { try { const b = await (await fetch(u)).blob(); return await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(b); }); } catch { return null; } };
+      let logo = null; try { const t = await (await fetch('assets/globalfood-logo.svg')).text(); logo = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(t.replace('<rect width="760" height="190" fill="white"/>', '').replace('fill="#4c4d52"', 'fill="#ffffff"')); } catch { logo = null; }
+      const [font, foto] = await Promise.all([toUrl('assets/fonts/anton-sub.woff'), toUrl('assets/portada4/nuez-sin-cascara.jpg')]);
+      const { svg, w, h } = nscCardSvg(p, a, { logo, font, foto });
+      const img = new Image(); await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error('No se pudo dibujar la imagen.')); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+      const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0);
+      png = await new Promise((ok) => c.toBlob(ok, 'image/png'));
+      const prev = ov.querySelector('.nx-imgprev'); prev.innerHTML = ''; const im = new Image(); im.src = URL.createObjectURL(png); im.alt = 'Imagen del análisis'; prev.append(im);
+      ov.querySelectorAll('[data-x="wa"],[data-x="dl"]').forEach((b) => b.disabled = false);
+    } catch (er) { ov.querySelector('.nx-imgprev').innerHTML = `<b>${esc(er.message || er)}</b>`; }
+  }
   host.innerHTML = `<div class="nx">
     <div class="pp-head"><div class="pp-title"><p class="pp-crumb">${CLI ? 'Informe de calidad' : 'Procesos'}</p><h1>Nuez sin cáscara <span class="nx-live" id="nxLive"><i></i>En vivo</span></h1>
       <p class="pp-sub">${CLI ? 'Resultados de sus procesos, al día. Elija un proceso y descargue el informe.' : 'Cada análisis se ve en todos los equipos apenas se guarda. Carga la ficha con foto o digítala.'}</p></div>
@@ -561,7 +627,7 @@ export function mountNsc(host, api) {
         return `<article class="nx-mcard${low ? ' low' : ''}"><header><b>${esc(a.hora || '—')}</b><span>${esc([a.linea && 'Línea ' + a.linea, a.selladora].filter(Boolean).join(' · '))}</span>${pend ? '<span class="nx-pend">● por subir</span>' : ''}${a.condicion ? `<span class="nx-cond ${a.condicion === 'R' ? 'r' : 'a'}">${esc(a.condicion)}</span>` : ''}</header>
           <div class="nx-mgrid"><div class="hv"><small>Halves</small><b>${a.p.halves === null ? '—' : fmt(a.p.halves) + '<i>%</i>'}</b></div><div><small>T. grande</small><b>${a.p.trozoGrande === null ? '—' : fmt(a.p.trozoGrande) + '<i>%</i>'}</b></div><div><small>Defectos</small><b>${dt === null ? '—' : fmt(dt) + '<i>%</i>'}</b></div><div><small>Color</small><b class="t">${top ? esc(top[0]) : '—'}</b></div></div>
           ${isOpen ? detail(a) : ''}
-          <footer><button type="button" class="nx-btn" data-toggle="${esc(a.id)}">${isOpen ? 'Ocultar detalle' : 'Ver detalle'}</button>${CLI ? '' : `<button type="button" class="nx-btn nx-wa" data-wa="${esc(a.id)}">🟢 WhatsApp</button>`}${W ? `<button type="button" class="nx-btn" data-evid="${esc(a.id)}">📎 Foto${api.evidenceCount?.(a.id) ? ' · ' + api.evidenceCount(a.id) : ''}</button>` : ''}${W ? `<button type="button" class="nx-ic" data-edit="${esc(a.id)}" title="Editar análisis">✎</button><button type="button" class="nx-ic x" data-anular="${esc(a.id)}" title="Anular análisis">✕</button>` : ''}</footer></article>`; }).join('') || '<p class="nx-muted">Sin análisis todavía.</p>'}</div></section>
+          <footer><button type="button" class="nx-btn" data-toggle="${esc(a.id)}">${isOpen ? 'Ocultar detalle' : 'Ver detalle'}</button>${CLI ? '' : `<button type="button" class="nx-btn nx-wa" data-wa="${esc(a.id)}">WhatsApp + imagen</button>`}${W ? `<button type="button" class="nx-btn" data-evid="${esc(a.id)}">📎 Foto${api.evidenceCount?.(a.id) ? ' · ' + api.evidenceCount(a.id) : ''}</button>` : ''}${W ? `<button type="button" class="nx-ic" data-edit="${esc(a.id)}" title="Editar análisis">✎</button><button type="button" class="nx-ic x" data-anular="${esc(a.id)}" title="Anular análisis">✕</button>` : ''}</footer></article>`; }).join('') || '<p class="nx-muted">Sin análisis todavía.</p>'}</div></section>
     ${!CLI && p.pesajes.length ? `<section class="nx-card"><h3>Verificación de pesaje <small>gramos por caja</small></h3><div class="nx-pesos">${p.pesajes.map((w) => `<div><small>${esc(w.hora || '—')}</small><b>${fmt(w.peso, 0)} g</b>${W ? `<span><button type="button" class="nx-ic" data-wedit="${esc(w.id)}" title="Editar pesaje">✎</button><button type="button" class="nx-ic x" data-anular="${esc(w.id)}" title="Anular pesaje">✕</button></span>` : ''}</div>`).join('')}</div></section>` : ''}
     ${!CLI && p.impurezas.length ? `<section class="nx-card nx-imp"><h3>Impurezas <small>RG-CL-044 · unidades por toma</small><button type="button" class="nx-btn nx-xls44" id="nxXls44">⬇ Excel RG-CL-044</button></h3>
       <div class="nx-impk"><div><span>Tomas</span><b>${p.impurezas.length}</b></div><div><span>Total impurezas</span><b>${fmt(p.impurezas.reduce((t, x) => t + (x.unidades || 0), 0), 0)}</b></div><div><span>Promedio por toma</span><b>${fmt(p.impurezas.reduce((t, x) => t + (x.unidades || 0), 0) / p.impurezas.length, 1)}</b></div><div><span>Máximo</span><b>${fmt(Math.max(...p.impurezas.map((x) => x.unidades || 0)), 0)}</b></div></div>
@@ -630,7 +696,7 @@ export function mountNsc(host, api) {
       const b = ev.currentTarget, t = b.textContent; b.disabled = true; b.textContent = 'Armando Excel…';
       try {
         const JSZip = api.JSZip?.() || window.JSZip; if (!JSZip) throw new Error('Falta el componente de Excel; recarga la página.');
-        const bytes = await (await fetch('assets/nsc/TEMPLATE_RG-CL-044.xlsx?v=20261214-4')).arrayBuffer();
+        const bytes = await (await fetch('assets/nsc/TEMPLATE_RG-CL-044.xlsx?v=20261214-6')).arrayBuffer();
         const partes = Math.max(1, Math.ceil(p.impurezas.length / RG044_FILAS));
         for (let i = 0; i < partes; i++) {
           const out = await buildRg044(bytes, p, JSZip, i);
@@ -647,8 +713,8 @@ export function mountNsc(host, api) {
     // Compartir lo ya guardado (no se vuelve a escribir nada).
     const cab = () => `*Nuez sin cáscara · proceso ${fmtProc(p.proceso)}*\n${[p.producto, p.cliente, p.lote ? 'lote ' + p.lote : '', dmy(p.fecha)].filter(Boolean).join(' · ')}`;
     const linea = (a) => `${a.hora || '—'}${a.linea ? ' · línea ' + a.linea : ''} · halves ${a.p.halves === null ? '—' : fmt(a.p.halves) + ' %'} · T. grande ${a.p.trozoGrande === null ? '—' : fmt(a.p.trozoGrande) + ' %'}${nscDefTotal(a) === null ? '' : ' · defectos ' + fmt(nscDefTotal(a)) + ' %'}${a.condicion ? ' · ' + (a.condicion === 'R' ? 'Rechazado' : 'Aprobado') : ''}`;
-    q('#nxShare') && (q('#nxShare').onclick = () => { const A = p.analisis, H = avg(A.map((a) => a.p.halves)); void compartirWhatsApp(`${cab()}\nHalves promedio ${H === null ? '—' : fmt(H) + ' %'} · ${A.length} análisis${A.length ? '\nÚltimo: ' + linea(A.at(-1)) : ''}\n— ACC Global Food · Calidad`); });
-    host.querySelectorAll('[data-wa]').forEach((b) => b.onclick = () => { const a = p.analisis.find((x) => x.id === b.dataset.wa); if (a) void compartirWhatsApp(`${cab()}\nAnálisis ${linea(a)}\n— ACC Global Food · Calidad`); });
+    q('#nxShare') && (q('#nxShare').onclick = () => { const A = p.analisis, H = avg(A.map((a) => a.p.halves)); if (A.length) return void compartirImagen(p, A.at(-1), `${cab()}\nHalves promedio ${H === null ? '—' : fmt(H) + ' %'} · ${A.length} análisis\nÚltimo: ${linea(A.at(-1))}\n— ACC Global Food · Calidad`); void compartirWhatsApp(`${cab()}\nHalves promedio ${H === null ? '—' : fmt(H) + ' %'} · ${A.length} análisis${A.length ? '\nÚltimo: ' + linea(A.at(-1)) : ''}\n— ACC Global Food · Calidad`); });
+    host.querySelectorAll('[data-wa]').forEach((b) => b.onclick = () => { const a = p.analisis.find((x) => x.id === b.dataset.wa); if (a) void compartirImagen(p, a, `${cab()}\nAnálisis ${linea(a)}\n— ACC Global Food · Calidad`); });
     host.querySelectorAll('[data-evid]').forEach((b) => b.onclick = () => { evFor = b.dataset.evid; q('#nxEv').click(); });
     host.querySelectorAll('[data-toggle]').forEach((b) => b.onclick = () => { const id = b.dataset.toggle; open.has(id) ? open.delete(id) : open.add(id); render(); });
     host.querySelectorAll('[data-edit]').forEach((b) => b.onclick = () => openAnalysis(p, p.analisis.find((a) => a.id === b.dataset.edit)));

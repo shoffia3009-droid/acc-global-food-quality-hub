@@ -396,3 +396,13 @@ html body #congelado .cg-an-wa{min-height:48px!important;padding:0 16px!importan
 #congelado .cg-pend.mal{background:var(--ds-mal-s);border-color:#F2C3B8}
 #congelado .cg-pend b{display:block;font-size:16px}#congelado .cg-pend span{font-size:13.5px;color:var(--ds-grafito)}
 html body #congelado #cgSubir{min-height:48px!important;padding:0 18px!important;border:0!important;border-radius:14px!important;background:var(--ds-carbon)!important;color:#fff!important;font-weight:750!important}
+/* NSC: compartir análisis con imagen */
+.nx-imgov{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:16px;background:rgba(23,24,26,.6)}
+.nx-imgbox{width:min(520px,100%);max-height:calc(100vh - 32px);display:grid;grid-template-rows:auto 1fr auto;gap:12px;padding:18px;border-radius:20px;background:#fff;font-family:"Archivo",system-ui,sans-serif}
+.nx-imgbox h3{margin:0;font-size:18px}
+.nx-imgprev{overflow:auto;border-radius:14px;background:#ECEEF0;min-height:200px;display:grid;place-items:center}
+.nx-imgprev img{width:100%;display:block}
+.nx-imgacts{display:flex;flex-wrap:wrap;gap:8px}.nx-imgacts .nx-btn{flex:1 1 140px;min-height:48px}
+.nx-imgacts .nx-wa{background:#1FA855!important;color:#fff!important;border:0!important}
+.qh-update-bar{position:fixed!important;left:50%!important;transform:translateX(-50%);top:12px!important;bottom:auto!important;z-index:3000!important;display:flex;gap:12px;align-items:center;padding:10px 12px 10px 18px;border-radius:16px;background:#17181A!important;color:#fff!important;box-shadow:0 12px 30px rgba(0,0,0,.3);font-family:"Archivo",system-ui,sans-serif}
+.qh-update-bar button{min-height:44px;padding:0 16px;border:0;border-radius:12px;background:#F26522!important;color:#fff!important;font-weight:750}
