@@ -244,7 +244,7 @@ html body #hoyResumen:empty::after,html body #hoyResumen[hidden]+.ds-vacio{displ
 
 /* ── Ajustes tras la primera revisión ───────────────────────────────────── */
 #appView#appView#appView #home .q3-topbar{display:none!important}
-#appView#appView#appView #home .q4-dots{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:6px!important;height:auto!important;background:none!important;border:0!important;padding:0!important;box-shadow:none!important}
+#appView#appView#appView #home .q4-dots{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:6px!important;height:auto!important;background:none!important;border:0!important;padding:0!important;box-shadow:none!important}
 #appView#appView#appView #home .q4-dot{min-height:24px!important;height:24px!important;padding:0!important;margin:0!important;border:0!important;background:none!important;box-shadow:none!important;display:flex!important;align-items:center}
 #appView#appView#appView #home .q4-dot i{display:block!important;width:100%;height:4px!important;border-radius:4px;background:rgba(255,255,255,.38)!important}
 #appView#appView#appView #home .q4-dot.is-active i,#appView#appView#appView #home .q4-dot[aria-current] i,#appView#appView#appView #home .q4-dot[aria-selected=true] i{background:#fff!important}
