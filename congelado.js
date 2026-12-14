@@ -1,4 +1,4 @@
-import { vozNumeros, marcarRangos, vozRangos } from './voz.js?v=20261214-3';
+import { vozNumeros, marcarRangos, vozRangos } from './voz.js?v=20261214-4';
 // 11-12-2026 · Proceso Congelado (cereza congelada), en vivo como NSC.
 // Recepción de materia prima (DC-CL-001a), tinas de la línea (RG-CL-079) y producto terminado (RG-CL-078).
 // Eventos solo se agregan en piscinasEventos (modulo:'congelado'); corregir o anular crea un evento nuevo con motivo.
@@ -621,7 +621,14 @@ export function mountCongelado(host, api) {
     try {
       for (const e of pendingOwn().sort((a, b) => String(a.at).localeCompare(String(b.at)))) {
         const { _local, _err, ...wire } = e;
-        try { await api.push(e.id, wire); delete e._local; delete e._err; await lput([e]); } catch (x) { e._err = String(x.message || x).slice(0, 160); await lput([e]); break; }
+        try { await api.push(e.id, wire); delete e._local; delete e._err; await lput([e]); }
+        catch (x) {
+          const msg = String(x.message || x).slice(0, 160);
+          // Un registro con problema ya no frena a los demás: se sigue con el resto y Calidad queda avisada.
+          if (e._err !== msg && api.logError) void api.logError({ modulo: 'Cereza congelada · sin subir', mensaje: `No se pudo subir un registro (${e.kind}) de ${e.by || 'usuario'}: ${msg}`, detalle: JSON.stringify(wire).slice(0, 2000), lote: String(e.proceso || '') });
+          e._err = msg; await lput([e]);
+          if (!navigator.onLine) break;
+        }
       }
     } finally { syncing = false; render(); }
   }
@@ -1080,7 +1087,7 @@ export function mountCongelado(host, api) {
     fbSelect(box, fb.sel, p);
   }
   function update3d(p) {
-    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261214-3'; document.head.appendChild(l); }
+    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261214-4'; document.head.appendChild(l); }
     if (!hasWebGL) {
       const box = q('#cg3d'); box._p = p;
       if (!box.querySelector('#c3sView')) fbMount(box, p);
@@ -1092,8 +1099,8 @@ export function mountCongelado(host, api) {
     v3loading = true;
     const box = q('#cg3d');
     (async () => {
-      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261214-3')).text();
-      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261214-3']) await loadScript(src);
+      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261214-4')).text();
+      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261214-4']) await loadScript(src);
       window.CG3D_MOUNT();
       v3 = true; window.CG3D_LIVE?.(estadosTinas(current()));
     })().catch((e) => {
@@ -1170,7 +1177,9 @@ export function mountCongelado(host, api) {
     const daySel = `<select class="cg-daysel" id="cgDaySel" aria-label="Día de proceso">${d.slice(0, 30).map((x) => `<option value="${esc(x.proceso)}" ${x.proceso === p.proceso ? 'selected' : ''}>${x.head.fecha === today() ? 'Hoy' : esc(dmy(x.head.fecha))}${x.head.cliente ? ' · ' + esc(x.head.cliente) : ''}</option>`).join('')}${w ? '<option value="__nuevo">Otro cliente u otro día…</option>' : ''}</select>`;
     const [dd, mm] = [String(h.fecha || today()).slice(8, 10), ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][Number(String(h.fecha || today()).slice(5, 7)) - 1] || ''];
     const accion = { rec: 'Otra recepción', tinas: 'Otra medición', pt: 'Otro análisis' }[step];
-    return `<div class="cg-cols"><div class="cg-col1">
+    const pend = pendingOwn(), perr = pend.find((e) => e._err);
+    const aviso = pend.length ? `<section class="cg-pend ${perr ? 'mal' : ''}" role="status"><div><b>${pend.length === 1 ? '1 registro de este teléfono sin subir' : `${pend.length} registros de este teléfono sin subir`}</b><span>${perr ? 'No se pudo subir: ' + esc(perr._err) : navigator.onLine ? 'Subiendo…' : 'Sin internet: se suben solos al volver la señal. No cierres sesión.'}</span></div><button type="button" id="cgSubir">Subir ahora</button></section>` : '';
+    return `${aviso}<div class="cg-cols"><div class="cg-col1">
       <section class="cg-dia"><span class="cg-cal" aria-hidden="true"><b>${esc(dd)}</b><small>${esc(mm)}</small></span>
         <span class="cg-dia-t"><label class="sr-only" for="cgDaySel">Día de proceso</label>${daySel}<small>${h.cliente ? esc(h.cliente) : 'Cliente sin indicar'} · ${h.loteCliente ? 'lote ' + esc(h.loteCliente) : 'lote sin indicar'}</small></span>
         ${w ? `<button type="button" class="cg-dia-ed" id="cgEditDia">${!h.cliente || !h.loteCliente ? 'Completar' : 'Editar'}</button>` : ''}</section>
@@ -1210,7 +1219,7 @@ export function mountCongelado(host, api) {
   }
   /** Parámetros de las tinas cargados en la app (rangos de control). */
   const paramTinas = () => `<details class="cg-param" open><summary>Parámetros de las tinas</summary><div class="nx-tablewrap"><table class="nx-table"><thead><tr><th>Tina</th><th>Químico</th><th>Concentración</th><th>pH</th></tr></thead><tbody>${Object.entries(CG_TINAS).map(([n, t]) => `<tr><td><b>${n}</b></td><td>${t.quim === 'peracetico' ? 'Peracético' : 'Ascórbico'}</td><td>${t.ppm ? `${fmt(t.ppm[0])}–${fmt(t.ppm[1])} ppm` : `${CG_GOTAS_OK} gotas o más`}</td><td>${t.ph ? `${fmt(t.ph[0], 1)}–${fmt(t.ph[1], 1)}` : '—'}</td></tr>`).join('')}</tbody></table></div></details>`;
-  const hecho = (hora, titulo, estado, malo, detalle, acciones) => `<article class="cg-hecho"><time>${esc(hora || '—')}</time><div class="cg-carta"><div class="cg-ch"><b>${titulo}</b>${estado ? `<span class="cg-est ${malo ? 'mal' : ''}">${estado}</span>` : ''}</div>${detalle ? `<p>${detalle}</p>` : ''}<div class="cg-acts">${acciones}</div></div></article>`;
+  const hecho = (hora, titulo, estado, malo, detalle, acciones, local) => `<article class="cg-hecho${local ? ' local' : ''}"><time>${esc(hora || '—')}</time><div class="cg-carta"><div class="cg-ch"><b>${titulo}</b>${estado ? `<span class="cg-est ${malo ? 'mal' : ''}">${estado}</span>` : ''}</div>${detalle ? `<p>${detalle}</p>` : ''}<div class="cg-acts">${acciones}</div></div></article>`;
   function recLista(p) {
     const rows = [...recsDia(p)].reverse();
     if (!rows.length) return '<p class="cg-vacio">Aún no hay camiones registrados este día.</p>';
@@ -1321,6 +1330,7 @@ export function mountCongelado(host, api) {
     q('#cgFoco') && (q('#cgFoco').onclick = async () => { const a = ahora(p); if (a.act === 'ger') return openDecision({ proceso: REC_PROC }, a.id); if (a.act === 'tina') { await ensureDia(p); return openTina(p, null, a.id); } if (a.act === 'caro') { await ensureDia(p); return openCarozo(p); } return abrir(); });
     // Dictar: abre el registro del paso con el micrófono ya escuchando.
     q('#cgDictar') && (q('#cgDictar').onclick = async () => { await abrir(); setTimeout(() => q('#cgMic')?.click(), 120); });
+    q('#cgSubir') && (q('#cgSubir').onclick = async () => { q('#cgSubir').disabled = true; await syncOut(); await pull(); });
     b.querySelectorAll('[data-man]').forEach((x) => x.onclick = () => abrir());
     b.querySelectorAll('[data-ptadd]').forEach((x) => x.onclick = async () => { await ensureDia(p); openPt(p); });
     b.querySelectorAll('[data-desc]').forEach((x) => x.onclick = async () => { await ensureDia(p); openCarozo(p); });

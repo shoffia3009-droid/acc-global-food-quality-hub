@@ -392,3 +392,7 @@ html body #congelado .cg-an-wa{min-height:48px!important;padding:0 16px!importan
 @media (max-width:759px){#appView#appView#appView #home.qp3 .q4-phrase{font-size:18px!important;margin-bottom:10px!important}}
 /* sin frases en el carrusel (pedido de Cristina 14-12) */
 #appView#appView#appView #home.qp3 .q4-phrase{display:none!important}
+#congelado .cg-pend{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px;padding:14px 16px;border-radius:var(--ds-r2);background:#FFF4E5;border:1px solid #F5C98A}
+#congelado .cg-pend.mal{background:var(--ds-mal-s);border-color:#F2C3B8}
+#congelado .cg-pend b{display:block;font-size:16px}#congelado .cg-pend span{font-size:13.5px;color:var(--ds-grafito)}
+html body #congelado #cgSubir{min-height:48px!important;padding:0 18px!important;border:0!important;border-radius:14px!important;background:var(--ds-carbon)!important;color:#fff!important;font-weight:750!important}
