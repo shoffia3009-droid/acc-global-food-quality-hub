@@ -1,4 +1,4 @@
-import { vozNumeros, marcarRangos, vozRangos } from './voz.js?v=20261213-6';
+import { vozNumeros, marcarRangos, vozRangos } from './voz.js?v=20261213-7';
 // 11-12-2026 · Proceso Congelado (cereza congelada), en vivo como NSC.
 // Recepción de materia prima (DC-CL-001a), tinas de la línea (RG-CL-079) y producto terminado (RG-CL-078).
 // Eventos solo se agregan en piscinasEventos (modulo:'congelado'); corregir o anular crea un evento nuevo con motivo.
@@ -1080,7 +1080,7 @@ export function mountCongelado(host, api) {
     fbSelect(box, fb.sel, p);
   }
   function update3d(p) {
-    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261213-6'; document.head.appendChild(l); }
+    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261213-7'; document.head.appendChild(l); }
     if (!hasWebGL) {
       const box = q('#cg3d'); box._p = p;
       if (!box.querySelector('#c3sView')) fbMount(box, p);
@@ -1092,8 +1092,8 @@ export function mountCongelado(host, api) {
     v3loading = true;
     const box = q('#cg3d');
     (async () => {
-      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261213-6')).text();
-      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261213-6']) await loadScript(src);
+      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261213-7')).text();
+      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261213-7']) await loadScript(src);
       window.CG3D_MOUNT();
       v3 = true; window.CG3D_LIVE?.(estadosTinas(current()));
     })().catch((e) => {
@@ -1150,7 +1150,7 @@ export function mountCongelado(host, api) {
     if (!p.carozos.length) return { t: 'Antes del producto terminado, revisa el carozo en las 5 descarozadoras.', btn: 'Revisar carozo', act: 'caro' };
     return { t: p.pt.length ? `Último análisis a las ${hhmm(last.hora)}. Registra el siguiente al sacar la muestra.` : 'Registra el primer análisis de producto terminado.', btn: 'Registrar análisis', act: 'add' };
   }
-  const shareBtn = (k, id) => `<button type="button" class="cg-act wa" data-wa="${k}:${esc(id)}">Compartir</button>`;
+  const shareBtn = (k, id) => `<button type="button" class="cg-act wa" data-wa="${k}:${esc(id)}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.1.1.6-.1 1.2z"/></svg>WhatsApp + imagen</button>`;
   const editBtns = (k, id) => W() ? `<button type="button" class="cg-act" data-fe="${k}:${esc(id)}">Corregir</button><button type="button" class="cg-act mal" data-fa="${k}:${esc(id)}">Anular</button>` : '';
   const evBtn = (k, id) => W() ? `<button type="button" class="cg-act" data-fev="${k}:${esc(id)}">Foto${evCount(id)}</button>` : '';
   const leerBtn = (k, code) => W() ? `<button type="button" class="cg-leer" data-read="${k}">Leer la planilla ${code} con una foto</button>` : '';
@@ -1158,6 +1158,8 @@ export function mountCongelado(host, api) {
   const IC = {
     mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
     cam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+    sub: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>',
+    doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/></svg>',
     mas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
   };
   const pct = (n, d) => Math.max(0, Math.min(100, d ? Math.round(100 * n / d) : 0));
@@ -1174,7 +1176,7 @@ export function mountCongelado(host, api) {
         ${w ? `<button type="button" class="cg-dia-ed" id="cgEditDia">${!h.cliente || !h.loteCliente ? 'Completar' : 'Editar'}</button>` : ''}</section>
       <nav class="cg-etapas" aria-label="Pasos del turno">${STEPS.map(([k, l]) => `<button type="button" data-step="${k}" class="${k === step ? 'on' : ''} ${info.bad[k] ? 'bad' : ''}" ${k === step ? 'aria-current="step"' : ''}><span class="cg-bar"><i style="width:${prog[k]}%"></i></span><b>${l}</b><small>${info[k]}</small></button>`).join('')}</nav>
       ${step === 'tinas' ? lineaTinas(p) : step === 'pt' ? lineaDesc(p) + analisisPt(p) : ''}
-      <section class="cg-foco ${now.bad ? 'bad' : ''}" aria-live="polite"><p>Ahora</p><h2>${esc(now.t)}</h2>${w ? `<div class="cg-foco-a">${now.act === 'add' ? `<button type="button" class="cg-foco-b" id="cgFlowAdd" data-fab>${esc(now.btn)}</button>` : `<button type="button" class="cg-foco-b" id="cgFoco">${esc(now.btn)}</button>`}<div class="cg-foco-o"><button type="button" id="cgDictar">${IC.mic}Dictar</button><button type="button" data-gal="${step}">${IC.cam}Foto</button>${now.act === 'add' ? '' : `<button type="button" id="cgFlowAdd" data-fab>${IC.mas}${esc(accion)}</button>`}</div></div>` : ''}</section>
+      <section class="cg-foco ${now.bad ? 'bad' : ''}" aria-live="polite"><p>Ahora</p><h2>${esc(now.t)}</h2>${w ? `<div class="cg-foco-a">${now.act === 'add' ? `<button type="button" class="cg-foco-b" id="cgFlowAdd" data-fab>${esc(now.btn)}</button>` : `<button type="button" class="cg-foco-b" id="cgFoco">${esc(now.btn)}</button>`}<div class="cg-foco-o"><button type="button" id="cgDictar">${IC.mic}Dictar</button><button type="button" data-cam="${step}">${IC.cam}Tomar foto</button><button type="button" data-gal="${step}">${IC.sub}Subir foto</button>${step === 'rec' ? '' : `<button type="button" data-read="${step}">${IC.doc}Subir planilla</button>`}<button type="button" ${now.act === 'add' ? 'data-man' : 'id="cgFlowAdd" data-fab'}>${IC.mas}A mano</button></div></div>` : ''}</section>
       ${step === 'rec' ? recExtra(p) : step === 'tinas' ? tinasExtra(p) : ptExtra(p)}
     </div><div class="cg-col2">
       <h3 class="cg-listh">${step === 'rec' ? 'Camiones de hoy' : step === 'tinas' ? 'Mediciones de hoy' : 'Producto terminado de hoy'}</h3>
@@ -1203,7 +1205,7 @@ export function mountCongelado(host, api) {
       const v = a ? cgNum(a[k]) : null, mal = v !== null && (tipo === 'max' ? v > lim : v < lim);
       return `<div class="cg-an-f ${v === null ? '' : mal ? 'mal' : 'ok'}"><span>${esc(l)}</span><b>${v === null ? '—' : fmt(v) + (u === 'un' ? ' un' : '%')}</b><small>${tipo === 'max' ? 'máx.' : 'mín.'} ${fmt(lim)}${u === 'un' ? ' un' : '%'}</small></div>`;
     }).join('');
-    return `<section class="cg-an"><div class="cg-an-h"><div><b>Análisis de producto terminado</b><span>${a ? `último a las ${esc(hhmm(a.hora))} · línea ${esc(a.linea ?? '—')} · ${p.pt.length} hoy` : 'aún no hay análisis hoy'}</span></div>${w ? '<button type="button" class="cg-an-b" data-ptadd>Registrar análisis</button>' : ''}</div><div class="cg-an-g">${filas}</div></section>`;
+    return `<section class="cg-an"><div class="cg-an-h"><div><b>Análisis de producto terminado</b><span>${a ? `último a las ${esc(hhmm(a.hora))} · línea ${esc(a.linea ?? '—')} · ${p.pt.length} hoy` : 'aún no hay análisis hoy'}</span></div><div class="cg-an-bs">${a ? `<button type="button" class="cg-an-wa" data-wa="pt:${esc(a.id)}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.1.1.6-.1 1.2z"/></svg>WhatsApp + imagen</button>` : ''}${w ? '<button type="button" class="cg-an-b" data-ptadd>Registrar análisis</button>' : ''}</div></div><div class="cg-an-g">${filas}</div></section>`;
   }
   const hecho = (hora, titulo, estado, malo, detalle, acciones) => `<article class="cg-hecho"><time>${esc(hora || '—')}</time><div class="cg-carta"><div class="cg-ch"><b>${titulo}</b>${estado ? `<span class="cg-est ${malo ? 'mal' : ''}">${estado}</span>` : ''}</div>${detalle ? `<p>${detalle}</p>` : ''}<div class="cg-acts">${acciones}</div></div></article>`;
   function recLista(p) {
@@ -1225,9 +1227,9 @@ export function mountCongelado(host, api) {
   }
   const recExtra = (p) => (p.mp.length ? `<details class="cg-more"><summary>${p.mp.length} recepción(es) en formato antiguo (solo lectura)</summary>${mpHtml(p).replace(/<div class="cg-add">.*?<\/div>/s, '').replace(/<span class="cg-acts">.*?<\/span>/gs, '')}</details>` : '');
   const tinasExtra = (p) => `<p class="cg-src">Rangos: los que Calidad cargó en la app. La ficha técnica y el procedimiento aprobado del peracético aún no están cargados; por eso no se muestran dosis ni acciones correctivas.</p>
-      <div class="cg-otros">${W() ? '<button type="button" class="nx-btn" id="cgAddRef">Refuerzo o cambio de agua</button>' : ''}<button type="button" class="nx-btn" id="cgGuia">Cómo medir ascórbico</button><button type="button" class="nx-btn" id="cgMap" aria-expanded="${mapOpen}">${mapOpen ? 'Ocultar' : 'Ver'} plano 3D</button>${p.tinas.length ? `<button type="button" class="nx-btn nx-wa" data-wa="tinas:${esc(p.proceso)}">Compartir tinas</button>` : ''}</div>${leerBtn('tinas', 'RG-CL-079')}`;
+      <div class="cg-otros">${W() ? '<button type="button" class="nx-btn" id="cgAddRef">Refuerzo o cambio de agua</button>' : ''}<button type="button" class="nx-btn" id="cgGuia">Cómo medir ascórbico</button><button type="button" class="nx-btn" id="cgMap" aria-expanded="${mapOpen}">${mapOpen ? 'Ocultar' : 'Ver'} plano 3D</button>${p.tinas.length ? `<button type="button" class="nx-btn nx-wa" data-wa="tinas:${esc(p.proceso)}">Compartir tinas</button>` : ''}</div>`;
   const ptExtra = (p) => `<div class="cg-otros">${W() ? '<button type="button" class="nx-btn" id="cgAddCaro">Revisión de carozo</button><button type="button" class="nx-btn" id="cgAddPeso">Peso de cajas</button>' : ''}<button type="button" class="nx-btn" id="cgLim" aria-expanded="${limOpen}">${limOpen ? 'Ocultar' : 'Ver'} límites RG-CL-078</button></div>
-      ${limOpen ? `<div class="cg-lim">${CG_PT.filter(([, , , l]) => l !== null && l !== undefined).map(([, l, , v, t, u]) => `<span>${esc(l)} <b>${t === 'max' ? 'máx.' : 'mín.'} ${fmt(v)}${u === 'un' ? ' un' : '%'}</b></span>`).join('')}<small>Fuente: planilla RG-CL-078 cargada en la app.</small></div>` : ''}${leerBtn('pt', 'RG-CL-078')}`;
+      ${limOpen ? `<div class="cg-lim">${CG_PT.filter(([, , , l]) => l !== null && l !== undefined).map(([, l, , v, t, u]) => `<span>${esc(l)} <b>${t === 'max' ? 'máx.' : 'mín.'} ${fmt(v)}${u === 'un' ? ' un' : '%'}</b></span>`).join('')}<small>Fuente: planilla RG-CL-078 cargada en la app.</small></div>` : ''}`;
   /* Resumen en texto para WhatsApp (sale de lo guardado; no se vuelve a escribir) */
   function resumenTxt(kind, row, p) {
     const h = p.head, cab = [dmy(h.fecha), h.cliente, h.loteCliente ? 'lote ' + h.loteCliente : ''].filter(Boolean).join(' · ');
@@ -1245,7 +1247,7 @@ export function mountCongelado(host, api) {
     const base = { rec: `Recepcion ${row.productor || ''} ${dmy(row.fecha || p.head.fecha)}`, pt: `Producto terminado ${dmy(p.head.fecha)} ${hhmm(row.hora).replace(':', 'h')}`, caro: `Revision carozo ${dmy(p.head.fecha)} ${hhmm(row.hora || '').replace(':', 'h')}`, tinas: `Tinas ${dmy(p.head.fecha)}` }[kind];
     let png = null, foto = null;
     openDialog(`<h3>Compartir por WhatsApp</h3><p class="nx-muted">Se abre el menú de compartir del teléfono: eliges WhatsApp, el chat y confirmas el envío. No se envía nada solo.</p>
-      ${svgOf ? '<div class="cg-imgprev" id="cgRecPrev"><i>Armando la imagen…</i></div><label class="nx-link cg-ownphoto">📷 Usar otra foto de portada<input type="file" accept="image/*" id="cgRecFoto" data-photo-ui-attached="1" hidden></label>' : ''}
+      ${svgOf ? '<div class="cg-imgprev" id="cgRecPrev"><i>Armando la imagen…</i></div><button type="button" class="nx-btn" id="cgDl">Descargar imagen</button> <label class="nx-link cg-ownphoto">📷 Usar otra foto de portada<input type="file" accept="image/*" id="cgRecFoto" data-photo-ui-attached="1" hidden></label>' : ''}
       <p class="nx-sec">Texto que va con la imagen</p><pre class="cg-wtxt">${esc(txt)}</pre>`, async () => {
       if (svgOf && !png) throw new Error('Espera a que termine de armarse la imagen.');
       const file = png ? new File([png], `${base}.png`, { type: 'image/png' }) : null;
@@ -1256,6 +1258,7 @@ export function mountCongelado(host, api) {
       window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank', 'noopener');
     }, '🟢 Abrir WhatsApp');
     if (!svgOf) return;
+    q('#cgDl') && (q('#cgDl').onclick = () => { if (!png) return; if (api.download) api.download(png, `${base}.png`); else { const a = document.createElement('a'); a.href = URL.createObjectURL(png); a.download = `${base}.png`; a.click(); } });
     const build = async () => {
       png = null; const prev = q('#cgRecPrev'); if (!prev) return; prev.innerHTML = '<i>Armando la imagen…</i>';
       const logo = await logoDataUrl(), font = await fontDataUrl();
@@ -1315,6 +1318,7 @@ export function mountCongelado(host, api) {
     q('#cgFoco') && (q('#cgFoco').onclick = async () => { const a = ahora(p); if (a.act === 'ger') return openDecision({ proceso: REC_PROC }, a.id); if (a.act === 'tina') { await ensureDia(p); return openTina(p, null, a.id); } if (a.act === 'caro') { await ensureDia(p); return openCarozo(p); } return abrir(); });
     // Dictar: abre el registro del paso con el micrófono ya escuchando.
     q('#cgDictar') && (q('#cgDictar').onclick = async () => { await abrir(); setTimeout(() => q('#cgMic')?.click(), 120); });
+    b.querySelectorAll('[data-man]').forEach((x) => x.onclick = () => abrir());
     b.querySelectorAll('[data-ptadd]').forEach((x) => x.onclick = async () => { await ensureDia(p); openPt(p); });
     b.querySelectorAll('[data-desc]').forEach((x) => x.onclick = async () => { await ensureDia(p); openCarozo(p); });
     q('#cgAddRef') && (q('#cgAddRef').onclick = async () => { await ensureDia(p); openRefuerzo(p); });
