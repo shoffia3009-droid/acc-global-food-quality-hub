@@ -179,7 +179,7 @@ html body #hoyResumen:empty::after,html body #hoyResumen[hidden]+.ds-vacio{displ
   #appView#appView#appView .qh-usercopy{display:none!important}
   #appView#appView#appView .qh-gsearch{flex-basis:300px;margin-left:10px}
   #appView#appView#appView>.workspace>main{padding:20px 20px 40px!important}
-  #appView#appView#appView #home.qp3{grid-template-columns:minmax(0,1fr);grid-template-areas:"hero" "side" "go" "galeria"}
+  #appView#appView#appView #home.qp3.active-view{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"hero" "side" "go" "galeria"!important}
   #appView#appView#appView #home.qp3 .q4-hero{aspect-ratio:16/9}
 }
 @media (max-width:1199px) and (min-width:760px){
@@ -230,7 +230,7 @@ html body #hoyResumen:empty::after,html body #hoyResumen[hidden]+.ds-vacio{displ
   #appView#appView#appView .m-bar .m-fab{display:grid;place-items:center;width:58px;height:58px;margin-top:-26px;border-radius:18px;background:var(--ds-naranjo);color:#fff;box-shadow:0 8px 20px rgba(242,101,34,.45)}
   #appView#appView#appView .m-bar .m-fab .ds-ic{width:26px;height:26px}
   /* Inicio en celular */
-  #appView#appView#appView #home.qp3{gap:16px;margin:-14px -14px 0!important}
+  #appView#appView#appView #home.qp3.active-view{gap:16px!important;margin:-14px -14px 0!important}
   #appView#appView#appView #home.qp3 .q4-hero{aspect-ratio:auto;height:min(54vh,460px)!important;min-height:340px!important;border-radius:0!important}
   #appView#appView#appView #home.qp3 .q4-copy{left:18px!important;right:18px!important;bottom:48px!important}
   #appView#appView#appView #home.qp3 .q4-dots{left:18px!important;right:18px!important;bottom:18px!important}
@@ -377,3 +377,18 @@ html body #congelado .cg-an-wa{min-height:48px!important;padding:0 16px!importan
 #congelado .cg-param .nx-card{border:0!important;margin:0!important;padding:0 16px 14px!important;box-shadow:none!important}
 #congelado .cg-param>.nx-tablewrap{padding:0 16px 14px}
 #congelado .cg3dw:not([hidden]){display:block;margin-bottom:18px;border-radius:var(--ds-r3);overflow:hidden}
+
+/* ═══════════ Ajustes 14-12: título en celular, acentos y botón Registrar en todos los procesos ═══════════ */
+@media (max-width:759px){
+  #appView#appView#appView>.workspace>header{display:flex!important;align-items:center}
+  #appView#appView#appView .mobile-brand{flex:1 1 0!important;min-width:0!important;width:auto!important;max-width:none!important}
+  #appView#appView#appView .qh-userbar{flex:0 0 auto!important;width:auto!important;max-width:none!important;margin-left:auto!important}
+  #appView#appView#appView .ds-title{flex:1 1 auto;min-width:0;margin:0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.1!important}
+}
+#appView .qx-title>p{color:var(--ds-naranjo2)!important}
+#appView :is(#recepcion,#despacho) .type-card .type-ico,#appView :is(#recepcion,#despacho) [class*="choice"] .ico{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--ds-acero)}
+/* frase del carrusel: discreta, no tapa la foto */
+#appView#appView#appView #home.qp3 .q4-phrase{font-size:clamp(19px,1.7vw,26px)!important;font-weight:700!important;line-height:1.15!important;max-width:30ch!important}
+@media (max-width:759px){#appView#appView#appView #home.qp3 .q4-phrase{font-size:18px!important;margin-bottom:10px!important}}
+/* sin frases en el carrusel (pedido de Cristina 14-12) */
+#appView#appView#appView #home.qp3 .q4-phrase{display:none!important}
