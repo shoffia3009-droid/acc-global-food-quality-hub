@@ -267,3 +267,47 @@
  #home.qp3 .q3-actions{gap:8px}
  #home.qp3 .q3-btn{padding:12px 10px;font-size:13px}
 }
+/* 12-12-2026: carrusel con frase y acceso directo por foto; accesos a un toque bajo el carrusel.
+   El dashboard pasó a la vista «Indicadores» (#tablero), con los mismos datos. */
+#home.qp3 .q4-hero{height:74vh!important;min-height:540px!important;max-height:820px!important}
+#home.qp3 .q4-copy{bottom:74px!important;right:auto!important;max-width:min(640px,calc(100% - 40px))}
+#home.qp3 .q4-dots{bottom:26px!important;grid-template-columns:repeat(7,minmax(0,1fr))!important}
+#home.qp3 .q4-copy .q3-kicker{display:inline-block;margin:0 0 10px;padding:5px 10px;border-radius:999px;background:rgba(0,0,0,.45);color:#fff;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;backdrop-filter:blur(4px)}
+#home.qp3 .q4-phrase{margin:0 0 18px;font-size:clamp(26px,3.3vw,46px);font-weight:900;line-height:1.05;letter-spacing:-.01em;color:#fff;text-shadow:0 3px 24px rgba(0,0,0,.55);max-width:20ch}
+#home.qp3 .q4-phrase.q4-in{animation:q4Phr .7s cubic-bezier(.2,.7,.2,1) both}
+@keyframes q4Phr{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#home.qp3 .q4-cta{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:12px 20px;font-size:15px;font-weight:800}
+#home.qp3 .q4-slide img{object-fit:cover}
+#home.qp3 .q3-today{margin:18px clamp(20px,4vw,56px) 0!important;grid-template-columns:auto 1fr!important}
+.q5-go{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:18px clamp(20px,4vw,56px) 0}
+.q5-tile{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;min-height:150px;padding:18px 20px;border:0;border-radius:18px;overflow:hidden;color:#fff;text-align:left;cursor:pointer;background:#111 var(--q5-img) center/cover no-repeat;box-shadow:0 10px 30px rgba(16,24,40,.14);transition:transform .2s ease,box-shadow .2s ease}
+.q5-tile::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(0,0,0,.05) 20%,rgba(0,0,0,.78) 100%)}
+.q5-tile::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:#f26522}
+.q5-tile b{font-size:24px;font-weight:900;line-height:1.05}
+.q5-tile small{margin-top:4px;font-size:13px;opacity:.9}
+.q5-tile>span{position:absolute;top:14px;right:16px;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#f26522;color:#fff;font-weight:900}
+.q5-tile:hover{transform:translateY(-2px);box-shadow:0 16px 36px rgba(16,24,40,.2)}
+.q5-tile:active{transform:scale(.98)}
+.q5-tile:focus-visible,.q5-procs button:focus-visible{outline:3px solid #f26522;outline-offset:3px}
+.q5-procs{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
+.q5-procs button{min-height:44px;padding:10px 16px;border:1px solid #e6e3dd;border-radius:999px;background:#fff;color:#1b1d21;font-weight:700;font-size:14px;cursor:pointer}
+.q5-procs button:hover{border-color:#f26522;color:#c2410c}
+@media(max-width:720px){
+ #home.qp3 .q4-hero{height:56dvh!important;min-height:420px!important}
+ #home.qp3 .q4-copy{bottom:56px!important;left:16px!important}
+ #home.qp3 .q4-dots{bottom:20px!important;left:16px!important;right:16px!important}
+ #home.qp3 .q4-phrase{font-size:25px;margin-bottom:14px}
+ #home.qp3 .q4-cta{min-height:44px;padding:10px 16px;font-size:14px}
+ #home.qp3 .q3-today{margin:14px 14px 0!important;grid-template-columns:1fr!important}
+ .q5-go{margin:12px 12px 0;gap:8px}
+ .q5-tile{min-height:112px;padding:12px 10px;border-radius:14px}
+ .q5-tile b{font-size:16px}
+ .q5-tile small{display:none}
+ .q5-tile>span{top:8px;right:8px;width:26px;height:26px;font-size:13px}
+ .q5-procs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px 2px}
+ .q5-procs button{flex:0 0 auto;min-height:40px;padding:8px 14px;font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){#home.qp3 .q4-phrase.q4-in{animation:none}.q5-tile{transition:none}}
+.q5-go .q5-tile b,.q5-go .q5-tile small{color:#fff!important;text-shadow:0 1px 8px rgba(0,0,0,.5)}
+.q5-tile::before{background:linear-gradient(180deg,rgba(0,0,0,0) 15%,rgba(0,0,0,.82) 100%)}
+@media(max-width:720px){#home.qp3 .q4-hero{height:52dvh!important;min-height:400px!important}.q5-tile b{font-size:15px;letter-spacing:-.01em}}

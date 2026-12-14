@@ -50,14 +50,19 @@ function sheetExtras(ws,XLSX,range,hr){
   for(let r=r0;r<=Math.min(range.e.r,r0+4);r++){const labels=[];for(let c=range.s.c;c<=Math.min(range.e.c,40);c++){const t=norm(txt(r,c));if(t==='hora'||t==='peso')labels.push([c,t])}
    if(!labels.length)continue;const kind=labels[0][1];const suffix=kind==='hora'?'Hora':(pesoRow++===0?'Peso1_':'Peso2_');
    // Bloque izquierdo: las 8 columnas antes de la 2.ª etiqueta (en la plantilla G–N); bloque derecho: las 8 siguientes a su etiqueta (P–W).
-   const blocks=labels.length>1?[[labels[1][0]-8,labels[1][0]-1],[labels[1][0]+1,labels[1][0]+8]]:[[labels[0][0]+1,labels[0][0]+8]];
-   blocks.forEach(([from,to],side)=>{for(let k=from,i=1;k<=to;k++,i++){const x=cell(r,k),t=txt(r,k);
+   // Plantilla oficial (etiquetas en E y P): mismas columnas que escribe la app (G–N y Q,R,S,V,W,X,Y,Z; T y U no existen en la hoja).
+   const range8=(f)=>Array.from({length:8},(_,j)=>f+j);
+   const blocks=labels.length>1&&labels[0][0]===4&&labels[1][0]===15?[range8(6),[16,17,18,21,22,23,24,25]]
+     :labels.length>1?[range8(labels[1][0]-8),range8(labels[1][0]+1)]:[range8(labels[0][0]+1)];
+   blocks.forEach((cols,side)=>{cols.forEach((k,j)=>{const i=j+1;const x=cell(r,k),t=txt(r,k);
      const v=kind==='hora'?timeText(x):(x&&typeof x.v==='number'&&!/[dmy]/i.test(String(x.z||''))?String(x.v):t.replace(',','.'));
-     if(!blank(v))out[`pesaje${side?'Derecha':'Izquierda'}${suffix}${i}`]=v}})}
+     if(!blank(v))out[`pesaje${side?'Derecha':'Izquierda'}${suffix}${i}`]=v})})}
   // Observación: primer texto bajo el pesaje que no sea etiqueta; firmas: fila sobre «VERIFICADO POR» / «REALIZADO POR».
   let rFirma=-1;for(let r=r0+1;r<=Math.min(range.e.r,r0+15)&&rFirma<0;r++)for(let c=range.s.c;c<=Math.min(range.e.c,40);c++)if(/verificado por|realizado por/.test(norm(txt(r,c)))){rFirma=r;break}
   for(let r=r0+3;r<=(rFirma>0?rFirma-2:Math.min(range.e.r,r0+8));r++){const t=txt(r,range.s.c);if(t&&!/^(hora|peso|observacion(es)?:?)$/.test(norm(t))&&!blank(t)){out.observacion=t.replace(/^observaci[oó]n(es)?\s*:\s*/i,'');break}}
   // La plantilla v2 no tiene columnas para unid/oz, unid/100 g ni rayada leve/grave: la app los deja en la observación («Datos adicionales: …»). Se recuperan.
+  // Notas que la app agrega sola al exportar (registros antiguos sin desglose): no son parte de la observación escrita.
+  if(out.observacion){out.observacion=out.observacion.replace(/\s*·?\s*(Rayadas [\d.,]+% sin desglose leve\/grave \(anotado en RAYADA LEVE\)|Daño de insecto [\d.,]+% sin desglose \(anotado en TELA\))/g,'').replace(/^\s*·\s*/,'').trim();if(!out.observacion)delete out.observacion}
   if(out.observacion){const m=out.observacion.match(/(?:·\s*)?Datos adicionales:\s*(.+)$/i);if(m){for(const [re,k] of [[/Unid\/oz:\s*([\d.,]+)/i,'unidadesOnza'],[/Unid\/100 g:\s*([\d.,]+)/i,'unidades100g'],[/Rayada leve:\s*([\d.,]+)/i,'rayadaLeve'],[/Rayada grave:\s*([\d.,]+)/i,'rayadaGrave']]){const v=m[1].match(re);if(v)out[k]=num(v[1])}
    out.observacion=out.observacion.slice(0,m.index).replace(/\s*·\s*$/,'').trim();if(!out.observacion)delete out.observacion}}
   if(rFirma>0){let vc=-1;for(let c=range.s.c;c<=Math.min(range.e.c,40);c++)if(/verificado por/.test(norm(txt(rFirma,c)))){vc=c;break}

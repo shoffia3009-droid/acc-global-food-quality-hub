@@ -1,3 +1,4 @@
+import { turnoHtml, bindTurno } from './turno.js?v=20261214-1';
 const escape = (s) =>
   String(s ?? "").replace(
     /[&<>"']/g,
@@ -165,7 +166,7 @@ export function formatPoolShare({ pool, day, loads = [], control = null, review 
   if (review) lines.push(`Revisión diaria: ${review.data?.condicion || ""}${review.data?.observaciones ? " · " + review.data.observaciones : ""}`);
   if (attention.length) lines.push(`⚠ ${attention.map((a) => a.text).join(" · ")}`);
   if (photos) lines.push(`📷 ${photos} foto(s) adjunta(s)`);
-  lines.push("— ACSA Quality Hub");
+  lines.push("— ACC Global Food · Calidad");
   return lines.join("\n");
 }
 export async function shareToWhatsApp(text, blobs = [], nav = globalThis.navigator, open = (u) => globalThis.open(u, "_blank", "noopener")) {
@@ -193,7 +194,7 @@ export function mountPools(host, api) {
     urls = [],
     generation = 0,
     markingReviews = new Set();
-  host.innerHTML = `<div class="pp-head pool-head"><div class="pp-title"><p class="pp-crumb">Procesos</p><h1>Piscinas</h1><p class="pp-sub">Recepción de cereza, revisión diaria y trazabilidad por piscina · Control Piscinas v2026.09.30</p></div><div class="pp-actions"><button class="secondary" data-action="sync">Sincronizar</button><button class="primary" data-action="new">+ Registrar piscina</button></div></div><nav class="qh-tabs" role="tablist" aria-label="Secciones de Piscinas"><button type="button" role="tab" class="active" data-pool-tab="resumen">Resumen</button><button type="button" role="tab" data-pool-tab="recepciones">Recepciones <span id="poolTabRx"></span></button><button type="button" role="tab" data-pool-tab="analisis">Análisis por piscina <span id="poolTabRv"></span></button><button type="button" role="tab" data-pool-tab="comparativo">Recepción vs revisión</button><button type="button" role="tab" data-pool-tab="piscinas">Piscinas <span id="poolTabActive"></span></button><button type="button" role="tab" data-pool-tab="registros">Registros y archivos</button><label class="qh-season">Temporada<select id="poolSeason" aria-label="Temporada"></select></label><span class="qh-tabs-status" id="poolSync" role="status">Inicie sesión para consultar registros.</span></nav><div class="qh-pane active" data-pool-pane="resumen"><div id="poolDashboard"></div><div id="poolOverview"></div></div><div class="qh-pane" data-pool-pane="recepciones"><div id="poolReceptions"></div></div><div class="qh-pane" data-pool-pane="analisis"><div id="poolAnalysis"></div></div><div class="qh-pane" data-pool-pane="comparativo"><div id="poolCompare"></div></div><div class="qh-pane" data-pool-pane="registros-a"><div class="panel pool-digital"><h2>Registros digitales</h2><p>Complete los registros dentro de la aplicación. Los Excel originales se mantienen como respaldo sin modificaciones.</p><div class="pool-form-cards">${Object.entries(digitalForms).map(([key,f])=>`<button class="pool-form-card" data-action="digital" data-form="${key}"><b>${f.code}</b><span>${f.title}</span></button>`).join("")}</div></div></div><div class="qh-pane" data-pool-pane="piscinas"><div class="panel"><div class="filters"><input id="poolSearch" aria-label="Buscar piscina, productor o lote" placeholder="Piscina, productor o lote"><select id="poolFilter" aria-label="Filtrar ocupación"><option value="mov">Con fruta o movimiento</option><option value="">Todas (1–100)</option><option>Ocupada</option><option>Vacía</option></select><button class="primary" data-action="daily">Revisión diaria</button><button class="secondary" data-action="summary">Resumen diario</button></div><div id="poolList"></div></div><div id="poolDetail"></div></div><div class="qh-pane" data-pool-pane="registros-b"><div class="panel"><h2>Archivos originales</h2><p>Respaldo documental: descarga sin modificaciones. El trabajo diario se realiza en los registros digitales de arriba.</p><div id="poolOriginals"></div></div></div><dialog id="poolDialog"><div class="dialog-head"><b id="poolDialogTitle"></b><button type="button" class="secondary" data-action="close">Cerrar</button></div><form id="poolForm" class="form-grid pool-form"></form></dialog><dialog id="poolPhoto"><div class="dialog-head"><b>Fotografía original</b><button type="button" class="secondary" data-action="closePhoto">Cerrar</button></div><img id="poolPhotoImage" alt="Evidencia del control" style="width:100%;height:calc(100% - 54px);object-fit:contain"></dialog>`;
+  host.innerHTML = `<div class="pp-head pool-head"><div class="pp-title"><p class="pp-crumb">Procesos</p><h1>Piscinas</h1><p class="pp-sub">Recepción de cereza, revisión diaria y trazabilidad por piscina · Control Piscinas v2026.09.30</p></div><div class="pp-actions"><button class="secondary" data-action="sync">Sincronizar</button><button class="primary" data-action="new">+ Registrar piscina</button></div></div><section id="poolTurno" aria-label="Turno de piscinas"></section><nav class="qh-tabs" role="tablist" aria-label="Secciones de Piscinas"><button type="button" role="tab" class="active" data-pool-tab="resumen">Resumen</button><button type="button" role="tab" data-pool-tab="recepciones">Recepciones <span id="poolTabRx"></span></button><button type="button" role="tab" data-pool-tab="analisis">Análisis por piscina <span id="poolTabRv"></span></button><button type="button" role="tab" data-pool-tab="comparativo">Recepción vs revisión</button><button type="button" role="tab" data-pool-tab="piscinas">Piscinas <span id="poolTabActive"></span></button><button type="button" role="tab" data-pool-tab="registros">Registros y archivos</button><label class="qh-season">Temporada<select id="poolSeason" aria-label="Temporada"></select></label><span class="qh-tabs-status" id="poolSync" role="status">Inicie sesión para consultar registros.</span></nav><div class="qh-pane active" data-pool-pane="resumen"><div id="poolDashboard"></div><div id="poolOverview"></div></div><div class="qh-pane" data-pool-pane="recepciones"><div id="poolReceptions"></div></div><div class="qh-pane" data-pool-pane="analisis"><div id="poolAnalysis"></div></div><div class="qh-pane" data-pool-pane="comparativo"><div id="poolCompare"></div></div><div class="qh-pane" data-pool-pane="registros-a"><div class="panel pool-digital"><h2>Registros digitales</h2><p>Complete los registros dentro de la aplicación. Los Excel originales se mantienen como respaldo sin modificaciones.</p><div class="pool-form-cards">${Object.entries(digitalForms).map(([key,f])=>`<button class="pool-form-card" data-action="digital" data-form="${key}"><b>${f.code}</b><span>${f.title}</span></button>`).join("")}</div></div></div><div class="qh-pane" data-pool-pane="piscinas"><div class="panel"><div class="filters"><input id="poolSearch" aria-label="Buscar piscina, productor o lote" placeholder="Piscina, productor o lote"><select id="poolFilter" aria-label="Filtrar ocupación"><option value="mov">Con fruta o movimiento</option><option value="">Todas (1–100)</option><option>Ocupada</option><option>Vacía</option></select><button class="primary" data-action="daily">Revisión diaria</button><button class="secondary" data-action="summary">Resumen diario</button></div><div id="poolList"></div></div><div id="poolDetail"></div></div><div class="qh-pane" data-pool-pane="registros-b"><div class="panel"><h2>Archivos originales</h2><p>Respaldo documental: descarga sin modificaciones. El trabajo diario se realiza en los registros digitales de arriba.</p><div id="poolOriginals"></div></div></div><dialog id="poolDialog"><div class="dialog-head"><b id="poolDialogTitle"></b><button type="button" class="secondary" data-action="close">Cerrar</button></div><form id="poolForm" class="form-grid pool-form"></form></dialog><dialog id="poolPhoto"><div class="dialog-head"><b>Fotografía original</b><button type="button" class="secondary" data-action="closePhoto">Cerrar</button></div><img id="poolPhotoImage" alt="Evidencia del control" style="width:100%;height:calc(100% - 54px);object-fit:contain"></dialog>`;
   const q = (s) => host.querySelector(s),
     message = (s) => (q("#poolSync").textContent = s);
   const createPoolButton = host.querySelector('.pool-head button[data-action="new"]');
@@ -407,6 +408,30 @@ export function mountPools(host, api) {
     return out;
   };
   let faBannerData = [];
+
+  /* ── Turno: 1 Recepción de cereza → 2 Revisión diaria → 3 Controles → 4 Resumen (12-12-2026) ── */
+  let tuStep = "", lastSum = null;
+  function turno(reviewProgress, today) {
+    const box = q("#poolTurno"); if (!box) return;
+    const dia = (e) => e.data?.fecha || String(e.at || "").slice(0, 10);
+    const rxHoy = events.filter((e) => isRx(e) && dia(e) === today).length;
+    const ctlHoy = events.filter((e) => e.kind === "digital" && ["ppm", "pedicelo", "calidad", "revision"].includes(e.data?.formKey) && dia(e) === today).length;
+    const pend = Number(reviewProgress?.pending || 0), late = (faBannerData || []).filter((x) => x.left <= 0);
+    const ahora = late.length ? { t: `Primer análisis de cereza sulfitada: piscina ${late.map((x) => x.p).join(", ")} ${late.some((x) => x.left < 0) ? "atrasado" : "corresponde hoy"}.`, bad: true }
+      : pend ? { t: `Faltan ${pend} piscina(s) por revisar hoy. Toca «Ir a la revisión diaria».` }
+      : !rxHoy ? { t: "Si llegó fruta, registra la recepción de cereza (dictar, Excel o a mano)." }
+      : { t: `Revisión diaria al día y ${rxHoy} recepción(es) hoy. Registra los controles o envía el resumen.` };
+    lastSum = { pend, late: late.length, rxHoy, ctlHoy };
+    const W = !!owner;
+    const paso = tuStep || (late.length || pend ? "rev" : "rx");
+    box.innerHTML = turnoHtml({ activo: paso, ahora, pasos: [
+      { k: "rx", label: "Recepción de cereza", info: `${rxHoy} hoy`, acciones: W ? [{ id: "x", label: "＋ Nueva recepción (dictar o escribir)", primary: true, attrs: 'data-action="digital" data-form="calibre"' }, { id: "excel", label: "📎 Subir planilla Excel" }] : [] },
+      { k: "rev", label: "Revisión diaria", info: pend ? `${pend} pendiente(s)` : "al día", bad: !!late.length, acciones: [{ id: "x", label: "Ir a la revisión diaria", primary: true, attrs: 'data-action="focus-master"' }, ...(W ? [{ id: "x", label: "Control técnico diario (con foto)", attrs: 'data-action="daily"' }] : [])] },
+      { k: "ctl", label: "Controles", info: `${ctlHoy} hoy`, acciones: W ? [{ id: "x", label: "RG-CL-072 · Medición PPM", primary: true, attrs: 'data-action="digital" data-form="ppm"' }, { id: "x", label: "RG-CL-073 · Pedicelo", attrs: 'data-action="digital" data-form="pedicelo"' }, { id: "x", label: "RG-CL-095 · Calidad", attrs: 'data-action="digital" data-form="calidad"' }, { id: "x", label: "Revisión de piscina", attrs: 'data-action="digital" data-form="revision"' }] : [] },
+      { k: "res", label: "Resumen", info: "WhatsApp", acciones: [{ id: "x", label: "🟢 Resumen diario por WhatsApp", primary: true, attrs: 'data-action="summary"' }] }
+    ] });
+    bindTurno(box, { onStep: (k) => { tuStep = k; turno(reviewProgress, today); }, acciones: { excel: () => host.querySelector("[data-qh-import-file]")?.click() } });
+  }
   function render() {
     const ids = poolIds(),
       busy = ids.filter((p) => activeLoads(p).length),
@@ -515,6 +540,7 @@ export function mountPools(host, api) {
       message(
         `${pending ? pending + " registro(s) pendientes de nube" : "Registros locales al día"} · ${events.reduce((n,e)=>n+(e.files||[]).filter((f)=>f.blob&&!(f.driveFileId||f.storageRef)).length,0)} evidencia(s) pendiente(s) de respaldo.`,
       );
+    turno(reviewProgress, today);
   }
 
   // 16-11-2026 · Recepción vs revisión de piscinas (planilla de Calidad «RECEPCIÓN VS REVISIÓN PISCINAS») dentro de la app.
@@ -717,13 +743,24 @@ export function mountPools(host, api) {
     const defs=list(defL),totalDef=defs.reduce((a,[,v])=>a+v,0),camion=(String(d.observaciones||"").match(/Cami[oó]n\s*\d+/i)||[""])[0];
     const files=(e.files||[]).filter((f)=>f.blob||f.storageRef||f.storagePath||f.driveFileId);
     const fields=isR?`${field("Fecha",rxDate(d.fecha||e.at))}${field("Piscina",e.pool)}${field("Kilos",kil?rxKg(kil)+" kg":"")}${field("Registrado por",d.responsable||e.by)}`:`${field("Fecha",rxDate(d.fecha||e.at))}${field("Piscina",e.pool)}${field("Productor",d.productor)}${field("Kilos",kil?rxKg(kil)+" kg":"")}${field("Lote",d.lote)}${field("Guía",d.guia)}${field("Camión",camion)}${field("Registrado por",d.responsable||e.by)}`;
-    dlg.innerHTML=`<div class="rv-head"><div><p class="eyebrow">${isR?"ANÁLISIS POR PISCINA · REVISIÓN":"RG-CL-023a · RECEPCIÓN DE CEREZAS"}</p><h2>${isR?"Piscina "+escape(e.pool||"—"):escape(d.productor||"Recepción")}</h2><p>${isR?"":"Lote "+escape(d.lote||"—")+" · "}${escape(rxDate(d.fecha||e.at))}${isR?"":" · Piscina "+escape(e.pool||"—")}</p></div><div class="rv-actions">${api.user()?.uid===owner?'<button type="button" class="secondary" data-rx="edit">Editar</button>':""}<button type="button" class="ghost" data-rx="close">Cerrar</button></div></div>
+    dlg.innerHTML=`<div class="rv-head"><div><p class="eyebrow">${isR?"ANÁLISIS POR PISCINA · REVISIÓN":"RG-CL-023a · RECEPCIÓN DE CEREZAS"}</p><h2>${isR?"Piscina "+escape(e.pool||"—"):escape(d.productor||"Recepción")}</h2><p>${isR?"":"Lote "+escape(d.lote||"—")+" · "}${escape(rxDate(d.fecha||e.at))}${isR?"":" · Piscina "+escape(e.pool||"—")}</p></div><div class="rv-actions"><button type="button" class="primary pool-wa" data-rx="share">🟢 Compartir por WhatsApp</button>${api.user()?.uid===owner?'<button type="button" class="secondary" data-rx="edit">Editar</button>':""}<button type="button" class="ghost" data-rx="close">Cerrar</button></div></div>
     <div class="rv-body"><div class="rv-fields">${fields}</div>
     <div class="rv-kpis"><div><b>${rxFmt(rxNum(isR?d.rBrix:d.brix))}</b><small>°Brix</small></div><div><b>${top?escape(top[0]):"—"}</b><small>Calibre principal</small></div><div><b>${top?rxFmt(top[1])+" "+u:"—"}</b><small>En calibre principal</small></div><div><b>${rxNum(d[isR?"rPedicelo":"pedicelo"])===null?"—":rxFmt(rxNum(d[isR?"rPedicelo":"pedicelo"]))+" "+u}</b><small>Con pedicelo</small></div><div><b>${rxFmt(totalDef)} ${u}</b><small>Defectos (total)</small></div><div><b>${kil?rxKg(totalDef*kil/100):"—"}</b><small>Kilos con defecto</small></div></div>
     <div class="rx-cols"><div><h3>Calibre</h3>${bars}<h3>Color</h3>${table(list(isR?RV_COLOR:RX_COLOR))}</div><div><h3>Pedicelo</h3>${table(list(pedL))}<h3>Defectos</h3>${table(defs)}</div></div>
     ${d.observaciones?`<h3>Observaciones</h3><p class="rv-obs">${escape(d.observaciones)}</p>`:""}
     ${files.length?`<h3>Fotografías</h3><div class="rv-grid">${files.map((f,i)=>`<button type="button" class="rv-thumb" data-i="${i}"><span class="rv-loading">Cargando…</span></button>`).join("")}</div>`:""}</div>`;
     dlg.querySelector('[data-rx="close"]').onclick=()=>dlg.close();
+    // Compartir el registro guardado: el texto sale de lo guardado; la persona elige el chat y confirma.
+    dlg.querySelector('[data-rx="share"]').onclick=async()=>{
+      const L=[isR?`*Revisión piscina ${e.pool||"—"}* · ${rxDate(d.fecha||e.at)}`:`*Recepción de cereza* · ${d.productor||""} · ${rxDate(d.fecha||e.at)}`];
+      if(!isR)L.push(`Lote ${d.lote||"—"} · Piscina ${e.pool||"—"}${kil?` · ${rxKg(kil)} kg`:""}`);
+      L.push(`°Brix ${rxFmt(rxNum(isR?d.rBrix:d.brix))}${top?` · calibre principal ${top[0]} (${rxFmt(top[1])} ${u})`:""}`);
+      if(defs.length)L.push(`Defectos: ${defs.slice(0,4).map(([l,v])=>`${l} ${rxFmt(v)} ${u}`).join(", ")}`);
+      if(d.observaciones)L.push(`Obs.: ${d.observaciones}`);
+      L.push("— ACC Global Food · Calidad");
+      const r=await shareToWhatsApp(L.join("\n"));
+      if(r==="cancel")return;
+    };
     dlg.querySelector('[data-rx="edit"]')?.addEventListener('click',()=>{dlg.close();editPrefill={ev:e,pool:e.pool};dialog("digital",e.data.formKey)});
     dlg.showModal();
     for(const btn of [...dlg.querySelectorAll(".rv-thumb")]){const f=files[Number(btn.dataset.i)];let blob=f.blob||null;if(!blob&&api.download){try{blob=await api.download(f.storageRef||f.storagePath)}catch{}}if(!dlg.open)return;if(!blob){btn.innerHTML='<span class="rv-loading">No disponible</span>';continue}const url=URL.createObjectURL(blob);btn.innerHTML=`<img data-blob src="${url}" alt="">`;btn.onclick=()=>{const z=document.createElement("div");z.className="rv-zoom";z.innerHTML=`<img src="${url}" alt="">`;z.onclick=()=>z.remove();dlg.appendChild(z)}}
@@ -1156,6 +1193,7 @@ export function mountPools(host, api) {
             ),
           )
           .join("");
+    if (kind === "digital") html += '<div class="wide pool-ev"><span>Evidencia (opcional)</span><label class="pool-ev-btn">📷 Tomar foto<input type="file" name="archivosCam" accept="image/*" capture="environment" multiple hidden></label><label class="pool-ev-btn">📎 Subir planilla o imagen<input type="file" name="archivos" accept="image/*,.pdf,.xlsx,.xls" multiple hidden></label><small class="pool-ev-n" aria-live="polite"></small></div>';
     if (kind === "photos") html += '<label class="wide">Fotografías (opcional)<input type="file" name="archivos" multiple accept="image/*" capture="environment"><small>Puede tomar varias fotos. La ausencia de foto no bloquea el registro ni marca la piscina como pendiente.</small></label>';
     if (kind === "closeLoad")
       html +=
@@ -1203,6 +1241,7 @@ export function mountPools(host, api) {
       for (const [k, v] of Object.entries(ev.data || {})) { const el = f.elements[k]; if (el && typeof v !== "object" && el.type !== "file") el.value = v; }
       const h = f.querySelector("h2,h3"); if (h) h.textContent = "Corregir: " + h.textContent;
     }
+    q("#poolDialog").querySelectorAll(".pool-ev input").forEach((i)=>i.onchange=()=>{const n=[...q("#poolDialog").querySelectorAll(".pool-ev input")].reduce((t,x)=>t+(x.files?.length||0),0);q("#poolDialog").querySelector(".pool-ev-n").textContent=n?`${n} archivo(s) listo(s) para guardar`:"";});
     q("#poolDialog").showModal();
   }
   q("#poolForm").onsubmit = async (e) => {
@@ -1217,7 +1256,7 @@ export function mountPools(host, api) {
           [...new FormData(f)].filter(([, v]) => typeof v === "string"),
         ),
         current = activeLoads(selected),
-        files = [...(f.elements.archivos?.files || [])];
+        files = [...(f.elements.archivos?.files || []), ...(f.elements.archivosCam?.files || [])];
       let pool = selected,
         load = current[0]?.id || "";
       if (kind === "output") {
@@ -1447,6 +1486,7 @@ export function mountPools(host, api) {
     else if (navigator.onLine && !q("#poolDialog").open) void sync();
   }, 30000);
   return {
+    summary: () => lastSum,
     refresh: refreshSession,
     sync,
     pending: () => events.filter((e) => !e.synced).length,

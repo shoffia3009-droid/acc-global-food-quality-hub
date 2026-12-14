@@ -9,7 +9,7 @@ const h=await startHarness({users:{uq:{email:'calidad@test.local',role:'calidad'
 const out=[];const ok=(n,c,d='')=>{out.push({prueba:n,resultado:c?'APROBADA':'FALLIDA',detalle:String(d).slice(0,120)});if(!c)process.exitCode=1};
 h.files.set('00000077-0000-0000-0000-000000000000',{meta:{contentType:'application/pdf'},bytes:Buffer.from('%PDF-1.4 OV 4512'),status:'complete'});
 const {page,errors}=await h.open('uq');await page.waitForTimeout(2500);
-await page.click('.side button[data-view="despacho"]');await page.click('[data-dispatch-kind="nacional"]');await page.waitForTimeout(2500);
+await page.click('.side button[data-view="despacho"]');await page.click('[data-dispatch-kind="nacional"]');await page.click('[data-dispatch-tab="form"]');await page.waitForTimeout(2500);
 const inbox=await page.textContent('#ovInbox').catch(()=>'');ok('La OV del correo aparece en Despachos',/4512/.test(inbox),inbox.slice(0,100));
 const inv=await page.textContent('#invoiceStatus').catch(()=>'');ok('La factura del correo queda disponible',/1 factura/.test(inv),inv);
 // La app pide confirmar el N° leído (nunca se usa sin revisión): se confirma el valor propuesto.

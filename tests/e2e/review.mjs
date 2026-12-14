@@ -1,10 +1,12 @@
 // Bandeja de revisión por la interfaz (la validación con las reglas reales del servidor está en tests/review-inbox-test.mjs).
 const {startHarness}=await import('./harness.mjs');
+// El vencimiento del despacho se calcula desde hoy: la alerta de laboratorio es «a 30 días» y una fecha fija dejaba de servir al pasar.
+const VENCE_20=new Date(Date.now()+20*864e5).toISOString().slice(0,10);
 const base={revision:1,createdAt:{__acsaTimestamp:'2026-11-08T12:00:00.000Z'},createdBy:'cc@test.local',ownerUid:'uc'};
 const seed={qualityRecords:[
  {...base,id:'r1',type:'recepcion',kind:'rg-cl-001',estado:'Pendiente',fecha:'2026-11-08',lote:'2710',rg001_recepcion:'2710',proveedor:'PROV A',rg001_humedadFinal:'6.2'},
  {...base,id:'r2',type:'recepcion',kind:'fruta',estado:'Pendiente',fecha:'2026-11-09',producto:'Cranberry',lote:'CB1',proveedor:'PROV B',fechaElaboracion:'2026-01-01',fechaVencimiento:'2026-12-31'},
- {...base,id:'d1',type:'despacho',kind:'nacional',estado:'Aprobado',fecha:'2026-11-05',cliente:'CLIENTE X',items:[{producto:'Nuez',lote:'N1',vencimiento:'2026-11-30'}]}]};
+ {...base,id:'d1',type:'despacho',kind:'nacional',estado:'Aprobado',fecha:'2026-11-05',cliente:'CLIENTE X',items:[{producto:'Nuez',lote:'N1',vencimiento:VENCE_20}]}]};
 const users={ua:{email:'jefa@test.local',role:'administrador'},ug:{email:'gerencia@test.local',role:'gerencia'}};
 const h=await startHarness({users,seed});
 const out=[];const ok=(n,c,d='')=>{out.push({prueba:n,resultado:c?'APROBADA':'FALLIDA',detalle:String(d).slice(0,120)});if(!c)process.exitCode=1};

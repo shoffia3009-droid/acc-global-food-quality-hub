@@ -1,3 +1,4 @@
+import { vozNumeros, marcarRangos, vozRangos } from './voz.js?v=20261214-1';
 // 11-12-2026 · Proceso Congelado (cereza congelada), en vivo como NSC.
 // Recepción de materia prima (DC-CL-001a), tinas de la línea (RG-CL-079) y producto terminado (RG-CL-078).
 // Eventos solo se agregan en piscinasEventos (modulo:'congelado'); corregir o anular crea un evento nuevo con motivo.
@@ -18,7 +19,7 @@ export const CG_PT = [
   // [clave, etiqueta, corta, límite, tipo: 'max' | 'min' | null, unidad]
   ['cal20', 'Calibre > 20 mm', '>20', 95, 'min', '%'], ['pedicelo', 'Pedicelo', 'Pedic.', 5, 'max', 'un'], ['carozo', 'Carozo', 'Carozo', 3, 'max', 'un'],
   ['color', 'Desviación de color', 'Color', 10, 'max', '%'], ['sobremaduro', 'Sobremaduro', 'Sobrem.', 4, 'max', '%'], ['inmaduro', 'Inmaduro', 'Inmad.', 4, 'max', '%'],
-  ['podrida', 'Fruta podrida', 'Podrida %', null, null, '%'], ['podridaUn', 'Fruta podrida (unidades por caja de 30 lb)', 'Podrida un', 8, 'max', 'un'], ['mellizas', 'Mellizas', 'Mellizas', 1, 'max', '%'], ['oxidado', 'Oxidado', 'Oxidado', null, null, '%'],
+  ['podrida', 'Fruta podrida', 'Podrida %', null, null, '%'], ['podridaUn', 'Fruta podrida (unidades en 13,2 kg)', 'Podrida un', 8, 'max', 'un'], ['mellizas', 'Mellizas', 'Mellizas', 1, 'max', '%'], ['oxidado', 'Oxidado', 'Oxidado', null, null, '%'],
   ['aplastado', 'Aplastado y partido', 'Aplast.', 2, 'max', '%'], ['otros', 'Otros daños', 'Otros', 1, 'max', '%']
 ];
 export const CG_CAJA_KG = 13.6;
@@ -138,7 +139,7 @@ export function cgPtCardSvg(head = {}, a = {}, { foto = null, logo = null, font 
     rows.forEach((ln, ri) => { let xx = P + 32; ln.forEach(([c, w]) => { parts.push(`<rect x="${xx}" y="${y + 72 + ri * 56}" width="${w}" height="42" rx="21" fill="#fff"/>${T(xx + w / 2, y + 101 + ri * 56, x(c), 21, { fill: '#666', anchor: 'middle' })}`); xx += w + 10; }); });
     y += h + 24;
   }
-  parts.push(T(P, y + 30, 'Límites de la ficha técnica de producto terminado · pedicelo, carozo y fruta podrida por caja de 30 lb', 20, { fill: '#8a8a8a', w: 600 }));
+  parts.push(T(P, y + 30, 'Límites de la ficha técnica de producto terminado · pedicelo, carozo y fruta podrida en muestra de 13,2 kg', 20, { fill: '#8a8a8a', w: 600 }));
   y += 70;
   parts.push(`<rect x="0" y="${y}" width="${W}" height="110" fill="${INK}"/><rect x="0" y="${y}" width="${W}" height="6" fill="${O}"/>${T(P, y + 66, `Registró: ${x(String(a.by || '—').replace(/\s*✍$/, ''))}`, 24, { fill: '#bdbdbd', w: 600 })}${T(W - P, y + 66, 'ACC GLOBAL FOOD · CALIDAD', 24, { fill: O, anchor: 'end', ls: 2 })}`);
   const H = y + 110;
@@ -262,15 +263,25 @@ const vozNorm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[
 /** Lectura local (sin internet): busca «etiqueta número» en el texto. */
 export function cgVozLocal(texto, campos) {
   const NUM = { cero: 0, un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, trece: 13, catorce: 14, quince: 15, dieciseis: 16, diecisiete: 17, dieciocho: 18, diecinueve: 19, veinte: 20 };
-  let t = ' ' + vozNorm(texto).replace(/\b(cero|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieciseis|diecisiete|dieciocho|diecinueve|veinte)\b/g, (w) => NUM[w]).replace(/(\d)\s*coma\s*(\d)/g, '$1.$2').replace(/(\d),(\d)/g, '$1.$2').replace(/por ciento/g, '%') + ' ';
+  let t = vozNumeros(texto);
   const out = {}, esc2 = (v) => v.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
-  const labels = campos.map(([k, l]) => [k, vozNorm(l).replace(/\(.*?\)/g, '').replace(/[·:]/g, ' ').replace(/\s+/g, ' ').trim()]);
+  const labels = campos.map(([k, l]) => [k, vozNorm(l).replace(/\(.*?\)/g, '').replace(/[·:°º]/g, ' ').replace(/\s+/g, ' ').trim()]);
+  // Calibre sobre 20 mm (producto terminado): se dice de varias formas.
+  if (labels.some(([k]) => k === 'cal20')) for (const al of ['calibre sobre 20', 'calibre mayor a 20', 'calibre mas de 20', 'sobre 20', 'mayor a 20', 'mas de 20', 'calibre 20 arriba', 'mayores de 20', 'calibre > 20']) labels.push(['cal20', al]);
   // «remuestreo de carozo» = «carozo remuestreo»
   for (const [k, l] of [...labels]) { const d = l.match(/^descarozadora (\d)$/); if (d) labels.push([k, `desc ${d[1]}`], [k, `d${d[1]}`], [k, `la ${d[1]}`], [k, `maquina ${d[1]}`], [k, `descarozador ${d[1]}`]); }
   for (const [k, l] of [...labels]) { const m = l.match(/^(.+?) remuestreo$/); if (m) labels.push([k, `remuestreo de ${m[1]}`], [k, `remuestreo ${m[1]}`]); }
   for (const [syn, real] of Object.entries(VOZ_SIN)) { const hit = labels.find(([, l]) => l.startsWith(vozNorm(real))); if (hit && !labels.some(([, l]) => l === vozNorm(syn))) labels.push([hit[0], vozNorm(syn)]); }
   // En producto terminado la podrida se dicta en unidades: va a la casilla de unidades
   if (labels.some(([k]) => k === 'podridaUn')) { for (let i = labels.length - 1; i >= 0; i--) if (labels[i][0] === 'podrida') labels[i] = ['podrida', 'porcentaje de fruta podrida']; labels.push(['podridaUn', 'podrida'], ['podridaUn', 'pudricion'], ['podridaUn', 'fruta podrida']); }
+  t = marcarRangos(t, labels);
+  const tipos = Object.fromEntries(campos.map(([k, , ty]) => [k, ty || 'number']));
+  const stopL = labels.map(([, l]) => esc2(l)).filter(Boolean).join('|');
+  for (const [k, l] of [...labels].sort((x, y) => y[1].length - x[1].length)) {
+    if (out[k] !== undefined || !l || !['text', 'textarea'].includes(tipos[k])) continue;
+    const mt = t.match(new RegExp(`([^a-z])${esc2(l)}\\s*(?:es|:)?\\s+(.+?)(?=\\s*(?:[,;]|$)|\\s(?:${stopL})\\b)`));
+    if (mt && mt[2].trim() && !/^\d+([.,]\d+)?$/.test(mt[2].trim())) { out[k] = mt[2].trim().replace(/(^|\s)\S/g, (c) => c.toUpperCase()); t = t.slice(0, mt.index + 1) + ' '.repeat(mt[0].length - 1) + t.slice(mt.index + mt[0].length); }
+  }
   labels.sort((a, b) => b[1].length - a[1].length);
   for (const [k, l] of labels) {
     if (out[k] !== undefined || !l) continue;
@@ -286,7 +297,7 @@ export async function cgVoz(texto, campos, { getApp } = {}) {
 """${texto}"""
 Asigna cada valor dicho a UNA de estas casillas (clave: etiqueta):
 ${campos.map(([k, l]) => `${k}: ${l}`).join('\n')}
-Reglas: solo valores que se dijeron; no inventes ni calcules. Si existe la casilla podridaUn, la fruta podrida dicha en unidades va ahí. Números con coma decimal ("cuatro coma tres" → "4,3"). "fuera de color" = desviación de color; "partida" = aplastado y partido o partida; "podrida/pudrición" = fruta podrida o pudrición; C/P, S/P, P/C, P/D = con pedicelo, sin pedicelo, pedicelo corto, pedicelo deshidratado. Horas como "HH:MM". Texto (productor, guía, variedad) tal cual.
+Reglas: solo valores que se dijeron; no inventes ni calcules. Calibres: se dictan como rango («18-20», «18 a 20», «dieciocho veinte») y van a la casilla de ese rango; el número que sigue es su porcentaje. Calibres, color y defectos van en %, salvo casillas en unidades. Si existe la casilla podridaUn, la fruta podrida dicha en unidades va ahí. Números con coma decimal ("cuatro coma tres" → "4,3"). "fuera de color" = desviación de color; "partida" = aplastado y partido o partida; "podrida/pudrición" = fruta podrida o pudrición; C/P, S/P, P/C, P/D = con pedicelo, sin pedicelo, pedicelo corto, pedicelo deshidratado. Horas como "HH:MM". Texto (productor, guía, variedad) tal cual.
 Responde SOLO un JSON plano {clave: "valor"} con las claves de la lista.`;
   try {
     const { getAI, getGenerativeModel, GoogleAIBackend } = await import('https://www.gstatic.com/firebasejs/12.19.0/firebase-ai.js');
@@ -590,7 +601,7 @@ export async function buildRg079(bytes, p, JSZip, parte = 0, firmas = {}) {
 
 /* ═════════════ Vista ═════════════ */
 export function mountCongelado(host, api) {
-  let events = [], sel = '', tab = 'tinas', mode = 'recep', recSel = '', lastPull = 0, busy = false, err = '';
+  let events = [], sel = '', tab = 'tinas', mode = 'flujo', recSel = '', lastPull = 0, busy = false, err = '';
   const q = (s) => host.querySelector(s);
   const who = () => api.user()?.displayName || api.user()?.email || '';
   const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '_' + Math.random().toString(36).slice(2));
@@ -619,33 +630,27 @@ export function mountCongelado(host, api) {
     if (api.ensureFirma) await api.ensureFirma();
     const tk = api.firma?.() || '';
     const ev = { id: newId(), at: new Date().toISOString(), by: api.firmante?.() || who(), owner: api.user()?.uid, kind, proceso: procKey(proceso), data, ...extra, ...(tk ? { _firma: tk } : {}), _local: true };
-    await lput([ev]); events.push(ev); void syncOut(); return ev;
+    await lput([ev]); events.push(ev); lastPushed = ev; void syncOut(); return ev;
   }
 
-  host.innerHTML = `<div class="nx cg">
+  host.innerHTML = `<div class="nx cg cg-flow">
     <div class="pp-head"><div class="pp-title"><p class="pp-crumb">Procesos</p><h1>Cereza congelada <span class="nx-live" id="cgLive"><i></i>En vivo</span></h1>
-      <p class="pp-sub">1 · <b>Recepción</b> de la fruta → 2 · <b>Tinas</b> → 3 · <b>Producto terminado</b>. Lo que guardas se ve al instante en todos los equipos.</p></div>
-      <div class="pp-actions" id="cgActs"><button type="button" class="primary cg-main" id="cgRec">＋ Nueva recepción</button><button type="button" class="secondary" id="cgReg">＋ Registrar en el proceso</button><button type="button" class="secondary" id="cgNew">+ Nuevo día</button><input type="file" accept="image/*" id="cgPh78" data-photo-ui-attached="1" hidden><input type="file" accept="image/*" id="cgPh79" data-photo-ui-attached="1" hidden></div>
-    </div>
-    <section class="cg3dw" id="cg3d" aria-label="Línea de cereza congelada en 3D"></section>
-    <nav class="nx-tabs cg-steps" role="tablist"><button type="button" data-mode="recep" class="on"><i>1</i>Recepciones</button><button type="button" data-mode="procesos"><i>2</i>Día de proceso <small>tinas y producto terminado</small></button><button type="button" data-mode="linea">Estado de tinas</button><button type="button" data-mode="guia">Medir ascórbico</button></nav>
+      <p class="pp-sub">Un registro por día: <b>1 Recepción</b> → <b>2 Tinas</b> → <b>3 Producto terminado</b>. Lo que guardas se ve al instante en todos los equipos.</p></div></div>
+    <section class="cg3dw" id="cg3d" aria-label="Mapa de la línea de cereza congelada" hidden></section>
     <div id="cgBody"></div>
+    <div class="cg-toast" id="cgToast" role="status" aria-live="polite" hidden></div>
+    <input type="file" accept="image/*" capture="environment" id="cgCam" data-photo-ui-attached="1" hidden><input type="file" accept="image/*" id="cgGal" data-photo-ui-attached="1" hidden><input type="file" accept="image/*,application/pdf" id="cgRead" data-photo-ui-attached="1" hidden>
     <dialog class="nx-dialog" id="cgDialog"><form method="dialog" id="cgForm"></form></dialog>
   </div>`;
   const dlg = () => q('#cgDialog'), form = () => q('#cgForm');
-  host.querySelectorAll('[data-mode]').forEach((b) => b.onclick = () => { mode = b.dataset.mode; host.querySelectorAll('[data-mode]').forEach((x) => x.classList.toggle('on', x === b)); render(); });
-  q('#cgNew').onclick = () => openProc();
-  q('#cgRec').onclick = () => openRec();
-  q('#cgReg').onclick = () => openRegistrar();
-  q('#cgPh78').onchange = (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void fromPhoto(f, '078'); };
-  q('#cgPh79').onchange = (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void fromPhoto(f, '079'); };
+  for (const id of ['#cgCam', '#cgGal', '#cgRead']) q(id).onchange = (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void fotoElegida(f); };
 
   function openDialog(html, onSave, okText = 'Guardar') {
     form().innerHTML = html + `<div class="nx-dfoot"><span class="nx-err" id="cgErr"></span><button value="cancel" class="nx-btn" formnovalidate>Cancelar</button><button value="ok" class="nx-btn nx-primary" id="cgOk">${okText}</button></div>`;
     form().onsubmit = async (ev) => {
       if (ev.submitter?.value !== 'ok') return;
       ev.preventDefault(); const b = q('#cgOk'); b.disabled = true;
-      try { await onSave(new FormData(form())); dlg().close(); render(); } catch (e) { q('#cgErr').textContent = e.message || String(e); } finally { b.disabled = false; }
+      try { await onSave(new FormData(form())); dlg().close(); afterSave(); render(); } catch (e) { q('#cgErr').textContent = e.message || String(e); } finally { b.disabled = false; }
     };
     if (!dlg().open) dlg().showModal();
     setTimeout(() => form().querySelector('input:not([type=hidden]),select')?.focus(), 30);
@@ -680,8 +685,6 @@ export function mountCongelado(host, api) {
       const d = pick(fd, ['hora', 'linea', 'brix', 'tcaja', ...CG_PT.map(([k]) => k), 'carozoRem', 'pediceloRem']);
       for (const [k, v] of Object.entries(d)) if (k !== 'hora' && cgNum(v) === null) throw new Error(`Valor no numérico en ${k}.`);
       await push('pt', p.proceso, { ...d, fecha: p.head.fecha }, needMotivo(fd, edit));
-      const fuera = cgPtEval(d);
-      if (fuera.length) setTimeout(() => alertaAccion('Análisis fuera de límite', fuera.map((k) => ({ carozoRem: 'Carozo (remuestreo)', pediceloRem: 'Pedicelo (remuestreo)' })[k] || CG_PT.find((x) => x[0] === k)[1]).join(', '), CG_PT_ACCION), 50);
     });
     bindVoz();
   }
@@ -701,13 +704,11 @@ export function mountCongelado(host, api) {
       const n = Number(fd.get('tina')); const d = { ...pick(fd, ['hora', 'peracetico', 'ph', 'gotas']), tina: n, fecha: p.head.fecha };
       if (!['peracetico', 'ph', 'gotas'].some((k) => d[k] !== undefined)) throw new Error('Anota al menos una medición.');
       await push('tina', p.proceso, d, needMotivo(fd, edit));
-      const ev = cgTinaEval(d);
-      if (ev.ok === false) setTimeout(() => alertaAccion(`Tina ${n} rechazada`, ev.motivos.join(' · '), cgAccion(d)), 50);
     });
     const fields = () => {
       const n = Number(q('#cgTinaSel').value), t = CG_TINAS[n];
       q('#cgTinaFields').innerHTML = (t.quim === 'peracetico' ? num('peracetico', 'Ácido peracético', a.peracetico, `ppm · ${t.ppm[0]}–${t.ppm[1]}`) : num('gotas', 'Ácido ascórbico', a.gotas, `gotas HI3850C-0 · ≈${CG_GOTAS_OK}`)) + num('ph', 'pH', a.ph, t.ph ? `${fmt(t.ph[0])}–${fmt(t.ph[1])}` : '');
-      q('#cgTinaHint').textContent = `${t.dosis}.`;
+      q('#cgTinaHint').textContent = 'Rango cargado por Calidad en la app. Si queda fuera, se marca en rojo al guardar.';
     };
     q('#cgTinaSel').onchange = fields; fields(); bindVoz();
   }
@@ -755,7 +756,7 @@ export function mountCongelado(host, api) {
   function bindVoz() {
     const f = form(), mic = q('#cgMic'), txt = q('#cgVozTxt'), st = q('#cgVozSt');
     if (!mic) return;
-    const campos = [...f.querySelectorAll('input[name]:not([type=hidden]):not([type=radio]):not([type=checkbox]),select[name],textarea[name]')].filter((el) => el.name !== 'motivo' && el.id !== 'cgVozTxt').map((el) => [el.name, (el.closest('label')?.querySelector('span')?.childNodes[0]?.textContent || el.name).replace(/\s+/g, ' ').trim()]);
+    const campos = [...f.querySelectorAll('input[name]:not([type=hidden]):not([type=radio]):not([type=checkbox]),select[name],textarea[name]')].filter((el) => el.name !== 'motivo' && el.id !== 'cgVozTxt').map((el) => [el.name, (el.closest('label')?.querySelector('span')?.childNodes[0]?.textContent || el.name).replace(/\s+/g, ' ').trim(), el.tagName === 'TEXTAREA' ? 'textarea' : (el.inputMode === 'decimal' || el.type === 'number') ? 'number' : el.type]);
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     let rec = null, base = '', escuchar = false, filled = new Set();
     const put = (vals) => {
@@ -785,7 +786,7 @@ export function mountCongelado(host, api) {
     if (!SR) { mic.disabled = true; mic.title = 'Este navegador no permite dictar; usa el micrófono del teclado'; st.textContent = 'Dictado directo no disponible aquí: usa el micrófono del teclado en el cuadro.'; }
     const start = () => {
       rec = new SR(); rec.lang = 'es-CL'; rec.continuous = true; rec.interimResults = true; base = txt.value ? txt.value + ' ' : '';
-      rec.onresult = (e) => { let fin = '', tmp = ''; for (let i = 0; i < e.results.length; i++) (e.results[i].isFinal ? (fin += e.results[i][0].transcript + ' ') : (tmp += e.results[i][0].transcript)); txt.value = (base + fin + tmp).trim(); rapido(); };
+      rec.onresult = (e) => { let fin = '', tmp = ''; for (let i = 0; i < e.results.length; i++) (e.results[i].isFinal ? (fin += e.results[i][0].transcript + ' ') : (tmp += e.results[i][0].transcript)); txt.value = vozRangos((base + fin + tmp).trim(), campos); rapido(); };
       rec.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { escuchar = false; st.textContent = 'El micrófono está bloqueado en este equipo.'; } };
       rec.onend = () => { rec = null; if (escuchar) { try { start(); } catch { escuchar = false; } return; } mic.classList.remove('on'); mic.querySelector('b').textContent = 'Dictar'; completar(); };
       rec.start();
@@ -801,11 +802,11 @@ export function mountCongelado(host, api) {
   }
   /* ── Recepciones de cereza ── */
   const recs = () => recState(events);
-  function openRec(edit) {
-    const a = edit || {};
+  function openRec(edit, pre = null, pday = null) {
+    const a = { ...(pre || {}), ...(edit || {}) };
     const grid = (list) => `<div class="nx-dgrid cg-rgrid">${list.map(([k, l]) => num(k, l, a[k], '%')).join('')}</div>`;
     openDialog(`<h3>${edit ? 'Corregir recepción' : 'Nueva recepción de cereza'}</h3>${vozBox()}
-      <div class="nx-dgrid">${inp('productor', 'Productor', a.productor, 'required placeholder="ej. El Porvenir"')}${inp('fecha', 'Fecha', a.fecha || today(), 'type="date" required')}${inp('hora', 'Hora', a.hora || nowHM(), 'type="time"')}${num('brix', '°Brix', a.brix, '°')}</div>
+      <div class="nx-dgrid">${inp('productor', 'Productor', a.productor, 'required placeholder="ej. El Porvenir"')}${inp('fecha', 'Fecha', a.fecha || pday?.head.fecha || today(), 'type="date" required')}${inp('hora', 'Hora', a.hora || nowHM(), 'type="time"')}${num('brix', '°Brix', a.brix, '°')}</div>
       <details class="cg-more" ${a.camion || a.guia || a.kilos || a.variedad || a.tipo ? 'open' : ''}><summary>Camión, guía, kilos y variedad <small>(opcional)</small></summary><div class="nx-dgrid">${inp('camion', 'N° camión', a.camion)}${inp('guia', 'N° guía', a.guia)}${num('kilos', 'Kilos', a.kilos, 'kg')}${inp('variedad', 'Variedad', a.variedad)}${inp('tipo', 'Tipo', a.tipo, 'placeholder="ej. Precalibre"')}</div></details>
       <p class="nx-sec">Calibres (%) <em class="cg-sum" data-sum="cal"></em></p>${grid(REC_CAL.map(([k, l]) => [k, l + ' mm']))}
       <p class="nx-sec">Pedicelo (%) <em class="cg-sum" data-sum="ped"></em></p>${grid(REC_PED)}
@@ -814,10 +815,7 @@ export function mountCongelado(host, api) {
       <label class="nx-f"><span>Observación</span><textarea name="obs" rows="2" maxlength="600">${esc(a.obs || '')}</textarea></label>${motivoField(edit)}`, async (fd) => {
       const d = pick(fd, REC_KEYS);
       if (!d.productor) throw new Error('Falta el productor.');
-      const ev = await push('recepcion', REC_PROC, d, needMotivo(fd, edit));
-      recSel = ev?.id || ''; mode = 'recep'; host.querySelectorAll('[data-mode]').forEach((x) => x.classList.toggle('on', x.dataset.mode === 'recep'));
-      const R = recResumen(d);
-      if (R.gerencia) setTimeout(() => alertaAccion(`Brix ${fmt(R.brix)}°`, 'Brix de 16° o más.', 'Avisa a Gerencia y registra su decisión en la recepción.'), 50);
+      await push('recepcion', REC_PROC, d, needMotivo(fd, edit));
     }, edit ? 'Guardar corrección' : 'Guardar recepción');
     const f = form();
     const sums = () => {
@@ -903,28 +901,6 @@ export function mountCongelado(host, api) {
     build().catch((e) => { q('#cgRecPrev').innerHTML = `<b class="bad">${esc(e.message)}</b>`; });
   }
 
-  /* ── Un solo botón: ¿qué vas a registrar? ── */
-  function openRegistrar() {
-    const p = current();
-    if (!p) {
-      openDialog(`<h3>¿Qué vas a registrar?</h3><p class="nx-muted">Aún no hay un día de proceso. Créalo a mano o sácale una foto a la planilla y la app lo arma.</p>
-        <div class="cg-opts"><button type="button" class="cg-opt" data-o="new"><span>📅</span><b>Nuevo día de proceso</b><small>Cliente, lotes y fechas</small></button><button type="button" class="cg-opt" data-o="f78"><span>📷</span><b>Foto planilla producto terminado</b><small>La app lee la RG-CL-078, crea el día y tú revisas</small></button></div>`, async () => {}, 'Cerrar');
-      q('#cgOk').style.display = 'none'; form().querySelector('[value="cancel"]').textContent = 'Cerrar';
-      form().querySelector('[data-o="new"]').onclick = () => openProc();
-      form().querySelector('[data-o="f78"]').onclick = () => { dlg().close(); q('#cgPh78').click(); };
-      return;
-    }
-    const opt = (k, ic, t, s) => `<button type="button" class="cg-opt" data-o="${k}"><span>${ic}</span><b>${t}</b><small>${s}</small></button>`;
-    openDialog(`<h3>¿Qué vas a registrar?</h3><p class="nx-muted">Día de proceso <b>${esc(dmy(p.head.fecha))} · ${esc(p.head.cliente || '')}</b></p>
-      <div class="cg-opts">${opt('tina', '💧', 'Medición de tina', 'PPM, pH o gotas de ascórbico')}${opt('caro', '🔩', 'Revisión de carozo', 'Descarozadoras 1 a 5, antes del PT')}${opt('pt', '🍒', 'Análisis producto terminado', 'Muestra de 13,2 kg, cada hora')}${opt('peso', '⚖️', 'Peso de cajas', 'Objetivo 13,6 kg')}${opt('ref', '🧪', 'Refuerzo o cambio de agua', 'Químico agregado a una tina')}${opt('mp', '📥', 'Recepción de materia prima', 'Según especificación DC-CL-001a')}${opt('f78', '📷', 'Foto planilla producto terminado', 'La app lee la RG-CL-078 y tú revisas')}${opt('f79', '📷', 'Foto planilla de tinas', 'La app lee la RG-CL-079 y tú revisas')}</div>`, async () => {}, 'Cerrar');
-    q('#cgOk').style.display = 'none'; form().querySelector('[value="cancel"]').textContent = 'Cerrar';
-    form().querySelectorAll('[data-o]').forEach((b) => b.onclick = () => {
-      const o = b.dataset.o;
-      if (o === 'f78') { dlg().close(); return q('#cgPh78').click(); }
-      if (o === 'f79') { dlg().close(); return q('#cgPh79').click(); }
-      ({ tina: () => openTina(p), caro: () => openCarozo(p), pt: () => openPt(p), peso: () => openPeso(p), ref: () => openRefuerzo(p), mp: () => openRec() })[o]();
-    });
-  }
   /** Resumen de hoy para la portada. */
   function summary() {
     const hoy = today(), p = cgState(events).find((x) => x.head.fecha === hoy);
@@ -934,18 +910,18 @@ export function mountCongelado(host, api) {
   }
 
   /* ── Foto de la planilla → revisar → guardar ── */
-  async function fromPhoto(file, kind) {
+  async function fromPhoto(file, kind, pday = null) {
     openDialog(`<h3>Leyendo la foto…</h3><p class="nx-muted" id="cgOcrStatus">Preparando la imagen…</p><div class="cg-spin"></div>`, async () => { throw new Error('Espera a que termine la lectura.'); }, 'Esperar');
     let out;
     try { out = await cgOcr(file, kind === '078' ? CG_OCR_078 : CG_OCR_079, { getApp: api.getApp, onStatus: (t) => { const s = q('#cgOcrStatus'); if (s) s.textContent = t; } }); }
     catch (e) { const s = q('#cgOcrStatus'); if (s) { s.textContent = e.message; s.classList.add('bad'); } return; }
-    return kind === '078' ? review078(out) : review079(out);
+    return kind === '078' ? review078(out, pday) : review079(out, pday);
   }
   const cellIn = (name, v, w = 64) => `<input name="${name}" value="${esc(v ?? '')}" style="width:${w}px" inputmode="decimal" autocomplete="off">`;
-  function review078(out) {
+  function review078(out, pday = null) {
     const e = out.encabezado || {}, rows = (out.analisis || []).map(cgOcrPtRow).filter((r) => Object.keys(r).length > 1), procs = cgState(events);
     const fecha = /^\d{4}-\d{2}-\d{2}$/.test(e.diaProceso || '') ? e.diaProceso : today();
-    const match = procs.find((p) => p.head.fecha === fecha && (!e.cliente || String(p.head.cliente || '').toLowerCase().slice(0, 6) === String(e.cliente).toLowerCase().slice(0, 6)));
+    const match = pday ? (procs.find((p) => p.proceso === pday.proceso) || pday) : procs.find((p) => p.head.fecha === fecha && (!e.cliente || String(p.head.cliente || '').toLowerCase().slice(0, 6) === String(e.cliente).toLowerCase().slice(0, 6)));
     const cols = [['hora', 'Hora', 58], ['linea', 'Lín.', 36], ['brix', 'Brix', 48], ['tcaja', 'T° caja', 52], ...CG_PT.map(([k, , c]) => [k, c, 50])];
     openDialog(`<h3>Revisa lo leído <small>RG-CL-078 · ${rows.length} análisis</small></h3><p class="nx-muted">Corrige lo que esté mal antes de guardar. La foto complementa; lo que guardes queda firmado y con historial.</p>
       <div class="nx-dgrid">${inp('fecha', 'Día de proceso', fecha, 'type="date" required')}${inp('cliente', 'Cliente', match?.head.cliente || e.cliente || '', 'required')}${inp('producto', 'Producto', e.producto || 'FROZEN CHERRY')}${inp('loteCliente', 'Lote cliente', e.loteCliente)}${inp('loteInterno', 'Lote interno', e.loteInterno)}${inp('fechaEnvasado', 'Envasado', /^\d{4}-/.test(e.fechaEnvasado || '') ? e.fechaEnvasado : '', 'type="date"')}${inp('fechaVencimiento', 'Vencimiento', /^\d{4}-/.test(e.fechaVencimiento || '') ? e.fechaVencimiento : '', 'type="date"')}${inp('especificacion', 'N° especificación', e.especificacion)}</div>
@@ -970,10 +946,10 @@ export function mountCongelado(host, api) {
       if (!n) throw new Error('No marcaste ningún análisis.');
     }, 'Guardar lo revisado');
   }
-  function review079(out) {
+  function review079(out, pday = null) {
     const rows = (out.mediciones || []).filter((m) => m && (m.tina || m.ph || m.peracetico || m.ascorbico)), refs = (out.refuerzos || []).filter((r) => r && r.cantidad), procs = cgState(events);
     const f0 = rows.find((m) => /^\d{4}-/.test(m.fecha || ''))?.fecha;
-    const def = procs.find((p) => p.head.fecha === f0) || procs.find((p) => p.proceso === sel) || procs[0];
+    const def = (pday && procs.find((p) => p.proceso === pday.proceso)) || procs.find((p) => p.head.fecha === f0) || procs.find((p) => p.proceso === sel) || procs[0];
     if (!procs.length) { openDialog('<h3>Primero crea el día de proceso</h3><p class="nx-muted">Las mediciones de tinas van dentro de un día de proceso. Créalo y vuelve a cargar la foto.</p>', async () => {}, 'Entendido'); return; }
     openDialog(`<h3>Revisa lo leído <small>Tinas · ${rows.length} mediciones${refs.length ? ` · ${refs.length} refuerzos` : ''}</small></h3>
       <label class="nx-f"><span>Día de proceso</span><select name="proc">${procs.slice(0, 30).map((p) => `<option value="${esc(p.proceso)}" ${p === def ? 'selected' : ''}>${esc(dmy(p.head.fecha))} · ${esc(p.head.cliente || '')}</option>`).join('')}</select></label>
@@ -1104,7 +1080,7 @@ export function mountCongelado(host, api) {
     fbSelect(box, fb.sel, p);
   }
   function update3d(p) {
-    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261212-11'; document.head.appendChild(l); }
+    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261214-1'; document.head.appendChild(l); }
     if (!hasWebGL) {
       const box = q('#cg3d'); box._p = p;
       if (!box.querySelector('#c3sView')) fbMount(box, p);
@@ -1116,8 +1092,8 @@ export function mountCongelado(host, api) {
     v3loading = true;
     const box = q('#cg3d');
     (async () => {
-      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261212-11')).text();
-      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261212-11']) await loadScript(src);
+      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261214-1')).text();
+      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261214-1']) await loadScript(src);
       window.CG3D_MOUNT();
       v3 = true; window.CG3D_LIVE?.(estadosTinas(current()));
     })().catch((e) => {
@@ -1128,29 +1104,260 @@ export function mountCongelado(host, api) {
   }
   const current = () => { const procs = cgState(events); return procs.find((x) => x.proceso === sel) || procs[0]; };
 
+  /* ══ Turno de cereza congelada · un solo registro por día: 1 Recepción → 2 Tinas → 3 Producto terminado ══ */
+  const STEPS = [['rec', 'Recepción'], ['tinas', 'Tinas'], ['pt', 'Producto terminado']];
+  let step = 'rec', mapOpen = false, limOpen = false, lastSaved = null, lastPushed = null, photoFor = null, photoMode = 'ev';
+  const vacio = (fecha) => ({ proceso: procKey(fecha), head: { fecha }, virtual: true, mp: [], tinas: [], refuerzos: [], pt: [], pesos: [], carozos: [], decisiones: {} });
+  /** Días: los de proceso, más hoy y los días que solo tienen recepciones (el registro se crea al primer dato). */
+  function dias() {
+    const procs = cgState(events), out = [...procs];
+    const fechas = new Set([today(), ...recs().map((r) => r.fecha).filter(Boolean)]);
+    for (const f of fechas) if (!procs.some((p) => p.head.fecha === f)) out.push(vacio(f));
+    return out.sort((a, b) => String(b.head.fecha || '').localeCompare(String(a.head.fecha || '')));
+  }
+  function dia() { const d = dias(); return d.find((x) => x.proceso === sel) || d.find((x) => x.head.fecha === today()) || d[0]; }
+  async function ensureDia(p) { if (p.virtual) { await push('proceso', p.proceso, { fecha: p.head.fecha }); p.virtual = false; } sel = p.proceso; return p; }
+  /** Recepciones del día: mismo registro, enlazadas por la fecha. */
+  const recsDia = (p) => recs().filter((r) => (r.fecha || '') === p.head.fecha).sort((a, b) => `${a.hora || ''}${a.at}`.localeCompare(`${b.hora || ''}${b.at}`));
+  const ptLabel = (k) => ({ carozoRem: 'Carozo (remuestreo)', pediceloRem: 'Pedicelo (remuestreo)' })[k] || CG_PT.find((x) => x[0] === k)?.[1] || k;
+  function stepInfo(p) {
+    const r = recsDia(p), est = estadosTinas(p), med = Object.keys(est).length, rech = Object.values(est).filter((e) => e.estado === 'bad').length;
+    const fuera = p.pt.filter((a) => cgPtEval(a).length).length;
+    return {
+      rec: `${r.length} registrada${r.length === 1 ? '' : 's'}`,
+      tinas: med ? `${med} de 6 medidas${rech ? ` · ${rech} fuera` : ''}` : 'sin medir',
+      pt: p.pt.length ? `${p.pt.length} análisis${fuera ? ` · ${fuera} fuera` : ''}` : (p.carozos.length ? `${p.carozos.length} rev. carozo` : 'sin análisis'),
+      bad: { tinas: rech > 0, pt: fuera > 0 }
+    };
+  }
+  /** Qué toca ahora: una sola frase, sacada de lo ya registrado (no de reglas nuevas). */
+  /** Qué toca ahora: una sola tarea con su botón, sacada de lo ya registrado (no de reglas nuevas). */
+  function ahora(p) {
+    const r = recsDia(p), est = estadosTinas(p);
+    const rech = Object.entries(est).filter(([, e]) => e.estado === 'bad').map(([n]) => n);
+    const falta = Object.keys(CG_TINAS).filter((n) => !est[n]);
+    const ger = r.find((x) => recResumen(x).gerencia && !x.decision);
+    if (step === 'rec') {
+      if (ger) return { t: `Falta la decisión de Gerencia para ${ger.productor || 'una recepción'} (°Brix ${fmt(recResumen(ger).brix)}).`, bad: true, btn: 'Registrar decisión', act: 'ger', id: ger.id };
+      return r.length ? { t: r.length === 1 ? 'Hay 1 camión registrado hoy. Si llega otro, regístralo.' : `Hay ${r.length} camiones registrados hoy. Si llega otro, regístralo.`, btn: 'Registrar recepción', act: 'add' } : { t: 'Registra el primer camión del día. Puedes dictarlo.', btn: 'Registrar recepción', act: 'add' };
+    }
+    if (step === 'tinas') {
+      if (rech.length) { const e = est[rech[0]]; return { t: `Tina ${rech[0]} quedó fuera de rango (${e.texto}). Vuelve a medirla.`, bad: true, btn: `Medir tina ${rech[0]}`, act: 'tina', id: rech[0] }; }
+      return falta.length ? { t: `Faltan por medir: tina ${falta.join(', ')}.`, btn: `Medir tina ${falta[0]}`, act: 'tina', id: falta[0] } : { t: 'Las 6 tinas están medidas y en rango.', btn: 'Nueva medición', act: 'add' };
+    }
+    const last = p.pt.at(-1);
+    if (last && cgPtEval(last).length) return { t: `El análisis de las ${hhmm(last.hora)} quedó fuera: ${cgPtEval(last).map(ptLabel).join(', ')}.`, bad: true, btn: 'Registrar análisis', act: 'add' };
+    if (!p.carozos.length) return { t: 'Antes del producto terminado, revisa el carozo en las 5 descarozadoras.', btn: 'Revisar carozo', act: 'caro' };
+    return { t: p.pt.length ? `Último análisis a las ${hhmm(last.hora)}. Registra el siguiente al sacar la muestra.` : 'Registra el primer análisis de producto terminado.', btn: 'Registrar análisis', act: 'add' };
+  }
+  const shareBtn = (k, id) => `<button type="button" class="cg-act wa" data-wa="${k}:${esc(id)}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.1.1.6-.1 1.2z"/></svg>WhatsApp + imagen</button>`;
+  const editBtns = (k, id) => W() ? `<button type="button" class="cg-act" data-fe="${k}:${esc(id)}">Corregir</button><button type="button" class="cg-act mal" data-fa="${k}:${esc(id)}">Anular</button>` : '';
+  const evBtn = (k, id) => W() ? `<button type="button" class="cg-act" data-fev="${k}:${esc(id)}">Foto${evCount(id)}</button>` : '';
+  const leerBtn = (k, code) => W() ? `<button type="button" class="cg-leer" data-read="${k}">Leer la planilla ${code} con una foto</button>` : '';
+  const evCount = (id) => { const n = api.evidenceCount ? api.evidenceCount(id) : 0; return n ? ` · ${n}` : ''; };
+  const IC = {
+    mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+    cam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+    sub: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>',
+    doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/></svg>',
+    mas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  };
+  const pct = (n, d) => Math.max(0, Math.min(100, d ? Math.round(100 * n / d) : 0));
+  function flowHtml(p) {
+    const h = p.head, info = stepInfo(p), d = dias(), now = ahora(p), w = W();
+    const est = estadosTinas(p), med = Object.keys(est).length;
+    const prog = { rec: recsDia(p).length ? 100 : 0, tinas: pct(med, 6), pt: p.pt.length ? Math.min(100, 20 * p.pt.length) : (p.carozos.length ? 10 : 0) };
+    const daySel = `<select class="cg-daysel" id="cgDaySel" aria-label="Día de proceso">${d.slice(0, 30).map((x) => `<option value="${esc(x.proceso)}" ${x.proceso === p.proceso ? 'selected' : ''}>${x.head.fecha === today() ? 'Hoy' : esc(dmy(x.head.fecha))}${x.head.cliente ? ' · ' + esc(x.head.cliente) : ''}</option>`).join('')}${w ? '<option value="__nuevo">Otro cliente u otro día…</option>' : ''}</select>`;
+    const [dd, mm] = [String(h.fecha || today()).slice(8, 10), ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][Number(String(h.fecha || today()).slice(5, 7)) - 1] || ''];
+    const accion = { rec: 'Otra recepción', tinas: 'Otra medición', pt: 'Otro análisis' }[step];
+    return `<div class="cg-cols"><div class="cg-col1">
+      <section class="cg-dia"><span class="cg-cal" aria-hidden="true"><b>${esc(dd)}</b><small>${esc(mm)}</small></span>
+        <span class="cg-dia-t"><label class="sr-only" for="cgDaySel">Día de proceso</label>${daySel}<small>${h.cliente ? esc(h.cliente) : 'Cliente sin indicar'} · ${h.loteCliente ? 'lote ' + esc(h.loteCliente) : 'lote sin indicar'}</small></span>
+        ${w ? `<button type="button" class="cg-dia-ed" id="cgEditDia">${!h.cliente || !h.loteCliente ? 'Completar' : 'Editar'}</button>` : ''}</section>
+      <nav class="cg-etapas" aria-label="Pasos del turno">${STEPS.map(([k, l]) => `<button type="button" data-step="${k}" class="${k === step ? 'on' : ''} ${info.bad[k] ? 'bad' : ''}" ${k === step ? 'aria-current="step"' : ''}><span class="cg-bar"><i style="width:${prog[k]}%"></i></span><b>${l}</b><small>${info[k]}</small></button>`).join('')}</nav>
+      ${step === 'tinas' ? lineaTinas(p) : step === 'pt' ? lineaDesc(p) + analisisPt(p) : ''}
+      <section class="cg-foco ${now.bad ? 'bad' : ''}" aria-live="polite"><p>Ahora</p><h2>${esc(now.t)}</h2>${w ? `<div class="cg-foco-a">${now.act === 'add' ? `<button type="button" class="cg-foco-b" id="cgFlowAdd" data-fab>${esc(now.btn)}</button>` : `<button type="button" class="cg-foco-b" id="cgFoco">${esc(now.btn)}</button>`}<div class="cg-foco-o"><button type="button" id="cgDictar">${IC.mic}Dictar</button><button type="button" data-cam="${step}">${IC.cam}Tomar foto</button><button type="button" data-gal="${step}">${IC.sub}Subir foto</button>${step === 'rec' ? '' : `<button type="button" data-read="${step}">${IC.doc}Subir planilla</button>`}<button type="button" ${now.act === 'add' ? 'data-man' : 'id="cgFlowAdd" data-fab'}>${IC.mas}A mano</button></div></div>` : ''}</section>
+      ${step === 'rec' ? recExtra(p) : step === 'tinas' ? tinasExtra(p) : ptExtra(p)}
+      ${step === 'rec' ? `<details class="cg-param" open><summary>Parámetros de recepción</summary>${specHtml()}</details>` : step === 'tinas' ? paramTinas() : ''}
+    </div><div class="cg-col2">
+      <h3 class="cg-listh">${step === 'rec' ? 'Camiones de hoy' : step === 'tinas' ? 'Mediciones de hoy' : 'Producto terminado de hoy'}</h3>
+      ${step === 'rec' ? recLista(p) : step === 'tinas' ? tinasLista(p) : ptLista(p)}
+      ${STEPS[STEPS.findIndex(([k]) => k === step) + 1] ? `<button type="button" class="cg-sig" data-step="${STEPS[STEPS.findIndex(([k]) => k === step) + 1][0]}">Siguiente paso: ${STEPS[STEPS.findIndex(([k]) => k === step) + 1][1]}</button>` : `<section class="cg-cierre"><h3>Cierre del turno</h3><div><button type="button" class="nx-btn" data-x="078">Excel RG-CL-078</button><button type="button" class="nx-btn" data-x="079">Excel RG-CL-079</button><button type="button" class="nx-btn nx-dark" data-x="pdf">Informe PDF</button></div></section>`}
+    </div></div>`;
+  }
+  /** La línea de tinas: un tanque por tina con su última medición. */
+  function lineaTinas(p) {
+    const est = estadosTinas(p), now = ahora(p), w = W();
+    return `<section class="cg-planta" aria-label="Línea de tinas"><div class="cg-planta-h"><b>Línea de tinas</b><span>toca una tina para medirla</span></div>
+      <div class="cg-cinta">${Object.keys(CG_TINAS).map((n) => { const e = est[n], t = CG_TINAS[n]; const cls = e ? (e.estado === 'bad' ? 'mal' : e.estado === 'ok' ? 'ok' : '') : ''; return `<button type="button" class="cg-tq ${cls} ${now.act === 'tina' && String(now.id) === n ? 'ahora' : ''}" data-tn="${n}" ${w ? '' : 'disabled'} aria-label="Tina ${n}, ${t.quim === 'peracetico' ? 'peracético' : 'ascórbico'}: ${e ? esc(e.texto) : 'sin medir'}"><span class="cg-tanque"><i></i><b>${n}</b></span><strong>${t.quim === 'peracetico' ? 'Peracético' : 'Ascórbico'}</strong><small>${e ? esc(e.texto) : 'sin medir'}</small></button>`; }).join('')}</div>
+      <div class="cg-ley"><span><i class="ok"></i>En rango</span><span><i class="mal"></i>Fuera de rango</span><span><i></i>Sin medir</span></div></section>`;
+  }
+  /** Las 5 descarozadoras en línea, con el carozo de la última revisión. */
+  function lineaDesc(p) {
+    const u = p.carozos.at(-1), w = W();
+    return `<section class="cg-planta" aria-label="Descarozadoras"><div class="cg-planta-h"><b>Descarozadoras</b><span>${u ? 'última revisión ' + esc(hhmm(u.hora)) : 'toca una para revisar el carozo'}</span></div>
+      <div class="cg-cinta">${DESC.map((n) => { const v = u ? cgNum(u['d' + n]) : null; const cls = v === null ? '' : v > 0 ? 'mal' : 'ok'; return `<button type="button" class="cg-tq ${cls}" data-desc="${n}" ${w ? '' : 'disabled'} aria-label="Descarozadora ${n}: ${v === null ? 'sin revisar' : fmt(v) + ' carozo(s)'}"><span class="cg-tanque"><i></i><b>D${n}</b></span><small>${v === null ? 'sin revisar' : fmt(v) + ' carozo' + (v === 1 ? '' : 's')}</small></button>`; }).join('')}</div>
+      <div class="cg-ley"><span><i class="ok"></i>Sin carozo</span><span><i class="mal"></i>Con carozo</span><span><i></i>Sin revisar</span></div></section>`;
+  }
+  /** Análisis de producto terminado: último resultado contra los límites de la RG-CL-078. */
+  function analisisPt(p) {
+    const a = p.pt.at(-1), w = W();
+    const filas = CG_PT.filter(([, , , lim, tipo]) => tipo && lim !== null && lim !== undefined).map(([k, l, , lim, tipo, u]) => {
+      const v = a ? cgNum(a[k]) : null, mal = v !== null && (tipo === 'max' ? v > lim : v < lim);
+      return `<div class="cg-an-f ${v === null ? '' : mal ? 'mal' : 'ok'}"><span>${esc(l)}</span><b>${v === null ? '—' : fmt(v) + (u === 'un' ? ' un' : '%')}</b><small>${tipo === 'max' ? 'máx.' : 'mín.'} ${fmt(lim)}${u === 'un' ? ' un' : '%'}</small></div>`;
+    }).join('');
+    return `<section class="cg-an"><div class="cg-an-h"><div><b>Análisis de producto terminado</b><span>${a ? `último a las ${esc(hhmm(a.hora))} · línea ${esc(a.linea ?? '—')} · ${p.pt.length} hoy` : 'aún no hay análisis hoy'}</span></div><div class="cg-an-bs">${a ? `<button type="button" class="cg-an-wa" data-wa="pt:${esc(a.id)}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.1.1.6-.1 1.2z"/></svg>WhatsApp + imagen</button>` : ''}${w ? '<button type="button" class="cg-an-b" data-ptadd>Registrar análisis</button>' : ''}</div></div><div class="cg-an-g">${filas}</div></section>`;
+  }
+  /** Parámetros de las tinas cargados en la app (rangos de control). */
+  const paramTinas = () => `<details class="cg-param" open><summary>Parámetros de las tinas</summary><div class="nx-tablewrap"><table class="nx-table"><thead><tr><th>Tina</th><th>Químico</th><th>Concentración</th><th>pH</th></tr></thead><tbody>${Object.entries(CG_TINAS).map(([n, t]) => `<tr><td><b>${n}</b></td><td>${t.quim === 'peracetico' ? 'Peracético' : 'Ascórbico'}</td><td>${t.ppm ? `${fmt(t.ppm[0])}–${fmt(t.ppm[1])} ppm` : `${CG_GOTAS_OK} gotas o más`}</td><td>${t.ph ? `${fmt(t.ph[0], 1)}–${fmt(t.ph[1], 1)}` : '—'}</td></tr>`).join('')}</tbody></table></div></details>`;
+  const hecho = (hora, titulo, estado, malo, detalle, acciones) => `<article class="cg-hecho"><time>${esc(hora || '—')}</time><div class="cg-carta"><div class="cg-ch"><b>${titulo}</b>${estado ? `<span class="cg-est ${malo ? 'mal' : ''}">${estado}</span>` : ''}</div>${detalle ? `<p>${detalle}</p>` : ''}<div class="cg-acts">${acciones}</div></div></article>`;
+  function recLista(p) {
+    const rows = [...recsDia(p)].reverse();
+    if (!rows.length) return '<p class="cg-vacio">Aún no hay camiones registrados este día.</p>';
+    return `<div class="cg-tiempo">${rows.map((r) => { const R = recResumen(r); const ger = R.gerencia && !r.decision; return hecho(hhmm(r.hora), esc(r.productor || 'Recepción'), r.decision ? (r.decision.decision === 'aprobado' ? 'Aprobada por Gerencia' : 'Rechazada por Gerencia') : ger ? 'Falta Gerencia' : '', ger || r.decision?.decision === 'rechazado', `°Brix ${R.brix === null ? '—' : fmt(R.brix)} · calibre ${R.top ? esc(R.top[1]) + ' mm' : '—'}${R.conDef[0] ? ' · ' + esc(R.conDef[0][1]) + ' ' + fmt(R.conDef[0][2]) + '%' : ''}`, `${shareBtn('rec', r.id)}${evBtn('rec', r.id)}${ger && W() ? `<button type="button" class="cg-act" data-ger2="${esc(r.id)}">Decisión</button>` : ''}${editBtns('rec', r.id)}`); }).join('')}</div>`;
+  }
+  function tinasLista(p) {
+    const rows = [...p.tinas].reverse();
+    const refs = p.refuerzos.length ? `<h3 class="cg-listh">Refuerzos y cambios de agua</h3><div class="cg-tiempo">${[...p.refuerzos].reverse().map((r) => hecho(hhmm(r.hora), `${r.tina === 'bins' ? 'Bins' : 'Tina ' + esc(r.tina)} · refuerzo`, '', false, `${esc(r.cantidad)} · ${esc(r.quimico)}`, W() ? `<button type="button" class="cg-act mal" data-fa="ref:${esc(r.id)}">Anular</button>` : '')).join('')}</div>` : '';
+    if (!rows.length) return '<p class="cg-vacio">Aún no hay mediciones este día. Toca una tina para empezar.</p>' + refs;
+    return `<div class="cg-tiempo">${rows.map((m) => { const ev = cgTinaEval(m); const q = CG_TINAS[m.tina]?.quim === 'peracetico' ? 'peracético' : 'ascórbico'; return hecho(hhmm(m.hora), `Tina ${esc(m.tina)} · ${q}`, ev.ok === false ? 'Fuera de rango' : ev.ok ? 'En rango' : '', ev.ok === false, [cgNum(m.peracetico) !== null ? fmt(cgNum(m.peracetico)) + ' ppm' : '', cgNum(m.gotas) !== null ? fmt(cgNum(m.gotas)) + ' gotas' : '', cgNum(m.ph) !== null ? 'pH ' + fmt(cgNum(m.ph), 2) : '', m.by ? esc(m.by) : ''].filter(Boolean).join(' · '), `${evBtn('tina', m.id)}${editBtns('tina', m.id)}`); }).join('')}</div>` + refs;
+  }
+  function ptLista(p) {
+    const items = [...p.pt.map((a) => ['pt', a]), ...p.carozos.map((r) => ['caro', r])].sort((a, b) => String(b[1].hora || '').localeCompare(String(a[1].hora || '')));
+    if (!items.length) return '<p class="cg-vacio">Aún no hay revisiones de carozo ni análisis este día.</p>';
+    return `<div class="cg-tiempo">${items.map(([k, a]) => { if (k === 'caro') { const t = DESC.reduce((s, n) => s + (cgNum(a['d' + n]) ?? 0), 0); return hecho(hhmm(a.hora), 'Revisión de carozo', `${fmt(t)} carozo(s)`, false, DESC.map((n) => `D${n}: ${cgNum(a['d' + n]) === null ? '—' : fmt(cgNum(a['d' + n]))}`).join(' · '), `${shareBtn('caro', a.id)}${evBtn('caro', a.id)}${editBtns('caro', a.id)}`); }
+      const f = cgPtEval(a); return hecho(hhmm(a.hora), `Producto terminado · línea ${esc(a.linea ?? '—')}`, f.length ? `${f.length} fuera de límite` : 'En norma', f.length > 0, f.length ? f.map((x) => esc(ptLabel(x))).join(' · ') : `&gt;20 mm ${fmt(cgNum(a.cal20))}% · pedicelo ${fmt(cgNum(a.pedicelo))} · carozo ${fmt(cgNum(a.carozo))}`, `${shareBtn('pt', a.id)}${evBtn('pt', a.id)}${editBtns('pt', a.id)}`); }).join('')}</div>`;
+  }
+  const recExtra = (p) => (p.mp.length ? `<details class="cg-more"><summary>${p.mp.length} recepción(es) en formato antiguo (solo lectura)</summary>${mpHtml(p).replace(/<div class="cg-add">.*?<\/div>/s, '').replace(/<span class="cg-acts">.*?<\/span>/gs, '')}</details>` : '');
+  const tinasExtra = (p) => `<p class="cg-src">Rangos: los que Calidad cargó en la app. La ficha técnica y el procedimiento aprobado del peracético aún no están cargados; por eso no se muestran dosis ni acciones correctivas.</p>
+      <div class="cg-otros">${W() ? '<button type="button" class="nx-btn" id="cgAddRef">Refuerzo o cambio de agua</button>' : ''}<button type="button" class="nx-btn" id="cgGuia">Cómo medir ascórbico</button>${p.tinas.length ? `<button type="button" class="nx-btn nx-wa" data-wa="tinas:${esc(p.proceso)}">Compartir tinas</button>` : ''}</div>`;
+  const ptExtra = (p) => `<div class="cg-otros">${W() ? '<button type="button" class="nx-btn" id="cgAddCaro">Revisión de carozo</button><button type="button" class="nx-btn" id="cgAddPeso">Peso de cajas</button>' : ''}<button type="button" class="nx-btn" id="cgLim" aria-expanded="${limOpen}">${limOpen ? 'Ocultar' : 'Ver'} límites RG-CL-078</button></div>
+      ${limOpen ? `<div class="cg-lim">${CG_PT.filter(([, , , l]) => l !== null && l !== undefined).map(([, l, , v, t, u]) => `<span>${esc(l)} <b>${t === 'max' ? 'máx.' : 'mín.'} ${fmt(v)}${u === 'un' ? ' un' : '%'}</b></span>`).join('')}<small>Fuente: planilla RG-CL-078 cargada en la app.</small></div>` : ''}`;
+  /* Resumen en texto para WhatsApp (sale de lo guardado; no se vuelve a escribir) */
+  function resumenTxt(kind, row, p) {
+    const h = p.head, cab = [dmy(h.fecha), h.cliente, h.loteCliente ? 'lote ' + h.loteCliente : ''].filter(Boolean).join(' · ');
+    if (kind === 'rec') { const R = recResumen(row); return `*Recepción de cereza* · ${row.productor || ''}\n${dmy(row.fecha || h.fecha)}${row.hora ? ' ' + hhmm(row.hora) : ''}\n°Brix ${R.brix === null ? '—' : fmt(R.brix)} · calibre principal ${R.top ? R.top[1] + ' mm (' + fmt(R.top[2]) + '%)' : '—'}\nDefectos: ${R.conDef.slice(0, 4).map(([, l, v]) => `${l} ${fmt(v)}%`).join(', ') || 'sin defectos'}`; }
+    if (kind === 'pt') { const f = cgPtEval(row); return `*Producto terminado* · ${cab}\n${hhmm(row.hora)} · línea ${row.linea ?? ''}\n${f.length ? '✘ Fuera de límite: ' + f.map(ptLabel).join(', ') : '✔ En norma'}`; }
+    if (kind === 'caro') return `*Revisión de carozo* · ${cab}\n${hhmm(row.hora)} · ${DESC.map((n) => `D${n}: ${row['d' + n] ?? '—'}`).join(' · ')}`;
+    const est = estadosTinas(p); return `*Tinas* · ${cab}\n${Object.keys(CG_TINAS).map((n) => `Tina ${n}: ${est[n] ? (est[n].estado === 'bad' ? '✘ ' : '✔ ') + est[n].texto : 'sin medir'}`).join('\n')}`;
+  }
+  const rowOf = (kind, id, p) => kind === 'rec' ? recs().find((r) => r.id === id) : kind === 'pt' ? p.pt.find((r) => r.id === id) : kind === 'caro' ? p.carozos.find((r) => r.id === id) : kind === 'tina' ? p.tinas.find((r) => r.id === id) : kind === 'ref' ? p.refuerzos.find((r) => r.id === id) : kind === 'tinas' ? {} : null;
+  /** Compartir un registro guardado: la persona elige el chat y confirma en WhatsApp. Nada se envía solo. */
+  function compartir(kind, id, p) {
+    const row = rowOf(kind, id, p); if (!row) return;
+    const txt = resumenTxt(kind, row, p);
+    const svgOf = kind === 'rec' ? (o) => recCardSvg(row, o) : kind === 'pt' ? (o) => cgPtCardSvg(p.head, row, o) : kind === 'caro' ? (o) => cgCaroCardSvg(p.head, row, o) : null;
+    const base = { rec: `Recepcion ${row.productor || ''} ${dmy(row.fecha || p.head.fecha)}`, pt: `Producto terminado ${dmy(p.head.fecha)} ${hhmm(row.hora).replace(':', 'h')}`, caro: `Revision carozo ${dmy(p.head.fecha)} ${hhmm(row.hora || '').replace(':', 'h')}`, tinas: `Tinas ${dmy(p.head.fecha)}` }[kind];
+    let png = null, foto = null;
+    openDialog(`<h3>Compartir por WhatsApp</h3><p class="nx-muted">Se abre el menú de compartir del teléfono: eliges WhatsApp, el chat y confirmas el envío. No se envía nada solo.</p>
+      ${svgOf ? '<div class="cg-imgprev" id="cgRecPrev"><i>Armando la imagen…</i></div><button type="button" class="nx-btn" id="cgDl">Descargar imagen</button> <label class="nx-link cg-ownphoto">📷 Usar otra foto de portada<input type="file" accept="image/*" id="cgRecFoto" data-photo-ui-attached="1" hidden></label>' : ''}
+      <p class="nx-sec">Texto que va con la imagen</p><pre class="cg-wtxt">${esc(txt)}</pre>`, async () => {
+      if (svgOf && !png) throw new Error('Espera a que termine de armarse la imagen.');
+      const file = png ? new File([png], `${base}.png`, { type: 'image/png' }) : null;
+      if (file && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], text: txt }); return; } catch (e) { if (e?.name === 'AbortError') throw new Error('Envío cancelado. Puedes volver a intentarlo.'); } }
+      if (!file && navigator.share) { try { await navigator.share({ text: txt }); return; } catch (e) { if (e?.name === 'AbortError') throw new Error('Envío cancelado. Puedes volver a intentarlo.'); } }
+      // Computador o navegador sin «compartir»: baja la imagen y abre WhatsApp con el texto; allí se elige el chat.
+      if (file) { if (api.download) api.download(png, `${base}.png`); else { const a = document.createElement('a'); a.href = URL.createObjectURL(png); a.download = `${base}.png`; a.click(); } }
+      window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank', 'noopener');
+    }, '🟢 Abrir WhatsApp');
+    if (!svgOf) return;
+    q('#cgDl') && (q('#cgDl').onclick = () => { if (!png) return; if (api.download) api.download(png, `${base}.png`); else { const a = document.createElement('a'); a.href = URL.createObjectURL(png); a.download = `${base}.png`; a.click(); } });
+    const build = async () => {
+      png = null; const prev = q('#cgRecPrev'); if (!prev) return; prev.innerHTML = '<i>Armando la imagen…</i>';
+      const logo = await logoDataUrl(), font = await fontDataUrl();
+      let fb = foto; if (!fb) { try { const bl = await (await fetch('assets/congelado/cereza-congelada.jpg')).blob(); fb = await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(bl); }); } catch { fb = null; } }
+      const { svg, w, h } = svgOf({ foto: fb, logo, font });
+      const img = new Image(); await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error('No se pudo dibujar la imagen.')); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+      const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0);
+      png = await new Promise((ok) => c.toBlob(ok, 'image/png'));
+      prev.innerHTML = ''; const im = new Image(); im.src = URL.createObjectURL(png); im.alt = 'Imagen que se compartirá'; prev.appendChild(im);
+    };
+    q('#cgRecFoto').onchange = async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; try { foto = await fileToDataUrl(f); await build(); } catch (er) { alert(er.message); } };
+    build().catch((e) => { const pv = q('#cgRecPrev'); if (pv) pv.innerHTML = `<b class="bad">${esc(e.message)}</b>`; });
+  }
+  /* Evidencia: la foto se adjunta a un registro ya guardado; no se vuelven a escribir lote, hora ni resultado. */
+  function adjuntar(file, kind, id) {
+    const p = dia();
+    const opciones = kind && id ? [[kind, id]] : (photoFor === 'rec' ? recsDia(p).map((r) => ['rec', r.id]) : photoFor === 'tinas' ? [...p.tinas].reverse().map((m) => ['tina', m.id]) : [...[...p.pt].reverse().map((a) => ['pt', a.id]), ...p.carozos.map((r) => ['caro', r.id])]);
+    const etiqueta = (k, rid) => { const r = rowOf(k, rid, p) || {}; return k === 'rec' ? `Recepción · ${r.productor || '—'} ${hhmm(r.hora || '')}` : k === 'tina' ? `Tina ${r.tina} · ${hhmm(r.hora)}` : k === 'pt' ? `Producto terminado · ${hhmm(r.hora)}` : `Revisión de carozo · ${hhmm(r.hora)}`; };
+    if (!opciones.length) { openDialog('<h3>Primero guarda el registro</h3><p class="nx-muted">La foto se adjunta a un registro guardado. Registra el dato y después agrega la foto desde «📎 Foto».</p>', async () => {}, 'Entendido'); return; }
+    const url = URL.createObjectURL(file);
+    openDialog(`<h3>Adjuntar foto</h3><div class="cg-imgprev"><img src="${url}" alt="Foto a adjuntar"></div>
+      <label class="nx-f"><span>Se adjunta a</span><select name="dest">${opciones.map(([k, rid], i) => `<option value="${k}:${esc(rid)}" ${i ? '' : 'selected'}>${esc(etiqueta(k, rid))}</option>`).join('')}</select></label>
+      <p class="nx-muted">El registro no cambia: solo queda la foto como evidencia.</p>`, async (fd) => {
+      if (!api.evidence) throw new Error('Esta versión no puede guardar fotos de evidencia.');
+      if (!navigator.onLine) throw new Error('Sin internet: la foto no se puede subir ahora. Inténtalo cuando vuelva la señal.');
+      const [, rid] = String(fd.get('dest')).split(':');
+      const meta = await api.evidence(rid, { id: newId(), name: file.name || `foto_${Date.now()}.jpg`, type: file.type || 'image/jpeg', blob: file });
+      if (meta?.uploadPending) throw new Error('La foto no se pudo subir. ' + (meta.uploadError || 'Inténtalo de nuevo.'));
+      URL.revokeObjectURL(url); lastSaved = { kind: 'foto', label: 'Foto adjunta' };
+    }, 'Adjuntar foto');
+  }
+  /* Después de guardar: aviso con compartir y siguiente paso. No envía nada solo. */
+  function toast() {
+    const t = q('#cgToast'); if (!t) return; if (!lastSaved) { t.hidden = true; return; }
+    const { kind, id, label, fuera } = lastSaved, idx = STEPS.findIndex(([k]) => k === step), next = STEPS[idx + 1];
+    t.hidden = false; t.className = 'cg-toast' + (fuera ? ' bad' : '');
+    t.innerHTML = `<b>${fuera ? '⚠' : '✔'} ${esc(label)}</b>${fuera ? `<span>${esc(fuera)}</span>` : ''}<div>${['rec', 'pt', 'caro', 'tinas'].includes(kind) ? `<button type="button" class="cg-wa" data-wa="${kind}:${esc(id)}"><span aria-hidden="true">🟢</span>Compartir por WhatsApp</button>` : ''}${['rec', 'pt', 'caro', 'tina'].includes(kind) && W() ? `<button type="button" class="nx-btn" data-fev="${kind}:${esc(id)}">📎 Agregar foto</button>` : ''}${next && kind !== 'foto' ? `<button type="button" class="nx-btn" data-step="${next[0]}">Siguiente: ${next[1]} →</button>` : ''}<button type="button" class="nx-link" id="cgToastX" aria-label="Cerrar aviso">✕</button></div>`;
+  }
+  function afterSave() {
+    const e = lastPushed; lastPushed = null; if (!e) return;
+    const p = dia();
+    if (e.kind === 'recepcion') { const R = recResumen(e.data); lastSaved = { kind: 'rec', id: e.id, label: `Recepción de ${e.data.productor || ''} guardada`, fuera: R.gerencia ? `Brix ${fmt(R.brix)}°: falta registrar la decisión de Gerencia.` : '' }; }
+    else if (e.kind === 'tina') { const ev = cgTinaEval(e.data); lastSaved = { kind: 'tinas', id: p.proceso, label: `Tina ${e.data.tina} guardada`, fuera: ev.ok === false ? `Fuera de rango: ${ev.motivos.join(' · ')}` : '' }; }
+    else if (e.kind === 'pt') { const f = cgPtEval(e.data); lastSaved = { kind: 'pt', id: e.id, label: `Análisis de las ${hhmm(e.data.hora)} guardado`, fuera: f.length ? `Fuera de límite: ${f.map(ptLabel).join(', ')}` : '' }; }
+    else if (e.kind === 'carozo') lastSaved = { kind: 'caro', id: e.id, label: 'Revisión de carozo guardada' };
+    else if (['refuerzo', 'peso', 'decision', 'anulacion', 'proceso'].includes(e.kind)) lastSaved = { kind: e.kind, label: { refuerzo: 'Refuerzo guardado', peso: 'Peso guardado', decision: 'Decisión guardada', anulacion: 'Registro anulado', proceso: 'Datos del día guardados' }[e.kind] };
+  }
+  function bindFlow(p) {
+    const b = q('#cgBody'), go = (s) => { step = s; lastSaved = null; render(); const st = q('.cg-etapas'); if (st) window.scrollTo({ top: st.getBoundingClientRect().top + scrollY - 80, behavior: 'smooth' }); };
+    q('#cgDaySel').onchange = (e) => { if (e.target.value === '__nuevo') { e.target.value = p.proceso; return openProc(); } sel = e.target.value; lastSaved = null; render(); };
+    q('#cgEditDia') && (q('#cgEditDia').onclick = () => openProc(p.virtual ? { ...p, head: { ...p.head } } : p));
+    host.querySelectorAll('[data-step]').forEach((x) => x.onclick = () => go(x.dataset.step));
+    q('#cgFlowAdd') && (q('#cgFlowAdd').onclick = async () => { if (step === 'rec') return openRec(null, null, p); await ensureDia(p); return step === 'tinas' ? openTina(p) : openPt(p); });
+    b.querySelectorAll('[data-tn]').forEach((x) => x.onclick = async () => { await ensureDia(p); openTina(p, null, x.dataset.tn); });
+    const abrir = async () => { if (step === 'rec') return openRec(null, null, p); await ensureDia(p); return step === 'tinas' ? openTina(p) : openPt(p); };
+    // La tarea de «Ahora» se resuelve con un toque.
+    q('#cgFoco') && (q('#cgFoco').onclick = async () => { const a = ahora(p); if (a.act === 'ger') return openDecision({ proceso: REC_PROC }, a.id); if (a.act === 'tina') { await ensureDia(p); return openTina(p, null, a.id); } if (a.act === 'caro') { await ensureDia(p); return openCarozo(p); } return abrir(); });
+    // Dictar: abre el registro del paso con el micrófono ya escuchando.
+    q('#cgDictar') && (q('#cgDictar').onclick = async () => { await abrir(); setTimeout(() => q('#cgMic')?.click(), 120); });
+    b.querySelectorAll('[data-man]').forEach((x) => x.onclick = () => abrir());
+    b.querySelectorAll('[data-ptadd]').forEach((x) => x.onclick = async () => { await ensureDia(p); openPt(p); });
+    b.querySelectorAll('[data-desc]').forEach((x) => x.onclick = async () => { await ensureDia(p); openCarozo(p); });
+    q('#cgAddRef') && (q('#cgAddRef').onclick = async () => { await ensureDia(p); openRefuerzo(p); });
+    q('#cgAddCaro') && (q('#cgAddCaro').onclick = async () => { await ensureDia(p); openCarozo(p); });
+    q('#cgAddPeso') && (q('#cgAddPeso').onclick = async () => { await ensureDia(p); openPeso(p); });
+    q('#cgMap') && (q('#cgMap').onclick = () => { mapOpen = !mapOpen; render(); if (mapOpen) q('#cg3d').scrollIntoView({ behavior: 'smooth' }); });
+    q('#cgGuia') && (q('#cgGuia').onclick = () => { mode = 'guia'; render(); });
+    q('#cgLim') && (q('#cgLim').onclick = () => { limOpen = !limOpen; render(); });
+    host.querySelectorAll('[data-wa]').forEach((x) => x.onclick = () => { const [k, i] = x.dataset.wa.split(':'); compartir(k, i, p); });
+    host.querySelectorAll('[data-fev]').forEach((x) => x.onclick = () => { const [k, i] = x.dataset.fev.split(':'); photoFor = { k, i }; photoMode = 'one'; q('#cgGal').click(); });
+    b.querySelectorAll('[data-cam],[data-gal]').forEach((x) => x.onclick = () => { photoFor = x.dataset.cam || x.dataset.gal; photoMode = 'ev'; q(x.dataset.cam ? '#cgCam' : '#cgGal').click(); });
+    b.querySelectorAll('[data-read]').forEach((x) => x.onclick = () => { photoFor = x.dataset.read; photoMode = 'read'; q('#cgRead').click(); });
+    b.querySelectorAll('[data-ger2]').forEach((x) => x.onclick = () => openDecision({ proceso: REC_PROC }, x.dataset.ger2));
+    b.querySelectorAll('[data-fe]').forEach((x) => x.onclick = () => { const [k, id] = x.dataset.fe.split(':'), r = rowOf(k, id, p); if (!r) return; ({ rec: () => openRec(r, null, p), pt: () => openPt(p, r), caro: () => openCarozo(p, r), tina: () => openTina(p, r) })[k](); });
+    b.querySelectorAll('[data-fa]').forEach((x) => x.onclick = () => { const [k, id] = x.dataset.fa.split(':'), r = rowOf(k, id, p); if (!r) return; anular({ proceso: k === 'rec' ? REC_PROC : p.proceso }, r, { rec: 'recepción', pt: 'análisis', caro: 'revisión de carozo', tina: 'medición', ref: 'refuerzo' }[k]); });
+    host.querySelectorAll('[data-x]').forEach((x) => x.onclick = () => void exportar(p, x.dataset.x, x));
+    const tx = q('#cgToastX'); if (tx) tx.onclick = () => { lastSaved = null; toast(); };
+  }
+  async function fotoElegida(file) {
+    if (photoMode === 'one') return adjuntar(file, photoFor.k, photoFor.i);
+    if (photoMode === 'ev') return adjuntar(file);
+    const p = await ensureDia(dia());
+    return fromPhoto(file, photoFor === 'tinas' ? '079' : '078', p);
+  }
+
   /* ── Render ── */
   const badge = (ok) => ok === null ? '<span class="cg-b na">—</span>' : ok ? '<span class="cg-b ok">Aprobado</span>' : '<span class="cg-b bad">Rechazado</span>';
   function render() {
-    const procs = cgState(events);
-    if (!sel && procs[0]) sel = procs[0].proceso;
     const live = q('#cgLive'), pend = pendingOwn().length, offline = !navigator.onLine || !!err;
     live.classList.toggle('off', offline); live.classList.toggle('wait', !offline && pend > 0);
     live.innerHTML = offline ? `<i></i>Sin internet${pend ? ` · ${pend} por subir` : ''}` : pend ? `<i></i>Subiendo ${pend}…` : '<i></i>En vivo';
-    q('#cgActs').hidden = !W();
-    update3d(procs.find((x) => x.proceso === sel) || procs[0]);
-    const body = q('#cgBody');
-    if (mode === 'recep') { body.innerHTML = recHtml(); bindRec(); return; }
-    if (mode === 'guia') { body.innerHTML = guiaHtml(); bindGuia(); return; }
-    if (mode === 'spec') { body.innerHTML = specHtml(); return; }
-    const p = procs.find((x) => x.proceso === sel) || procs[0];
-    if (mode === 'linea') { body.innerHTML = lineaHtml(p); bindLinea(p); return; }
-    body.innerHTML = `<div class="nx-layout"><aside class="nx-procs">${procs.length ? `<div class="nx-plh">Días de proceso <span>${procs.length}</span></div>` + procs.slice(0, 40).map((x) => {
-      const fuera = x.pt.filter((a) => cgPtEval(a).length).length, rech = x.tinas.filter((m) => cgTinaEval(m).ok === false).length;
-      return `<button type="button" class="nx-proc ${x.proceso === p?.proceso ? 'on' : ''}" data-p="${esc(x.proceso)}"><b>${esc(dmy(x.head.fecha) || x.proceso)}</b><span>${esc(x.head.cliente || '—')}${x.head.loteCliente ? ' · ' + esc(x.head.loteCliente) : ''}</span><em class="${fuera || rech ? 'bad' : 'ok'}">${x.pt.length} análisis${fuera ? ` · ${fuera} fuera` : ''}${rech ? ` · ${rech} tina rech.` : ''}</em></button>`;
-    }).join('') : `<div class="nx-empty"><b>Aún no hay días de proceso.</b><p>Toca «+ Nuevo día de proceso» para empezar.</p></div>`}</aside>
-      <div>${p ? procHtml(p) : ''}</div></div>`;
-    body.querySelectorAll('[data-p]').forEach((b) => b.onclick = () => { sel = b.dataset.p; render(); });
-    if (p) bindProc(p);
+    const body = q('#cgBody'), p = dia(); sel = p.proceso;
+    q('#cg3d').hidden = mode === 'guia';
+    if (!q('#cg3d').hidden && host.closest('.view')?.classList.contains('active-view')) update3d(p);
+    if (mode === 'guia') { body.innerHTML = `<button type="button" class="nx-link" id="cgBack">← Volver a Tinas</button>${guiaHtml()}`; bindGuia(); q('#cgBack').onclick = () => { mode = 'flujo'; render(); }; toast(); return; }
+    body.innerHTML = flowHtml(p); toast(); bindFlow(p);
   }
   function procHtml(p) {
     const h = p.head, w = W();
@@ -1208,7 +1415,6 @@ export function mountCongelado(host, api) {
     const w = W();
     const last = Object.keys(CG_TINAS).map((n) => [n, [...p.tinas].reverse().find((m) => String(m.tina) === n)]);
     return `<div class="cg-tinas">${last.map(([n, m]) => { const ev = m ? cgTinaEval(m) : null; return `<button type="button" class="cg-tina ${!ev || ev.ok === null ? '' : ev.ok ? 'ok' : 'bad'}" data-tn="${n}" ${w ? '' : 'disabled'}><b>Tina ${n}</b><span>${CG_TINAS[n].quim === 'peracetico' ? 'Peracético' : 'Ascórbico'}</span><em>${m ? `${esc(hhmm(m.hora))} · ${ev.ok === null ? 'sin dato' : ev.ok ? 'OK' : 'Rechazada'}` : 'Sin medir'}</em></button>`; }).join('')}</div>
-      <div class="cg-aviso">🔁 <b>Cambio de agua</b> tinas 2, 5 y 6 en la colación · <b>Bins de bandejas</b>: peracético 100 ml, 2 veces al día.</div>
       ${w ? `<div class="cg-add"><button type="button" class="nx-btn nx-primary" id="cgAddTina">+ Medición</button><button type="button" class="nx-btn" id="cgAddRef">+ Refuerzo / adición</button></div>` : ''}
       <section class="nx-card"><h3>Mediciones PPM <small>RG-CL-079</small></h3>${p.tinas.length ? `<div class="nx-tablewrap"><table class="nx-table"><thead><tr><th>Hora</th><th>Tina</th><th>Ascórbico</th><th>Peracético</th><th>pH</th><th>Resultado</th><th>Registró</th><th></th></tr></thead><tbody>${p.tinas.map((m) => { const ev = cgTinaEval(m); return `<tr><td>${esc(hhmm(m.hora))}</td><td>Tina ${esc(m.tina)}</td><td>${cgNum(m.gotas) === null ? '—' : esc(m.gotas) + ' gotas'}</td><td>${cgNum(m.peracetico) === null ? '—' : fmt(cgNum(m.peracetico)) + ' ppm'}</td><td>${fmt(cgNum(m.ph), 2)}</td><td>${badge(ev.ok)}${ev.motivos.length ? `<small class="cg-why">${esc(ev.motivos.join(' · '))}</small><small class="cg-do">👉 ${esc(cgAccion(m))}</small>` : ''}</td><td class="cg-by">${esc(m.by || '')}${m.editado ? ' · editado' : ''}</td><td>${acts('tina', m)}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="nx-muted">Sin mediciones todavía. Toca una tina para medirla.</p>'}</section>
       ${p.refuerzos.length ? `<section class="nx-card"><h3>Refuerzos y adiciones</h3><ul class="cg-ref">${p.refuerzos.map((r) => `<li><time>${esc(hhmm(r.hora))}</time><b>${r.tina === 'bins' ? 'Bins de bandejas' : 'Tina ' + esc(r.tina)}</b><span>${esc(r.cantidad)} · ${esc(r.quimico)}</span><em>${esc(r.by || '')}</em>${W() ? `<button type="button" class="nx-link bad" data-an="refuerzo:${esc(r.id)}">Anular</button>` : ''}</li>`).join('')}</ul></section>` : ''}`;
@@ -1281,7 +1487,7 @@ export function mountCongelado(host, api) {
   function guiaHtml() {
     return `<section class="nx-card cg-guia"><h3>Medir ácido ascórbico <small>Kit Hanna HI3850</small></h3>
       <div class="cg-frascos"><div><i>1</i><b>HI3850A-0</b><span>1 ml</span></div><div><i>2</i><b>Almidón</b><span>Starch indicator · 4 gotas</span></div><div><i>3</i><b>HI3850C-0</b><span>se cuenta gota a gota</span></div></div>
-      <ol class="cg-pasos"><li><b>Toma 50 ml de muestra</b> del agua de la tina.</li><li><b>Agrega 1 ml de HI3850A-0</b> (frasco 1) y <b>4 gotas de almidón</b> (frasco 2). Mezcla.</li><li><b>Agrega gotas de HI3850C-0</b> (frasco 3) una por una, contando, hasta que cambie el color.</li><li><b>Anota el número de gotas.</b> Lo normal es ≈ ${CG_GOTAS_OK} gotas. <b>Si da menos, está bajo</b>: hay que agregar un poco más de ácido ascórbico a la tina.</li></ol>
+      <ol class="cg-etapas"><li><b>Toma 50 ml de muestra</b> del agua de la tina.</li><li><b>Agrega 1 ml de HI3850A-0</b> (frasco 1) y <b>4 gotas de almidón</b> (frasco 2). Mezcla.</li><li><b>Agrega gotas de HI3850C-0</b> (frasco 3) una por una, contando, hasta que cambie el color.</li><li><b>Anota el número de gotas.</b> Lo normal es ≈ ${CG_GOTAS_OK} gotas. <b>Si da menos, está bajo</b>: hay que agregar un poco más de ácido ascórbico a la tina.</li></ol>
       <div class="cg-counter"><p>Contador de gotas</p><b id="cgDrops">0</b><div><button type="button" class="nx-btn" id="cgDropMinus">− 1</button><button type="button" class="nx-btn nx-primary cg-big" id="cgDropPlus">+ 1 gota</button><button type="button" class="nx-btn" id="cgDropReset">Reiniciar</button></div><p id="cgDropMsg" class="nx-muted">Toca «+ 1 gota» cada vez que cae una.</p></div></section>`;
   }
   function bindGuia() {
@@ -1313,7 +1519,8 @@ export function mountCongelado(host, api) {
       events = [...local.values()]; void lput(fresh); lastPull = Date.now(); err = '';
     } catch (e) { err = e.message || String(e); } finally { busy = false; if (host.closest('.view')?.classList.contains('active-view') && !dlg().open) render(); }
   }
-  window.addEventListener('online', () => { err = ''; void pull(); if (!v3 && !v3loading && host.closest('.view')?.classList.contains('active-view')) update3d(current()); });
+  { const vw = host.closest('.view'); if (vw) new MutationObserver(() => { if (vw.classList.contains('active-view') && !q('#cg3d').hidden && !v3 && !v3loading) update3d(dia()); }).observe(vw, { attributes: true, attributeFilter: ['class'] }); }
+  window.addEventListener('online', () => { err = ''; void pull(); if (!v3 && !v3loading && !q('#cg3d').hidden) update3d(dia()); });
   setInterval(() => { if (pendingOwn().length) void syncOut(); if (host.closest('.view')?.classList.contains('active-view')) void pull(); }, 10000);
   void loadLocal();
   return { refresh: () => { void loadLocal().then(render); void pull(); render(); }, summary, sync: () => pull() };

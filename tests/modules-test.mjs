@@ -80,7 +80,7 @@ assert.match(sw,/const CACHE='acsa-shell-\d{8}-[\w-]+'/);
 assert.match(sw,/app\.js\?v=[\w-]+/);
 assert.match(sw,/styles\.css\?v=[\w-]+/);
 assert.match(sw,/piscinas\.js\?v=[\w-]+/);
-assert.match(sw,/piscinas\.css\?v=20261004-home-piscinas-5/);
+assert.match(sw,/piscinas\.css\?v=[\w-]+/);
 const index=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 // Cada recurso versionado que carga index.html debe estar precacheado con la MISMA versión.
 for(const [,ref] of index.matchAll(/(?:src|href)="((?:\.\/)?[\w./-]+\.(?:js|css)\?v=[\w-]+)"/g)){
@@ -103,7 +103,7 @@ assert.ok(+coord[1]<-34.1 && +coord[1]>-34.5 && +coord[2]<-70.6 && +coord[2]>-71
 assert.match(index,/id="qhPeriods"/);
 assert.match(index,/id="qhDispatchChart"/);
 assert.match(index,/id="qhUpcoming"/);
-assert.match(index,/piscinas\.css\?v=20261004-home-piscinas-\d+/);
+assert.match(index,/piscinas\.css\?v=[\w-]+/);
 assert.doesNotMatch(index,/Camiones despachados|Kg despachados/);
 assert.match(app,/new Set\(dispatches\.map\(record=>String\(record\.cliente/);
 assert.match(app,/record\.type==='despacho'&&record\.estado==='Despachado'/);

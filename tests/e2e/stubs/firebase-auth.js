@@ -13,3 +13,6 @@ export const updateProfile=async()=>{},sendEmailVerification=async()=>{};
 export class GoogleAuthProvider{setCustomParameters(){}addScope(){}}
 export class OAuthProvider{constructor(id){this.providerId=id;}setCustomParameters(){}addScope(){}}
 export const EmailAuthProvider={credential:(e,p)=>({e,p})};
+// Añadidos: exports que usa app.js hoy.
+export const signInWithRedirect=no,linkWithCredential=no;
+export async function getRedirectResult(){return null;}

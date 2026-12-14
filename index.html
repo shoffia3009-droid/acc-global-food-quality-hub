@@ -16,10 +16,12 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   
   <script src="assets/nch44-data.js"></script>
-<link rel="stylesheet" href="piscinas.css?v=20261004-home-piscinas-5">
-<link rel="stylesheet" href="portada.css?v=20261014-sin-zoom-3">
-<link rel="stylesheet" href="retail.css?v=20261212-11">
-<link rel="stylesheet" href="procesos.css?v=20261212-11">
+<link rel="stylesheet" href="piscinas.css?v=20261214-1">
+<link rel="stylesheet" href="portada.css?v=20261214-1">
+<link rel="stylesheet" href="tablero.css?v=20261214-1">
+<link rel="stylesheet" href="retail.css?v=20261214-1">
+<link rel="stylesheet" href="procesos.css?v=20261214-1">
+<link rel="stylesheet" href="diseno.css?v=20261214-1">
 </head>
 <body>
 <div id="loginView" class="screen center approved-login">
@@ -76,37 +78,38 @@
 
 <div id="appView" class="hidden shell">
 <nav class="m-bar" id="mBar" aria-label="Navegación rápida">
-  <button type="button" data-m="home"><span aria-hidden="true">⌂</span>Inicio</button>
-  <button type="button" data-m="registrar" class="m-main"><span aria-hidden="true">＋</span>Registrar</button>
-  <button type="button" data-m="menu"><span aria-hidden="true">☰</span>Menú</button>
-  <button type="button" data-m="atras"><span aria-hidden="true">←</span>Atrás</button>
+  <button type="button" data-m="home"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Inicio</span></button>
+  <button type="button" data-m="procesos"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="2.5"/><circle cx="12" cy="12" r="2.5"/><circle cx="19" cy="12" r="2.5"/><path d="M7.5 12h2M14.5 12h2"/></svg><span>Procesos</span></button>
+  <button type="button" data-m="registrar" class="m-main"><b class="m-fab"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></b><span>Registrar</span></button>
+  <button type="button" data-m="buscar"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span>Buscar</span></button>
 </nav>
 
   <div id="menuOverlay" class="menu-overlay"></div>
   <aside>
     <div class="brand"><img src="assets/globalfood-logo.svg" alt="ACC Global Food"><div><b>Calidad</b><span>ACC Global Food</span></div></div>
     <nav class="side qh-main-nav">
-      <button data-view="home" class="active"><span>⌂</span> Inicio</button>
-      <button data-view="recepcion"><span>▣</span> Recepciones</button>
-      <button data-view="despacho"><span>⇢</span> Despachos</button>
-      <button data-view="procesos"><span>◫</span> Procesos</button>
-      <button data-view="vida"><span>◷</span> Vida Útil</button>
-      <button data-view="aql"><span>◎</span> AQL</button>
-      <button data-view="revision"><span>✓</span> Revisión <b class="nav-badge" id="reviewBadge" hidden></b></button><button data-view="reclamos"><span>!</span> Reclamos</button><button data-view="registros"><span>≣</span> Registros</button>
-      <button data-view="documentos"><span>▤</span> Documentos</button>
-      <button data-view="requisitos"><span>◇</span> FT / Requisitos</button>
-      <button data-view="asistente"><span>✦</span> Asistente Calidad</button>
-      <button data-view="auditoria"><span>⚙</span> Configuración</button>
-      <button id="usersNavBtn" data-view="usuarios" class="hidden"><span>◎</span> Usuarios</button>
-      <button id="installAppBtn" type="button" class="side-install hidden"><span>⬇</span>Instalar app</button>
-      <button id="sideAccountBtn" type="button" class="side-logout side-account"><span>👤</span>Mi cuenta</button>
-      <button id="sideLogoutBtn" type="button" class="side-logout"><span>↪</span>Cerrar sesión</button>
+      <button data-view="home" class="active"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</button>
+      <button data-view="recepcion"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v6H4zM4 14h16v6H4z"/><path d="M8 7h3M8 17h3"/></svg>Recepciones</button>
+      <button data-view="despacho"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>Despachos</button>
+      <button data-view="procesos"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="2.5"/><circle cx="12" cy="12" r="2.5"/><circle cx="19" cy="12" r="2.5"/><path d="M7.5 12h2M14.5 12h2"/></svg>Procesos</button>
+      <button data-view="tablero"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>Indicadores</button>
+      <button data-view="vida"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Vida Útil</button>
+      <button data-view="aql"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>AQL</button>
+      <button data-view="revision"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg>Revisión <b class="nav-badge" id="reviewBadge" hidden></b></button><button data-view="reclamos"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>Reclamos</button><button data-view="registros"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg>Registros</button>
+      <button data-view="documentos"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>Documentos</button>
+      <button data-view="requisitos"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4v6c0 4-3.5 7-8 8-4.5-1-8-4-8-8V7z"/></svg>FT / Requisitos</button>
+      <button data-view="asistente"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></svg>Asistente Calidad</button>
+      <button data-view="auditoria"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Configuración</button>
+      <button id="usersNavBtn" data-view="usuarios" class="hidden"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6M16 4a3.5 3.5 0 0 1 0 7M18 14c2.5.5 4 2.8 4 6"/></svg>Usuarios</button>
+      <button id="installAppBtn" type="button" class="side-install hidden"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>Instalar app</button>
+      <button id="sideAccountBtn" type="button" class="side-logout side-account"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>Mi cuenta</button>
+      <button id="sideLogoutBtn" type="button" class="side-logout"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>Cerrar sesión</button>
     </nav>
   </aside>
 
   <div class="workspace">
     <header>
-      <div class="mobile-brand"><button id="menuBtn" class="ghost menu-btn" aria-label="Menú">☰</button><button id="backBtn" class="qh-back" type="button" hidden aria-label="Volver a la pantalla anterior">← Atrás</button><b>ACC Global Food</b><span>Calidad e Inocuidad</span></div>
+      <div class="mobile-brand"><button id="menuBtn" class="ghost menu-btn" aria-label="Menú">☰</button><button id="backBtn" class="qh-back" type="button" hidden aria-label="Volver a la pantalla anterior">← Atrás</button><b>ACC Global Food</b><span>Calidad e Inocuidad</span><h1 class="ds-title" id="dsTitle">Inicio</h1></div>
       <div class="header-right qh-userbar"><div class="qh-gsearch" role="search"><label class="sr-only" for="qhGlobalSearch">Buscar</label><input id="qhGlobalSearch" type="search" placeholder="Buscar lote, producto, proveedor, OV…" autocomplete="off"><div id="qhGlobalResults" class="qh-gresults" hidden></div></div><div class="qh-dateblock"><b>SEMANA 52</b><span>22–28 Dic 2026</span></div><div class="qh-today">Lun 28 Dic 2026 <b>10:24</b></div><span class="qh-bell">♢</span><span class="qh-avatar">MF</span><div class="qh-usercopy"><b>María Fernanda</b><span>Calidad</span></div><button id="firebaseStatus" class="status-pill qh-sync" title="Estado de sincronización">●</button><span id="userEmail" class="qh-hidden-email"></span><button id="accountBtn" class="ghost qh-account" type="button" title="Mi cuenta: contraseña y perfil">Mi cuenta</button><button id="logoutBtn" class="ghost qh-logout qh-logout-btn" type="button" title="Cerrar sesión">Salir</button></div>
     </header>
     <main>
@@ -114,12 +117,13 @@
 
   <div class="q4-hero" id="qp4" aria-roledescription="carrusel" aria-label="Fotos de la planta">
     <div class="q4-slides">
-      <figure class="q4-slide is-active" data-i="0"><picture><source media="(max-width:720px)" srcset="assets/portada4/planta-v.jpg"><img src="assets/portada4/planta-h.jpg" alt="Vista aérea de la planta de ACC Global Food" fetchpriority="high" decoding="async"></picture></figure>
-      <figure class="q4-slide" data-i="1"><picture><source media="(max-width:720px)" srcset="assets/portada4/avellanas-v.jpg"><img src="assets/portada4/avellanas-h.jpg" alt="Avellanas con cáscara en recepción" loading="lazy" decoding="async"></picture></figure>
-      <figure class="q4-slide" data-i="2"><picture><source media="(max-width:720px)" srcset="assets/portada4/atardecer-v.jpg"><img src="assets/portada4/atardecer-h.jpg" alt="Atardecer rosado sobre el patio de la planta" loading="lazy" decoding="async"></picture></figure>
-      <figure class="q4-slide" data-i="3"><picture><source media="(max-width:720px)" srcset="assets/portada4/nueces-v.jpg"><img src="assets/portada4/nueces-h.jpg" alt="Nueces con cáscara en maxisaco" loading="lazy" decoding="async"></picture></figure>
-      <figure class="q4-slide" data-i="4"><picture><source media="(max-width:720px)" srcset="assets/portada4/amanecer-v.jpg"><img src="assets/portada4/amanecer-h.jpg" alt="Amanecer con un árbol frente a la planta" loading="lazy" decoding="async"></picture></figure>
-      <figure class="q4-slide q4-full" data-i="5"><img src="assets/portada4/marrasquino-panoramica.jpg" alt="Piscinas de marrasquinos en la planta, vista completa" loading="lazy" decoding="async"></figure>
+      <figure class="q4-slide is-active" data-i="0" data-kick="Nuestra planta" data-phrase="Todo lo que entra a la planta pasa por Calidad." data-go="recepcion" data-cta="Ir a Recepciones"><picture><source media="(max-width:720px)" srcset="assets/portada4/planta-v.jpg"><img src="assets/portada4/planta-h.jpg" alt="Vista aérea de la planta de ACC Global Food" fetchpriority="high" decoding="async"></picture></figure>
+      <figure class="q4-slide" data-i="1" data-kick="Avellana con cáscara" data-phrase="Muestra, humedad y defectos en la recepción." data-go="recepcion" data-cta="Registrar recepción"><picture><source media="(max-width:720px)" srcset="assets/portada4/avellanas-v.jpg"><img src="assets/portada4/avellanas-h.jpg" alt="Avellanas con cáscara en recepción" loading="lazy" decoding="async"></picture></figure>
+      <figure class="q4-slide" data-i="2" data-kick="Patio de despacho" data-phrase="Cada carga sale revisada y con su evidencia." data-go="despacho" data-cta="Ir a Despachos"><picture><source media="(max-width:720px)" srcset="assets/portada4/atardecer-v.jpg"><img src="assets/portada4/atardecer-h.jpg" alt="Atardecer rosado sobre el patio de la planta" loading="lazy" decoding="async"></picture></figure>
+      <figure class="q4-slide" data-i="3" data-kick="Nuez" data-phrase="Del maxisaco al análisis de nuez sin cáscara." data-go="nsc" data-cta="Ir a Nuez sin cáscara"><picture><source media="(max-width:720px)" srcset="assets/portada4/nueces-v.jpg"><img src="assets/portada4/nueces-h.jpg" alt="Nueces con cáscara en maxisaco" loading="lazy" decoding="async"></picture></figure>
+      <figure class="q4-slide" data-i="4" data-kick="Amanecer en planta" data-phrase="Calidad e inocuidad, todos los días." data-go="procesos" data-cta="Ir a Procesos"><picture><source media="(max-width:720px)" srcset="assets/portada4/amanecer-v.jpg"><img src="assets/portada4/amanecer-h.jpg" alt="Amanecer con un árbol frente a la planta" loading="lazy" decoding="async"></picture></figure>
+      <figure class="q4-slide q4-full" data-i="5" data-kick="Marrasquinos" data-phrase="Piscinas controladas y trazables." data-go="piscinas" data-cta="Ir a Piscinas"><img src="assets/portada4/marrasquino-panoramica.jpg" alt="Piscinas de marrasquinos en la planta, vista completa" loading="lazy" decoding="async"></figure>
+      <figure class="q4-slide" data-i="6" data-kick="Descarozadoras" data-phrase="Tinas, carozo y producto terminado en un solo registro." data-go="congelado" data-cta="Ir a Cereza congelada"><picture><source media="(max-width:720px)" srcset="assets/portada4/descarozadoras-v.jpg"><img src="assets/portada4/descarozadoras-h.jpg" alt="Línea de descarozadoras de cereza en la planta" loading="lazy" decoding="async"></picture></figure>
     </div>
     <div class="q4-shade" aria-hidden="true"></div>
 
@@ -132,18 +136,29 @@
     </div>
 
     <div class="q4-copy">
-      <p class="q3-kicker">ACC Global Food</p>
+      <p class="q3-kicker" id="q4Kick">Nuestra planta</p>
       <h1 id="qp3Title"><span>Calidad que se demuestra</span><span>en cada lote.</span></h1>
-      <div class="q3-actions">
-        <button type="button" class="q3-btn q3-btn-yellow" data-go="recepcion">Registrar recepción</button>
-        <button type="button" class="q3-btn q3-btn-glass" data-go="despacho">Registrar despacho</button>
-      </div>
+      <p class="q4-phrase" id="q4Phrase" aria-live="polite">Todo lo que entra a la planta pasa por Calidad.</p>
+      <button type="button" class="q3-btn q3-btn-yellow q4-cta" id="q4Cta" data-go="recepcion">Ir a Recepciones <span aria-hidden="true">→</span></button>
     </div>
 
-    <div class="q4-dots" role="tablist" aria-label="Elegir foto"><button type="button" class="q4-dot is-active" data-i="0" aria-label="Ver foto: Nuestra planta"><i></i><span>Nuestra planta</span></button><button type="button" class="q4-dot" data-i="1" aria-label="Ver foto: Avellana con cáscara"><i></i><span>Avellana con cáscara</span></button><button type="button" class="q4-dot" data-i="2" aria-label="Ver foto: Atardecer en el patio"><i></i><span>Atardecer en el patio</span></button><button type="button" class="q4-dot" data-i="3" aria-label="Ver foto: Nuez en maxisaco"><i></i><span>Nuez en maxisaco</span></button><button type="button" class="q4-dot" data-i="4" aria-label="Ver foto: Amanecer"><i></i><span>Amanecer</span></button><button type="button" class="q4-dot" data-i="5" aria-label="Ver foto: Marrasquinos"><i></i><span>Marrasquinos</span></button></div>
+    <div class="q4-dots" role="tablist" aria-label="Elegir foto"><button type="button" class="q4-dot is-active" data-i="0" aria-label="Ver foto: Nuestra planta"><i></i><span>Nuestra planta</span></button><button type="button" class="q4-dot" data-i="1" aria-label="Ver foto: Avellana con cáscara"><i></i><span>Avellana con cáscara</span></button><button type="button" class="q4-dot" data-i="2" aria-label="Ver foto: Atardecer en el patio"><i></i><span>Atardecer en el patio</span></button><button type="button" class="q4-dot" data-i="3" aria-label="Ver foto: Nuez en maxisaco"><i></i><span>Nuez en maxisaco</span></button><button type="button" class="q4-dot" data-i="4" aria-label="Ver foto: Amanecer"><i></i><span>Amanecer</span></button><button type="button" class="q4-dot" data-i="5" aria-label="Ver foto: Marrasquinos"><i></i><span>Marrasquinos</span></button><button type="button" class="q4-dot" data-i="6" aria-label="Ver foto: Descarozadoras"><i></i><span>Descarozadoras</span></button></div>
   </div>
 
-  <div class="q3-today" role="region" aria-label="Resumen del período">
+  <section class="ds-side" aria-label="Tu turno">
+    <div class="ds-saludo"><h2 id="dsSaludo">Hola</h2><p id="dsFecha"></p></div>
+    <div class="ds-turno" id="dsTurno" role="group" aria-label="Turno de hoy por estación"></div>
+    <h3 class="ds-t">Lo que toca ahora</h3>
+    <section class="hoy" id="hoyResumen" aria-live="polite" hidden></section>
+  </section>
+  <nav class="q5-go" id="q5Go" aria-label="Ir a registrar">
+    <button type="button" class="q5-tile" data-go="recepcion" style="--q5-img:url('assets/portada4/avellanas-p.jpg')"><b>Recepciones</b><small>Materia prima, insumos y materiales</small><span aria-hidden="true">→</span></button>
+    <button type="button" class="q5-tile" data-go="despacho" style="--q5-img:url('assets/portada4/patio-v.jpg')"><b>Despachos</b><small>Nacional y exportación</small><span aria-hidden="true">→</span></button>
+    <button type="button" class="q5-tile" data-go="procesos" style="--q5-img:url('assets/portada4/nueces-p.jpg')"><b>Procesos</b><small>Cereza, piscinas, nuez y retail</small><span aria-hidden="true">→</span></button>
+    <div class="q5-procs" aria-label="Procesos directo"><button type="button" data-go="congelado">❄️ Cereza congelada</button><button type="button" data-go="piscinas">🍒 Piscinas</button><button type="button" data-go="nsc">🌰 Nuez sin cáscara</button><button type="button" data-go="retail">🛒 Retail</button></div>
+  </nav>
+
+  <div class="q3-today" role="region" aria-label="Hora y clima">
     <div class="q3-clock">
       <small class="q3-label">Hora de Chile</small>
       <b><span id="qhpTime"></span><span id="qhpSec" class="q3-sec"></span></b>
@@ -151,18 +166,8 @@
       <span class="q3-weekline"><strong id="qhpWeek">Semana</strong> <span id="qhpWeekRange"></span></span>
     </div>
     <div id="qhpWeather" class="q3-weather is-loading" aria-live="polite"><span>Cargando clima…</span></div>
-    <section class="hoy" id="hoyResumen" aria-live="polite" hidden></section>
-    <div class="m-launch" id="mLaunch" aria-label="¿Qué vas a registrar?"><p class="m-kicker">Registrar</p><h2>¿Qué vas a registrar?</h2><p class="m-sub">Toca una opción. Siempre puedes volver con <b>← Atrás</b>.</p><div class="m-tiles"><button type="button" class="m-tile" data-view="recepcion"><span class="m-ic" aria-hidden="true">📥</span><span class="m-tx"><b>Recepción</b><small>Fruta, insumos y materiales que llegan</small></span><span class="m-go" aria-hidden="true">›</span></button><button type="button" class="m-tile" data-go="nsc"><span class="m-ic" aria-hidden="true">🌰</span><span class="m-tx"><b>Proceso nuez sin cáscara</b><small>Análisis en línea · RG-CL-048</small></span><span class="m-go" aria-hidden="true">›</span></button><button type="button" class="m-tile" data-go="congelado"><span class="m-ic" aria-hidden="true">❄️</span><span class="m-tx"><b>Cereza congelada</b><small>Tinas, análisis por hora y recepción</small></span><span class="m-go" aria-hidden="true">›</span></button><button type="button" class="m-tile" data-go="piscinas"><span class="m-ic" aria-hidden="true">🍒</span><span class="m-tx"><b>Piscinas</b><small>Cereza sulfitada · análisis y eventos</small></span><span class="m-go" aria-hidden="true">›</span></button><button type="button" class="m-tile" data-go="retail"><span class="m-ic" aria-hidden="true">🛒</span><span class="m-tx"><b>Retail</b><small>Controles de proceso retail</small></span><span class="m-go" aria-hidden="true">›</span></button><button type="button" class="m-tile" data-go="despacho"><span class="m-ic" aria-hidden="true">🚚</span><span class="m-tx"><b>Despacho</b><small>Carga y salida de producto</small></span><span class="m-go" aria-hidden="true">›</span></button><button type="button" class="m-tile" data-view="vida"><span class="m-ic" aria-hidden="true">⏳</span><span class="m-tx"><b>Vida útil</b><small>Seguimiento y fotos de etiquetas</small></span><span class="m-go" aria-hidden="true">›</span></button></div></div>
-    <div class="q3-today-data">
-      <div id="qhPeriods" class="q3-tabs" role="tablist" aria-label="Período">
-        <button data-period="week" role="tab" aria-selected="true">Semana</button><button data-period="month" role="tab" aria-selected="false">Mes</button><button data-period="quarter" role="tab" aria-selected="false">Trimestre</button><button data-period="year" role="tab" aria-selected="false">Año</button>
-      </div>
-      <div id="kpis" class="q3-kpis"><div class="kpi"><b>Sin datos</b><span>Despachos confirmados</span></div><div class="kpi"><b>Sin datos</b><span>Clientes atendidos</span></div><div class="kpi"><b>Sin datos</b><span>Recepciones</span></div></div>
-      <p class="q3-period">Mostrando <b id="qhPeriodLabel">esta semana</b></p>
-    </div>
   </div>
 
-  <section id="qhDashboard" class="qhd panel" aria-label="Resumen por perfil"></section>
 <section class="q3-block" aria-labelledby="q3ProdTitle">
     <div class="q3-head"><h2 id="q3ProdTitle">Lo que cuidamos</h2><p>Los productos que pasan por nuestros controles.</p></div>
     <ul class="q3-products">
@@ -192,14 +197,6 @@
     </nav>
   </section>
 
-  <section class="q3-block q3-board" aria-labelledby="q3BoardTitle">
-    <div class="q3-head"><h2 id="q3BoardTitle">Cómo va la planta</h2><p id="qhSummaryCaption">Sin datos</p></div>
-    <div class="q3-board-grid">
-      <article class="q3-panel"><h3>Resumen</h3><div id="qhSummary" class="q3-summary"><div class="qh-summary-row"><span>Sin datos</span><b>—</b></div></div></article>
-      <article class="q3-panel"><h3>Despachos del período</h3><div id="qhDispatchChart" class="q3-chart"><p class="qh-empty">Sin datos</p></div></article>
-      <article class="q3-panel"><div class="q3-panel-head"><h3>Próximos vencimientos</h3><button type="button" class="q3-link" data-go="vida">Ver vida útil</button></div><div id="qhUpcoming" class="q3-upcoming"><p class="qh-empty">Sin datos</p></div></article>
-    </div>
-  </section>
 
   <section class="q3-gallery" aria-label="Nuestra planta">
     <figure><img src="assets/portada4/cordillera-v.jpg" alt="Cordillera nevada al atardecer, vista desde la planta" decoding="async"></figure>
@@ -210,6 +207,27 @@
 </section>
 
 
+<section id="tablero" class="view" aria-labelledby="tabTitle">
+  <div class="tb-head"><p class="eyebrow">Indicadores</p><h1 id="tabTitle">Indicadores de Calidad</h1><p class="muted">Período, resumen de la planta y panel por perfil. Antes estaban en la portada.</p></div>
+  <div class="tb-kpis">
+    <div class="q3-today-data">
+      <div id="qhPeriods" class="q3-tabs" role="tablist" aria-label="Período">
+        <button data-period="week" role="tab" aria-selected="true">Semana</button><button data-period="month" role="tab" aria-selected="false">Mes</button><button data-period="quarter" role="tab" aria-selected="false">Trimestre</button><button data-period="year" role="tab" aria-selected="false">Año</button>
+      </div>
+      <div id="kpis" class="q3-kpis"><div class="kpi"><b>Sin datos</b><span>Despachos confirmados</span></div><div class="kpi"><b>Sin datos</b><span>Clientes atendidos</span></div><div class="kpi"><b>Sin datos</b><span>Recepciones</span></div></div>
+      <p class="q3-period">Mostrando <b id="qhPeriodLabel">esta semana</b></p>
+    </div>
+  </div>
+  <section class="q3-block q3-board" aria-labelledby="q3BoardTitle">
+    <div class="q3-head"><h2 id="q3BoardTitle">Cómo va la planta</h2><p id="qhSummaryCaption">Sin datos</p></div>
+    <div class="q3-board-grid">
+      <article class="q3-panel"><h3>Resumen</h3><div id="qhSummary" class="q3-summary"><div class="qh-summary-row"><span>Sin datos</span><b>—</b></div></div></article>
+      <article class="q3-panel"><h3>Despachos del período</h3><div id="qhDispatchChart" class="q3-chart"><p class="qh-empty">Sin datos</p></div></article>
+      <article class="q3-panel"><div class="q3-panel-head"><h3>Próximos vencimientos</h3><button type="button" class="q3-link" data-go="vida">Ver vida útil</button></div><div id="qhUpcoming" class="q3-upcoming"><p class="qh-empty">Sin datos</p></div></article>
+    </div>
+  </section>
+  <section id="qhDashboard" class="qhd panel" aria-label="Resumen por perfil"></section>
+</section>
 <section id="asistente" class="view">
         <div class="pagehead"><div><p class="eyebrow">CONSULTA TÉCNICA</p><h1>Asistente de Calidad e Inocuidad</h1><p>Pregunte sobre normas (RSA, Codex, BRCGS, NCh, FDA, UE), buenas prácticas, HACCP, muestreo o conversiones de unidades.</p></div><span class="autosave">IA</span></div>
         <section class="panel ai-chat-card qh-ai">
@@ -396,7 +414,7 @@
   <div class="weight-summary"><span>Promedio <b id="weightAvg">—</b></span><span>Mínimo <b id="weightMin">—</b></span><span>Máximo <b id="weightMax">—</b></span><span>Resultado <b id="weightOverall">Pendiente</b></span></div>
   <label class="evidence-field">Observaciones<textarea name="controlPeso" rows="2" placeholder="Observaciones del control de peso"></textarea></label>
   <div class="weight-photo"><span class="upload evidence-upload">📷 Tomar / adjuntar foto<input name="fotosControlPeso" type="file" accept="image/*" capture="environment" multiple></span><small class="photo-count" data-photo-for="fotosControlPeso">Sin fotos</small></div>
-</div><label class="wide evidence-field">Otros / observaciones<textarea name="otros" rows="2"></textarea><span class="upload evidence-upload">📷 Tomar / adjuntar foto<input name="fotosOtros" type="file" accept="image/*" capture="environment" multiple></span><small class="photo-count" data-photo-for="fotosOtros">Sin fotos</small></label></div><div class="ai-review"><div class="ai-review-head"><b>✓ Revisión automática del despacho</b><button type="button" id="runSmartReview" class="secondary">Revisar antes de liberar</button></div><div id="smartReview"></div></div><div id="releaseChecklist" class="checklist"></div><div class="form-grid"><label>Estado<select name="estado"><option>Pendiente</option><option>Revisión</option><option>Aprobado</option><option>Observado</option><option>Despachado</option><option>Bloqueado</option><option>Anulado</option></select></label><label>Revisado por<input name="revisadoPor"></label><label>Motivo de anulación<input name="motivoAnulacion" placeholder="Obligatorio al anular"></label></div><label class="upload"><span>📷 Tomar / adjuntar foto</span><input name="fotos" type="file" accept="image/*" capture="environment" multiple><small>Puede tomar una foto o adjuntar una imagen existente.</small></label><div class="form-actions"><button type="submit" class="primary">Guardar despacho</button><button type="button" class="secondary preview-current" data-type="despacho">Vista previa PDF</button><button type="button" class="secondary download-current" data-type="despacho">Descargar PDF</button><button type="button" class="secondary excel-current" data-type="despacho">Descargar Excel</button></div></div>
+</div><label class="wide evidence-field">Otros / observaciones<textarea name="otros" rows="2"></textarea><span class="upload evidence-upload">📷 Tomar / adjuntar foto<input name="fotosOtros" type="file" accept="image/*" capture="environment" multiple></span><small class="photo-count" data-photo-for="fotosOtros">Sin fotos</small></label></div><div class="ai-review"><div class="ai-review-head"><b>✓ Revisión automática del despacho</b><button type="button" id="runSmartReview" class="secondary">Revisar antes de liberar</button></div><div id="smartReview"></div></div><div id="releaseChecklist" class="checklist"></div><div class="form-grid"><label>Estado<select name="estado"><option>Pendiente</option><option>Revisión</option><option>Aprobado</option><option>Observado</option><option>Despachado</option><option>Bloqueado</option><option>Anulado</option></select></label><label>Revisado por<input name="revisadoPor"></label><label>Motivo de anulación<input name="motivoAnulacion" placeholder="Obligatorio al anular"></label></div><label class="upload"><span>📷 Tomar / adjuntar foto</span><input name="fotos" type="file" accept="image/*" capture="environment" multiple><small>Puede tomar una foto o adjuntar una imagen existente.</small></label><label class="upload"><span>📎 Subir planilla completada (Excel o PDF)</span><input name="adjuntos" type="file" accept=".xlsx,.xls,.pdf,image/*" multiple><small>Se guarda como respaldo junto al despacho. Revisa los datos arriba antes de guardar.</small></label><div class="form-actions"><button type="submit" class="primary">Guardar despacho</button><button type="button" class="secondary preview-current" data-type="despacho">Vista previa PDF</button><button type="button" class="secondary download-current" data-type="despacho">Descargar PDF</button><button type="button" class="secondary excel-current" data-type="despacho">Descargar Excel</button></div></div>
           </form>
         </div>
         </div>
@@ -422,6 +440,7 @@
         <div class="qh-pane" data-retail-pane="formulario">
         <div class="panel retail-panel">
           <div class="panel-head"><div><p class="eyebrow">RG-CL-058</p><h2>Registro control proceso y producto terminado Retail</h2><p>Versión 05 · Complete los controles durante la jornada y adjunte las evidencias requeridas.</p></div><span id="retailFormStatus" class="status-pill">Nuevo</span></div>
+          <section id="retailTurno" aria-label="Turno Retail"></section>
           <form id="retailForm" class="retail-form">
             <input type="hidden" name="id">
             <section class="retail-section">
@@ -468,6 +487,7 @@
               </div>
             </section>
 
+            <label class="upload retail-adjuntos"><span>📎 Subir planilla completada (Excel o PDF)</span><input name="adjuntos" type="file" accept=".xlsx,.xls,.pdf,image/*" multiple><small data-photo-for="adjuntos">Sin archivo</small></label>
             <div class="retail-form-actions"><button type="submit" class="primary">Guardar Retail</button><button type="button" id="retailPdfBtn" class="secondary">Descargar PDF</button><button type="button" id="retailExcelBtn" class="secondary">Descargar Excel</button><button type="button" id="clearRetailBtn" class="ghost">Limpiar</button></div>
           </form>
         </div>
@@ -579,6 +599,6 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="assets/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
-  <script src="portada.js?v=20261014-marrasquinos-hero-1"></script>
-  <script type="module" src="app.js?v=20261212-11"></script>
+  <script src="portada.js?v=20261214-1"></script>
+  <script type="module" src="app.js?v=20261214-1"></script>
 </body></html>

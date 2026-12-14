@@ -45,7 +45,7 @@ export async function startHarness({users={},seed={},aiEnv={},aiFetch=null,route
  });
  await new Promise(r=>server.listen(0,r));const base='http://127.0.0.1:'+server.address().port;
  const require=createRequire(import.meta.url);const {chromium}=require('playwright');
- const browser=await chromium.launch();
+ const browser=await chromium.launch(process.env.NOWEBGL?{args:['--disable-webgl','--disable-3d-apis']}:undefined);
  async function open(uid,{viewport={width:1366,height:900}}={}){
   const user=users[uid];const ctx=await browser.newContext({viewport,acceptDownloads:true});
   const control={};for(const [id,x] of Object.entries(users))control['usuariosAutorizados/'+x.email]={uid:id,email:x.email,rol:x.role,activo:x.activo!==false,nombre:x.nombre||x.email};
