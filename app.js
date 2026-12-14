@@ -3,7 +3,7 @@ import {initAlmondDashboard,refreshAlmondDashboard} from './almond-analytics.js?
 import {initReclamos,render as renderReclamos} from './reclamos-ui.js?v=20261110-3';
 import {buildInbox,allowedDecisions,needsReason,signDecision,POLICY as REVIEW_POLICY} from './review-inbox.js?v=20261109-1';
 let reviewTab='porFirmar';
-import {openRecordDetail,openWorkbookViewer,openEvidenceViewer,searchByLot,globalSearch,computeDashboard,roleInfo,ROLE_MATRIX,columnChart,mergeAnalyses,openBookViewer} from './quality-hub-views.js?v=20261214-6';
+import {openRecordDetail,openWorkbookViewer,openEvidenceViewer,searchByLot,globalSearch,computeDashboard,roleInfo,ROLE_MATRIX,columnChart,mergeAnalyses,openBookViewer} from './quality-hub-views.js?v=20261214-8';
 let receptionAnalysesCache=[];
 import {analysisId,parseRg001Sheet} from './reception-analytics.js';
 import {readXlsx,XLSX_LITE} from './xlsx-lite.js';
@@ -11,12 +11,12 @@ import {parseRg063Sheet,rg063Rows} from './almond-analytics.js?v=20261116-1';
 import {openDailyMail} from './daily-mail.js?v=20261116-1';
 import {personKey,reviewAuthors} from './review-identity.js';
 import {chileToday, lifeStatus} from './life-engine.js';
-import {mountPools} from './piscinas.js?v=20261214-6';
-import {mountNsc} from './nsc-proceso.js?v=20261214-6';
-import {mountCongelado} from './congelado.js?v=20261214-6';
-import {initVozGlobal} from './voz.js?v=20261214-6';
-import {compartirWhatsApp} from './compartir.js?v=20261214-6';
-import {turnoHtml,bindTurno} from './turno.js?v=20261214-6';
+import {mountPools} from './piscinas.js?v=20261214-8';
+import {mountNsc} from './nsc-proceso.js?v=20261214-8';
+import {mountCongelado} from './congelado.js?v=20261214-8';
+import {initVozGlobal} from './voz.js?v=20261214-8';
+import {compartirWhatsApp} from './compartir.js?v=20261214-8';
+import {turnoHtml,bindTurno} from './turno.js?v=20261214-8';
 import {resolveAqlInspection, decideAqlInspection, resolveAqlForLetter, recommendInspectionSwitch} from './aql-engine.js';
 import {enqueue, pending, acknowledge, removeJobs} from './sync-store.js';
 import {buildExpertAnswer} from './ai-expert.js';
@@ -260,6 +260,8 @@ async function showApp(u){
  $('#userEmail').textContent=u?.email||'';
  try{updateHeaderInfo()}catch(error){console.error('Cabecera',error)}
  try{setFirebaseState('● Aplicación abierta','ok')}catch(error){console.error('Preparación visual de la aplicación',error)}
+ // 14-12-2026: la portada se llena al entrar, sin esperar el correo ni la sincronización (antes quedaba «Hola» vacío).
+ try{void renderHoy(false);clearInterval(hoyTimer);hoyTimer=setInterval(()=>{if($('#home')?.classList.contains('active-view'))void renderHoy(true)},60000)}catch(error){console.error('Portada',error)}
  loginDiagnostic('APP ENTRY STARTED',{email:u?.email||'unknown',role:currentRole||'none'});
  try{await pools.refresh()}catch(error){console.error('Carga local de piscinas al ingresar',error);setFirebaseState('● Aplicación abierta · Piscinas pendientes','warn',error.message||String(error))}
  try{void pools.sync().catch(error=>console.error('Sincronización de piscinas al ingresar',error))}catch(error){console.error('Inicio de sincronización de piscinas',error)}

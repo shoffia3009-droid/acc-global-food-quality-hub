@@ -1,4 +1,4 @@
-import { vozNumeros, marcarRangos, vozRangos } from './voz.js?v=20261214-6';
+import { vozNumeros, marcarRangos, vozRangos } from './voz.js?v=20261214-8';
 // 11-12-2026 · Proceso Congelado (cereza congelada), en vivo como NSC.
 // Recepción de materia prima (DC-CL-001a), tinas de la línea (RG-CL-079) y producto terminado (RG-CL-078).
 // Eventos solo se agregan en piscinasEventos (modulo:'congelado'); corregir o anular crea un evento nuevo con motivo.
@@ -23,6 +23,7 @@ export const CG_PT = [
   ['aplastado', 'Aplastado y partido', 'Aplast.', 2, 'max', '%'], ['otros', 'Otros daños', 'Otros', 1, 'max', '%']
 ];
 export const CG_CAJA_KG = 13.6;
+export const CG_BRIX_MIN = 18; // Brix mínimo de producto terminado (confirmado por Cristina 14-12-2026)
 /* ── Tinas de la línea (cuaderno de planta + confirmación 11-12-2026) ── */
 export const CG_TINAS = {
   1: { quim: 'peracetico', ppm: [50, 100], ph: [3.0, 6.0], dosis: 'Peracético 1,5 L (refuerzo 500 ml)' },
@@ -83,6 +84,7 @@ export function cgPtEval(a) {
   const fuera = [];
   for (const [k, l, , lim, tipo] of CG_PT) { const v = cgNum(a[k]); if (v === null || !tipo) continue; if (tipo === 'max' ? v > lim : v < lim) fuera.push(k); }
   for (const [k, lim] of [['carozoRem', 3], ['pediceloRem', 5]]) { const v = cgNum(a[k]); if (v !== null && v > lim) fuera.push(k); }
+  { const b = cgNum(a.brix); if (b !== null && b < CG_BRIX_MIN) fuera.push('brix'); }
   return fuera;
 }
 
@@ -94,6 +96,7 @@ export function cgPtCardSvg(head = {}, a = {}, { foto = null, logo = null, font 
   const T = (tx, ty, s, size, { fam = TF, w = 800, fill = INK, anchor = 'start', ls = 0 } = {}) => `<text x="${tx}" y="${ty}" font-family="${fam}" font-weight="${w}" font-size="${size}" fill="${fill}" text-anchor="${anchor}" letter-spacing="${ls}">${s}</text>`;
   const fuera = new Set(cgPtEval(a));
   const items = CG_PT.filter(([, , , lim]) => lim !== null).map(([k, l, , lim, tipo, u]) => ({ k, l: k === 'podridaUn' ? 'Fruta podrida' : k === 'cal20' ? 'Calibre sobre 20 mm' : l, lim, tipo, u, v: cgNum(a[k]) }));
+  if (cgNum(a.brix) !== null) items.unshift({ k: 'brix', l: 'Brix', lim: CG_BRIX_MIN, tipo: 'min', u: '°', v: cgNum(a.brix) });
   for (const [k, l, lim, after] of [['pediceloRem', 'Pedicelo · remuestreo', 5, 'pedicelo'], ['carozoRem', 'Carozo · remuestreo', 3, 'carozo']]) if (cgNum(a[k]) !== null) items.splice(items.findIndex((i) => i.k === after) + 1, 0, { k, l, lim, tipo: 'max', u: 'un', v: cgNum(a[k]) });
   const med = items.filter((i) => i.v !== null), sin = items.filter((i) => i.v === null), malos = med.filter((i) => fuera.has(i.k));
   const parts = []; let y = 0;
@@ -111,7 +114,7 @@ export function cgPtCardSvg(head = {}, a = {}, { foto = null, logo = null, font 
     ${T(sx, sy + 26, ok ? '✔' : String(malos.length), 96, { fam: HF, w: 400, fill: ok ? '#7be0a5' : '#ff6b81', anchor: 'middle' })}${T(sx, sy + 72, ok ? 'EN NORMA' : malos.length === 1 ? 'FUERA DE NORMA' : 'FUERA DE NORMA', 20, { fill: '#fff', anchor: 'middle', ls: 3 })}`);
   y = HH; parts.push(`<rect x="0" y="${y}" width="${W}" height="12" fill="${O}"/>`); y += 12;
   if (malos.length) {
-    parts.push(`<rect x="0" y="${y}" width="${W}" height="104" fill="#b3121c"/>${T(W / 2, y + 66, `${malos.map((i) => i.l.toUpperCase()).join(' · ')} SOBRE EL LÍMITE`, malos.length > 2 ? 28 : 36, { fam: HF, w: 400, fill: '#fff', anchor: 'middle', ls: 1 })}`);
+    parts.push(`<rect x="0" y="${y}" width="${W}" height="104" fill="#b3121c"/>${T(W / 2, y + 66, `${malos.map((i) => i.l.toUpperCase()).join(' · ')} FUERA DE NORMA`, malos.length > 2 ? 28 : 36, { fam: HF, w: 400, fill: '#fff', anchor: 'middle', ls: 1 })}`);
     y += 104;
   }
   y += 44;
@@ -120,11 +123,11 @@ export function cgPtCardSvg(head = {}, a = {}, { foto = null, logo = null, font 
   const cw = (W - 2 * P - 20) / 2, ch = 210;
   med.forEach((i, n) => {
     const cx = P + (n % 2) * (cw + 20), cy = y + Math.floor(n / 2) * (ch + 20), bad = fuera.has(i.k), c = bad ? RED : GREEN;
-    const unit = i.u === 'un' ? ' un' : '%', lim = `${i.tipo === 'min' ? 'mín.' : 'máx.'} ${f1(i.lim)}${unit}`;
-    const scale = i.tipo === 'min' ? 100 : Math.max(i.lim * 2, i.v * 1.1, 1), bw = cw - 64, fill = Math.min(1, i.v / scale), mark = Math.min(1, i.lim / scale);
+    const unit = i.u === 'un' ? ' un' : i.u === '°' ? '°' : '%', lim = `${i.tipo === 'min' ? 'mín.' : 'máx.'} ${f1(i.lim)}${unit}`;
+    const scale = i.k === 'brix' ? 30 : i.tipo === 'min' ? 100 : Math.max(i.lim * 2, i.v * 1.1, 1), bw = cw - 64, fill = Math.min(1, i.v / scale), mark = Math.min(1, i.lim / scale);
     parts.push(`<rect x="${cx}" y="${cy}" width="${cw}" height="${ch}" rx="28" fill="${bad ? 'url(#rg)' : '#fff'}"/>
       ${T(cx + 32, cy + 52, x(i.l).toUpperCase(), 20, { fill: bad ? '#ffe3e7' : '#8a8a8a', ls: 2 })}
-      ${T(cx + 30, cy + 132, `${f1(i.v)}<tspan font-size="44">${i.u === 'un' ? ' un' : '%'}</tspan>`, 84, { fam: HF, w: 400, fill: bad ? '#fff' : INK })}
+      ${T(cx + 30, cy + 132, `${f1(i.v)}<tspan font-size="44">${unit}</tspan>`, 84, { fam: HF, w: 400, fill: bad ? '#fff' : INK })}
       ${T(cx + cw - 32, cy + 128, lim, 24, { fill: bad ? '#fff' : '#8a8a8a', anchor: 'end', w: 700 })}
       <rect x="${cx + 32}" y="${cy + 160}" width="${bw}" height="14" rx="7" fill="${bad ? '#ffffff' : '#eeeeee'}" fill-opacity="${bad ? .3 : 1}"/><rect x="${cx + 32}" y="${cy + 160}" width="${(bw * fill).toFixed(0)}" height="14" rx="7" fill="${bad ? '#fff' : c}"/>
       <rect x="${(cx + 32 + bw * mark - 2).toFixed(0)}" y="${cy + 152}" width="4" height="30" rx="2" fill="${bad ? '#fff' : O}"/>`);
@@ -1087,7 +1090,7 @@ export function mountCongelado(host, api) {
     fbSelect(box, fb.sel, p);
   }
   function update3d(p) {
-    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261214-6'; document.head.appendChild(l); }
+    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261214-8'; document.head.appendChild(l); }
     if (!hasWebGL) {
       const box = q('#cg3d'); box._p = p;
       if (!box.querySelector('#c3sView')) fbMount(box, p);
@@ -1099,8 +1102,8 @@ export function mountCongelado(host, api) {
     v3loading = true;
     const box = q('#cg3d');
     (async () => {
-      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261214-6')).text();
-      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261214-6']) await loadScript(src);
+      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261214-8')).text();
+      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261214-8']) await loadScript(src);
       window.CG3D_MOUNT();
       v3 = true; window.CG3D_LIVE?.(estadosTinas(current()));
     })().catch((e) => {
@@ -1126,7 +1129,7 @@ export function mountCongelado(host, api) {
   async function ensureDia(p) { if (p.virtual) { await push('proceso', p.proceso, { fecha: p.head.fecha }); p.virtual = false; } sel = p.proceso; return p; }
   /** Recepciones del día: mismo registro, enlazadas por la fecha. */
   const recsDia = (p) => recs().filter((r) => (r.fecha || '') === p.head.fecha).sort((a, b) => `${a.hora || ''}${a.at}`.localeCompare(`${b.hora || ''}${b.at}`));
-  const ptLabel = (k) => ({ carozoRem: 'Carozo (remuestreo)', pediceloRem: 'Pedicelo (remuestreo)' })[k] || CG_PT.find((x) => x[0] === k)?.[1] || k;
+  const ptLabel = (k) => ({ brix: 'Brix', carozoRem: 'Carozo (remuestreo)', pediceloRem: 'Pedicelo (remuestreo)' })[k] || CG_PT.find((x) => x[0] === k)?.[1] || k;
   function stepInfo(p) {
     const r = recsDia(p), est = estadosTinas(p), med = Object.keys(est).length, rech = Object.values(est).filter((e) => e.estado === 'bad').length;
     const fuera = p.pt.filter((a) => cgPtEval(a).length).length;
@@ -1211,9 +1214,9 @@ export function mountCongelado(host, api) {
   /** Análisis de producto terminado: último resultado contra los límites de la RG-CL-078. */
   function analisisPt(p) {
     const a = p.pt.at(-1), w = W();
-    const filas = CG_PT.filter(([, , , lim, tipo]) => tipo && lim !== null && lim !== undefined).map(([k, l, , lim, tipo, u]) => {
+    const filas = [['brix', 'Brix', '', CG_BRIX_MIN, 'min', '°'], ...CG_PT].filter(([, , , lim, tipo]) => tipo && lim !== null && lim !== undefined).map(([k, l, , lim, tipo, u]) => {
       const v = a ? cgNum(a[k]) : null, mal = v !== null && (tipo === 'max' ? v > lim : v < lim);
-      return `<div class="cg-an-f ${v === null ? '' : mal ? 'mal' : 'ok'}"><span>${esc(l)}</span><b>${v === null ? '—' : fmt(v) + (u === 'un' ? ' un' : '%')}</b><small>${tipo === 'max' ? 'máx.' : 'mín.'} ${fmt(lim)}${u === 'un' ? ' un' : '%'}</small></div>`;
+      return `<div class="cg-an-f ${v === null ? '' : mal ? 'mal' : 'ok'}"><span>${esc(l)}</span><b>${v === null ? '—' : fmt(v) + (u === 'un' ? ' un' : u === '°' ? '°' : '%')}</b><small>${tipo === 'max' ? 'máx.' : 'mín.'} ${fmt(lim)}${u === 'un' ? ' un' : u === '°' ? '°' : '%'}</small></div>`;
     }).join('');
     return `<section class="cg-an"><div class="cg-an-h"><div><b>Análisis de producto terminado</b><span>${a ? `último a las ${esc(hhmm(a.hora))} · línea ${esc(a.linea ?? '—')} · ${p.pt.length} hoy` : 'aún no hay análisis hoy'}</span></div><div class="cg-an-bs">${a ? `<button type="button" class="cg-an-wa" data-wa="pt:${esc(a.id)}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.1.1.6-.1 1.2z"/></svg>WhatsApp + imagen</button>` : ''}${w ? '<button type="button" class="cg-an-b" data-ptadd>Registrar análisis</button>' : ''}</div></div><div class="cg-an-g">${filas}</div></section>`;
   }
