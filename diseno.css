@@ -404,3 +404,5 @@ html body #congelado #cgSubir{min-height:48px!important;padding:0 18px!important
 .nx-imgprev img{width:100%;display:block}
 .nx-imgacts{display:flex;flex-wrap:wrap;gap:8px}.nx-imgacts .nx-btn{flex:1 1 140px;min-height:48px}
 .nx-imgacts .nx-wa{background:#1FA855!important;color:#fff!important;border:0!important}
+.qh-update-bar{position:fixed!important;left:50%!important;transform:translateX(-50%);top:12px!important;bottom:auto!important;z-index:3000!important;display:flex;gap:12px;align-items:center;padding:10px 12px 10px 18px;border-radius:16px;background:#17181A!important;color:#fff!important;box-shadow:0 12px 30px rgba(0,0,0,.3);font-family:"Archivo",system-ui,sans-serif}
+.qh-update-bar button{min-height:44px;padding:0 16px;border:0;border-radius:12px;background:#F26522!important;color:#fff!important;font-weight:750}
