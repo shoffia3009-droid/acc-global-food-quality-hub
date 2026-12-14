@@ -390,3 +390,5 @@ html body #congelado .cg-an-wa{min-height:48px!important;padding:0 16px!importan
 /* frase del carrusel: discreta, no tapa la foto */
 #appView#appView#appView #home.qp3 .q4-phrase{font-size:clamp(19px,1.7vw,26px)!important;font-weight:700!important;line-height:1.15!important;max-width:30ch!important}
 @media (max-width:759px){#appView#appView#appView #home.qp3 .q4-phrase{font-size:18px!important;margin-bottom:10px!important}}
+/* sin frases en el carrusel (pedido de Cristina 14-12) */
+#appView#appView#appView #home.qp3 .q4-phrase{display:none!important}
