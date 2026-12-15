@@ -1,4 +1,4 @@
-import { vozNumeros, marcarRangos, vozRangos } from './voz.js?v=20261215-4';
+import { vozNumeros, marcarRangos, vozRangos } from './voz.js?v=20261215-5';
 // 11-12-2026 · Proceso Congelado (cereza congelada), en vivo como NSC.
 // Recepción de materia prima (DC-CL-001a), tinas de la línea (RG-CL-079) y producto terminado (RG-CL-078).
 // Eventos solo se agregan en piscinasEventos (modulo:'congelado'); corregir o anular crea un evento nuevo con motivo.
@@ -199,7 +199,7 @@ function cgCardKit({ foto, logo, font, kicker, t1, t2, sub, pill = '❄  CEREZA 
     vacio(txt) { parts.push(`<rect x="${P}" y="${y}" width="${W - 2 * P}" height="84" rx="22" fill="#ececec"/>${T(P + 30, y + 53, txt, 26, { fill: '#777', w: 600 })}`); y += 94; },
     fin(registro, nota) {
       if (nota) { parts.push(T(P, y + 40, nota, 20, { fill: '#8a8a8a', w: 600 })); y += 60; } else y += 30;
-      parts.push(`<rect x="0" y="${y}" width="${W}" height="110" fill="${INK}"/><rect x="0" y="${y}" width="${W}" height="6" fill="${O}"/>${T(P, y + 66, registro, 24, { fill: '#bdbdbd', w: 600 })}${T(W - P, y + 66, 'ACC GLOBAL FOOD · CALIDAD', 24, { fill: O, anchor: 'end', ls: 3 })}`);
+      parts.push(`<rect x="0" y="${y}" width="${W}" height="110" fill="${INK}"/><rect x="0" y="${y}" width="${W}" height="6" fill="${O}"/>${T(P, y + 50, registro.length > 62 ? registro.slice(0, 60) + '…' : registro, 22, { fill: '#bdbdbd', w: 600 })}${T(P, y + 88, 'ACC GLOBAL FOOD · CALIDAD', 22, { fill: O, ls: 3 })}`);
       const H = y + 110;
       return { w: W, h: H, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${font ? `<style>@font-face{font-family:AntonCard;src:url(${font}) format('woff')}</style>` : ''}<defs>
         <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".3"/><stop offset=".35" stop-color="#000" stop-opacity="0"/><stop offset=".62" stop-color="#000" stop-opacity=".45"/><stop offset="1" stop-color="#000" stop-opacity=".93"/></linearGradient>
@@ -237,18 +237,18 @@ export function cgDiaCardSvg(p, { foto = null, logo = null, font = null, recs = 
   if (hay) k.banda(nMal ? [ptMal.length ? `${ptMal.length} PT` : '', tinMal.length ? `${tinMal.length} TINA(S)` : '', caroMal.length ? `${caroMal.length} DESCAROZADORA(S)` : ''].filter(Boolean).join(' · ') + ' FUERA DE NORMA' : 'TODO EL DÍA DENTRO DE NORMA', nMal > 0);
   if (recs.length) { k.sec('RECEPCIONES', `${recs.length} camión(es)`); k.tabla(['HORA', 'PRODUCTOR', '°BRIX', 'GERENCIA'], recs.map((r) => { const R = recResumen(r); return [hhmm(r.hora), esc(r.productor || '—'), [R.brix === null ? '—' : fmt(R.brix), R.gerencia], r.decision ? (r.decision.decision === 'aprobado' ? 'Aprobada' : 'Rechazada') : R.gerencia ? ['Pendiente', true] : '—']; }), { anchos: [150, 420, 170, 232] }); }
   k.sec('TINAS', `${p.tinas.length} mediciones`);
-  if (p.tinas.length) k.tabla(['TINA', 'QUÍMICO', 'CONCENTRACIÓN', 'PH', 'HORA', 'ESTADO'], tf.map((f) => f.fila), { anchos: [170, 190, 220, 120, 120, 152], malo: (r) => tf[r].ev.ok === false }); else k.vacio('Sin mediciones de tinas este día.');
+  if (p.tinas.length) k.tabla(['TINA', 'QUÍMICO', 'CONCENTRACIÓN', 'PH', 'HORA', 'ESTADO'], tf.map((f) => f.fila), { anchos: [170, 190, 220, 120, 120, 152] }); else k.vacio('Sin mediciones de tinas este día.');
   if ((p.desc || []).length || (p.despal || []).length) {
     const des = [...(p.desc || [])].sort((a, b) => String(a.hora || '').localeCompare(String(b.hora || '')));
     k.sec('DESCAROZADORAS', `${des.length} control(es)`);
-    if (des.length) k.tabla(['HORA', 'LÍNEA', 'ESTADO', 'CON CAR.', 'TROZO', 'IMPUR.', 'M. EXTR.'], des.map((r) => { const n = (key) => cgNum(r[key]) ?? 0; return [hhmm(r.hora), 'D' + esc(r.linea ?? '—'), [r.estado === 'no' ? '✘' : '✔', r.estado === 'no'], [fmt(n('conCarozo')) + '%', n('conCarozo') > 0], [fmt(n('trozo')) + '%', n('trozo') > 0], [fmt(n('impurezas')), n('impurezas') > 0], [fmt(n('materia')), n('materia') > 0]]; }), { anchos: [130, 120, 120, 150, 140, 140, 172], malo: (r) => descEval(des[r]).length > 0 });
+    if (des.length) k.tabla(['HORA', 'LÍNEA', 'ESTADO', 'CON CAR.', 'TROZO', 'IMPUR.', 'M. EXTR.'], des.map((r) => { const n = (key) => cgNum(r[key]) ?? 0; return [hhmm(r.hora), 'D' + esc(r.linea ?? '—'), [r.estado === 'no' ? '✘' : '✔', r.estado === 'no'], [fmt(n('conCarozo')) + '%', n('conCarozo') > 0], [fmt(n('trozo')) + '%', n('trozo') > 0], [fmt(n('impurezas')), n('impurezas') > 0], [fmt(n('materia')), n('materia') > 0]]; }), { anchos: [130, 120, 120, 150, 140, 140, 172] });
     if ((p.despal || []).length) { k.sec('DESPALILLADORA', `${p.despal.length} control(es)`); k.tabla(['HORA', 'LÍNEA', 'CON PEDICELO', 'SIN PEDICELO'], [...p.despal].sort((a, b) => String(a.hora || '').localeCompare(String(b.hora || ''))).map((r) => [hhmm(r.hora), esc(r.linea ?? '—'), fmt(cgNum(r.conPedicelo) ?? 0) + '%', fmt(cgNum(r.sinPedicelo) ?? 0) + '%']), { anchos: [200, 200, 286, 286] }); }
   } else k.sec('DESCAROZADORAS', `${p.carozos.length} revisión(es)`);
   if ((p.desc || []).length || (p.despal || []).length) {} else if (p.carozos.length) k.tabla(['HORA', ...DESC_CARD.map((n) => 'D' + n), 'TOTAL'], [...p.carozos].sort((a, b) => String(a.hora || '').localeCompare(String(b.hora || ''))).map((r) => { const vs = DESC_CARD.map((n) => cgNum(r['d' + n])); const t = vs.reduce((s, v) => s + (v ?? 0), 0); return [hhmm(r.hora), ...vs.map((v) => [v === null ? '—' : fmt(v), (v ?? 0) > 0]), [fmt(t), t > 0]]; }), { anchos: [160, 118, 118, 118, 118, 118, 222], malo: (r) => false }); else k.vacio('Sin revisiones de carozo este día.');
   k.sec('PRODUCTO TERMINADO', `${p.pt.length} análisis`);
   if (p.pt.length) { const filas = [...p.pt].sort((a, b) => String(a.hora || '').localeCompare(String(b.hora || '')));
     k.tabla(['HORA', 'LÍNEA', '°BRIX', '>20 MM', 'PEDIC.', 'CAROZO', 'APLAST.', 'ESTADO'], filas.map((a) => { const f = new Set(cgPtEval(a)); const c = (key, txt) => [txt, f.has(key)]; const n = (key, d = 1) => cgNum(a[key]) === null ? '—' : fmt(cgNum(a[key]), d);
-      return [hhmm(a.hora), esc(a.linea ?? '—'), c('brix', n('brix')), c('cal20', n('cal20') + (cgNum(a.cal20) === null ? '' : '%')), c('pedicelo', n('pedicelo', 0)), c('carozo', n('carozo', 0)), c('aplastado', n('aplastado') + (cgNum(a.aplastado) === null ? '' : '%')), [f.size ? `${f.size} fuera` : 'En norma', f.size > 0]]; }), { anchos: [110, 100, 110, 130, 110, 120, 130, 162], malo: (r) => cgPtEval(filas[r]).length > 0 }); }
+      return [hhmm(a.hora), esc(a.linea ?? '—'), c('brix', n('brix')), c('cal20', n('cal20') + (cgNum(a.cal20) === null ? '' : '%')), c('pedicelo', n('pedicelo', 0)), c('carozo', n('carozo', 0)), c('aplastado', n('aplastado') + (cgNum(a.aplastado) === null ? '' : '%')), [f.size ? 'Fuera de norma' : 'En norma', f.size > 0]]; }), { anchos: [100, 90, 100, 120, 100, 110, 120, 232] }); }
   else k.vacio('Sin análisis de producto terminado este día.');
   return k.fin(`Registraron: ${esc(quien([...recs, ...p.tinas, ...p.carozos, ...(p.desc || []), ...(p.despal || []), ...p.pt]))}`, `Brix mín. ${CG_BRIX_MIN}° · límites RG-CL-078 · pedicelo, carozo y fruta podrida en muestra de 13,2 kg`);
 }
@@ -1206,7 +1206,7 @@ export function mountCongelado(host, api) {
     fbSelect(box, fb.sel, p);
   }
   function update3d(p) {
-    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261215-4'; document.head.appendChild(l); }
+    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261215-5'; document.head.appendChild(l); }
     if (!hasWebGL) {
       const box = q('#cg3d'); box._p = p;
       if (!box.querySelector('#c3sView')) fbMount(box, p);
@@ -1218,8 +1218,8 @@ export function mountCongelado(host, api) {
     v3loading = true;
     const box = q('#cg3d');
     (async () => {
-      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261215-4')).text();
-      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261215-4']) await loadScript(src);
+      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261215-5')).text();
+      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261215-5']) await loadScript(src);
       window.CG3D_MOUNT();
       v3 = true; window.CG3D_LIVE?.(estadosTinas(current()));
     })().catch((e) => {
