@@ -1,4 +1,4 @@
-import { turnoHtml, bindTurno } from './turno.js?v=20261214-8';
+import { turnoHtml, bindTurno } from './turno.js?v=20261215-1';
 const escape = (s) =>
   String(s ?? "").replace(
     /[&<>"']/g,
