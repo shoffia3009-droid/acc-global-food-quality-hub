@@ -167,7 +167,8 @@ function cgCardKit({ foto, logo, font, kicker, t1, t2, sub, pill = '❄  CEREZA 
   parts.push(`<rect width="${W}" height="${HH}" fill="url(#shade)"/>`);
   parts.push(logo ? `<image href="${logo}" x="${P}" y="46" height="64" width="260" preserveAspectRatio="xMinYMid meet"/>` : T(P, 92, 'ACC Global Food', 36, { fill: '#fff' }));
   parts.push(`<rect x="${W - P - 380}" y="50" width="380" height="58" rx="29" fill="#0b1d2a" fill-opacity=".72" stroke="#bfe8ff" stroke-opacity=".7" stroke-width="2"/>${T(W - P - 190, 89, pill, 23, { fill: '#dff4ff', anchor: 'middle', ls: 3 })}`);
-  parts.push(`<rect x="${P}" y="${HH - 372}" width="10" height="44" fill="${O}"/>${T(P + 26, HH - 338, kicker, 34, { fill: '#fff', ls: 6 })}
+  const ky = t1 ? HH - 372 : HH - 262;
+  parts.push(`<rect x="${P}" y="${ky}" width="10" height="44" fill="${O}"/>${T(P + 26, ky + 34, kicker, 34, { fill: '#fff', ls: 6 })}
     ${T(P - 4, HH - 210, t1, 120, { fam: HF, w: 400, fill: '#fff' })}${T(P - 4, HH - 100, t2, 120, { fam: HF, w: 400, fill: O })}${T(P, HH - 40, sub, 34, { fill: '#e8e8e8', ls: 1 })}`);
   if (sello) { const sx = W - P - 150, sy = HH - 230, ok = sello.ok;
     parts.push(`<circle cx="${sx}" cy="${sy}" r="150" fill="#0d0d0d" fill-opacity=".62"/><circle cx="${sx}" cy="${sy}" r="122" fill="none" stroke="${ok === null ? '#9aa0a6' : ok ? GREEN : RED}" stroke-width="14"/>
@@ -209,7 +210,7 @@ const tinaFila = (n, m) => {
 /** Tarjeta de las tinas del día: última medición de cada tina contra sus parámetros. */
 export function cgTinasCardSvg(head = {}, tinas = [], { foto = null, logo = null, font = null } = {}) {
   const u = ultimaPorTina(tinas), filas = Object.keys(CG_TINAS).map((n) => tinaFila(n, u[n])), malas = filas.filter((f) => f.ev.ok === false), medidas = filas.filter((f) => f.ev.ok !== null);
-  const k = cgCardKit({ foto, logo, font, kicker: 'CONTROL DE PROCESO', t1: 'TINAS', t2: 'LAVADO', sub: [dmy(head.fecha), head.cliente].filter(Boolean).map(esc).join('  ·  '), sello: { ok: medidas.length ? !malas.length : null, n: malas.length } });
+  const k = cgCardKit({ foto, logo, font, kicker: 'CONTROL DE PROCESO', t1: '', t2: 'TINAS', sub: [dmy(head.fecha), head.cliente].filter(Boolean).map(esc).join('  ·  '), sello: { ok: medidas.length ? !malas.length : null, n: malas.length } });
   if (medidas.length) k.banda(malas.length ? `${malas.map((f) => f.fila[0].toUpperCase()).join(' · ')} FUERA DE RANGO` : 'TODAS LAS TINAS MEDIDAS EN RANGO', malas.length > 0);
   k.sec('ÚLTIMA MEDICIÓN POR TINA', `${tinas.length} mediciones hoy`);
   k.tabla(['TINA', 'QUÍMICO', 'CONCENTRACIÓN', 'PH', 'HORA', 'ESTADO'], filas.map((f) => f.fila), { anchos: [170, 190, 220, 120, 120, 152], malo: (r) => filas[r].ev.ok === false });
