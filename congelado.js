@@ -1,4 +1,4 @@
-import { vozNumeros, marcarRangos, vozRangos } from './voz.js?v=20261215-5';
+import { vozNumeros, marcarRangos, vozRangos } from './voz.js?v=20261215-6';
 // 11-12-2026 · Proceso Congelado (cereza congelada), en vivo como NSC.
 // Recepción de materia prima (DC-CL-001a), tinas de la línea (RG-CL-079) y producto terminado (RG-CL-078).
 // Eventos solo se agregan en piscinasEventos (modulo:'congelado'); corregir o anular crea un evento nuevo con motivo.
@@ -238,17 +238,27 @@ export function cgDiaCardSvg(p, { foto = null, logo = null, font = null, recs = 
   if (recs.length) { k.sec('RECEPCIONES', `${recs.length} camión(es)`); k.tabla(['HORA', 'PRODUCTOR', '°BRIX', 'GERENCIA'], recs.map((r) => { const R = recResumen(r); return [hhmm(r.hora), esc(r.productor || '—'), [R.brix === null ? '—' : fmt(R.brix), R.gerencia], r.decision ? (r.decision.decision === 'aprobado' ? 'Aprobada' : 'Rechazada') : R.gerencia ? ['Pendiente', true] : '—']; }), { anchos: [150, 420, 170, 232] }); }
   k.sec('TINAS', `${p.tinas.length} mediciones`);
   if (p.tinas.length) k.tabla(['TINA', 'QUÍMICO', 'CONCENTRACIÓN', 'PH', 'HORA', 'ESTADO'], tf.map((f) => f.fila), { anchos: [170, 190, 220, 120, 120, 152] }); else k.vacio('Sin mediciones de tinas este día.');
+  // 15-12-2026: el resumen del día va en promedios (pedido de Cristina); el detalle hora a hora queda en cada imagen del proceso.
+  const prom = (rows, key) => { const v = rows.map((r) => cgNum(r[key])).filter((x) => x !== null); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; };
+  const suma = (rows, key) => rows.reduce((s, r) => s + (cgNum(r[key]) ?? 0), 0);
   if ((p.desc || []).length || (p.despal || []).length) {
-    const des = [...(p.desc || [])].sort((a, b) => String(a.hora || '').localeCompare(String(b.hora || '')));
-    k.sec('DESCAROZADORAS', `${des.length} control(es)`);
-    if (des.length) k.tabla(['HORA', 'LÍNEA', 'ESTADO', 'CON CAR.', 'TROZO', 'IMPUR.', 'M. EXTR.'], des.map((r) => { const n = (key) => cgNum(r[key]) ?? 0; return [hhmm(r.hora), 'D' + esc(r.linea ?? '—'), [r.estado === 'no' ? '✘' : '✔', r.estado === 'no'], [fmt(n('conCarozo')) + '%', n('conCarozo') > 0], [fmt(n('trozo')) + '%', n('trozo') > 0], [fmt(n('impurezas')), n('impurezas') > 0], [fmt(n('materia')), n('materia') > 0]]; }), { anchos: [130, 120, 120, 150, 140, 140, 172] });
-    if ((p.despal || []).length) { k.sec('DESPALILLADORA', `${p.despal.length} control(es)`); k.tabla(['HORA', 'LÍNEA', 'CON PEDICELO', 'SIN PEDICELO'], [...p.despal].sort((a, b) => String(a.hora || '').localeCompare(String(b.hora || ''))).map((r) => [hhmm(r.hora), esc(r.linea ?? '—'), fmt(cgNum(r.conPedicelo) ?? 0) + '%', fmt(cgNum(r.sinPedicelo) ?? 0) + '%']), { anchos: [200, 200, 286, 286] }); }
-  } else k.sec('DESCAROZADORAS', `${p.carozos.length} revisión(es)`);
-  if ((p.desc || []).length || (p.despal || []).length) {} else if (p.carozos.length) k.tabla(['HORA', ...DESC_CARD.map((n) => 'D' + n), 'TOTAL'], [...p.carozos].sort((a, b) => String(a.hora || '').localeCompare(String(b.hora || ''))).map((r) => { const vs = DESC_CARD.map((n) => cgNum(r['d' + n])); const t = vs.reduce((s, v) => s + (v ?? 0), 0); return [hhmm(r.hora), ...vs.map((v) => [v === null ? '—' : fmt(v), (v ?? 0) > 0]), [fmt(t), t > 0]]; }), { anchos: [160, 118, 118, 118, 118, 118, 222], malo: (r) => false }); else k.vacio('Sin revisiones de carozo este día.');
-  k.sec('PRODUCTO TERMINADO', `${p.pt.length} análisis`);
-  if (p.pt.length) { const filas = [...p.pt].sort((a, b) => String(a.hora || '').localeCompare(String(b.hora || '')));
-    k.tabla(['HORA', 'LÍNEA', '°BRIX', '>20 MM', 'PEDIC.', 'CAROZO', 'APLAST.', 'ESTADO'], filas.map((a) => { const f = new Set(cgPtEval(a)); const c = (key, txt) => [txt, f.has(key)]; const n = (key, d = 1) => cgNum(a[key]) === null ? '—' : fmt(cgNum(a[key]), d);
-      return [hhmm(a.hora), esc(a.linea ?? '—'), c('brix', n('brix')), c('cal20', n('cal20') + (cgNum(a.cal20) === null ? '' : '%')), c('pedicelo', n('pedicelo', 0)), c('carozo', n('carozo', 0)), c('aplastado', n('aplastado') + (cgNum(a.aplastado) === null ? '' : '%')), [f.size ? 'Fuera de norma' : 'En norma', f.size > 0]]; }), { anchos: [100, 90, 100, 120, 100, 110, 120, 232] }); }
+    const des = p.desc || [];
+    k.sec('DESCAROZADORAS · PROMEDIO', `${des.length} control(es)`);
+    if (des.length) { const filas = DESC_CARD.map((n) => des.filter((r) => String(r.linea) === String(n))).map((rs, i) => [rs, i + 1]).filter(([rs]) => rs.length);
+      k.tabla(['LÍNEA', 'CONTROLES', 'CON CAROZO', 'TROZO', 'IMPUREZAS', 'M. EXTRAÑA', 'ESTADO'], filas.map(([rs, n]) => { const cc = prom(rs, 'conCarozo') ?? 0, tz = prom(rs, 'trozo') ?? 0, im = suma(rs, 'impurezas'), me = suma(rs, 'materia'), mal = rs.some((r) => descEval(r).length);
+        return ['D' + n, String(rs.length), [fmt(cc) + '%', cc > 0], [fmt(tz) + '%', tz > 0], [fmt(im), im > 0], [fmt(me), me > 0], [mal ? 'Fuera de norma' : 'En norma', mal]]; }), { anchos: [110, 140, 150, 110, 140, 150, 172] }); }
+    if ((p.despal || []).length) { const lineas = [...new Set(p.despal.map((r) => String(r.linea ?? '—')))].sort();
+      k.sec('DESPALILLADORA · PROMEDIO', `${p.despal.length} control(es)`);
+      k.tabla(['LÍNEA', 'CONTROLES', 'CON PEDICELO', 'SIN PEDICELO'], lineas.map((l) => { const rs = p.despal.filter((r) => String(r.linea ?? '—') === l); return [esc(l), String(rs.length), fmt(prom(rs, 'conPedicelo') ?? 0) + '%', fmt(prom(rs, 'sinPedicelo') ?? 0) + '%']; }), { anchos: [200, 200, 286, 286] }); }
+  } else if (p.carozos.length) { k.sec('DESCAROZADORAS · TOTAL', `${p.carozos.length} revisión(es)`); k.tabla(DESC_CARD.map((n) => 'D' + n), [DESC_CARD.map((n) => { const t = suma(p.carozos, 'd' + n); return [fmt(t), t > 0]; })]); }
+  k.sec('PRODUCTO TERMINADO · PROMEDIO', `${p.pt.length} análisis · ${ptMal.length} fuera de norma`);
+  if (p.pt.length) {
+    const params = [['brix', 'Brix', CG_BRIX_MIN, 'min', '°'], ...CG_PT.filter(([, , , lim, tipo]) => tipo && lim !== null && lim !== undefined).map(([key, l, , lim, tipo, u]) => [key, l, lim, tipo, u])];
+    const un = (u) => (u === 'un' ? ' un' : u === '°' ? '°' : '%');
+    const filas = params.map(([key, l, lim, tipo, u]) => { const v = prom(p.pt, key); if (v === null) return null; const mal = tipo === 'max' ? v > lim : v < lim, nF = p.pt.filter((a) => cgPtEval(a).includes(key)).length;
+      return [esc(l), [fmt(v) + un(u), mal], `${tipo === 'max' ? 'máx.' : 'mín.'} ${fmt(lim)}${un(u)}`, nF ? `${nF} de ${p.pt.length}` : '—', [mal ? 'Fuera de norma' : 'En norma', mal]]; }).filter(Boolean);
+    k.tabla(['PARÁMETRO', 'PROMEDIO', 'LÍMITE', 'ANÁLISIS FUERA', 'ESTADO'], filas, { anchos: [270, 140, 160, 170, 232] });
+  }
   else k.vacio('Sin análisis de producto terminado este día.');
   return k.fin(`Registraron: ${esc(quien([...recs, ...p.tinas, ...p.carozos, ...(p.desc || []), ...(p.despal || []), ...p.pt]))}`, `Brix mín. ${CG_BRIX_MIN}° · límites RG-CL-078 · pedicelo, carozo y fruta podrida en muestra de 13,2 kg`);
 }
@@ -1206,7 +1216,7 @@ export function mountCongelado(host, api) {
     fbSelect(box, fb.sel, p);
   }
   function update3d(p) {
-    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261215-5'; document.head.appendChild(l); }
+    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261215-6'; document.head.appendChild(l); }
     if (!hasWebGL) {
       const box = q('#cg3d'); box._p = p;
       if (!box.querySelector('#c3sView')) fbMount(box, p);
@@ -1218,8 +1228,8 @@ export function mountCongelado(host, api) {
     v3loading = true;
     const box = q('#cg3d');
     (async () => {
-      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261215-5')).text();
-      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261215-5']) await loadScript(src);
+      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261215-6')).text();
+      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261215-6']) await loadScript(src);
       window.CG3D_MOUNT();
       v3 = true; window.CG3D_LIVE?.(estadosTinas(current()));
     })().catch((e) => {
