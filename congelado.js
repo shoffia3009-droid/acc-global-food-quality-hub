@@ -1,4 +1,4 @@
-import { vozNumeros, marcarRangos, vozRangos } from './voz.js?v=20261215-1';
+import { vozNumeros, marcarRangos, vozRangos } from './voz.js?v=20261215-2';
 // 11-12-2026 · Proceso Congelado (cereza congelada), en vivo como NSC.
 // Recepción de materia prima (DC-CL-001a), tinas de la línea (RG-CL-079) y producto terminado (RG-CL-078).
 // Eventos solo se agregan en piscinasEventos (modulo:'congelado'); corregir o anular crea un evento nuevo con motivo.
@@ -45,6 +45,15 @@ const hhmm = (v) => { const m = String(v || '').match(/(\d{1,2})[:.h](\d{2})/); 
 const dmy = (d) => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : String(d || ''); };
 
 /** Evalúa una medición de tina: devuelve { ok, motivos[] }. */
+/** RG-CL-075 · descarozadora: qué quedó fuera (carozo, trozo, impurezas, materia extraña o estado no conforme). */
+export function descEval(r = {}) {
+  const f = [];
+  if ((cgNum(r.conCarozo) ?? 0) > 0) f.push('con carozo'); if ((cgNum(r.trozo) ?? 0) > 0) f.push('trozo de carozo');
+  if ((cgNum(r.impurezas) ?? 0) > 0) f.push('impurezas'); if ((cgNum(r.materia) ?? 0) > 0) f.push('materia extraña');
+  if (r.estado === 'no') f.push('estado no conforme');
+  return f;
+}
+export const descMal = (p) => (p.desc || []).filter((r) => descEval(r).length);
 export function cgTinaEval(m) {
   const t = CG_TINAS[m.tina]; const motivos = [];
   if (!t) return { ok: null, motivos };
@@ -169,7 +178,7 @@ function cgCardKit({ foto, logo, font, kicker, t1, t2, sub, pill = '❄  CEREZA 
   parts.push(`<rect x="${W - P - 380}" y="50" width="380" height="58" rx="29" fill="#0b1d2a" fill-opacity=".72" stroke="#bfe8ff" stroke-opacity=".7" stroke-width="2"/>${T(W - P - 190, 89, pill, 23, { fill: '#dff4ff', anchor: 'middle', ls: 3 })}`);
   const ky = t1 ? HH - 372 : HH - 262;
   parts.push(`<rect x="${P}" y="${ky}" width="10" height="44" fill="${O}"/>${T(P + 26, ky + 34, kicker, 34, { fill: '#fff', ls: 6 })}
-    ${T(P - 4, HH - 210, t1, 120, { fam: HF, w: 400, fill: '#fff' })}${T(P - 4, HH - 100, t2, 120, { fam: HF, w: 400, fill: O })}${T(P, HH - 40, sub, 34, { fill: '#e8e8e8', ls: 1 })}`);
+    ${T(P - 4, HH - 210, t1, Math.max(t1.length, t2.length) > 10 ? 94 : 120, { fam: HF, w: 400, fill: '#fff' })}${T(P - 4, HH - 100, t2, Math.max(t1.length, t2.length) > 10 ? 94 : 120, { fam: HF, w: 400, fill: O })}${T(P, HH - 40, sub, 34, { fill: '#e8e8e8', ls: 1 })}`);
   if (sello) { const sx = W - P - 150, sy = HH - 230, ok = sello.ok;
     parts.push(`<circle cx="${sx}" cy="${sy}" r="150" fill="#0d0d0d" fill-opacity=".62"/><circle cx="${sx}" cy="${sy}" r="122" fill="none" stroke="${ok === null ? '#9aa0a6' : ok ? GREEN : RED}" stroke-width="14"/>
       ${T(sx, sy + 26, ok === null ? '—' : ok ? '✔' : String(sello.n), 96, { fam: HF, w: 400, fill: ok === null ? '#ddd' : ok ? '#7be0a5' : '#ff6b81', anchor: 'middle' })}${T(sx, sy + 72, ok === null ? 'SIN DATOS' : ok ? 'EN NORMA' : 'FUERA DE NORMA', 20, { fill: '#fff', anchor: 'middle', ls: 3 })}`); }
@@ -222,23 +231,44 @@ export function cgTinasCardSvg(head = {}, tinas = [], { foto = null, logo = null
 export function cgDiaCardSvg(p, { foto = null, logo = null, font = null, recs = [] } = {}) {
   const h = p.head || {}, u = ultimaPorTina(p.tinas), tf = Object.keys(CG_TINAS).map((n) => tinaFila(n, u[n]));
   const ptMal = p.pt.filter((a) => cgPtEval(a).length), tinMal = tf.filter((f) => f.ev.ok === false);
-  const caroMal = p.carozos.filter((r) => DESC_CARD.some((n) => (cgNum(r['d' + n]) ?? 0) > 0));
-  const nMal = ptMal.length + tinMal.length + caroMal.length, hay = p.pt.length + p.tinas.length + p.carozos.length + recs.length;
+  const caroMal = [...p.carozos.filter((r) => DESC_CARD.some((n) => (cgNum(r['d' + n]) ?? 0) > 0)), ...descMal(p)];
+  const nMal = ptMal.length + tinMal.length + caroMal.length, hay = p.pt.length + p.tinas.length + p.carozos.length + (p.desc || []).length + (p.despal || []).length + recs.length;
   const k = cgCardKit({ foto, logo, font, kicker: 'CONTROL DE PROCESO', t1: 'RESUMEN', t2: 'DEL DÍA', sub: [dmy(h.fecha), h.cliente, h.loteCliente ? 'lote ' + h.loteCliente : ''].filter(Boolean).map(esc).join('  ·  '), sello: { ok: hay ? !nMal : null, n: nMal } });
-  if (hay) k.banda(nMal ? [ptMal.length ? `${ptMal.length} PT` : '', tinMal.length ? `${tinMal.length} TINA(S)` : '', caroMal.length ? `${caroMal.length} REVISIÓN(ES) CON CAROZO` : ''].filter(Boolean).join(' · ') + ' FUERA DE NORMA' : 'TODO EL DÍA DENTRO DE NORMA', nMal > 0);
+  if (hay) k.banda(nMal ? [ptMal.length ? `${ptMal.length} PT` : '', tinMal.length ? `${tinMal.length} TINA(S)` : '', caroMal.length ? `${caroMal.length} DESCAROZADORA(S)` : ''].filter(Boolean).join(' · ') + ' FUERA DE NORMA' : 'TODO EL DÍA DENTRO DE NORMA', nMal > 0);
   if (recs.length) { k.sec('RECEPCIONES', `${recs.length} camión(es)`); k.tabla(['HORA', 'PRODUCTOR', '°BRIX', 'GERENCIA'], recs.map((r) => { const R = recResumen(r); return [hhmm(r.hora), esc(r.productor || '—'), [R.brix === null ? '—' : fmt(R.brix), R.gerencia], r.decision ? (r.decision.decision === 'aprobado' ? 'Aprobada' : 'Rechazada') : R.gerencia ? ['Pendiente', true] : '—']; }), { anchos: [150, 420, 170, 232] }); }
   k.sec('TINAS', `${p.tinas.length} mediciones`);
   if (p.tinas.length) k.tabla(['TINA', 'QUÍMICO', 'CONCENTRACIÓN', 'PH', 'HORA', 'ESTADO'], tf.map((f) => f.fila), { anchos: [170, 190, 220, 120, 120, 152], malo: (r) => tf[r].ev.ok === false }); else k.vacio('Sin mediciones de tinas este día.');
-  k.sec('DESCAROZADORAS', `${p.carozos.length} revisión(es)`);
-  if (p.carozos.length) k.tabla(['HORA', ...DESC_CARD.map((n) => 'D' + n), 'TOTAL'], [...p.carozos].sort((a, b) => String(a.hora || '').localeCompare(String(b.hora || ''))).map((r) => { const vs = DESC_CARD.map((n) => cgNum(r['d' + n])); const t = vs.reduce((s, v) => s + (v ?? 0), 0); return [hhmm(r.hora), ...vs.map((v) => [v === null ? '—' : fmt(v), (v ?? 0) > 0]), [fmt(t), t > 0]]; }), { anchos: [160, 118, 118, 118, 118, 118, 222], malo: (r) => false }); else k.vacio('Sin revisiones de carozo este día.');
+  if ((p.desc || []).length || (p.despal || []).length) {
+    const des = [...(p.desc || [])].sort((a, b) => String(a.hora || '').localeCompare(String(b.hora || '')));
+    k.sec('DESCAROZADORAS', `${des.length} control(es)`);
+    if (des.length) k.tabla(['HORA', 'LÍNEA', 'ESTADO', 'CON CAR.', 'TROZO', 'IMPUR.', 'M. EXTR.'], des.map((r) => { const n = (key) => cgNum(r[key]) ?? 0; return [hhmm(r.hora), 'D' + esc(r.linea ?? '—'), [r.estado === 'no' ? '✘' : '✔', r.estado === 'no'], [fmt(n('conCarozo')) + '%', n('conCarozo') > 0], [fmt(n('trozo')) + '%', n('trozo') > 0], [fmt(n('impurezas')), n('impurezas') > 0], [fmt(n('materia')), n('materia') > 0]]; }), { anchos: [130, 120, 120, 150, 140, 140, 172], malo: (r) => descEval(des[r]).length > 0 });
+    if ((p.despal || []).length) { k.sec('DESPALILLADORA', `${p.despal.length} control(es)`); k.tabla(['HORA', 'LÍNEA', 'CON PEDICELO', 'SIN PEDICELO'], [...p.despal].sort((a, b) => String(a.hora || '').localeCompare(String(b.hora || ''))).map((r) => [hhmm(r.hora), esc(r.linea ?? '—'), fmt(cgNum(r.conPedicelo) ?? 0) + '%', fmt(cgNum(r.sinPedicelo) ?? 0) + '%']), { anchos: [200, 200, 286, 286] }); }
+  } else k.sec('DESCAROZADORAS', `${p.carozos.length} revisión(es)`);
+  if ((p.desc || []).length || (p.despal || []).length) {} else if (p.carozos.length) k.tabla(['HORA', ...DESC_CARD.map((n) => 'D' + n), 'TOTAL'], [...p.carozos].sort((a, b) => String(a.hora || '').localeCompare(String(b.hora || ''))).map((r) => { const vs = DESC_CARD.map((n) => cgNum(r['d' + n])); const t = vs.reduce((s, v) => s + (v ?? 0), 0); return [hhmm(r.hora), ...vs.map((v) => [v === null ? '—' : fmt(v), (v ?? 0) > 0]), [fmt(t), t > 0]]; }), { anchos: [160, 118, 118, 118, 118, 118, 222], malo: (r) => false }); else k.vacio('Sin revisiones de carozo este día.');
   k.sec('PRODUCTO TERMINADO', `${p.pt.length} análisis`);
   if (p.pt.length) { const filas = [...p.pt].sort((a, b) => String(a.hora || '').localeCompare(String(b.hora || '')));
     k.tabla(['HORA', 'LÍNEA', '°BRIX', '>20 MM', 'PEDIC.', 'CAROZO', 'APLAST.', 'ESTADO'], filas.map((a) => { const f = new Set(cgPtEval(a)); const c = (key, txt) => [txt, f.has(key)]; const n = (key, d = 1) => cgNum(a[key]) === null ? '—' : fmt(cgNum(a[key]), d);
       return [hhmm(a.hora), esc(a.linea ?? '—'), c('brix', n('brix')), c('cal20', n('cal20') + (cgNum(a.cal20) === null ? '' : '%')), c('pedicelo', n('pedicelo', 0)), c('carozo', n('carozo', 0)), c('aplastado', n('aplastado') + (cgNum(a.aplastado) === null ? '' : '%')), [f.size ? `${f.size} fuera` : 'En norma', f.size > 0]]; }), { anchos: [110, 100, 110, 130, 110, 120, 130, 162], malo: (r) => cgPtEval(filas[r]).length > 0 }); }
   else k.vacio('Sin análisis de producto terminado este día.');
-  return k.fin(`Registraron: ${esc(quien([...recs, ...p.tinas, ...p.carozos, ...p.pt]))}`, `Brix mín. ${CG_BRIX_MIN}° · límites RG-CL-078 · pedicelo, carozo y fruta podrida en muestra de 13,2 kg`);
+  return k.fin(`Registraron: ${esc(quien([...recs, ...p.tinas, ...p.carozos, ...(p.desc || []), ...(p.despal || []), ...p.pt]))}`, `Brix mín. ${CG_BRIX_MIN}° · límites RG-CL-078 · pedicelo, carozo y fruta podrida en muestra de 13,2 kg`);
 }
 const DESC_CARD = [1, 2, 3, 4, 5];
+/** RG-CL-075 · Despalilladora y descarozadoras del día. */
+export function cg075CardSvg(p, { foto = null, logo = null, font = null } = {}) {
+  const des = [...(p.desc || [])].sort((a, b) => String(a.hora || '').localeCompare(String(b.hora || ''))), dp = [...(p.despal || [])].sort((a, b) => String(a.hora || '').localeCompare(String(b.hora || '')));
+  const malos = des.filter((r) => descEval(r).length), last = [...des, ...dp].sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')))[0] || {};
+  const k = cgCardKit({ foto, logo, font, kicker: 'CONTROL · RG-CL-075', t1: 'DESPALILLADORA', t2: 'DESCAROZADORA', sub: [dmy(p.head?.fecha), last.lote ? 'lote ' + last.lote : ''].filter(Boolean).map(esc).join('  ·  '), sello: { ok: des.length ? !malos.length : null, n: malos.length } });
+  if (des.length) k.banda(malos.length ? `${[...new Set(malos.map((r) => 'D' + r.linea))].join(' · ')} FUERA DE NORMA` : 'TODOS LOS CONTROLES DENTRO DE NORMA', malos.length > 0);
+  k.sec('DATOS DEL PROCESO');
+  k.tabla(['N° LOTE', 'CALIDAD', 'PISCINA'], [[esc(last.lote || '—'), esc(last.calidad || '—'), esc(last.piscina || '—')]], { anchos: [240, 492, 240] });
+  k.sec('DESPALILLADORA', `${dp.length} control(es)`);
+  if (dp.length) k.tabla(['HORA', 'LÍNEA', 'CON PEDICELO', 'SIN PEDICELO', 'TOTAL'], dp.map((r) => [hhmm(r.hora), esc(r.linea ?? '—'), fmt(cgNum(r.conPedicelo) ?? 0) + '%', fmt(cgNum(r.sinPedicelo) ?? 0) + '%', '100%']), { anchos: [170, 150, 230, 230, 192] }); else k.vacio('Sin controles de despalilladora.');
+  k.sec('DESCAROZADORAS', `${des.length} control(es)`);
+  if (des.length) k.tabla(['HORA', 'LÍNEA', 'ESTADO', 'CON CAR.', 'SIN CAR.', 'TROZO', 'IMPUR.', 'M. EXTR.'], des.map((r) => { const n = (key) => cgNum(r[key]) ?? 0; return [hhmm(r.hora), 'D' + esc(r.linea ?? '—'), [r.estado === 'no' ? '✘' : '✔', r.estado === 'no'], [fmt(n('conCarozo')) + '%', n('conCarozo') > 0], fmt(n('sinCarozo')) + '%', [fmt(n('trozo')) + '%', n('trozo') > 0], [fmt(n('impurezas')), n('impurezas') > 0], [fmt(n('materia')), n('materia') > 0]]; }), { anchos: [120, 100, 110, 130, 130, 120, 120, 142], malo: (r) => descEval(des[r]).length > 0 });
+  else k.vacio('Sin controles de descarozadoras.');
+  return k.fin(`Realizado por: ${esc(quien([...des, ...dp]))}`, 'Registro RG-CL-075 · Calidad proceso despalilladora y descarozadora');
+}
+
 
 /** Tarjeta (1080 px) de una revisión de carozo por descarozadora. */
 export function cgCaroCardSvg(head = {}, r = {}, { foto = null, logo = null, font = null, ejemplo = false } = {}) {
@@ -584,7 +614,7 @@ export function cgState(events) {
   const dead = new Set(events.map((e) => e.reemplaza).filter(Boolean));
   const live = events.filter((e) => !dead.has(e.id) && e.kind !== 'anulacion' && e.proceso !== REC_PROC).sort((a, b) => String(a.at).localeCompare(String(b.at)));
   const procs = new Map();
-  const get = (k) => { if (!procs.has(k)) procs.set(k, { proceso: k, head: {}, mp: [], tinas: [], refuerzos: [], pt: [], pesos: [], carozos: [], ultimo: '' }); return procs.get(k); };
+  const get = (k) => { if (!procs.has(k)) procs.set(k, { proceso: k, head: {}, mp: [], tinas: [], refuerzos: [], pt: [], pesos: [], carozos: [], despal: [], desc: [], ultimo: '' }); return procs.get(k); };
   for (const e of live) {
     const p = get(procKey(e.proceso));
     p.ultimo = e.at > p.ultimo ? e.at : p.ultimo;
@@ -596,6 +626,8 @@ export function cgState(events) {
     else if (e.kind === 'pt') p.pt.push(row);
     else if (e.kind === 'peso') p.pesos.push(row);
     else if (e.kind === 'carozo') p.carozos.push(row);
+    else if (e.kind === 'despal') p.despal.push(row);
+    else if (e.kind === 'desc') p.desc.push(row);
     else if (e.kind === 'decision') { p.decisiones = p.decisiones || {}; p.decisiones[e.data.mpId] = row; }
   }
   const byHora = (a, b) => String(a.hora || '').localeCompare(String(b.hora || '')) || String(a.at).localeCompare(String(b.at));
@@ -1174,7 +1206,7 @@ export function mountCongelado(host, api) {
     fbSelect(box, fb.sel, p);
   }
   function update3d(p) {
-    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261215-1'; document.head.appendChild(l); }
+    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261215-2'; document.head.appendChild(l); }
     if (!hasWebGL) {
       const box = q('#cg3d'); box._p = p;
       if (!box.querySelector('#c3sView')) fbMount(box, p);
@@ -1186,8 +1218,8 @@ export function mountCongelado(host, api) {
     v3loading = true;
     const box = q('#cg3d');
     (async () => {
-      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261215-1')).text();
-      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261215-1']) await loadScript(src);
+      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261215-2')).text();
+      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261215-2']) await loadScript(src);
       window.CG3D_MOUNT();
       v3 = true; window.CG3D_LIVE?.(estadosTinas(current()));
     })().catch((e) => {
@@ -1199,9 +1231,9 @@ export function mountCongelado(host, api) {
   const current = () => { const procs = cgState(events); return procs.find((x) => x.proceso === sel) || procs[0]; };
 
   /* ══ Turno de cereza congelada · un solo registro por día: 1 Recepción → 2 Tinas → 3 Producto terminado ══ */
-  const STEPS = [['rec', 'Recepción'], ['tinas', 'Tinas'], ['pt', 'Producto terminado']];
+  const STEPS = [['rec', 'Recepción'], ['tinas', 'Tinas'], ['desc', 'Descarozadoras'], ['pt', 'Producto terminado']];
   let step = 'rec', mapOpen = false, limOpen = false, lastSaved = null, lastPushed = null, photoFor = null, photoMode = 'ev';
-  const vacio = (fecha) => ({ proceso: procKey(fecha), head: { fecha }, virtual: true, mp: [], tinas: [], refuerzos: [], pt: [], pesos: [], carozos: [], decisiones: {} });
+  const vacio = (fecha) => ({ proceso: procKey(fecha), head: { fecha }, virtual: true, mp: [], tinas: [], refuerzos: [], pt: [], pesos: [], carozos: [], despal: [], desc: [], decisiones: {} });
   /** Días: los de proceso, más hoy y los días que solo tienen recepciones (el registro se crea al primer dato). */
   function dias() {
     const procs = cgState(events), out = [...procs];
@@ -1220,8 +1252,9 @@ export function mountCongelado(host, api) {
     return {
       rec: `${r.length} registrada${r.length === 1 ? '' : 's'}`,
       tinas: med ? `${med} de 6 medidas${rech ? ` · ${rech} fuera` : ''}` : 'sin medir',
+      desc: (p.desc.length + p.despal.length) ? `${p.desc.length} control(es)${descMal(p).length ? ` · ${descMal(p).length} fuera` : ''}` : 'sin controles',
       pt: p.pt.length ? `${p.pt.length} análisis${fuera ? ` · ${fuera} fuera` : ''}` : (p.carozos.length ? `${p.carozos.length} rev. carozo` : 'sin análisis'),
-      bad: { tinas: rech > 0, pt: fuera > 0 }
+      bad: { tinas: rech > 0, desc: descMal(p).length > 0, pt: fuera > 0 }
     };
   }
   /** Qué toca ahora: una sola frase, sacada de lo ya registrado (no de reglas nuevas). */
@@ -1234,6 +1267,12 @@ export function mountCongelado(host, api) {
     if (step === 'rec') {
       if (ger) return { t: `Falta la decisión de Gerencia para ${ger.productor || 'una recepción'} (°Brix ${fmt(recResumen(ger).brix)}).`, bad: true, btn: 'Registrar decisión', act: 'ger', id: ger.id };
       return r.length ? { t: r.length === 1 ? 'Hay 1 camión registrado hoy. Si llega otro, regístralo.' : `Hay ${r.length} camiones registrados hoy. Si llega otro, regístralo.`, btn: 'Registrar recepción', act: 'add' } : { t: 'Registra el primer camión del día. Puedes dictarlo.', btn: 'Registrar recepción', act: 'add' };
+    }
+    if (step === 'desc') {
+      const u = ultDesc(p), malo = DESC.find((n) => u[n] && descEval(u[n]).length), falta = DESC.filter((n) => !u[n]);
+      if (malo) return { t: `Descarozadora ${malo} quedó fuera: ${descEval(u[malo]).join(', ')}. Vuelve a controlarla.`, bad: true, btn: `Controlar descarozadora ${malo}`, act: 'desc', id: malo };
+      if (falta.length) return { t: `Faltan por controlar hoy: descarozadora ${falta.join(', ')}.`, btn: `Controlar descarozadora ${falta[0]}`, act: 'desc', id: falta[0] };
+      return { t: 'Las 5 descarozadoras controladas hoy y en norma.', btn: 'Nuevo control', act: 'add' };
     }
     if (step === 'tinas') {
       if (rech.length) { const e = est[rech[0]]; return { t: `Tina ${rech[0]} quedó fuera de rango (${e.texto}). Vuelve a medirla.`, bad: true, btn: `Medir tina ${rech[0]}`, act: 'tina', id: rech[0] }; }
@@ -1260,10 +1299,10 @@ export function mountCongelado(host, api) {
   function flowHtml(p) {
     const h = p.head, info = stepInfo(p), d = dias(), now = ahora(p), w = W();
     const est = estadosTinas(p), med = Object.keys(est).length;
-    const prog = { rec: recsDia(p).length ? 100 : 0, tinas: pct(med, 6), pt: p.pt.length ? Math.min(100, 20 * p.pt.length) : (p.carozos.length ? 10 : 0) };
+    const prog = { rec: recsDia(p).length ? 100 : 0, tinas: pct(med, 6), desc: pct(Object.keys(ultDesc(p)).length, 5), pt: p.pt.length ? Math.min(100, 20 * p.pt.length) : (p.carozos.length ? 10 : 0) };
     const daySel = `<select class="cg-daysel" id="cgDaySel" aria-label="Día de proceso">${d.slice(0, 30).map((x) => `<option value="${esc(x.proceso)}" ${x.proceso === p.proceso ? 'selected' : ''}>${x.head.fecha === today() ? 'Hoy' : esc(dmy(x.head.fecha))}${x.head.cliente ? ' · ' + esc(x.head.cliente) : ''}</option>`).join('')}${w ? '<option value="__nuevo">Otro cliente u otro día…</option>' : ''}</select>`;
     const [dd, mm] = [String(h.fecha || today()).slice(8, 10), ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][Number(String(h.fecha || today()).slice(5, 7)) - 1] || ''];
-    const accion = { rec: 'Otra recepción', tinas: 'Otra medición', pt: 'Otro análisis' }[step];
+    const accion = { rec: 'Otra recepción', tinas: 'Otra medición', desc: 'Otro control', pt: 'Otro análisis' }[step];
     const pend = pendingOwn(), perr = pend.find((e) => e._err);
     const aviso = pend.length ? `<section class="cg-pend ${perr ? 'mal' : ''}" role="status"><div><b>${pend.length === 1 ? '1 registro de este teléfono sin subir' : `${pend.length} registros de este teléfono sin subir`}</b><span>${perr ? 'No se pudo subir: ' + esc(perr._err) : navigator.onLine ? 'Subiendo…' : 'Sin internet: se suben solos al volver la señal. No cierres sesión.'}</span></div><button type="button" id="cgSubir">Subir ahora</button></section>` : '';
     return `${aviso}<div class="cg-cols"><div class="cg-col1">
@@ -1271,13 +1310,13 @@ export function mountCongelado(host, api) {
         <span class="cg-dia-t"><label class="sr-only" for="cgDaySel">Día de proceso</label>${daySel}<small>${h.cliente ? esc(h.cliente) : 'Cliente sin indicar'} · ${h.loteCliente ? 'lote ' + esc(h.loteCliente) : 'lote sin indicar'}</small></span>
         <button type="button" class="cg-dia-res" data-wa="dia:${esc(p.proceso)}">Resumen del día</button>${w ? `<button type="button" class="cg-dia-ed" id="cgEditDia">${!h.cliente || !h.loteCliente ? 'Completar' : 'Editar'}</button>` : ''}</section>
       <nav class="cg-etapas" aria-label="Pasos del turno">${STEPS.map(([k, l]) => `<button type="button" data-step="${k}" class="${k === step ? 'on' : ''} ${info.bad[k] ? 'bad' : ''}" ${k === step ? 'aria-current="step"' : ''}><span class="cg-bar"><i style="width:${prog[k]}%"></i></span><b>${l}</b><small>${info[k]}</small></button>`).join('')}</nav>
-      ${step === 'tinas' ? lineaTinas(p) : step === 'pt' ? lineaDesc(p) + analisisPt(p) : ''}
-      <section class="cg-foco ${now.bad ? 'bad' : ''}" aria-live="polite"><p>Ahora</p><h2>${esc(now.t)}</h2>${w ? `<div class="cg-foco-a">${now.act === 'add' ? `<button type="button" class="cg-foco-b" id="cgFlowAdd" data-fab>${esc(now.btn)}</button>` : `<button type="button" class="cg-foco-b" id="cgFoco">${esc(now.btn)}</button>`}<div class="cg-foco-o"><button type="button" id="cgDictar">${IC.mic}Dictar</button><button type="button" data-cam="${step}">${IC.cam}Tomar foto</button><button type="button" data-gal="${step}">${IC.sub}Subir foto</button>${step === 'rec' ? '' : `<button type="button" data-read="${step}">${IC.doc}Subir planilla</button>`}<button type="button" ${now.act === 'add' ? 'data-man' : 'id="cgFlowAdd" data-fab'}>${IC.mas}A mano</button></div></div>` : ''}</section>
-      ${step === 'rec' ? recExtra(p) : step === 'tinas' ? tinasExtra(p) : ptExtra(p)}
+      ${step === 'tinas' ? lineaTinas(p) : step === 'desc' ? lineaDesc075(p) : step === 'pt' ? analisisPt(p) : ''}
+      <section class="cg-foco ${now.bad ? 'bad' : ''}" aria-live="polite"><p>Ahora</p><h2>${esc(now.t)}</h2>${w ? `<div class="cg-foco-a">${now.act === 'add' ? `<button type="button" class="cg-foco-b" id="cgFlowAdd" data-fab>${esc(now.btn)}</button>` : `<button type="button" class="cg-foco-b" id="cgFoco">${esc(now.btn)}</button>`}<div class="cg-foco-o"><button type="button" id="cgDictar">${IC.mic}Dictar</button><button type="button" data-cam="${step}">${IC.cam}Tomar foto</button><button type="button" data-gal="${step}">${IC.sub}Subir foto</button>${step === 'rec' || step === 'desc' ? '' : `<button type="button" data-read="${step}">${IC.doc}Subir planilla</button>`}<button type="button" ${now.act === 'add' ? 'data-man' : 'id="cgFlowAdd" data-fab'}>${IC.mas}A mano</button></div></div>` : ''}</section>
+      ${step === 'rec' ? recExtra(p) : step === 'tinas' ? tinasExtra(p) : step === 'desc' ? descExtra(p) : ptExtra(p)}
       ${step === 'rec' ? `<details class="cg-param" open><summary>Parámetros de recepción</summary>${specHtml()}</details>` : step === 'tinas' ? paramTinas() : ''}
     </div><div class="cg-col2">
-      <h3 class="cg-listh">${step === 'rec' ? 'Camiones de hoy' : step === 'tinas' ? 'Mediciones de hoy' : 'Producto terminado de hoy'}</h3>
-      ${step === 'rec' ? recLista(p) : step === 'tinas' ? tinasLista(p) : ptLista(p)}
+      <h3 class="cg-listh">${step === 'rec' ? 'Camiones de hoy' : step === 'tinas' ? 'Mediciones de hoy' : step === 'desc' ? 'Controles de hoy' : 'Producto terminado de hoy'}</h3>
+      ${step === 'rec' ? recLista(p) : step === 'tinas' ? tinasLista(p) : step === 'desc' ? descLista(p) : ptLista(p)}
       ${STEPS[STEPS.findIndex(([k]) => k === step) + 1] ? `<button type="button" class="cg-sig" data-step="${STEPS[STEPS.findIndex(([k]) => k === step) + 1][0]}">Siguiente paso: ${STEPS[STEPS.findIndex(([k]) => k === step) + 1][1]}</button>` : `<section class="cg-cierre"><h3>Cierre del turno</h3><div><button type="button" class="nx-btn cg-an-wa" data-wa="dia:${esc(p.proceso)}">Resumen del día · WhatsApp + imagen</button><button type="button" class="nx-btn" data-x="078">Excel RG-CL-078</button><button type="button" class="nx-btn" data-x="079">Excel RG-CL-079</button><button type="button" class="nx-btn nx-dark" data-x="pdf">Informe PDF</button></div></section>`}
     </div></div>`;
   }
@@ -1306,6 +1345,23 @@ export function mountCongelado(host, api) {
   }
   /** Parámetros de las tinas cargados en la app (rangos de control). */
   const paramTinas = () => `<details class="cg-param" open><summary>Parámetros de las tinas</summary><div class="nx-tablewrap"><table class="nx-table"><thead><tr><th>Tina</th><th>Químico</th><th>Concentración</th><th>pH</th></tr></thead><tbody>${Object.entries(CG_TINAS).map(([n, t]) => `<tr><td><b>${n}</b></td><td>${t.quim === 'peracetico' ? 'Peracético' : 'Ascórbico'}</td><td>${t.ppm ? `${fmt(t.ppm[0])}–${fmt(t.ppm[1])} ppm` : `${CG_GOTAS_OK} gotas o más`}</td><td>${t.ph ? `${fmt(t.ph[0], 1)}–${fmt(t.ph[1], 1)}` : '—'}</td></tr>`).join('')}</tbody></table></div></details>`;
+  /* RG-CL-075 · Despalilladora y descarozadoras (planilla de Calidad). */
+  const ultDesc = (p) => { const u = {}; for (const r of [...p.desc].sort((a, b) => String(a.hora || '').localeCompare(String(b.hora || '')))) u[String(r.linea)] = r; return u; };
+  function lineaDesc075(p) {
+    const u = ultDesc(p), now = ahora(p), w = W();
+    return `<section class="cg-planta" aria-label="Descarozadoras"><div class="cg-planta-h"><b>Descarozadoras</b><span>toca una para controlarla</span></div>
+      <div class="cg-cinta">${DESC.map((n) => { const r = u[n], mal = r && descEval(r).length, v = r ? cgNum(r.conCarozo) : null; return `<button type="button" class="cg-tq ${r ? (mal ? 'mal' : 'ok') : ''} ${now.act === 'desc' && String(now.id) === String(n) ? 'ahora' : ''}" data-dl="${n}" ${w ? '' : 'disabled'} aria-label="Descarozadora ${n}: ${r ? fmt(v ?? 0) + '% con carozo' : 'sin controlar'}"><span class="cg-tanque"><i></i><b>D${n}</b></span><small>${r ? `${esc(hhmm(r.hora))} · ${v === null ? '—' : fmt(v) + '%'} carozo` : 'sin controlar'}</small></button>`; }).join('')}</div>
+      <div class="cg-ley"><span><i class="ok"></i>En norma</span><span><i class="mal"></i>Con carozo, trozo o impurezas</span><span><i></i>Sin controlar</span></div></section>`;
+  }
+  const descExtra = (p) => { const r = [...p.desc, ...p.despal].sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')))[0] || {};
+    return `<section class="cg-param"><div class="cg-075"><span><b>N° lote</b> ${esc(r.lote || '—')}</span><span><b>Calidad</b> ${esc(r.calidad || '—')}</span><span><b>Piscina</b> ${esc(r.piscina || '—')}</span></div></section>
+      <div class="cg-otros">${W() ? '<button type="button" class="nx-btn" id="cgAddDespal">Control despalilladora</button>' : ''}${p.desc.length + p.despal.length ? `<button type="button" class="nx-btn cg-an-wa" data-wa="r075:${esc(p.proceso)}">RG-CL-075 · WhatsApp + imagen</button>` : ''}</div>`; };
+  function descLista(p) {
+    const items = [...p.desc.map((r) => ['desc', r]), ...p.despal.map((r) => ['despal', r])].sort((a, b) => String(b[1].hora || '').localeCompare(String(a[1].hora || '')));
+    if (!items.length) return '<p class="cg-vacio">Aún no hay controles de despalilladora ni descarozadoras este día. Toca una descarozadora para empezar.</p>';
+    return `<div class="cg-tiempo">${items.map(([k, r]) => { if (k === 'despal') return hecho(hhmm(r.hora), `Despalilladora · línea ${esc(r.linea ?? '—')}`, '', false, `Con pedicelo ${fmt(cgNum(r.conPedicelo) ?? 0)}% · sin pedicelo ${fmt(cgNum(r.sinPedicelo) ?? 0)}%`, `${evBtn('despal', r.id)}${editBtns('despal', r.id)}`);
+      const f = descEval(r); return hecho(hhmm(r.hora), `Descarozadora ${esc(r.linea ?? '—')}`, f.length ? 'Fuera' : 'En norma', f.length > 0, `Con carozo ${fmt(cgNum(r.conCarozo) ?? 0)}% · sin carozo ${fmt(cgNum(r.sinCarozo) ?? 0)}% · trozo ${fmt(cgNum(r.trozo) ?? 0)}%${cgNum(r.impurezas) ? ' · impurezas ' + fmt(cgNum(r.impurezas)) : ''}${cgNum(r.materia) ? ' · materia extraña ' + fmt(cgNum(r.materia)) : ''}`, `${evBtn('desc', r.id)}${editBtns('desc', r.id)}`); }).join('')}</div>`;
+  }
   const hecho = (hora, titulo, estado, malo, detalle, acciones, local) => `<article class="cg-hecho${local ? ' local' : ''}"><time>${esc(hora || '—')}</time><div class="cg-carta"><div class="cg-ch"><b>${titulo}</b>${estado ? `<span class="cg-est ${malo ? 'mal' : ''}">${estado}</span>` : ''}</div>${detalle ? `<p>${detalle}</p>` : ''}<div class="cg-acts">${acciones}</div></div></article>`;
   function recLista(p) {
     const rows = [...recsDia(p)].reverse();
@@ -1334,17 +1390,18 @@ export function mountCongelado(host, api) {
     const h = p.head, cab = [dmy(h.fecha), h.cliente, h.loteCliente ? 'lote ' + h.loteCliente : ''].filter(Boolean).join(' · ');
     if (kind === 'rec') { const R = recResumen(row); return `*Recepción de cereza* · ${row.productor || ''}\n${dmy(row.fecha || h.fecha)}${row.hora ? ' ' + hhmm(row.hora) : ''}\n°Brix ${R.brix === null ? '—' : fmt(R.brix)} · calibre principal ${R.top ? R.top[1] + ' mm (' + fmt(R.top[2]) + '%)' : '—'}\nDefectos: ${R.conDef.slice(0, 4).map(([, l, v]) => `${l} ${fmt(v)}%`).join(', ') || 'sin defectos'}`; }
     if (kind === 'pt') { const f = cgPtEval(row); return `*Producto terminado* · ${cab}\n${hhmm(row.hora)} · línea ${row.linea ?? ''}\n${f.length ? '✘ Fuera de límite: ' + f.map(ptLabel).join(', ') : '✔ En norma'}`; }
+    if (kind === 'r075') { const m = descMal(p); return `*Despalilladora y descarozadoras (RG-CL-075)* · ${cab}\n${p.desc.length} control(es) de descarozadora · ${p.despal.length} de despalilladora\n${m.length ? '✘ ' + m.map((r) => `D${r.linea} ${hhmm(r.hora)}: ${descEval(r).join(', ')}`).join(' · ') : '✔ Todo en norma'}`; }
     if (kind === 'dia') { const pm = p.pt.filter((a) => cgPtEval(a).length).length; return `*Resumen del día · cereza congelada* · ${cab}\nRecepciones: ${recsDia(p).length} · Tinas: ${p.tinas.length} mediciones · Carozo: ${p.carozos.length} revisiones\nProducto terminado: ${p.pt.length} análisis${pm ? ` · ✘ ${pm} fuera de norma` : ' · ✔ en norma'}`; }
     if (kind === 'caro') return `*Revisión de carozo* · ${cab}\n${hhmm(row.hora)} · ${DESC.map((n) => `D${n}: ${row['d' + n] ?? '—'}`).join(' · ')}`;
     const est = estadosTinas(p); return `*Tinas* · ${cab}\n${Object.keys(CG_TINAS).map((n) => `Tina ${n}: ${est[n] ? (est[n].estado === 'bad' ? '✘ ' : '✔ ') + est[n].texto : 'sin medir'}`).join('\n')}`;
   }
-  const rowOf = (kind, id, p) => kind === 'rec' ? recs().find((r) => r.id === id) : kind === 'pt' ? p.pt.find((r) => r.id === id) : kind === 'caro' ? p.carozos.find((r) => r.id === id) : kind === 'tina' ? p.tinas.find((r) => r.id === id) : kind === 'ref' ? p.refuerzos.find((r) => r.id === id) : kind === 'tinas' || kind === 'dia' ? {} : null;
+  const rowOf = (kind, id, p) => kind === 'rec' ? recs().find((r) => r.id === id) : kind === 'pt' ? p.pt.find((r) => r.id === id) : kind === 'caro' ? p.carozos.find((r) => r.id === id) : kind === 'tina' ? p.tinas.find((r) => r.id === id) : kind === 'ref' ? p.refuerzos.find((r) => r.id === id) : kind === 'desc' ? p.desc.find((r) => r.id === id) : kind === 'despal' ? p.despal.find((r) => r.id === id) : kind === 'tinas' || kind === 'dia' || kind === 'r075' ? {} : null;
   /** Compartir un registro guardado: la persona elige el chat y confirma en WhatsApp. Nada se envía solo. */
   function compartir(kind, id, p) {
     const row = rowOf(kind, id, p); if (!row) return;
     const txt = resumenTxt(kind, row, p);
-    const svgOf = kind === 'rec' ? (o) => recCardSvg(row, o) : kind === 'pt' ? (o) => cgPtCardSvg(p.head, row, o) : kind === 'caro' ? (o) => cgCaroCardSvg(p.head, row, o) : kind === 'tinas' ? (o) => cgTinasCardSvg(p.head, p.tinas, o) : kind === 'dia' ? (o) => cgDiaCardSvg(p, { ...o, recs: recsDia(p) }) : null;
-    const base = { rec: `Recepcion ${row.productor || ''} ${dmy(row.fecha || p.head.fecha)}`, pt: `Producto terminado ${dmy(p.head.fecha)} ${hhmm(row.hora).replace(':', 'h')}`, caro: `Revision carozo ${dmy(p.head.fecha)} ${hhmm(row.hora || '').replace(':', 'h')}`, tinas: `Tinas ${dmy(p.head.fecha)}`, dia: `Resumen del dia ${dmy(p.head.fecha)}` }[kind];
+    const svgOf = kind === 'rec' ? (o) => recCardSvg(row, o) : kind === 'pt' ? (o) => cgPtCardSvg(p.head, row, o) : kind === 'caro' ? (o) => cgCaroCardSvg(p.head, row, o) : kind === 'tinas' ? (o) => cgTinasCardSvg(p.head, p.tinas, o) : kind === 'r075' ? (o) => cg075CardSvg(p, o) : kind === 'dia' ? (o) => cgDiaCardSvg(p, { ...o, recs: recsDia(p) }) : null;
+    const base = { rec: `Recepcion ${row.productor || ''} ${dmy(row.fecha || p.head.fecha)}`, pt: `Producto terminado ${dmy(p.head.fecha)} ${hhmm(row.hora).replace(':', 'h')}`, caro: `Revision carozo ${dmy(p.head.fecha)} ${hhmm(row.hora || '').replace(':', 'h')}`, tinas: `Tinas ${dmy(p.head.fecha)}`, dia: `Resumen del dia ${dmy(p.head.fecha)}`, r075: `RG-CL-075 ${dmy(p.head.fecha)}` }[kind];
     let png = null, foto = null;
     openDialog(`<h3>Compartir por WhatsApp</h3><p class="nx-muted">Se abre el menú de compartir del teléfono: eliges WhatsApp, el chat y confirmas el envío. No se envía nada solo.</p>
       ${svgOf ? '<div class="cg-imgprev" id="cgRecPrev"><i>Armando la imagen…</i></div><button type="button" class="nx-btn" id="cgDl">Descargar imagen</button> <label class="nx-link cg-ownphoto">📷 Usar otra foto de portada<input type="file" accept="image/*" id="cgRecFoto" data-photo-ui-attached="1" hidden></label>' : ''}
@@ -1395,7 +1452,7 @@ export function mountCongelado(host, api) {
     const t = q('#cgToast'); if (!t) return; if (!lastSaved) { t.hidden = true; return; }
     const { kind, id, label, fuera } = lastSaved, idx = STEPS.findIndex(([k]) => k === step), next = STEPS[idx + 1];
     t.hidden = false; t.className = 'cg-toast' + (fuera ? ' bad' : '');
-    t.innerHTML = `<b>${fuera ? '⚠' : '✔'} ${esc(label)}</b>${fuera ? `<span>${esc(fuera)}</span>` : ''}<div>${['rec', 'pt', 'caro', 'tinas'].includes(kind) ? `<button type="button" class="cg-wa" data-wa="${kind}:${esc(id)}"><span aria-hidden="true">🟢</span>Compartir por WhatsApp</button>` : ''}${['rec', 'pt', 'caro', 'tina'].includes(kind) && W() ? `<button type="button" class="nx-btn" data-fev="${kind}:${esc(id)}">📎 Agregar foto</button>` : ''}${next && kind !== 'foto' ? `<button type="button" class="nx-btn" data-step="${next[0]}">Siguiente: ${next[1]} →</button>` : ''}<button type="button" class="nx-link" id="cgToastX" aria-label="Cerrar aviso">✕</button></div>`;
+    t.innerHTML = `<b>${fuera ? '⚠' : '✔'} ${esc(label)}</b>${fuera ? `<span>${esc(fuera)}</span>` : ''}<div>${['rec', 'pt', 'caro', 'tinas', 'r075'].includes(kind) ? `<button type="button" class="cg-wa" data-wa="${kind}:${esc(id)}"><span aria-hidden="true">🟢</span>Compartir por WhatsApp</button>` : ''}${['rec', 'pt', 'caro', 'tina'].includes(kind) && W() ? `<button type="button" class="nx-btn" data-fev="${kind}:${esc(id)}">📎 Agregar foto</button>` : ''}${next && kind !== 'foto' ? `<button type="button" class="nx-btn" data-step="${next[0]}">Siguiente: ${next[1]} →</button>` : ''}<button type="button" class="nx-link" id="cgToastX" aria-label="Cerrar aviso">✕</button></div>`;
   }
   function afterSave() {
     const e = lastPushed; lastPushed = null; if (!e) return;
@@ -1404,6 +1461,8 @@ export function mountCongelado(host, api) {
     else if (e.kind === 'tina') { const ev = cgTinaEval(e.data); lastSaved = { kind: 'tinas', id: p.proceso, label: `Tina ${e.data.tina} guardada`, fuera: ev.ok === false ? `Fuera de rango: ${ev.motivos.join(' · ')}` : '' }; }
     else if (e.kind === 'pt') { const f = cgPtEval(e.data); lastSaved = { kind: 'pt', id: e.id, label: `Análisis de las ${hhmm(e.data.hora)} guardado`, fuera: f.length ? `Fuera de límite: ${f.map(ptLabel).join(', ')}` : '' }; }
     else if (e.kind === 'carozo') lastSaved = { kind: 'caro', id: e.id, label: 'Revisión de carozo guardada' };
+    else if (e.kind === 'desc') lastSaved = { kind: 'r075', id: p.proceso, label: `Descarozadora ${e.data?.linea ?? ''} guardada` };
+    else if (e.kind === 'despal') lastSaved = { kind: 'r075', id: p.proceso, label: 'Despalilladora guardada' };
     else if (['refuerzo', 'peso', 'decision', 'anulacion', 'proceso'].includes(e.kind)) lastSaved = { kind: e.kind, label: { refuerzo: 'Refuerzo guardado', peso: 'Peso guardado', decision: 'Decisión guardada', anulacion: 'Registro anulado', proceso: 'Datos del día guardados' }[e.kind] };
   }
   function bindFlow(p) {
@@ -1413,9 +1472,11 @@ export function mountCongelado(host, api) {
     host.querySelectorAll('[data-step]').forEach((x) => x.onclick = () => go(x.dataset.step));
     q('#cgFlowAdd') && (q('#cgFlowAdd').onclick = async () => { if (step === 'rec') return openRec(null, null, p); await ensureDia(p); return step === 'tinas' ? openTina(p) : openPt(p); });
     b.querySelectorAll('[data-tn]').forEach((x) => x.onclick = async () => { await ensureDia(p); openTina(p, null, x.dataset.tn); });
-    const abrir = async () => { if (step === 'rec') return openRec(null, null, p); await ensureDia(p); return step === 'tinas' ? openTina(p) : openPt(p); };
+    const abrir = async () => { if (step === 'rec') return openRec(null, null, p); await ensureDia(p); return step === 'tinas' ? openTina(p) : step === 'desc' ? openDesc(p) : openPt(p); };
+    b.querySelectorAll('[data-dl]').forEach((x) => x.onclick = async () => { await ensureDia(p); openDesc(p, null, x.dataset.dl); });
+    q('#cgAddDespal') && (q('#cgAddDespal').onclick = async () => { await ensureDia(p); openDespal(p); });
     // La tarea de «Ahora» se resuelve con un toque.
-    q('#cgFoco') && (q('#cgFoco').onclick = async () => { const a = ahora(p); if (a.act === 'ger') return openDecision({ proceso: REC_PROC }, a.id); if (a.act === 'tina') { await ensureDia(p); return openTina(p, null, a.id); } if (a.act === 'caro') { await ensureDia(p); return openCarozo(p); } return abrir(); });
+    q('#cgFoco') && (q('#cgFoco').onclick = async () => { const a = ahora(p); if (a.act === 'ger') return openDecision({ proceso: REC_PROC }, a.id); if (a.act === 'desc') { await ensureDia(p); return openDesc(p, null, a.id); } if (a.act === 'tina') { await ensureDia(p); return openTina(p, null, a.id); } if (a.act === 'caro') { await ensureDia(p); return openCarozo(p); } return abrir(); });
     // Dictar: abre el registro del paso con el micrófono ya escuchando.
     q('#cgDictar') && (q('#cgDictar').onclick = async () => { await abrir(); setTimeout(() => q('#cgMic')?.click(), 120); });
     q('#cgSubir') && (q('#cgSubir').onclick = async () => { q('#cgSubir').disabled = true; await syncOut(); await pull(); });
@@ -1433,8 +1494,8 @@ export function mountCongelado(host, api) {
     b.querySelectorAll('[data-cam],[data-gal]').forEach((x) => x.onclick = () => { photoFor = x.dataset.cam || x.dataset.gal; photoMode = 'ev'; q(x.dataset.cam ? '#cgCam' : '#cgGal').click(); });
     b.querySelectorAll('[data-read]').forEach((x) => x.onclick = () => { photoFor = x.dataset.read; photoMode = 'read'; q('#cgRead').click(); });
     b.querySelectorAll('[data-ger2]').forEach((x) => x.onclick = () => openDecision({ proceso: REC_PROC }, x.dataset.ger2));
-    b.querySelectorAll('[data-fe]').forEach((x) => x.onclick = () => { const [k, id] = x.dataset.fe.split(':'), r = rowOf(k, id, p); if (!r) return; ({ rec: () => openRec(r, null, p), pt: () => openPt(p, r), caro: () => openCarozo(p, r), tina: () => openTina(p, r) })[k](); });
-    b.querySelectorAll('[data-fa]').forEach((x) => x.onclick = () => { const [k, id] = x.dataset.fa.split(':'), r = rowOf(k, id, p); if (!r) return; anular({ proceso: k === 'rec' ? REC_PROC : p.proceso }, r, { rec: 'recepción', pt: 'análisis', caro: 'revisión de carozo', tina: 'medición', ref: 'refuerzo' }[k]); });
+    b.querySelectorAll('[data-fe]').forEach((x) => x.onclick = () => { const [k, id] = x.dataset.fe.split(':'), r = rowOf(k, id, p); if (!r) return; ({ rec: () => openRec(r, null, p), pt: () => openPt(p, r), caro: () => openCarozo(p, r), tina: () => openTina(p, r), desc: () => openDesc(p, r), despal: () => openDespal(p, r) })[k](); });
+    b.querySelectorAll('[data-fa]').forEach((x) => x.onclick = () => { const [k, id] = x.dataset.fa.split(':'), r = rowOf(k, id, p); if (!r) return; anular({ proceso: k === 'rec' ? REC_PROC : p.proceso }, r, { rec: 'recepción', pt: 'análisis', caro: 'revisión de carozo', tina: 'medición', ref: 'refuerzo', desc: 'control de descarozadora', despal: 'control de despalilladora' }[k]); });
     host.querySelectorAll('[data-x]').forEach((x) => x.onclick = () => void exportar(p, x.dataset.x, x));
     const tx = q('#cgToastX'); if (tx) tx.onclick = () => { lastSaved = null; toast(); };
   }
@@ -1484,6 +1545,41 @@ export function mountCongelado(host, api) {
   }
   /* ── Revisión de carozo por descarozadora (antes del PT) ── */
   const DESC = [1, 2, 3, 4, 5];
+  const lastOf = (p) => [...p.desc, ...p.despal].sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')))[0] || {};
+  const cab075 = (a, p) => { const u = lastOf(p); return `<div class="nx-dgrid">${inp('lote', 'N° lote', a.lote ?? u.lote ?? '', 'inputmode="numeric"')}${inp('calidad', 'Calidad', a.calidad ?? u.calidad ?? 'Cereza fresca / congelado')}${inp('piscina', 'Piscina', a.piscina ?? u.piscina ?? 'N/A')}</div>`; };
+  function openDesc(p, edit, linea) {
+    const a = edit || {};
+    openDialog(`<h3>${edit ? 'Corregir control' : 'Control de descarozadora'} <small>RG-CL-075</small></h3>${vozBox()}
+      ${cab075(a, p)}<div class="nx-dgrid">${inp('hora', 'Hora', a.hora || nowHM(), 'type="time" required')}
+      <label class="nx-f"><span>Línea (descarozadora)</span><select name="linea" required>${DESC.map((n) => `<option value="${n}" ${String(a.linea ?? linea ?? '') === String(n) ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      <label class="nx-f"><span>Estado</span><select name="estado"><option value="ok" ${a.estado !== 'no' ? 'selected' : ''}>✔ Conforme</option><option value="no" ${a.estado === 'no' ? 'selected' : ''}>✘ No conforme</option></select></label></div>
+      <div class="nx-dgrid">${num('conCarozo', 'Con carozo', a.conCarozo, '%')}${num('sinCarozo', 'Sin carozo', a.sinCarozo, '%')}${num('trozo', 'Trozo de carozo', a.trozo, '%')}${num('impurezas', 'Impurezas', a.impurezas, 'unid.')}${num('materia', 'Materia extraña', a.materia, 'unid.')}</div>
+      <p class="nx-muted">Si dejas «Sin carozo» en blanco se calcula: 100 − con carozo − trozo.</p>
+      <label class="nx-f"><span>Observación</span><textarea name="obs" rows="2" maxlength="400">${esc(a.obs || '')}</textarea></label>${motivoField(edit)}`, async (fd) => {
+      const d = pick(fd, ['lote', 'calidad', 'piscina', 'hora', 'linea', 'estado', 'conCarozo', 'sinCarozo', 'trozo', 'impurezas', 'materia', 'obs']);
+      for (const k of ['conCarozo', 'sinCarozo', 'trozo', 'impurezas', 'materia']) if (d[k] !== undefined && cgNum(d[k]) === null) throw new Error(`${k}: valor no numérico.`);
+      if (d.conCarozo === undefined) d.conCarozo = '0'; if (d.trozo === undefined) d.trozo = '0';
+      if (d.sinCarozo === undefined) d.sinCarozo = String(Math.max(0, 100 - cgNum(d.conCarozo) - cgNum(d.trozo))).replace('.', ',');
+      d.total = '100';
+      await push('desc', p.proceso, { ...d, fecha: p.head.fecha }, needMotivo(fd, edit));
+    }, edit ? 'Guardar corrección' : 'Guardar control');
+    bindVoz();
+  }
+  function openDespal(p, edit) {
+    const a = edit || {};
+    openDialog(`<h3>${edit ? 'Corregir control' : 'Control de despalilladora'} <small>RG-CL-075</small></h3>${vozBox()}
+      ${cab075(a, p)}<div class="nx-dgrid">${inp('hora', 'Hora', a.hora || nowHM(), 'type="time" required')}${inp('linea', 'Línea', a.linea ?? '', 'inputmode="numeric" required')}</div>
+      <div class="nx-dgrid">${num('conPedicelo', 'Con pedicelo', a.conPedicelo, '%')}${num('sinPedicelo', 'Sin pedicelo', a.sinPedicelo, '%')}</div>
+      <p class="nx-muted">Si dejas «Sin pedicelo» en blanco se calcula: 100 − con pedicelo.</p>
+      <label class="nx-f"><span>Observación</span><textarea name="obs" rows="2" maxlength="400">${esc(a.obs || '')}</textarea></label>${motivoField(edit)}`, async (fd) => {
+      const d = pick(fd, ['lote', 'calidad', 'piscina', 'hora', 'linea', 'conPedicelo', 'sinPedicelo', 'obs']);
+      if (d.conPedicelo === undefined || cgNum(d.conPedicelo) === null) throw new Error('Anota el % con pedicelo.');
+      if (d.sinPedicelo === undefined) d.sinPedicelo = String(Math.max(0, 100 - cgNum(d.conPedicelo))).replace('.', ',');
+      d.total = '100';
+      await push('despal', p.proceso, { ...d, fecha: p.head.fecha }, needMotivo(fd, edit));
+    }, edit ? 'Guardar corrección' : 'Guardar control');
+    bindVoz();
+  }
   function openCarozo(p, edit) {
     const a = edit || {};
     openDialog(`<h3>${edit ? 'Corregir revisión de carozo' : 'Revisión de carozo'} <small>por descarozadora</small></h3>${vozBox()}
