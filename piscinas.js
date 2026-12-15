@@ -1,4 +1,5 @@
-import { turnoHtml, bindTurno } from './turno.js?v=20261215-2';
+import { turnoHtml, bindTurno } from './turno.js?v=20261215-5';
+import { vozNumeros } from './voz.js?v=20261215-5';
 const escape = (s) =>
   String(s ?? "").replace(
     /[&<>"']/g,
@@ -71,7 +72,7 @@ const daysBetween = (from, to = date()) => {
 };
 
 export const MASTER_POOL_IDS = Object.freeze(
-  Array.from({ length: 100 }, (_, index) => String(index + 1)),
+  Array.from({ length: 111 }, (_, index) => String(index + 1)),
 );
 const MASTER_POOL_SET = new Set(MASTER_POOL_IDS);
 export const DAILY_POOL_CONDITIONS = Object.freeze([
@@ -86,6 +87,8 @@ export const DAILY_POOL_CONDITIONS = Object.freeze([
   "Sin agua",
   "Restos de fruta",
   "Mal olor / fermentación",
+  "Fruta deshidratada",
+  "Fruta con burbujas",
   "Rebalse",
   "En clorito",
   "Lista para lavar",
@@ -96,10 +99,30 @@ const isReviewEventForDay = (event, day) =>
   (event.kind === "daily_review" ||
     (event.kind === "control" && event.data?.tipoControl === "revision-diaria"));
 
+/* 15-12-2026 · Revisión diaria por dictado: «piscina 1 buena, piscina 2 fruta deshidratada sin agua…» → piscina y condiciones, ordenadas solas. */
+const DICT_ALIAS = [
+  ['Tapa rota', /\btapa rota\b/], ['Tapa sucia', /\btapa sucia\b/], ['Sin tapa', /\bsin tapa\b/], ['Sin agua', /\bsin agua\b/],
+  ['Restos de fruta', /\brestos?( de fruta)?\b/], ['Mal olor / fermentación', /\bmal olor\b|\bfermentaci[oó]n\b|\bfermentad[ao]\b|\bolor\b/],
+  ['Fruta deshidratada', /\bdeshidratad[ao]s?\b/], ['Fruta con burbujas', /\bburbujas?\b/], ['Lista para lavar', /\b(lista )?para lavar\b/],
+  ['En clorito', /\bclorito\b/], ['Rebalse', /\brebals[ea]\w*\b/], ['Drenada', /\bdrenad[ao]\b/], ['Vacía', /\bvac[ií][ao]\b/],
+  ['Sucia', /\bsuci[ao]\b/], ['Mala', /\bmal[ao]\b/], ['Buena', /\bbuen[ao]\b|\bbien\b/],
+];
+export function parseDictadoPiscinas(texto) {
+  let t = vozNumeros(String(texto || '')).replace(/\bcien\b/g, '100').replace(/\bciento\s+(\d{1,2})\b/g, (m, n) => String(100 + Number(n))).replace(/\bciento\b/g, '100');
+  const out = new Map();
+  for (const seg of t.split(/\bpiscinas?\b|\bpisc\b/).slice(1)) {
+    const m = seg.match(/^\s*(?:n(?:u|ú)mero\s+)?(\d{1,3})\b(.*)$/s); if (!m) continue;
+    const pool = String(Number(m[1])); if (!MASTER_POOL_SET.has(pool)) continue;
+    let rest = ' ' + m[2] + ' '; const conds = [];
+    for (const [c, re] of DICT_ALIAS) { const g = new RegExp(re.source, 'g'); if (g.test(rest)) { conds.push(c); rest = rest.replace(g, ' '); } }
+    if (conds.length) out.set(pool, DAILY_POOL_CONDITIONS.filter((c) => conds.includes(c)));
+  }
+  return [...out.entries()].sort((a, b) => Number(a[0]) - Number(b[0])).map(([pool, condiciones]) => ({ pool, condiciones }));
+}
 export function dailyReviewId(day, pool) {
   const poolId = String(pool);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day)) || !MASTER_POOL_SET.has(poolId))
-    throw new RangeError("La revisión diaria requiere una fecha válida y una piscina del 1 al 100.");
+    throw new RangeError("La revisión diaria requiere una fecha válida y una piscina del 1 al 111.");
   return `daily-review-${String(day).replaceAll("-", "")}-${poolId.padStart(3, "0")}`;
 }
 
@@ -200,7 +223,7 @@ export function mountPools(host, api) {
   const createPoolButton = host.querySelector('.pool-head button[data-action="new"]');
   if (createPoolButton) {
     createPoolButton.dataset.action = "focus-master";
-    createPoolButton.textContent = "Maestro Piscinas 1–100";
+    createPoolButton.textContent = "Maestro Piscinas 1–111";
   }
   const technicalDailyButton = host.querySelector('.filters button[data-action="daily"]');
   if (technicalDailyButton) technicalDailyButton.textContent = "Control técnico diario";
@@ -208,7 +231,8 @@ export function mountPools(host, api) {
     "afterend",
     `<section id="poolDailyReview" class="panel pool-daily-master" aria-labelledby="poolDailyTitle">
       <div class="pool-daily-head"><div><p class="eyebrow">REVISIÓN DIARIA</p><h2 id="poolDailyTitle">Revisión diaria de piscinas</h2><p>Registre la condición real de cada piscina durante la revisión diaria. Una piscina puede tener más de una condición; este registro no reemplaza los controles técnicos.</p></div>
-        <span id="poolDailyReviewStats" class="pool-daily-stats" role="status" aria-live="polite"></span></div>
+        <span id="poolDailyReviewStats" class="pool-daily-stats" role="status" aria-live="polite"></span>
+        <button type="button" class="primary pool-dictar" data-action="dictarRevision">Dictar revisión</button></div>
       <div id="poolDailyGrid" class="pool-daily-grid"></div>
     </section>`,
   );
@@ -251,8 +275,9 @@ export function mountPools(host, api) {
   const poolIds = () => MASTER_POOL_IDS;
   const isReviewedToday = (pool) =>
     dailyReviewProgress(events, date()).reviewedPools.has(String(pool));
-  async function saveDailyReview(pool, condiciones, observaciones = "") {
-    const user = api.user(), day = date(), id = dailyReviewId(day, pool);
+  // 15-12-2026: la revisión se puede corregir. La corrección es un evento nuevo (append-only) que reemplaza a la anterior del día.
+  async function saveDailyReview(pool, condiciones, observaciones = "", corrige = null) {
+    const user = api.user(), day = date(), id = corrige ? `${dailyReviewId(day, pool)}-c${Date.now().toString(36)}` : dailyReviewId(day, pool);
     if (!user || user.uid !== owner) {
       message("Inicie sesión para registrar la revisión diaria.");
       render();
@@ -262,7 +287,7 @@ export function mountPools(host, api) {
       .map((item) => String(item || "").trim())
       .filter((item) => DAILY_POOL_CONDITIONS.includes(item)))];
     if (!cleanConditions.length) throw Error("Seleccione al menos una condición observada de la piscina.");
-    if (isReviewedToday(pool) || markingReviews.has(id)) {
+    if ((!corrige && isReviewedToday(pool)) || markingReviews.has(id)) {
       render();
       return;
     }
@@ -288,6 +313,7 @@ export function mountPools(host, api) {
           condicion: cleanConditions.join(" · "),
           condiciones: cleanConditions,
           observaciones: String(observaciones || "").trim(),
+          ...(corrige ? { reemplaza: corrige.id, corregido: true } : {}),
         },
         at: now.toISOString(),
         by: user.displayName || user.email || "",
@@ -308,21 +334,70 @@ export function mountPools(host, api) {
     }
   }
 
+  function openDictadoRevision() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const dialog = document.createElement("dialog");
+    dialog.className = "pool-daily-dialog pool-dict-dialog";
+    dialog.innerHTML = `<form method="dialog" class="pool-daily-form">
+      <div class="dialog-head"><div><small>REVISIÓN DIARIA · DICTADO</small><b>Dicta piscina por piscina</b></div><button type="button" class="ghost" data-close-daily>×</button></div>
+      <p class="muted">Ejemplo: «piscina 1 buena, piscina 2 fruta deshidratada sin agua, piscina 3 sin tapa». Se ordena sola por número. Revisa la lista antes de guardar.</p>
+      <div class="row">${SR ? '<button type="button" class="primary" data-mic>🎤 Empezar a dictar</button>' : '<span class="muted">Este navegador no tiene micrófono para dictar: escribe o pega el texto.</span>'}</div>
+      <label>Lo dictado <span class="muted">(puedes corregir el texto)</span><textarea name="texto" rows="4"></textarea></label>
+      <div class="pool-dict-list" aria-live="polite"></div>
+      <div class="row"><button type="submit" class="primary" disabled>Guardar</button><button type="button" class="secondary" data-close-daily>Cancelar</button></div>
+    </form>`;
+    document.body.appendChild(dialog);
+    const ta = dialog.querySelector("textarea"), list = dialog.querySelector(".pool-dict-list"), save = dialog.querySelector('button[type="submit"]');
+    let rec = null, items = [];
+    const close = () => { try { rec?.stop(); } catch {} dialog.close(); dialog.remove(); };
+    const pinta = () => {
+      items = parseDictadoPiscinas(ta.value);
+      const ya = dailyReviewProgress(events, date()).reviewedPools;
+      list.innerHTML = items.length ? `<table class="pool-dict-table"><thead><tr><th>Piscina</th><th>Condición</th><th></th></tr></thead><tbody>${items.map((i) => `<tr><td><b>${escape(i.pool)}</b></td><td>${escape(i.condiciones.join(" · "))}</td><td>${ya.has(i.pool) ? '<span class="muted">corrige</span>' : ""}</td></tr>`).join("")}</tbody></table>` : '<p class="muted">Aún no se reconoce ninguna piscina con su condición.</p>';
+      save.disabled = !items.length; save.textContent = items.length ? `Guardar ${items.length} piscina(s)` : "Guardar";
+    };
+    ta.addEventListener("input", pinta);
+    dialog.querySelectorAll("[data-close-daily]").forEach((b) => b.addEventListener("click", close));
+    dialog.addEventListener("cancel", (e) => { e.preventDefault(); close(); });
+    const mic = dialog.querySelector("[data-mic]");
+    if (mic) mic.onclick = () => {
+      if (rec) { rec.stop(); return; }
+      rec = new SR(); rec.lang = "es-CL"; rec.continuous = true; rec.interimResults = true;
+      const base = ta.value ? ta.value.trim() + " " : "";
+      rec.onresult = (ev) => { let txt = ""; for (let i = 0; i < ev.results.length; i++) txt += ev.results[i][0].transcript + " "; ta.value = base + txt.trim(); pinta(); };
+      rec.onend = () => { rec = null; mic.textContent = "🎤 Seguir dictando"; mic.classList.remove("on"); };
+      rec.onerror = (ev) => { if (ev.error === "not-allowed") message("Permite el micrófono para dictar."); };
+      rec.start(); mic.textContent = "⏹ Detener"; mic.classList.add("on");
+    };
+    dialog.querySelector("form").addEventListener("submit", async (ev) => {
+      ev.preventDefault(); save.disabled = true;
+      try {
+        for (const i of items) {
+          const prev = isReviewedToday(i.pool) ? events.filter((e) => isReviewEventForDay(e, date()) && String(e.pool) === i.pool).sort((a, b) => String(a.at || "").localeCompare(String(b.at || ""))).at(-1) : null;
+          await saveDailyReview(i.pool, i.condiciones, "", prev);
+        }
+        message(`${items.length} piscina(s) guardada(s).`); close();
+      } catch (e) { message(e.message || "No se pudo guardar."); save.disabled = false; }
+    });
+    dialog.showModal(); pinta();
+  }
+
   function openDailyReview(pool) {
-    if (isReviewedToday(pool)) return;
+    const prev = isReviewedToday(pool) ? events.filter((e) => isReviewEventForDay(e, date()) && String(e.pool) === String(pool)).sort((a, b) => String(a.at || '').localeCompare(String(b.at || ''))).at(-1) : null;
+    const prevCond = new Set(Array.isArray(prev?.data?.condiciones) ? prev.data.condiciones : String(prev?.data?.condicion || '').split(' · ').filter(Boolean));
     const dialog = document.createElement("dialog");
     dialog.className = "pool-daily-dialog";
     dialog.innerHTML = `<form method="dialog" class="pool-daily-form">
-      <div class="dialog-head"><div><small>REVISIÓN DIARIA</small><b>Piscina ${escape(pool)}</b></div><button type="button" class="ghost" data-close-daily>×</button></div>
+      <div class="dialog-head"><div><small>${prev ? "CORREGIR REVISIÓN DIARIA" : "REVISIÓN DIARIA"}</small><b>Piscina ${escape(pool)}</b></div><button type="button" class="ghost" data-close-daily>×</button></div>
       <fieldset class="pool-condition-fieldset"><legend>Condición observada</legend>
         <div class="pool-condition-options">
-          ${DAILY_POOL_CONDITIONS.map((item) => `<label><input type="checkbox" name="condiciones" value="${escape(item)}"><span>${escape(item)}</span></label>`).join("")}
+          ${DAILY_POOL_CONDITIONS.map((item) => `<label><input type="checkbox" name="condiciones" value="${escape(item)}" ${prevCond.has(item) ? "checked" : ""}><span>${escape(item)}</span></label>`).join("")}
         </div>
       </fieldset>
       <label>Observación <span class="muted">(opcional)</span>
-        <textarea name="observaciones" rows="3" placeholder="Detalle solo cuando sea necesario"></textarea>
+        <textarea name="observaciones" rows="3" placeholder="Detalle solo cuando sea necesario">${escape(prev?.data?.observaciones || "")}</textarea>
       </label>
-      <div class="row"><button type="submit" class="primary">Guardar revisión</button><button type="button" class="secondary" data-close-daily>Cancelar</button></div>
+      <div class="row"><button type="submit" class="primary">${prev ? "Guardar corrección" : "Guardar revisión"}</button><button type="button" class="secondary" data-close-daily>Cancelar</button></div>
     </form>`;
     document.body.appendChild(dialog);
     const close = () => { dialog.close(); dialog.remove(); };
@@ -338,7 +413,7 @@ export function mountPools(host, api) {
       }
       form.querySelector('button[type="submit"]').disabled = true;
       try {
-        await saveDailyReview(pool, condiciones, form.elements.observaciones.value);
+        await saveDailyReview(pool, condiciones, form.elements.observaciones.value, prev);
         close();
       } catch (error) {
         message(error.message || "No se pudo guardar la revisión.");
@@ -447,7 +522,7 @@ export function mountPools(host, api) {
       if (!previous || String(event.at || "") > String(previous.at || "")) reviewsByPool.set(pool, event);
     }
     q("#poolDailyReviewStats").textContent =
-      `Revisadas: ${reviewProgress.reviewed} / 100 · Pendientes: ${reviewProgress.pending} · ${today}`;
+      `Revisadas: ${reviewProgress.reviewed} / ${reviewProgress.total} · Pendientes: ${reviewProgress.pending} · ${today}`;
     q("#poolDailyGrid").innerHTML = MASTER_POOL_IDS.map((p) => {
       const reviewEvent = reviewsByPool.get(p);
       const condition = (Array.isArray(reviewEvent?.data?.condiciones) ? reviewEvent.data.condiciones.join(" · ") : String(reviewEvent?.data?.condicion || "")).trim();
@@ -456,7 +531,7 @@ export function mountPools(host, api) {
       const conditionClass = reviewed
         ? (condition === "Buena" ? "good" : ["Vacía","Drenada"].includes(condition) ? "neutral" : "attention")
         : "pending";
-      return `<button type="button" class="pool-daily-tile ${reviewed ? "reviewed" : ""} ${conditionClass}" data-daily-pool="${p}" ${reviewed || !owner ? "disabled" : ""} aria-label="Piscina ${p}: ${escape(label)}">
+      return `<button type="button" class="pool-daily-tile ${reviewed ? "reviewed" : ""} ${conditionClass}" data-daily-pool="${p}" ${!owner ? "disabled" : ""} aria-label="Piscina ${p}: ${escape(label)}${reviewed ? " · tocar para corregir" : ""}">
         <b>${p}</b>
         <span>${escape(label)}</span>
       </button>`;
@@ -529,7 +604,7 @@ export function mountPools(host, api) {
             return `<tr><td><button class="secondary" data-pool="${escape(p)}">${escape(p)}</button></td><td>${current.length ? '<span class="retail-badge ok">Ocupada</span>' : rxOf(p).length ? `<span class="retail-badge ok">Con fruta</span><small>${rxOf(p).length} recepción(es)</small>` : '<span class="retail-badge neutral">Vacía</span>'}${current.length > 1 ? " · Revisar cargas simultáneas" : ""}</td><td>${current.map((x) => escape(x.data.productor) + " / " + escape(x.data.lote)).join("<br>") || (() => { const g = new Map(); for (const x of rxOf(p)) { const k = x.data.productor || "—"; g.set(k, [...(g.get(k) || []), x.data.lote || "—"]); } return [...g].map(([pr, ls]) => `<b>${escape(pr)}</b><small>Lote ${ls.map(escape).join(" · ")}</small>`).join(""); })() || "—"}</td><td class="num">${current.length ? current.map((x) => escape(x.data.kilos)).join(" + ") : (() => { const k = rxOf(p).reduce((a, x) => a + (Number(x.data.kilos) || 0), 0); return k ? Math.round(k).toLocaleString("es-CL") + " kg" : "—"; })()}</td><td>${c ? escape(c.data.fecha) : "Sin registro"}</td><td>${val(c?.data.estadoFruta)}</td><td>${c?.data.fechaEtapa ? daysBetween(c.data.fechaEtapa) : "—"}</td><td>${val(c?.data.accionSeguimiento)}</td><td>${attentionFor(p).map((a)=>escape(a.text)).join("<br>") || "—"}</td><td><button class="pool-photo-quick" data-photo-pool="${escape(p)}">Agregar / tomar foto</button></td></tr>`;
           })
           .join("")}</tbody></table></div>`
-      : (state === "mov" ? "<p class=\"muted\">Ninguna piscina tiene fruta o movimiento registrado. Elija «Todas (1–100)» para ver el maestro completo.</p>" : "<p>No hay piscinas que coincidan con el filtro.</p>");
+      : (state === "mov" ? "<p class=\"muted\">Ninguna piscina tiene fruta o movimiento registrado. Elija «Todas (1–111)» para ver el maestro completo.</p>" : "<p>No hay piscinas que coincidan con el filtro.</p>");
     renderReceptions();
     { const rxN = receptionEvents().length, act = ids.filter((p) => activeLoads(p).length || rxOf(p).length).length;
       const a = q("#poolTabRx"), b = q("#poolTabActive"); if (a) a.textContent = rxN ? String(rxN) : ""; if (b) b.textContent = act ? String(act) : ""; }
@@ -718,7 +793,7 @@ export function mountPools(host, api) {
     for(const r of rows.slice(hi+1)){
       const get=(k)=>map[k]>=0?r[map[k]]:"";const productor=String(get("productor")).trim();if(!productor)continue;
       const pool=String(Number(String(get("piscina")).trim().split(/\s|,|\//)[0])||"");
-      const rawPool=String(get("piscina")).trim();if(rawPool&&!MASTER_POOL_SET.has(pool)){errors.push(`${productor}: piscina «${rawPool}» fuera de 1–100`);continue}const poolOk=MASTER_POOL_SET.has(pool)?pool:"";if(!poolOk)noPool++;
+      const rawPool=String(get("piscina")).trim();if(rawPool&&!MASTER_POOL_SET.has(pool)){errors.push(`${productor}: piscina «${rawPool}» fuera de 1–111`);continue}const poolOk=MASTER_POOL_SET.has(pool)?pool:"";if(!poolOk)noPool++;
       const data={formKey:"calibre",formCode:digitalForms.calibre.code,formTitle:digitalForms.calibre.title,fecha:fmtDate(get("fecha"))||date(),productor,unidad:"%",responsable:user.displayName||user.email||""};
       for(const k of Object.keys(map)){if(["fecha","productor","piscina"].includes(k))continue;const v=get(k);if(v===""||v==null)continue;data[k]=PCT.has(k)?pctVal(v):String(v).trim()}
       if(data.kilos)data.kilos=String(Number(String(data.kilos).replace(/\./g,"").replace(",","."))||data.kilos);
@@ -1082,7 +1157,7 @@ export function mountPools(host, api) {
       html += `<label class="wide">Carga<select name="carga" required><option value="">Hay ${active.length} cargas activas: seleccione una</option>${active.map((x) => `<option value="${escape(x.id)}">${escape(x.data.productor)} · Lote ${escape(x.data.lote)} · ${escape(x.data.kilos)} kg · ${escape(x.data.fecha)}</option>`).join("")}</select></label>`;
     const usedLoads = (id) => events.filter((x) => x.kind === "load" && x.data.recepcion === id);
     if (kind === "new")
-      html += '<p class="wide">El maestro físico ya contiene las Piscinas 1–100. Seleccione una piscina desde la revisión diaria o la tabla para abrir su historial.</p>';
+      html += '<p class="wide">El maestro físico ya contiene las Piscinas 1–111. Seleccione una piscina desde la revisión diaria o la tabla para abrir su historial.</p>';
     if (kind === "load")
       html +=
         `<label>Recepción de fruta<select name="recepcion" required><option value="">Seleccione una recepción existente</option>${receps.map((r) => `<option value="${escape(r.id)}">${escape(r.fecha)} · ${escape(r.proveedor)} · ${escape(r.lote)}${usedLoads(r.id).length ? ` · ya cargada ${usedLoads(r.id).length} vez/veces` : ""}</option>`).join("")}</select></label>` +
@@ -1286,7 +1361,7 @@ export function mountPools(host, api) {
         if (mother && children.length) throw Error("Registre la piscina como madre o como hija, no ambas relaciones en el mismo cambio.");
         if (data.relacion === "Piscina hija" && !mother) throw Error("Indique la piscina madre.");
         if (data.relacion === "Piscina madre" && !children.length) throw Error("Indique al menos una piscina hija.");
-        if (mother && !MASTER_POOL_SET.has(mother)) throw Error("La piscina madre debe ser una piscina del 1 al 100.");
+        if (mother && !MASTER_POOL_SET.has(mother)) throw Error("La piscina madre debe ser una piscina del 1 al 111.");
         for (const child of children) if (!MASTER_POOL_SET.has(child)) throw Error(`La piscina hija ${child} debe estar entre 1 y 100.`);
         data.piscinasHijas = children.join(", ");
         await save("control", selected, data, [], activeLoads(selected)[0]?.id || "");
@@ -1429,13 +1504,24 @@ export function mountPools(host, api) {
     else if (action === "daily") { if(!owner)return message("Inicie sesión para registrar."); dialog("daily"); }
     else if (action === "digital") { if(!owner)return message("Inicie sesión para registrar."); dialog("digital",target.dataset.form); }
     else if (action === "photos") { if(!owner)return message("Inicie sesión para registrar."); if(!selected)return message("Seleccione una piscina."); dialog("photos"); }
+    else if (action === "dictarRevision") { if(!owner)return message("Inicie sesión para registrar."); openDictadoRevision(); }
     else if (action === "summary") {
       const active = poolIds().filter((p) => activeLoads(p).length);
       const reviewed = active.filter((p)=>latestControl(p)?.data.fecha===date());
       const pendingToday = active.filter((p)=>latestControl(p)?.data.fecha!==date());
+      const day = date(), byPool = new Map();
+      for (const e of events.filter((e) => isReviewEventForDay(e, day)).sort((a, b) => String(a.at || "").localeCompare(String(b.at || "")))) byPool.set(String(e.pool), e);
+      const condOf = (e) => Array.isArray(e?.data?.condiciones) ? e.data.condiciones : String(e?.data?.condicion || "").split(" · ").filter(Boolean);
+      const grupos = new Map(); for (const [p, e] of byPool) for (const c of condOf(e)) { if (!grupos.has(c)) grupos.set(c, []); grupos.get(c).push(Number(p)); }
+      const pendientes = MASTER_POOL_IDS.filter((p) => !byPool.has(p));
       const text = [
-        "Revisión de piscinas · " + date(),
-        `Piscinas activas: ${active.length} · Revisadas hoy: ${reviewed.length} · Pendientes hoy: ${pendingToday.length}`,
+        "*Revisión diaria de piscinas* · " + day,
+        `Revisadas: ${byPool.size} de ${MASTER_POOL_IDS.length} · Pendientes: ${pendientes.length}`,
+        "",
+        ...DAILY_POOL_CONDITIONS.filter((c) => grupos.has(c)).map((c) => `• ${c} (${grupos.get(c).length}): ${grupos.get(c).sort((a, b) => a - b).join(", ")}`),
+        ...(pendientes.length && pendientes.length < MASTER_POOL_IDS.length ? ["", `Pendientes: ${pendientes.join(", ")}`] : []),
+        "",
+        `Piscinas activas: ${active.length} · Con control técnico hoy: ${reviewed.length} · Sin control hoy: ${pendingToday.length}`,
         ...active.map((p) => {
           const c = latestControl(p);
           if (!c || c.data.fecha !== date()) return `Piscina ${p}: pendiente de revisión hoy`;

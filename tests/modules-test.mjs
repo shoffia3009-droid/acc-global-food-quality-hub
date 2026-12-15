@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import {fileURLToPath} from 'node:url';
 import {resolveAql,decideAql,resolveAqlInspection,decideAqlInspection} from '../aql-engine.js';
 import {lifeStatus,calendarDay} from '../life-engine.js';
-import {MASTER_POOL_IDS,DAILY_POOL_CONDITIONS,dailyReviewId,dailyReviewProgress,isDuplicateDailyReview} from '../piscinas.js';
+import {MASTER_POOL_IDS,DAILY_POOL_CONDITIONS,dailyReviewId,dailyReviewProgress,isDuplicateDailyReview,parseDictadoPiscinas} from '../piscinas.js';
 
 for(const file of ['app.js','piscinas.js','aql-engine.js','life-engine.js','sync-store.js','ai-expert.js','sw.js','config.js','portada.js']){
  execFileSync(process.execPath,['--check',fileURLToPath(new URL(`../${file}`,import.meta.url))]);
@@ -40,25 +40,30 @@ assert.equal(lifeStatus('2027-01-01','2028-01-01','2026-09-28').status,'invalid'
 assert.equal(lifeStatus('2026-09-05','2026-09-07','2026-09-06').pct,50);
 
 
-assert.equal(MASTER_POOL_IDS.length,100);
-assert.deepEqual(MASTER_POOL_IDS,Array.from({length:100},(_,i)=>String(i+1)));
-for(const condition of ['Buena','Mala','Vacía','Drenada','Sucia','Tapa rota','Sin tapa','Tapa sucia','Sin agua','Restos de fruta','Mal olor / fermentación','Rebalse','En clorito','Lista para lavar']) assert.ok(DAILY_POOL_CONDITIONS.includes(condition));
+assert.equal(MASTER_POOL_IDS.length,111);
+assert.deepEqual(MASTER_POOL_IDS,Array.from({length:111},(_,i)=>String(i+1)));
+for(const condition of ['Buena','Mala','Vacía','Drenada','Sucia','Tapa rota','Sin tapa','Tapa sucia','Sin agua','Restos de fruta','Mal olor / fermentación','Rebalse','En clorito','Lista para lavar','Fruta deshidratada','Fruta con burbujas']) assert.ok(DAILY_POOL_CONDITIONS.includes(condition));
 assert.equal(MASTER_POOL_IDS[0],'1');
 assert.equal(MASTER_POOL_IDS[99],'100');
-assert.equal(new Set(MASTER_POOL_IDS).size,100);
+assert.equal(MASTER_POOL_IDS[110],'111');
+// Dictado de la revisión diaria (15-12-2026): se ordena solo y reconoce las condiciones nuevas.
+assert.deepEqual(parseDictadoPiscinas('piscina dos fruta deshidratada sin agua, piscina uno buena. Piscina ciento once burbujas mal olor'),[{pool:'1',condiciones:['Buena']},{pool:'2',condiciones:['Sin agua','Fruta deshidratada']},{pool:'111',condiciones:['Mal olor / fermentación','Fruta con burbujas']}]);
+assert.deepEqual(parseDictadoPiscinas('piscina 200 buena piscina 5'),[]);
+assert.equal(dailyReviewId('2026-12-15','111'),'daily-review-20261215-111');
+assert.equal(new Set(MASTER_POOL_IDS).size,111);
 assert.equal(dailyReviewId('2026-10-04','1'),'daily-review-20261004-001');
 assert.equal(dailyReviewId('2026-10-04','100'),'daily-review-20261004-100');
 assert.throws(()=>dailyReviewId('2026-10-04','0'));
-assert.throws(()=>dailyReviewId('2026-10-04','101'));
+assert.throws(()=>dailyReviewId('2026-10-04','112'));
 const poolReviews=[
  {id:'daily-review-20261004-001',pool:'1',kind:'daily_review',data:{fecha:'2026-10-04'}},
  {id:'daily-review-20261004-100',pool:'100',kind:'daily_review',data:{fecha:'2026-10-04'}},
  {id:'daily-review-20261003-002',pool:'2',kind:'daily_review',data:{fecha:'2026-10-03'}},
 ];
 assert.equal(dailyReviewProgress(poolReviews,'2026-10-04').reviewed,2);
-assert.equal(dailyReviewProgress(poolReviews,'2026-10-04').pending,98);
+assert.equal(dailyReviewProgress(poolReviews,'2026-10-04').pending,109);
 assert.equal(dailyReviewProgress(poolReviews,'2026-10-05').reviewed,0);
-assert.equal(dailyReviewProgress(poolReviews,'2026-10-05').pending,100);
+assert.equal(dailyReviewProgress(poolReviews,'2026-10-05').pending,111);
 assert.equal(isDuplicateDailyReview(poolReviews[0],{...poolReviews[0]}),true);
 
 const app=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
