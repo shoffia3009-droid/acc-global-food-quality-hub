@@ -52,3 +52,9 @@
 .pool-ev-btn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:10px 14px;border:1px solid #e6e3dd;border-radius:12px;background:#fff;font-weight:700;cursor:pointer}
 .pool-ev-btn:hover{border-color:#f26522}
 .pool-ev-n{color:#15803d;font-weight:700}
+#piscinas .pool-dictar{margin-left:auto;min-height:48px}
+.pool-dict-dialog .pool-dict-list{max-height:40vh;overflow:auto}
+.pool-dict-table{width:100%;border-collapse:collapse;font-size:15px}
+.pool-dict-table th{text-align:left;font-size:12px;color:#5B6068;padding:6px 8px;border-bottom:1px solid #D9DDE1}
+.pool-dict-table td{padding:8px;border-bottom:1px solid #ECEEF0}
+.pool-dict-dialog [data-mic].on{background:#C8371D!important}
