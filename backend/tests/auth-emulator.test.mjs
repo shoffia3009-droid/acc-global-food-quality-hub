@@ -9,13 +9,14 @@ assert.equal(process.env.GCLOUD_PROJECT, 'demo-acsa-backend-audit');
 process.env.DATABASE_URL = 'postgresql://synthetic:synthetic@localhost/synthetic';
 process.env.FIREBASE_PROJECT_ID = 'demo-acsa-backend-audit';
 delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
-let queries=0;globalThis.__authTestProfiles={};
+let queries=0,writes=0;globalThis.__authTestProfiles={};
 const mockRuntimeURL=new URL('../runtime-identity.mjs?synthetic-auth-runtime',import.meta.url).href;
 registerHooks({
   resolve(s,c,next) { if(s==='./runtime-identity.mjs')return {url:mockRuntimeURL,shortCircuit:true};return s==='pg'?{url:'acsa-auth-test:pg',shortCircuit:true}:next(s,c); },
   load(u,c,next) { if(u===mockRuntimeURL)return {format:'module',shortCircuit:true,source:"import {applicationDefault} from 'firebase-admin/app';export const readMigrationSource=async()=>{throw Object.assign(new Error('Not found'),{status:404})};export const runtimeCredential=()=>applicationDefault(),withRuntimeIdentity=(req,work)=>work();export const readAuthorizedProfile=async(credential,email)=>globalThis.__authTestProfiles[email]||null;"};return u==='acsa-auth-test:pg'?{format:'module',source:`export class Pool {async query(sql,args){globalThis.__authTestQuery(sql,args);return {rows:sql.startsWith('SELECT 1')?[{connected:1}]:[]};}}`,shortCircuit:true}:next(u,c); }
 });
-globalThis.__authTestQuery = () => queries++;
+// Una consulta de solo lectura (p. ej. revisar si la cuenta es de cliente) no es escritura; lo que se exige es que un rechazo no escriba nada.
+globalThis.__authTestQuery = (sql='') => { queries++; if(/^\s*(INSERT|UPDATE|DELETE|BEGIN|COMMIT)\b/i.test(String(sql))) writes++; };
 const { handler } = await import('../server.mjs');
 const { getAuth } = await import('firebase-admin/auth');
 const auth = getAuth();
@@ -50,9 +51,9 @@ try {
   await check('Consulta DB health denied','GET','/api/health/db',reader,403);
   for(const [name,token] of [['Administrator',admin],['Calidad',quality],['Consulta',reader]]) await check(`${name} records GET`,'GET','/api/records?module=recepciones',token,200);
   await check('missing role','GET','/api/records?module=recepciones',missing,403);
-  const writesBefore=queries;
+  const writesBefore=writes;
   await check('Consulta POST denied','POST','/api/records',reader,403,{module:'recepciones',payload:{}});
-  assert.equal(queries,writesBefore);
+  assert.equal(writes,writesBefore,'un rechazo no escribe en la base');
   await check('null JSON body returns 400','POST','/api/records',quality,400,{module:'recepciones',payload:null});
   await check('HTTP byte limit returns 413','POST','/api/records',quality,413,{module:'recepciones',payload:{x:'á'.repeat(530000)}});
   await auth.updateUser('synthetic-quality',{disabled:true});
