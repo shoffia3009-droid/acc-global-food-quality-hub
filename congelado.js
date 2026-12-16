@@ -1,4 +1,4 @@
-import { vozNumeros, marcarRangos, vozRangos } from './voz.js?v=20261216-2';
+import { vozNumeros, marcarRangos, vozRangos } from './voz.js?v=20261216-3';
 // 11-12-2026 · Proceso Congelado (cereza congelada), en vivo como NSC.
 // Recepción de materia prima (DC-CL-001a), tinas de la línea (RG-CL-079) y producto terminado (RG-CL-078).
 // Eventos solo se agregan en piscinasEventos (modulo:'congelado'); corregir o anular crea un evento nuevo con motivo.
@@ -824,8 +824,14 @@ export function mountCongelado(host, api) {
     openDialog(`<h3>${edit ? 'Corregir análisis' : 'Análisis producto terminado'}</h3>${vozBox()}<p class="nx-muted">Muestra de 13,2 kg. Los % se escriben como número (ej. 2 = 2%).</p>
       <div class="nx-dgrid">${inp('hora', 'Hora', a.hora || nowHM(), 'type="time" required')}${num('linea', 'Línea', a.linea ?? 1)}${num('brix', 'Brix', a.brix, '°')}${num('tcaja', 'T° caja', a.tcaja, '°C')}</div>
       <div class="nx-dgrid">${CG_PT.map(([k, l, , lim, tipo, u]) => num(k, l, a[k], (u === 'un' ? 'unid.' : '%') + (tipo ? ` · ${tipo === 'max' ? 'máx' : 'mín'} ${lim}` : ''))).join('')}</div>
-      <div class="nx-dgrid cg-ox"><label class="nx-f"><span>Oxidación de la fruta</span><select name="oxidacion"><option value="no" ${a.oxidacion === 'si' ? '' : 'selected'}>No tiene</option><option value="si" ${a.oxidacion === 'si' ? 'selected' : ''}>Tiene oxidación</option></select></label>
-      <label class="nx-f"><span>Foto de la oxidación</span><button type="button" class="nx-btn" id="cgOxBtn">📷 Tomar o subir foto</button><small class="nx-muted" id="cgOxName">${a.oxidacion === 'si' ? 'Si la fruta tiene oxidación, adjunta la foto.' : ''}</small></label></div>
+      <div class="cg-ox"><span class="cg-ox-t">Oxidación de la fruta</span>
+        <div class="cg-ox-tg" role="group" aria-label="Oxidación de la fruta">
+          <button type="button" class="cg-ox-b ${a.oxidacion === 'si' ? '' : 'on'}" data-ox="no">No tiene</button>
+          <button type="button" class="cg-ox-b mal ${a.oxidacion === 'si' ? 'on' : ''}" data-ox="si">Tiene oxidación</button>
+        </div>
+        <input type="hidden" name="oxidacion" value="${a.oxidacion === 'si' ? 'si' : 'no'}">
+        <div class="cg-ox-foto" ${a.oxidacion === 'si' ? '' : 'hidden'}><button type="button" class="nx-btn" id="cgOxBtn">📷 Tomar o subir foto de la oxidación</button><small class="nx-muted" id="cgOxName">${a.oxidacion === 'si' && a.oxFoto ? 'Foto adjunta ✓' : ''}</small></div>
+      </div>
       <input type="file" accept="image/*" capture="environment" id="cgOxFile" hidden>
       <details class="cg-more" ${a.carozoRem || a.pediceloRem ? 'open' : ''}><summary>Remuestreo <small>(si se volvió a muestrear)</small></summary><div class="nx-dgrid">${num('carozoRem', 'Carozo · remuestreo', a.carozoRem, 'unid. · máx 3')}${num('pediceloRem', 'Pedicelo · remuestreo', a.pediceloRem, 'unid. · máx 5')}</div></details>
       <p class="nx-muted">Calibre &lt; 20 mm se calcula solo (100 − calibre &gt; 20).</p>${motivoField(edit)}`, async (fd) => {
@@ -835,8 +841,10 @@ export function mountCongelado(host, api) {
       const ev = await push('pt', p.proceso, { ...d, fecha: p.head.fecha }, needMotivo(fd, edit));
       if (oxFile && api.evidence && navigator.onLine) { try { await api.evidence(ev.id, { id: newId(), name: `oxidacion_${hhmm(d.hora || '')}.jpg`, type: oxFile.type || 'image/jpeg', blob: oxFile }); } catch { /* la foto va igual en la imagen; la evidencia completa se puede adjuntar después con 📎 Foto */ } }
     });
+    const setOx = (v) => { const h = q('[name="oxidacion"]'); if (h) h.value = v; const box = q('.cg-ox-foto'); if (box) box.hidden = v !== 'si'; const dlg = q('dialog[open]'); dlg && dlg.querySelectorAll('.cg-ox-b').forEach((b) => b.classList.toggle('on', b.dataset.ox === v)); };
+    (q('dialog[open]') || document).querySelectorAll('.cg-ox-b').forEach((b) => b.onclick = () => setOx(b.dataset.ox));
     q('#cgOxBtn') && (q('#cgOxBtn').onclick = () => q('#cgOxFile').click());
-    q('#cgOxFile') && (q('#cgOxFile').onchange = async (e) => { oxFile = e.target.files?.[0] || null; const nm = q('#cgOxName'); const sel = q('[name="oxidacion"]'); if (oxFile && sel && sel.value === 'no') sel.value = 'si'; if (nm) nm.textContent = oxFile ? 'Preparando la foto…' : ''; if (oxFile) { try { oxThumb = await fileToDataUrl(oxFile, 560); if (nm) nm.textContent = 'Foto lista ✓'; } catch { oxThumb = null; if (nm) nm.textContent = 'No se pudo leer la foto.'; } } });
+    q('#cgOxFile') && (q('#cgOxFile').onchange = async (e) => { oxFile = e.target.files?.[0] || null; const nm = q('#cgOxName'); if (oxFile) setOx('si'); if (nm) nm.textContent = oxFile ? 'Preparando la foto…' : ''; if (oxFile) { try { oxThumb = await fileToDataUrl(oxFile, 560); if (nm) nm.textContent = 'Foto lista ✓'; } catch { oxThumb = null; if (nm) nm.textContent = 'No se pudo leer la foto.'; } } });
     bindVoz();
   }
   function openPeso(p) {
@@ -1231,7 +1239,7 @@ export function mountCongelado(host, api) {
     fbSelect(box, fb.sel, p);
   }
   function update3d(p) {
-    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261216-2'; document.head.appendChild(l); }
+    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261216-3'; document.head.appendChild(l); }
     if (!hasWebGL) {
       const box = q('#cg3d'); box._p = p;
       if (!box.querySelector('#c3sView')) fbMount(box, p);
@@ -1243,8 +1251,8 @@ export function mountCongelado(host, api) {
     v3loading = true;
     const box = q('#cg3d');
     (async () => {
-      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261216-2')).text();
-      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261216-2']) await loadScript(src);
+      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261216-3')).text();
+      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261216-3']) await loadScript(src);
       window.CG3D_MOUNT();
       v3 = true; window.CG3D_LIVE?.(estadosTinas(current()));
     })().catch((e) => {
