@@ -418,3 +418,11 @@ html body #congelado .cg-dia-res{min-height:40px!important;padding:0 14px!import
   #congelado .cg-etapas{grid-template-columns:repeat(2,minmax(0,1fr))}
   html body #congelado .cg-dia-res{order:3;flex:1 1 100%}
 }
+/* Oxidación: botones grandes en vez de lista desplegable (se toca, no se escapa) */
+#congelado .cg-ox{display:grid;gap:8px;margin:4px 0 2px}
+#congelado .cg-ox-t{font-size:13px;color:var(--ds-grafito);font-weight:700}
+#congelado .cg-ox-tg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+html body #congelado .cg-ox-b{min-height:56px!important;border:2px solid var(--ds-linea)!important;border-radius:14px!important;background:#fff!important;color:var(--ds-carbon)!important;font-weight:750!important;font-size:16px!important;box-shadow:none!important}
+html body #congelado .cg-ox-b.on{border-color:var(--ds-ok)!important;background:var(--ds-ok-s)!important;color:#14633a!important}
+html body #congelado .cg-ox-b.mal.on{border-color:var(--ds-mal)!important;background:var(--ds-mal-s)!important;color:#8f1d0c!important}
+#congelado .cg-ox-foto{margin-top:4px}
