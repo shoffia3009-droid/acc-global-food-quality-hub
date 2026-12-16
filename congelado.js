@@ -1,4 +1,4 @@
-import { vozNumeros, marcarRangos, vozRangos } from './voz.js?v=20261215-6';
+import { vozNumeros, marcarRangos, vozRangos } from './voz.js?v=20261216-1';
 // 11-12-2026 · Proceso Congelado (cereza congelada), en vivo como NSC.
 // Recepción de materia prima (DC-CL-001a), tinas de la línea (RG-CL-079) y producto terminado (RG-CL-078).
 // Eventos solo se agregan en piscinasEventos (modulo:'congelado'); corregir o anular crea un evento nuevo con motivo.
@@ -142,6 +142,7 @@ export function cgPtCardSvg(head = {}, a = {}, { foto = null, logo = null, font 
       <rect x="${(cx + 32 + bw * mark - 2).toFixed(0)}" y="${cy + 152}" width="4" height="30" rx="2" fill="${bad ? '#fff' : O}"/>`);
   });
   y += Math.ceil(med.length / 2) * (ch + 20) + 10;
+  if (a.oxidacion) { const si = a.oxidacion === 'si'; parts.push(`<rect x="${P}" y="${y}" width="${W - 2 * P}" height="96" rx="26" fill="${si ? '#fbe6e1' : '#e3f3ea'}"/><rect x="${P}" y="${y}" width="14" height="96" rx="7" fill="${si ? RED : GREEN}"/>${T(P + 44, y + 50, 'OXIDACIÓN DE LA FRUTA', 20, { fill: '#8a8a8a', ls: 2 })}${T(P + 44, y + 82, si ? 'TIENE OXIDACIÓN' : 'SIN OXIDACIÓN', 36, { fam: HF, w: 400, fill: si ? '#8f1d0c' : '#14633a' })}`); y += 96 + 18; }
   if (sin.length) {
     const rows = []; let line = [], lw = 0;
     for (const i of sin) { const w = i.l.length * 13 + 46; if (lw + w > W - 2 * P - 64) { rows.push(line); line = []; lw = 0; } line.push([i.l, w]); lw += w + 10; }
@@ -812,16 +813,22 @@ export function mountCongelado(host, api) {
     });
   }
   function openPt(p, edit) {
-    const a = edit || {};
+    const a = edit || {}; let oxFile = null;
     openDialog(`<h3>${edit ? 'Corregir análisis' : 'Análisis producto terminado'}</h3>${vozBox()}<p class="nx-muted">Muestra de 13,2 kg. Los % se escriben como número (ej. 2 = 2%).</p>
       <div class="nx-dgrid">${inp('hora', 'Hora', a.hora || nowHM(), 'type="time" required')}${num('linea', 'Línea', a.linea ?? 1)}${num('brix', 'Brix', a.brix, '°')}${num('tcaja', 'T° caja', a.tcaja, '°C')}</div>
       <div class="nx-dgrid">${CG_PT.map(([k, l, , lim, tipo, u]) => num(k, l, a[k], (u === 'un' ? 'unid.' : '%') + (tipo ? ` · ${tipo === 'max' ? 'máx' : 'mín'} ${lim}` : ''))).join('')}</div>
+      <div class="nx-dgrid cg-ox"><label class="nx-f"><span>Oxidación de la fruta</span><select name="oxidacion"><option value="no" ${a.oxidacion === 'si' ? '' : 'selected'}>No tiene</option><option value="si" ${a.oxidacion === 'si' ? 'selected' : ''}>Tiene oxidación</option></select></label>
+      <label class="nx-f"><span>Foto de la oxidación</span><button type="button" class="nx-btn" id="cgOxBtn">📷 Tomar o subir foto</button><small class="nx-muted" id="cgOxName">${a.oxidacion === 'si' ? 'Si la fruta tiene oxidación, adjunta la foto.' : ''}</small></label></div>
+      <input type="file" accept="image/*" capture="environment" id="cgOxFile" hidden>
       <details class="cg-more" ${a.carozoRem || a.pediceloRem ? 'open' : ''}><summary>Remuestreo <small>(si se volvió a muestrear)</small></summary><div class="nx-dgrid">${num('carozoRem', 'Carozo · remuestreo', a.carozoRem, 'unid. · máx 3')}${num('pediceloRem', 'Pedicelo · remuestreo', a.pediceloRem, 'unid. · máx 5')}</div></details>
       <p class="nx-muted">Calibre &lt; 20 mm se calcula solo (100 − calibre &gt; 20).</p>${motivoField(edit)}`, async (fd) => {
-      const d = pick(fd, ['hora', 'linea', 'brix', 'tcaja', ...CG_PT.map(([k]) => k), 'carozoRem', 'pediceloRem']);
-      for (const [k, v] of Object.entries(d)) if (k !== 'hora' && cgNum(v) === null) throw new Error(`Valor no numérico en ${k}.`);
-      await push('pt', p.proceso, { ...d, fecha: p.head.fecha }, needMotivo(fd, edit));
+      const d = pick(fd, ['hora', 'linea', 'brix', 'tcaja', ...CG_PT.map(([k]) => k), 'carozoRem', 'pediceloRem', 'oxidacion']);
+      for (const [k, v] of Object.entries(d)) if (k !== 'hora' && k !== 'oxidacion' && cgNum(v) === null) throw new Error(`Valor no numérico en ${k}.`);
+      const ev = await push('pt', p.proceso, { ...d, fecha: p.head.fecha }, needMotivo(fd, edit));
+      if (oxFile) { try { if (api.evidence && navigator.onLine) await api.evidence(ev.id, { id: newId(), name: `oxidacion_${hhmm(d.hora || '')}.jpg`, type: oxFile.type || 'image/jpeg', blob: oxFile }); else { lastSaved = { ...(lastSaved || {}), fuera: 'La foto de la oxidación se adjunta cuando haya internet (📎 Foto).' }; } } catch { /* la foto se puede adjuntar después con 📎 Foto */ } }
     });
+    q('#cgOxBtn') && (q('#cgOxBtn').onclick = () => q('#cgOxFile').click());
+    q('#cgOxFile') && (q('#cgOxFile').onchange = (e) => { oxFile = e.target.files?.[0] || null; const nm = q('#cgOxName'); if (nm) nm.textContent = oxFile ? `Foto lista: ${oxFile.name || 'foto.jpg'}` : ''; const sel = q('[name="oxidacion"]'); if (oxFile && sel && sel.value === 'no') sel.value = 'si'; });
     bindVoz();
   }
   function openPeso(p) {
@@ -1216,7 +1223,7 @@ export function mountCongelado(host, api) {
     fbSelect(box, fb.sel, p);
   }
   function update3d(p) {
-    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261215-6'; document.head.appendChild(l); }
+    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261216-1'; document.head.appendChild(l); }
     if (!hasWebGL) {
       const box = q('#cg3d'); box._p = p;
       if (!box.querySelector('#c3sView')) fbMount(box, p);
@@ -1228,8 +1235,8 @@ export function mountCongelado(host, api) {
     v3loading = true;
     const box = q('#cg3d');
     (async () => {
-      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261215-6')).text();
-      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261215-6']) await loadScript(src);
+      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261216-1')).text();
+      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261216-1']) await loadScript(src);
       window.CG3D_MOUNT();
       v3 = true; window.CG3D_LIVE?.(estadosTinas(current()));
     })().catch((e) => {
@@ -1351,7 +1358,7 @@ export function mountCongelado(host, api) {
       const v = a ? cgNum(a[k]) : null, mal = v !== null && (tipo === 'max' ? v > lim : v < lim);
       return `<div class="cg-an-f ${v === null ? '' : mal ? 'mal' : 'ok'}"><span>${esc(l)}</span><b>${v === null ? '—' : fmt(v) + (u === 'un' ? ' un' : u === '°' ? '°' : '%')}</b><small>${tipo === 'max' ? 'máx.' : 'mín.'} ${fmt(lim)}${u === 'un' ? ' un' : u === '°' ? '°' : '%'}</small></div>`;
     }).join('');
-    return `<section class="cg-an"><div class="cg-an-h"><div><b>Análisis de producto terminado</b><span>${a ? `último a las ${esc(hhmm(a.hora))} · línea ${esc(a.linea ?? '—')} · ${p.pt.length} hoy` : 'aún no hay análisis hoy'}</span></div><div class="cg-an-bs">${a ? `<button type="button" class="cg-an-wa" data-wa="pt:${esc(a.id)}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.1.1.6-.1 1.2z"/></svg>WhatsApp + imagen</button>` : ''}${w ? '<button type="button" class="cg-an-b" data-ptadd>Registrar análisis</button>' : ''}</div></div><div class="cg-an-g">${filas}</div></section>`;
+    return `<section class="cg-an"><div class="cg-an-h"><div><b>Análisis de producto terminado</b><span>${a ? `último a las ${esc(hhmm(a.hora))} · línea ${esc(a.linea ?? '—')} · ${p.pt.length} hoy${a.oxidacion === 'si' ? ' · con oxidación' : a.oxidacion === 'no' ? ' · sin oxidación' : ''}` : 'aún no hay análisis hoy'}</span></div><div class="cg-an-bs">${a ? `<button type="button" class="cg-an-wa" data-wa="pt:${esc(a.id)}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.1.1.6-.1 1.2z"/></svg>WhatsApp + imagen</button>` : ''}${w ? '<button type="button" class="cg-an-b" data-ptadd>Registrar análisis</button>' : ''}</div></div><div class="cg-an-g">${filas}</div></section>`;
   }
   /** Parámetros de las tinas cargados en la app (rangos de control). */
   const paramTinas = () => `<details class="cg-param" open><summary>Parámetros de las tinas</summary><div class="nx-tablewrap"><table class="nx-table"><thead><tr><th>Tina</th><th>Químico</th><th>Concentración</th><th>pH</th></tr></thead><tbody>${Object.entries(CG_TINAS).map(([n, t]) => `<tr><td><b>${n}</b></td><td>${t.quim === 'peracetico' ? 'Peracético' : 'Ascórbico'}</td><td>${t.ppm ? `${fmt(t.ppm[0])}–${fmt(t.ppm[1])} ppm` : `${CG_GOTAS_OK} gotas o más`}</td><td>${t.ph ? `${fmt(t.ph[0], 1)}–${fmt(t.ph[1], 1)}` : '—'}</td></tr>`).join('')}</tbody></table></div></details>`;
@@ -1388,7 +1395,7 @@ export function mountCongelado(host, api) {
     const items = [...p.pt.map((a) => ['pt', a]), ...p.carozos.map((r) => ['caro', r])].sort((a, b) => String(b[1].hora || '').localeCompare(String(a[1].hora || '')));
     if (!items.length) return '<p class="cg-vacio">Aún no hay revisiones de carozo ni análisis este día.</p>';
     return `<div class="cg-tiempo">${items.map(([k, a]) => { if (k === 'caro') { const t = DESC.reduce((s, n) => s + (cgNum(a['d' + n]) ?? 0), 0); return hecho(hhmm(a.hora), 'Revisión de carozo', `${fmt(t)} carozo(s)`, false, DESC.map((n) => `D${n}: ${cgNum(a['d' + n]) === null ? '—' : fmt(cgNum(a['d' + n]))}`).join(' · '), `${shareBtn('caro', a.id)}${evBtn('caro', a.id)}${editBtns('caro', a.id)}`); }
-      const f = cgPtEval(a); return hecho(hhmm(a.hora), `Producto terminado · línea ${esc(a.linea ?? '—')}`, f.length ? `${f.length} fuera de límite` : 'En norma', f.length > 0, f.length ? f.map((x) => esc(ptLabel(x))).join(' · ') : `&gt;20 mm ${fmt(cgNum(a.cal20))}% · pedicelo ${fmt(cgNum(a.pedicelo))} · carozo ${fmt(cgNum(a.carozo))}`, `${shareBtn('pt', a.id)}${evBtn('pt', a.id)}${editBtns('pt', a.id)}`); }).join('')}</div>`;
+      const f = cgPtEval(a); return hecho(hhmm(a.hora), `Producto terminado · línea ${esc(a.linea ?? '—')}`, f.length ? `${f.length} fuera de límite` : 'En norma', f.length > 0, (f.length ? f.map((x) => esc(ptLabel(x))).join(' · ') : `&gt;20 mm ${fmt(cgNum(a.cal20))}% · pedicelo ${fmt(cgNum(a.pedicelo))} · carozo ${fmt(cgNum(a.carozo))}`) + (a.oxidacion === 'si' ? ' · <b style="color:#C8371D">Tiene oxidación</b>' : a.oxidacion === 'no' ? ' · sin oxidación' : ''), `${shareBtn('pt', a.id)}${evBtn('pt', a.id)}${editBtns('pt', a.id)}`); }).join('')}</div>`;
   }
   const recExtra = (p) => (p.mp.length ? `<details class="cg-more"><summary>${p.mp.length} recepción(es) en formato antiguo (solo lectura)</summary>${mpHtml(p).replace(/<div class="cg-add">.*?<\/div>/s, '').replace(/<span class="cg-acts">.*?<\/span>/gs, '')}</details>` : '');
   const tinasExtra = (p) => `<p class="cg-src">Rangos: los que Calidad cargó en la app. La ficha técnica y el procedimiento aprobado del peracético aún no están cargados; por eso no se muestran dosis ni acciones correctivas.</p>
