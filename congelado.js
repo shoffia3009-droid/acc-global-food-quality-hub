@@ -1,4 +1,4 @@
-import { vozNumeros, marcarRangos, vozRangos } from './voz.js?v=20261217-1';
+import { vozNumeros, marcarRangos, vozRangos } from './voz.js?v=20261217-2';
 // 11-12-2026 · Proceso Congelado (cereza congelada), en vivo como NSC.
 // Recepción de materia prima (DC-CL-001a), tinas de la línea (RG-CL-079) y producto terminado (RG-CL-078).
 // Eventos solo se agregan en piscinasEventos (modulo:'congelado'); corregir o anular crea un evento nuevo con motivo.
@@ -143,11 +143,12 @@ export function cgPtCardSvg(head = {}, a = {}, { foto = null, logo = null, font 
   });
   y += Math.ceil(med.length / 2) * (ch + 20) + 10;
   if (a.oxidacion) {
-    const si = a.oxidacion === 'si', hasImg = si && a.oxFoto, bh = hasImg ? 268 : 96;
+    const si = a.oxidacion === 'si', hasImg = si && a.oxFoto;
+    const iw = W - 2 * P - 56, ih = 560, hdr = 118, bh = hasImg ? hdr + ih + 28 : 96;
     parts.push(`<rect x="${P}" y="${y}" width="${W - 2 * P}" height="${bh}" rx="26" fill="${si ? '#fbe6e1' : '#e3f3ea'}"/><rect x="${P}" y="${y}" width="14" height="${bh}" rx="7" fill="${si ? RED : GREEN}"/>`);
-    parts.push(`${T(P + 44, y + 50, 'OXIDACIÓN DE LA FRUTA', 20, { fill: '#8a8a8a', ls: 2 })}${T(P + 44, y + (hasImg ? 100 : 82), si ? 'TIENE OXIDACIÓN' : 'SIN OXIDACIÓN', 36, { fam: HF, w: 400, fill: si ? '#8f1d0c' : '#14633a' })}`);
-    if (hasImg) { const iw = 320, ih = 220, ix = W - P - iw - 24, iy = y + (bh - ih) / 2;
-      parts.push(`<clipPath id="oxclip"><rect x="${ix}" y="${iy}" width="${iw}" height="${ih}" rx="18"/></clipPath><image href="${a.oxFoto}" x="${ix}" y="${iy}" width="${iw}" height="${ih}" preserveAspectRatio="xMidYMid slice" clip-path="url(#oxclip)"/><rect x="${ix}" y="${iy}" width="${iw}" height="${ih}" rx="18" fill="none" stroke="#fff" stroke-width="5"/>${T(P + 44, y + 150, 'Foto de la oxidación', 22, { fill: '#8f1d0c', w: 600 })}`); }
+    parts.push(`${T(P + 44, y + 48, 'OXIDACIÓN DE LA FRUTA', 20, { fill: '#8a8a8a', ls: 2 })}${T(P + 44, y + 92, si ? 'TIENE OXIDACIÓN' : 'SIN OXIDACIÓN', 36, { fam: HF, w: 400, fill: si ? '#8f1d0c' : '#14633a' })}`);
+    if (hasImg) { const ix = P + 28, iy = y + hdr;
+      parts.push(`<clipPath id="oxclip"><rect x="${ix}" y="${iy}" width="${iw}" height="${ih}" rx="18"/></clipPath><image href="${a.oxFoto}" x="${ix}" y="${iy}" width="${iw}" height="${ih}" preserveAspectRatio="xMidYMid slice" clip-path="url(#oxclip)"/><rect x="${ix}" y="${iy}" width="${iw}" height="${ih}" rx="18" fill="none" stroke="#fff" stroke-width="6"/>`); }
     y += bh + 18;
   }
   if (sin.length) {
@@ -1239,7 +1240,7 @@ export function mountCongelado(host, api) {
     fbSelect(box, fb.sel, p);
   }
   function update3d(p) {
-    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261217-1'; document.head.appendChild(l); }
+    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261217-2'; document.head.appendChild(l); }
     if (!hasWebGL) {
       const box = q('#cg3d'); box._p = p;
       if (!box.querySelector('#c3sView')) fbMount(box, p);
@@ -1251,8 +1252,8 @@ export function mountCongelado(host, api) {
     v3loading = true;
     const box = q('#cg3d');
     (async () => {
-      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261217-1')).text();
-      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261217-1']) await loadScript(src);
+      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261217-2')).text();
+      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261217-2']) await loadScript(src);
       window.CG3D_MOUNT();
       v3 = true; window.CG3D_LIVE?.(estadosTinas(current()));
     })().catch((e) => {
