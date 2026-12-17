@@ -1,4 +1,4 @@
-import { vozNumeros, marcarRangos, vozRangos } from './voz.js?v=20261216-3';
+import { vozNumeros, marcarRangos, vozRangos } from './voz.js?v=20261217-1';
 // 11-12-2026 · Proceso Congelado (cereza congelada), en vivo como NSC.
 // Recepción de materia prima (DC-CL-001a), tinas de la línea (RG-CL-079) y producto terminado (RG-CL-078).
 // Eventos solo se agregan en piscinasEventos (modulo:'congelado'); corregir o anular crea un evento nuevo con motivo.
@@ -1239,7 +1239,7 @@ export function mountCongelado(host, api) {
     fbSelect(box, fb.sel, p);
   }
   function update3d(p) {
-    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261216-3'; document.head.appendChild(l); }
+    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261217-1'; document.head.appendChild(l); }
     if (!hasWebGL) {
       const box = q('#cg3d'); box._p = p;
       if (!box.querySelector('#c3sView')) fbMount(box, p);
@@ -1251,8 +1251,8 @@ export function mountCongelado(host, api) {
     v3loading = true;
     const box = q('#cg3d');
     (async () => {
-      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261216-3')).text();
-      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261216-3']) await loadScript(src);
+      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261217-1')).text();
+      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261217-1']) await loadScript(src);
       window.CG3D_MOUNT();
       v3 = true; window.CG3D_LIVE?.(estadosTinas(current()));
     })().catch((e) => {
@@ -1350,7 +1350,7 @@ export function mountCongelado(host, api) {
     </div><div class="cg-col2">
       <h3 class="cg-listh">${step === 'rec' ? 'Camiones de hoy' : step === 'tinas' ? 'Mediciones de hoy' : step === 'desc' ? 'Controles de hoy' : 'Producto terminado de hoy'}</h3>
       ${step === 'rec' ? recLista(p) : step === 'tinas' ? tinasLista(p) : step === 'desc' ? descLista(p) : ptLista(p)}
-      ${STEPS[STEPS.findIndex(([k]) => k === step) + 1] ? `<button type="button" class="cg-sig" data-step="${STEPS[STEPS.findIndex(([k]) => k === step) + 1][0]}">Siguiente paso: ${STEPS[STEPS.findIndex(([k]) => k === step) + 1][1]}</button>` : `<section class="cg-cierre"><h3>Cierre del turno</h3><div><button type="button" class="nx-btn cg-an-wa" data-wa="dia:${esc(p.proceso)}">Resumen del día · WhatsApp + imagen</button><button type="button" class="nx-btn" data-x="078">Excel RG-CL-078</button><button type="button" class="nx-btn" data-x="079">Excel RG-CL-079</button><button type="button" class="nx-btn nx-dark" data-x="pdf">Informe PDF</button></div></section>`}
+      ${STEPS[STEPS.findIndex(([k]) => k === step) + 1] ? `<button type="button" class="cg-sig" data-step="${STEPS[STEPS.findIndex(([k]) => k === step) + 1][0]}">Siguiente paso: ${STEPS[STEPS.findIndex(([k]) => k === step) + 1][1]}</button>` : `<section class="cg-cierre"><h3>Cierre del turno</h3><div><button type="button" class="nx-btn cg-an-wa" data-wa="dia:${esc(p.proceso)}">Resumen del día · WhatsApp + imagen</button><button type="button" class="nx-btn" data-x="078">Excel RG-CL-078</button><button type="button" class="nx-btn" data-x="079">Excel RG-CL-079</button><button type="button" class="nx-btn nx-dark" data-x="pdf">Informe PDF</button><button type="button" class="nx-btn" data-x="semana">⬇ Descargar semana (Excel)</button></div></section>`}
     </div></div>`;
   }
   /** La línea de tinas: un tanque por tina con su última medición. */
@@ -1557,7 +1557,7 @@ export function mountCongelado(host, api) {
     if (tab === 'mp' && !p.mp.length) tab = 'tinas';
     return `<div class="nx-card nx-head cg-head"><div class="nx-id"><span>Día de proceso</span><b>${esc(dmy(h.fecha))}</b>${w ? '<button type="button" class="nx-link" id="cgEditProc">✎ Editar datos</button>' : ''}</div>
       <dl class="cg-dl"><div><dt>Cliente</dt><dd>${esc(h.cliente || '—')}</dd></div><div><dt>Producto</dt><dd>${esc(h.producto || '—')}</dd></div><div><dt>Lote cliente</dt><dd>${esc(h.loteCliente || '—')}</dd></div><div><dt>Lote interno</dt><dd>${esc(h.loteInterno || '—')}</dd></div><div><dt>Envasado</dt><dd>${esc(dmy(h.fechaEnvasado) || '—')}</dd></div><div><dt>Vencimiento</dt><dd>${esc(dmy(h.fechaVencimiento) || '—')}</dd></div></dl>
-      <div class="cg-dl-actions"><button type="button" class="nx-btn" data-x="078">⬇ Excel RG-CL-078</button><button type="button" class="nx-btn" data-x="079">⬇ Excel RG-CL-079</button><button type="button" class="nx-btn nx-dark" data-x="pdf">⬇ Informe PDF</button></div></div>
+      <div class="cg-dl-actions"><button type="button" class="nx-btn" data-x="078">⬇ Excel RG-CL-078</button><button type="button" class="nx-btn" data-x="079">⬇ Excel RG-CL-079</button><button type="button" class="nx-btn nx-dark" data-x="pdf">⬇ Informe PDF</button><button type="button" class="nx-btn" data-x="semana">⬇ Descargar semana (Excel)</button></div></div>
       <nav class="cg-sub">${sub.map(([k, l]) => `<button type="button" data-tab="${k}" class="${tab === k ? 'on' : ''}">${l}</button>`).join('')}</nav>
       ${tab === 'pt' ? ptHtml(p) : tab === 'tinas' ? tinasHtml(p) : tab === 'caro' ? caroHtml(p) : mpHtml(p)}`;
   }
@@ -1675,7 +1675,70 @@ export function mountCongelado(host, api) {
     b.querySelectorAll('[data-ger]').forEach((x) => x.onclick = () => openDecision(p, x.dataset.ger));
     b.querySelectorAll('[data-ptimg]').forEach((x) => x.onclick = () => { const a = find(p.pt, x.dataset.ptimg); if (a) imagenDialog(`Producto terminado ${dmy(p.head.fecha)}${a.hora ? ' ' + hhmm(a.hora).replace(':', 'h') : ''}`, (o) => cgPtCardSvg(p.head, a, o)); });
   }
+
+  /* 17-12-2026 · Histórico de la semana en Excel: un libro .xlsx hecho a mano (sin dependencias nuevas, usa el JSZip ya cargado). */
+  function xlsxBook(sheets) {
+    const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
+    const colRef = (n) => { let r = '', k = n + 1; while (k > 0) { const m = (k - 1) % 26; r = String.fromCharCode(65 + m) + r; k = (k - m - 1) / 26 | 0; } return r; };
+    const sheetXml = (rows) => {
+      const body = rows.map((row, r) => `<row r="${r + 1}">${row.map((v, c) => {
+        const ref = colRef(c) + (r + 1), st = r === 0 ? ' s="1"' : '';
+        if (v === null || v === undefined || v === '') return `<c r="${ref}"${st}/>`;
+        if (typeof v === 'number' && isFinite(v)) return `<c r="${ref}"${st}><v>${v}</v></c>`;
+        return `<c r="${ref}"${st} t="inlineStr"><is><t xml:space="preserve">${esc(v)}</t></is></c>`;
+      }).join('')}</row>`).join('');
+      return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${body}</sheetData></worksheet>`;
+    };
+    const zip = new (api.JSZip())();
+    zip.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`);
+    zip.file('_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
+    zip.file('xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((sh, i) => `<sheet name="${esc(String(sh.name).slice(0, 31))}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`);
+    zip.file('xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`);
+    zip.file('xl/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="1"><fill><patternFill patternType="none"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf fontId="0"/><xf fontId="1" applyFont="1"/></cellXfs></styleSheet>`);
+    sheets.forEach((sh, i) => zip.file(`xl/worksheets/sheet${i + 1}.xml`, sheetXml(sh.rows)));
+    return zip;
+  }
+  /** Reúne los últimos 7 días de cereza congelada en hojas de Excel. */
+  function semanaSheets() {
+    const hoy = today(), base = new Date(hoy + 'T12:00:00'); base.setDate(base.getDate() - 6);
+    const desde = base.toISOString().slice(0, 10);
+    const dd = dias().filter((p) => !p.virtual && (p.head.fecha || '') >= desde && (p.head.fecha || '') <= hoy).sort((a, b) => String(a.head.fecha).localeCompare(String(b.head.fecha)));
+    const quien = (x) => String(x || '').replace(/\s*✍$/, '').replace(/\s*\(transcrito[^)]*\)/i, '').trim();
+    const n = (v) => { const x = cgNum(v); return x === null ? '' : x; };
+    const F = (p) => dmy(p.head.fecha), donde = (t) => t === 'bins' ? 'Bins de bandejas' : /^\d+$/.test(String(t)) ? `Tina ${t}` : (t || '');
+    const S = { resumen: [['Fecha', 'Cliente', 'Lote', 'Recepciones', 'Tinas', 'Refuerzos', 'Descaroz.', 'Despalill.', 'Prod. terminado', 'Fuera de norma']],
+      rec: [['Fecha', 'Hora', 'Cliente', 'Productor', '°Brix', 'Calibre mayor (mm)', 'Defecto principal', 'Defecto %', 'Gerencia', 'Decisión', 'Registró']],
+      tinas: [['Fecha', 'Hora', 'Tina', 'Químico', 'Concentración', 'Unidad', 'pH', 'Estado', 'Registró']],
+      ref: [['Fecha', 'Hora', 'Dónde', 'Cantidad', 'Químico', 'Registró']],
+      desc: [['Fecha', 'Hora', 'Descarozadora', 'Con carozo %', 'Sin carozo %', 'Trozo %', 'Impurezas', 'Materia extraña', 'Estado', 'Registró']],
+      despal: [['Fecha', 'Hora', 'Línea', 'Con pedicelo %', 'Sin pedicelo %', 'Registró']],
+      pt: [['Fecha', 'Hora', 'Línea', '°Brix', '>20 mm %', 'Pedicelo', 'Carozo', 'Desv. color %', 'Sobremaduro %', 'Inmaduro %', 'Aplastado %', 'Oxidación', 'Estado', 'Registró']] };
+    for (const p of dd) {
+      const rc = recsDia(p), ptFuera = p.pt.filter((a) => cgPtEval(a).length).length, descFuera = (p.desc || []).filter((r) => descEval(r).length).length;
+      S.resumen.push([F(p), p.head.cliente || '', p.head.loteCliente || '', rc.length, p.tinas.length, (p.refuerzos || []).length, (p.desc || []).length, (p.despal || []).length, p.pt.length, ptFuera + descFuera]);
+      for (const r of rc) { const R = recResumen(r); S.rec.push([F(p), hhmm(r.hora), p.head.cliente || '', r.productor || '', n(R.brix), R.top ? n(R.top[2]) : '', R.conDef[0] ? R.conDef[0][1] : '', R.conDef[0] ? n(R.conDef[0][2]) : '', R.gerencia ? 'Sí' : 'No', r.decision ? (r.decision.decision === 'aprobado' ? 'Aprobada' : 'Rechazada') : '', quien(r.by)]); }
+      for (const m of p.tinas) { const t = CG_TINAS[m.tina] || {}, perac = t.quim === 'peracetico'; const ev = cgTinaEval(m); S.tinas.push([F(p), hhmm(m.hora), m.tina, perac ? 'Peracético' : 'Ascórbico', perac ? n(m.peracetico) : n(m.gotas), perac ? 'ppm' : 'gotas', n(m.ph), ev.ok === false ? 'Fuera' : ev.ok ? 'En rango' : '', quien(m.by)]); }
+      for (const r of (p.refuerzos || [])) S.ref.push([F(p), hhmm(r.hora), donde(r.tina), r.cantidad || '', r.quimico || '', quien(r.by)]);
+      for (const r of (p.desc || [])) { const f = descEval(r); S.desc.push([F(p), hhmm(r.hora), 'D' + (r.linea ?? ''), n(r.conCarozo), n(r.sinCarozo), n(r.trozo), n(r.impurezas), n(r.materia), f.length ? 'Fuera de norma' : 'En norma', quien(r.by)]); }
+      for (const r of (p.despal || [])) S.despal.push([F(p), hhmm(r.hora), r.linea ?? '', n(r.conPedicelo), n(r.sinPedicelo), quien(r.by)]);
+      for (const a of p.pt) { const f = cgPtEval(a); S.pt.push([F(p), hhmm(a.hora), a.linea ?? '', n(a.brix), n(a.cal20), n(a.pedicelo), n(a.carozo), n(a.color), n(a.sobremaduro), n(a.inmaduro), n(a.aplastado), a.oxidacion === 'si' ? 'Tiene' : a.oxidacion === 'no' ? 'No' : '', f.length ? 'Fuera de norma' : 'En norma', quien(a.by)]); }
+    }
+    return { desde, hoy, dias: dd.length, sheets: [
+      { name: 'Resumen', rows: S.resumen }, { name: 'Recepciones', rows: S.rec }, { name: 'Tinas', rows: S.tinas },
+      { name: 'Refuerzos', rows: S.ref }, { name: 'Descarozadoras', rows: S.desc }, { name: 'Despalilladora', rows: S.despal }, { name: 'Producto terminado', rows: S.pt } ] };
+  }
+  async function exportSemana(btn) {
+    const old = btn.textContent; btn.disabled = true; btn.textContent = 'Preparando…';
+    try {
+      if (!api.JSZip()) throw new Error('No se cargó la herramienta de Excel. Abre la app con conexión.');
+      const { desde, hoy, dias, sheets } = semanaSheets();
+      if (!dias) throw new Error('No hay procesos de cereza congelada en los últimos 7 días.');
+      const zip = xlsxBook(sheets), out = await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      api.download(out, `Cereza-congelada_semana_${desde}_a_${hoy}.xlsx`);
+    } catch (e) { alert(e.message || String(e)); } finally { btn.disabled = false; btn.textContent = old; }
+  }
   async function exportar(p, kind, btn) {
+    if (kind === 'semana') return exportSemana(btn);
     if (kind === 'pdf') return printReport(p);
     const old = btn.textContent; btn.disabled = true; btn.textContent = 'Preparando…';
     try {
