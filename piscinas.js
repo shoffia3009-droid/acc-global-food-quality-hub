@@ -1,5 +1,5 @@
-import { turnoHtml, bindTurno } from './turno.js?v=20261216-3';
-import { vozNumeros } from './voz.js?v=20261216-3';
+import { turnoHtml, bindTurno } from './turno.js?v=20261217-1';
+import { vozNumeros } from './voz.js?v=20261217-1';
 const escape = (s) =>
   String(s ?? "").replace(
     /[&<>"']/g,
