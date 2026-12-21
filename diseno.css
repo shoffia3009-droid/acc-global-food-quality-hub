@@ -426,3 +426,12 @@ html body #congelado .cg-ox-b{min-height:56px!important;border:2px solid var(--d
 html body #congelado .cg-ox-b.on{border-color:var(--ds-ok)!important;background:var(--ds-ok-s)!important;color:#14633a!important}
 html body #congelado .cg-ox-b.mal.on{border-color:var(--ds-mal)!important;background:var(--ds-mal-s)!important;color:#8f1d0c!important}
 #congelado .cg-ox-foto{margin-top:4px}
+
+/* 21-12-2026 · Almendra: fichas técnicas y selector de mercado/FT */
+.alm-mkt,.alm-ft-panel h4{margin-top:.6rem}
+.alm-chk{flex-direction:row!important;align-items:center;gap:.5rem}
+.alm-chk input{width:1.15rem;height:1.15rem;flex:0 0 auto}
+.alm-ftbox{background:#fff6ef;border:1px solid #ffd9bd;border-radius:.6rem;padding:.55rem .8rem;margin:.4rem 0;color:#5a3a1a;font-size:.92rem}
+.alm-usda{font-size:.82rem}
+.alm-usda tr.on{background:#fff2e6}
+.alm-usda tr.on td{font-weight:700}

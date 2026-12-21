@@ -7,6 +7,12 @@ const {page,errors}=await h.open('uq',{viewport:{width:390,height:844},isMobile:
 await page.evaluate(()=>{const b=[...document.querySelectorAll('[data-go="almendra"]')][0];b&&b.click();});
 await page.waitForTimeout(1500);
 ok('La vista Almendra se monta',await page.evaluate(()=>!!document.querySelector('#almendra #almBody')));
+// crear día y ponerle ficha técnica (Nestlé + USDA No.1)
+await page.evaluate(()=>document.querySelector('#almEditDia')?.click());await page.waitForTimeout(500);
+await page.evaluate(()=>{const f=document.querySelector('#almForm');if(!f)return;const n=f.querySelector('[name="ftNestle"]');if(n&&!n.checked)n.click();const u=f.querySelector('[name="ftUsda"]');if(u){u.value='no1';u.dispatchEvent(new Event('change',{bubbles:true}));}f.querySelector('#almOk').click();});
+await page.waitForTimeout(900);
+ok('Ficha técnica aplicada al día (Nestlé + USDA No.1)',await page.evaluate(()=>{const t=document.querySelector('.alm-ft-panel')?.textContent||'';return /Nestl/.test(t)&&/No\. 1/.test(t);}));
+ok('Norma USDA completa cargada (5 grados)',await page.evaluate(()=>document.querySelectorAll('.alm-usda tbody tr').length===5));
 // hook para capturar el blob de la imagen
 await page.evaluate(()=>{window.__blobs=[];const o=URL.createObjectURL;URL.createObjectURL=(b)=>{window.__blobs.push(b);return o(b);};});
 // registrar análisis PT

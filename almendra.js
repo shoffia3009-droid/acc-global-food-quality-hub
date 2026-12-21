@@ -24,6 +24,17 @@ export const ALM_GRAVES = [['hongoInactivo', 'Hongo inactivo'], ['hongoActivo', 
 export const ALM_DEF = [...ALM_LEVES, ...ALM_GRAVES];
 export const HUM_MIN = 5, HUM_MAX = 6;
 
+// Fichas técnicas / normas (límites por cliente). Nestlé de su ficha; USDA de la norma oficial de grados de almendra sin cáscara (Almond Board / USDA).
+export const FT_NESTLE = { l: 'Nestlé', det: 'Almendra entera 100-115 u/100g, cruda', uni100: [100, 115], humedadMax: 6, calibreMm: [11, 12], totalDefMax: 5, splitBroken: 1, doubles: 3, chipScratch: 3, oily: 3, particles: 0.1, otherMinor: 1 };
+export const USDA_GRADOS = {
+  fancy: { l: 'U.S. Fancy', dissimilar: 5, doubles: 3, chipScratch: 5, foreign: 0.05, particles: 0.1, splitBroken: 1, other: 2, serious: 1 },
+  extra1: { l: 'U.S. Extra No. 1', dissimilar: 5, doubles: 5, chipScratch: 5, foreign: 0.05, particles: 0.1, splitBroken: 1, other: 4, serious: 1.5 },
+  no1: { l: 'U.S. No. 1 (Supreme)', dissimilar: 5, doubles: 15, chipScratch: 10, foreign: 0.05, particles: 0.1, splitBroken: 1, other: 5, serious: 1.5 },
+  select: { l: 'U.S. Select Sheller Run', dissimilar: 5, doubles: 15, chipScratch: 20, foreign: 0.1, particles: 0.1, splitBroken: 5, other: 3, serious: 2 },
+  standard: { l: 'U.S. Standard Sheller Run', dissimilar: 5, doubles: 25, chipScratch: 35, foreign: 0.2, particles: 0.1, splitBroken: 15, other: 3, serious: 2 },
+};
+export const ftNames = (h) => { const n = []; if (h.ftNestle) n.push('Nestlé'); if (h.ftUsda && USDA_GRADOS[h.ftUsda]) n.push(USDA_GRADOS[h.ftUsda].l); return n; };
+
 export const almTotalDef = (a) => ALM_DEF.reduce((s, [k]) => s + (num(a[k]) || 0), 0);
 export const almHumOut = (a) => { const h = num(a.humedadPepa); return h !== null && (h < HUM_MIN || h > HUM_MAX); };
 
@@ -34,11 +45,12 @@ export function almPtCardSvg(h = {}, a = {}, { foto = null, logo = null, font = 
   const T = (x, y, s, size, { fam = TF, w = 800, fill = INK, anchor = 'start', ls = 0 } = {}) => `<text x="${x}" y="${y}" font-family="${fam}" font-weight="${w}" font-size="${size}" fill="${fill}" text-anchor="${anchor}" letter-spacing="${ls}">${s}</text>`;
   const hum = num(a.humedadPepa), humOut = almHumOut(a);
   const u100 = uni100Avg(a.uni100g), u100n = uni100List(a.uni100g).length;
+  const u100Lim = h.ftNestle, u100Bad = u100Lim && u100 !== null && (u100 < FT_NESTLE.uni100[0] || u100 > FT_NESTLE.uni100[1]);
   const metrics = [
     { l: 'Humedad pepa', v: hum === null ? '—' : fmt(hum), u: '%', rango: `${HUM_MIN}–${HUM_MAX}%`, bad: humOut },
     { l: 'Calibre', v: a.calibre ? esc(a.calibre) : '—', u: '', rango: 'informado' },
     { l: 'Unidades x onza', v: num(a.unidadesOnza) === null ? '—' : fmt(num(a.unidadesOnza)), u: ' u', rango: 'informado' },
-    { l: 'Unidades en 100 g', v: u100 === null ? '—' : fmt(u100), u: ' u', rango: u100n ? `prom. de ${u100n}` : 'informado' },
+    { l: 'Unidades en 100 g', v: u100 === null ? '—' : fmt(u100), u: ' u', rango: u100Lim ? `${FT_NESTLE.uni100[0]}–${FT_NESTLE.uni100[1]}${u100n ? ` · prom. ${u100n}` : ''}` : (u100n ? `prom. de ${u100n}` : 'informado'), bad: u100Bad },
   ];
   const parts = []; let y = 0; const HH = 470;
   parts.push(foto ? `<image href="${foto}" x="0" y="0" width="${W}" height="${HH}" preserveAspectRatio="xMidYMid slice"/><rect width="${W}" height="${HH}" fill="#1a1206" fill-opacity=".5"/>` : `<rect width="${W}" height="${HH}" fill="url(#abg)"/><circle cx="${W * .82}" cy="${HH * .3}" r="360" fill="url(#aglow)"/>`);
@@ -51,7 +63,7 @@ export function almPtCardSvg(h = {}, a = {}, { foto = null, logo = null, font = 
   parts.push(`<circle cx="${sx}" cy="${sy}" r="118" fill="#0d0d0d" fill-opacity=".55"/><circle cx="${sx}" cy="${sy}" r="96" fill="none" stroke="${ok ? GREEN : RED}" stroke-width="12"/>
     ${T(sx, sy + 18, ok ? '✔' : '✕', 80, { fam: HF, w: 400, fill: ok ? '#7be0a5' : '#ff6b81', anchor: 'middle' })}${T(sx, sy + 58, ok ? 'APROBADO' : 'RECHAZADO', 22, { fill: '#fff', anchor: 'middle', ls: 3 })}`);
   y = HH; parts.push(`<rect x="0" y="${y}" width="${W}" height="12" fill="${O}"/>`); y += 12;
-  const cab = [['Productor', a.productor], ['Producto', a.producto], ['Lote', a.lote], ['Fecha', dmy(a.fecha || h.fecha)], ['Hora', a.hora ? hhmm(a.hora) : ''], ['Mercado', a.mercado]].filter((r) => r[1]);
+  const cab = [['Productor', a.productor], ['Producto', a.producto], ['Lote', a.lote], ['Fecha', dmy(a.fecha || h.fecha)], ['Hora', a.hora ? hhmm(a.hora) : ''], ['Mercado', a.mercado], ['Ficha técnica', ftNames(h).join(' · ')]].filter((r) => r[1]);
   const cols = 3, rows = Math.ceil(cab.length / cols), cellH = 76, cabH = rows * cellH + 16;
   const trunc = (t, n) => { t = String(t); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
   parts.push(`<rect x="${P}" y="${y + 16}" width="${W - 2 * P}" height="${cabH}" rx="18" fill="#f4f2ee"/>`);
@@ -80,7 +92,7 @@ export function almPtCardSvg(h = {}, a = {}, { foto = null, logo = null, font = 
     ${T(W - P - 34, y + 42, 'IMPUREZAS', 18, { fill: '#bdbdbd', anchor: 'end', ls: 2 })}${T(W - P - 34, y + 78, `${a.impurezas == null || a.impurezas === '' ? '—' : esc(a.impurezas) + ' u'}   ·   Materia extraña ${a.materiaExtrana == null || a.materiaExtrana === '' ? '—' : esc(a.materiaExtrana) + ' u'}`, 22, { fill: '#fff', anchor: 'end', w: 700 })}`);
   y += 96 + 26;
   if (a.observaciones) { parts.push(`<rect x="${P}" y="${y}" width="${W - 2 * P}" height="92" rx="18" fill="#fff6ef" stroke="#ffd9bd" stroke-width="2"/>${T(P + 28, y + 38, 'OBSERVACIONES', 18, { fill: '#b5651d', ls: 2 })}${T(P + 28, y + 72, esc(String(a.observaciones).slice(0, 90)), 24, { w: 600, fill: '#5a3a1a' })}`); y += 92 + 24; }
-  parts.push(T(P, y + 28, `Humedad pepa: tolerancia ${HUM_MIN}–${HUM_MAX}% de la ficha técnica. Condición (Aprobado/Rechazado) definida por Calidad.`, 19, { fill: '#9a9a9a', w: 600 })); y += 60;
+  parts.push(T(P, y + 28, `Unidades/100 g y humedad (5–6%) contra Nestlé. Condición definida por Calidad. Límites completos en la app.`, 18, { fill: '#9a9a9a', w: 600 })); y += 60;
   parts.push(`<rect x="0" y="${y}" width="${W}" height="104" fill="${INK}"/><rect x="0" y="${y}" width="${W}" height="6" fill="${O}"/>${T(P, y + 62, `Registró: ${esc(String(a.by || '—').replace(/\s*✍$/, ''))}`, 24, { fill: '#bdbdbd', w: 600 })}${T(W - P, y + 62, 'ACC GLOBAL FOOD · CALIDAD', 24, { fill: O, anchor: 'end', ls: 2 })}`);
   const H = y + 104;
   return { w: W, h: H, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${font ? `<style>@font-face{font-family:AntonCard;src:url(${font}) format('woff')}</style>` : ''}<defs>
@@ -157,8 +169,10 @@ export function mountAlmendra(host, api) {
     openDialog(`<h3>${p ? 'Datos del día' : 'Nuevo día de proceso'}</h3><p class="nx-muted">Encabezado de la planilla ${ALM_VER.pt.cod}.</p>
       <div class="nx-dgrid">${inp('fecha', 'Fecha', h.fecha || today(), 'type="date" required')}${inp('cliente', 'Cliente', h.cliente)}
       ${inp('productor', 'Productor', h.productor)}${inp('producto', 'Producto', h.producto)}${inp('lote', 'Lote', h.lote)}${inp('proceso', 'N° proceso', h.proceso)}</div>
-      <div class="alm-mkt"><span>Mercado</span><div class="cg-ox-tg" role="group"><button type="button" class="cg-ox-b ${h.mercado === 'Exportación' ? '' : 'on'}" data-mkt="Mercado nacional">Nacional</button><button type="button" class="cg-ox-b ${h.mercado === 'Exportación' ? 'on' : ''}" data-mkt="Exportación">Exportación</button></div><input type="hidden" name="mercado" value="${esc(h.mercado || 'Mercado nacional')}"></div>`, async (fd) => {
-      const d = pick(fd, ['fecha', 'cliente', 'productor', 'producto', 'lote', 'proceso', 'mercado']);
+      <div class="alm-mkt"><span>Mercado</span><div class="cg-ox-tg" role="group"><button type="button" class="cg-ox-b ${h.mercado === 'Exportación' ? '' : 'on'}" data-mkt="Mercado nacional">Nacional</button><button type="button" class="cg-ox-b ${h.mercado === 'Exportación' ? 'on' : ''}" data-mkt="Exportación">Exportación</button></div><input type="hidden" name="mercado" value="${esc(h.mercado || 'Mercado nacional')}"></div>
+      <p class="nx-sec">Ficha técnica aplicada</p><div class="nx-dgrid"><label class="nx-f alm-chk"><input type="checkbox" name="ftNestle" ${h.ftNestle ? 'checked' : ''}> <span>Nestlé (100–115 u/100 g)</span></label><label class="nx-f"><span>Grado USDA</span><select name="ftUsda"><option value="">— ninguno —</option>${Object.entries(USDA_GRADOS).map(([k, g]) => `<option value="${k}" ${h.ftUsda === k ? 'selected' : ''}>${esc(g.l)}</option>`).join('')}</select></label></div>`, async (fd) => {
+      const d = pick(fd, ['fecha', 'cliente', 'productor', 'producto', 'lote', 'proceso', 'mercado', 'ftUsda']);
+      d.ftNestle = fd.get('ftNestle') === 'on' ? '1' : '';
       const key = p ? p.proceso : procKey(`${d.fecha}-${d.cliente || d.productor || 'almendra'}`);
       if (!p && grupos().some((x) => x.proceso === key)) throw new Error('Ya existe ese día para ese cliente.');
       await push('proc', key, d); sel = key;
@@ -259,7 +273,18 @@ export function mountAlmendra(host, api) {
       <h3 class="cg-listh">Producto terminado de hoy</h3>${ptList}
       <section class="cg-cierre"><h3>Impurezas · ${ALM_VER.imp.cod} v${ALM_VER.imp.v}</h3>${W() ? '<div><button type="button" class="nx-btn" id="almAddImp">Registrar impurezas</button></div>' : ''}</section>
       ${impList}
+      ${fichasPanel(p)}
     </div></div>`;
+  }
+  function fichasPanel(p) {
+    const h = p?.head || {}, ft = ftNames(h), usda = Object.entries(USDA_GRADOS);
+    const row = (l, v) => `<tr><td>${l}</td><td><b>${v}</b></td></tr>`;
+    const aplica = ft.length ? `<div class="alm-ftbox"><b>Aplica a este día:</b> ${esc(ft.join(' · '))}</div>` : '<p class="nx-muted">Este día no tiene ficha técnica marcada. Toca «Editar» para elegir Nestlé y/o un grado USDA.</p>';
+    return `<details class="cg-param alm-ft-panel"><summary>Fichas técnicas y norma USDA (referencia)</summary>
+      ${aplica}
+      <h4 class="nx-sec">Nestlé · almendra 100-115 u/100 g</h4><div class="nx-tablewrap"><table class="nx-table"><tbody>${row('Unidades/100 g', '100–115')}${row('Humedad', 'máx 6%')}${row('Calibre', '11–12 mm')}${row('Defectos totales', 'máx 5%')}${row('Partidas', 'máx 1%')}${row('Gemelas (doble)', 'máx 3%')}${row('Rayadas', 'máx 3%')}${row('Partículas y polvo', 'máx 0,1%')}${row('Materia extraña', 'ausencia')}</tbody></table></div>
+      <h4 class="nx-sec">Norma USDA — almendra entera (todos los grados)</h4><div class="nx-tablewrap"><table class="nx-table alm-usda"><thead><tr><th>Grado</th><th>Gemelas</th><th>Rayadas</th><th>Partidas</th><th>Mat.ext.</th><th>Partíc.</th><th>Otros</th><th>Graves</th></tr></thead><tbody>${usda.map(([k, g]) => `<tr class="${h.ftUsda === k ? 'on' : ''}"><td><b>${esc(g.l)}</b></td><td>${fmt(g.doubles)}%</td><td>${fmt(g.chipScratch)}%</td><td>${fmt(g.splitBroken)}%</td><td>${fmt(g.foreign, 2)}%</td><td>${fmt(g.particles, 2)}%</td><td>${fmt(g.other)}%</td><td>${fmt(g.serious, 1)}%</td></tr>`).join('')}</tbody></table></div>
+      <p class="nx-muted">«Supreme» no es grado USDA oficial: la industria llama así al U.S. No. 1. Los defectos de la planilla van en gramos; para el semáforo en % falta definir el peso de la muestra.</p></details>`;
   }
   function render() {
     const l = q('#almLive'), pend = pendingOwn().length, offline = !navigator.onLine;
