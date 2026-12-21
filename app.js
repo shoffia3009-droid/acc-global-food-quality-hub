@@ -3,7 +3,7 @@ import {initAlmondDashboard,refreshAlmondDashboard} from './almond-analytics.js?
 import {initReclamos,render as renderReclamos} from './reclamos-ui.js?v=20261110-3';
 import {buildInbox,allowedDecisions,needsReason,signDecision,POLICY as REVIEW_POLICY} from './review-inbox.js?v=20261109-1';
 let reviewTab='porFirmar';
-import {openRecordDetail,openWorkbookViewer,openEvidenceViewer,searchByLot,globalSearch,computeDashboard,roleInfo,ROLE_MATRIX,columnChart,mergeAnalyses,openBookViewer} from './quality-hub-views.js?v=20261221-1';
+import {openRecordDetail,openWorkbookViewer,openEvidenceViewer,searchByLot,globalSearch,computeDashboard,roleInfo,ROLE_MATRIX,columnChart,mergeAnalyses,openBookViewer} from './quality-hub-views.js?v=20261221-2';
 let receptionAnalysesCache=[];
 import {analysisId,parseRg001Sheet} from './reception-analytics.js';
 import {readXlsx,XLSX_LITE} from './xlsx-lite.js';
@@ -11,13 +11,14 @@ import {parseRg063Sheet,rg063Rows} from './almond-analytics.js?v=20261116-1';
 import {openDailyMail} from './daily-mail.js?v=20261116-1';
 import {personKey,reviewAuthors} from './review-identity.js';
 import {chileToday, lifeStatus} from './life-engine.js';
-import {mountPools} from './piscinas.js?v=20261221-1';
-import {mountNsc} from './nsc-proceso.js?v=20261221-1';
-import {mountCongelado} from './congelado.js?v=20261221-1';
-import {mountAlmendra} from './almendra.js?v=20261221-1';
-import {initVozGlobal} from './voz.js?v=20261221-1';
-import {compartirWhatsApp} from './compartir.js?v=20261221-1';
-import {turnoHtml,bindTurno} from './turno.js?v=20261221-1';
+import {mountPools} from './piscinas.js?v=20261221-2';
+import {mountNsc} from './nsc-proceso.js?v=20261221-2';
+import {mountCongelado} from './congelado.js?v=20261221-2';
+import {mountAlmendra} from './almendra.js?v=20261221-2';
+import {mountGrandesIndustrias} from './grandes-industrias.js?v=20261221-2';
+import {initVozGlobal} from './voz.js?v=20261221-2';
+import {compartirWhatsApp} from './compartir.js?v=20261221-2';
+import {turnoHtml,bindTurno} from './turno.js?v=20261221-2';
 import {resolveAqlInspection, decideAqlInspection, resolveAqlForLetter, recommendInspectionSwitch} from './aql-engine.js';
 import {enqueue, pending, acknowledge, removeJobs} from './sync-store.js';
 import {buildExpertAnswer} from './ai-expert.js';
@@ -115,6 +116,17 @@ const almendraLive=mountAlmendra($('#almendra'),{
  firma:()=>firmaToken(),firmante:()=>firmaActual()?.nombre||'',ensureFirma:()=>ensureFirma(),
  download:(blob,name)=>downloadBlob(blob,name),
  evidence:async(eventId,file)=>{const meta={name:file.name,type:file.type,size:file.blob?.size||0,storagePath:`almendra/${eventId}/${file.id}_${clean(file.name)}`,localPhotoId:file.id};const next=await uploadLocalMedia({...meta,_blob:file.blob},{parentCollection:'piscinasEventos',parentId:eventId});if(next.storageRef||next.driveFileId)await saveEvidenceLink('piscinasEventos',eventId,next,{label:'Evidencia Almendra'});return next},
+ evidenceCount:(eventId)=>evidenceFor('piscinasEventos',eventId).length
+});
+const giLive=mountGrandesIndustrias($('#grandesind'),{
+ user:()=>currentUser,
+ canWrite:()=>canCurrentUserWrite(),
+ push:(id,data)=>{requireWriteAccess();return setDoc(doc(db,'piscinasEventos',id),{...data,modulo:'grandesind',createdAtServer:serverTimestamp()})},
+ pull:async()=>{const result=await getDocs(collection(db,'piscinasEventos'));return result.docs.map(d=>({...d.data(),id:d.id})).filter(e=>e.modulo==='grandesind')},
+ logError:(e)=>logAppError(e),
+ firma:()=>firmaToken(),firmante:()=>firmaActual()?.nombre||'',ensureFirma:()=>ensureFirma(),
+ download:(blob,name)=>downloadBlob(blob,name),
+ evidence:async(eventId,file)=>{const meta={name:file.name,type:file.type,size:file.blob?.size||0,storagePath:`grandesind/${eventId}/${file.id}_${clean(file.name)}`,localPhotoId:file.id};const next=await uploadLocalMedia({...meta,_blob:file.blob},{parentCollection:'piscinasEventos',parentId:eventId});if(next.storageRef||next.driveFileId)await saveEvidenceLink('piscinasEventos',eventId,next,{label:'Evidencia Grandes Industrias'});return next},
  evidenceCount:(eventId)=>evidenceFor('piscinasEventos',eventId).length
 });
 try{initVozGlobal({getApp:()=>firebaseApp})}catch(e){console.warn('dictado',e)}
@@ -711,7 +723,7 @@ $('#backBtn')?.addEventListener('click',()=>{if(navStack.length>1)history.back()
 $('#qhGlobalSearch')?.addEventListener('blur',()=>setTimeout(()=>{if(!$('#qhGlobalResults:not([hidden])'))document.body.classList.remove('ds-buscar')},250));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('ds-buscar')});
 // Título de la pantalla en la barra superior (celular y tablet): el mismo nombre del menú.
-const DS_TITULOS={congelado:'Cereza congelada',almendra:'Almendra sin cáscara',piscinas:'Piscinas',nsc:'Nuez sin cáscara',retail:'Retail',home:'Inicio'};
+const DS_TITULOS={congelado:'Cereza congelada',almendra:'Almendra sin cáscara',grandesind:'Grandes Industrias',piscinas:'Piscinas',nsc:'Nuez sin cáscara',retail:'Retail',home:'Inicio'};
 function dsTitulo(id){const t=$('#dsTitle');if(!t)return;const b=document.querySelector(`.side button[data-view="${id}"]`);t.textContent=DS_TITULOS[id]||(b?b.textContent.replace(/\s+/g,' ').trim():'Calidad');document.body.dataset.vista=id||''}
 // Portada: saludo, fecha y la línea del turno (una estación por proceso, con su estado de hoy).
 function renderTurnoLinea(){
@@ -758,7 +770,7 @@ async function renderHoy(sync=false){
  host.hidden=false;
  host.querySelectorAll('[data-hoy]').forEach(b=>b.onclick=()=>go(b.dataset.hoy));
 }
-function go(id){if(id==='home')void renderHoy(true);dsTitulo(id);document.body.classList.remove('ds-buscar');if(!navFromPop&&id&&navStack.at(-1)!==id){navStack.push(id);if(navStack.length>30)navStack.splice(0,navStack.length-30);try{history.pushState({qhView:id},'')}catch{}}queueMicrotask(syncBackBtn);if(id==='usuarios'){void renderPendingUsers();void renderFirmaAdmin();void renderBrcStatus()}if(id==='nsc')nscLive.refresh();if(id==='congelado')congeladoLive.refresh();if(id==='almendra')almendraLive.refresh();if(id==='auditoria')void loadAudit();$$('.view').forEach(v=>v.classList.remove('active-view'));$('#'+id)?.classList.add('active-view');const activeKind=id==='despacho'?($('#despachoForm [name=\"kind\"]')?.value||'nacional'):(id==='recepcion'?($('#recepcionForm [name=\"kind\"]')?.value||'materiales'):'');$$('.side button').forEach(b=>{const processGroup=['procesos','piscinas','retail','nsc','congelado','almendra'].includes(id)&&b.dataset.view==='procesos';const sameView=b.dataset.view===id||processGroup;const sameKind=!b.dataset.kind||!activeKind||b.dataset.kind===activeKind;b.classList.toggle('active',sameView&&sameKind)});document.body.classList.remove('menu-open');scrollTo(0,0);renderAll()}
+function go(id){if(id==='home')void renderHoy(true);dsTitulo(id);document.body.classList.remove('ds-buscar');if(!navFromPop&&id&&navStack.at(-1)!==id){navStack.push(id);if(navStack.length>30)navStack.splice(0,navStack.length-30);try{history.pushState({qhView:id},'')}catch{}}queueMicrotask(syncBackBtn);if(id==='usuarios'){void renderPendingUsers();void renderFirmaAdmin();void renderBrcStatus()}if(id==='nsc')nscLive.refresh();if(id==='congelado')congeladoLive.refresh();if(id==='almendra')almendraLive.refresh();if(id==='grandesind')giLive.refresh();if(id==='auditoria')void loadAudit();$$('.view').forEach(v=>v.classList.remove('active-view'));$('#'+id)?.classList.add('active-view');const activeKind=id==='despacho'?($('#despachoForm [name=\"kind\"]')?.value||'nacional'):(id==='recepcion'?($('#recepcionForm [name=\"kind\"]')?.value||'materiales'):'');$$('.side button').forEach(b=>{const processGroup=['procesos','piscinas','retail','nsc','congelado','almendra','grandesind'].includes(id)&&b.dataset.view==='procesos';const sameView=b.dataset.view===id||processGroup;const sameKind=!b.dataset.kind||!activeKind||b.dataset.kind===activeKind;b.classList.toggle('active',sameView&&sameKind)});document.body.classList.remove('menu-open');scrollTo(0,0);renderAll()}
 
 // Asistente de Calidad e Inocuidad basado en datos sincronizados
 function qualityAiSnapshot(){
