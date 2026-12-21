@@ -16,12 +16,12 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   
   <script src="assets/nch44-data.js"></script>
-<link rel="stylesheet" href="piscinas.css?v=20261221-1">
-<link rel="stylesheet" href="portada.css?v=20261221-1">
-<link rel="stylesheet" href="tablero.css?v=20261221-1">
-<link rel="stylesheet" href="retail.css?v=20261221-1">
-<link rel="stylesheet" href="procesos.css?v=20261221-1">
-<link rel="stylesheet" href="diseno.css?v=20261221-1">
+<link rel="stylesheet" href="piscinas.css?v=20261221-2">
+<link rel="stylesheet" href="portada.css?v=20261221-2">
+<link rel="stylesheet" href="tablero.css?v=20261221-2">
+<link rel="stylesheet" href="retail.css?v=20261221-2">
+<link rel="stylesheet" href="procesos.css?v=20261221-2">
+<link rel="stylesheet" href="diseno.css?v=20261221-2">
 </head>
 <body>
 <div id="loginView" class="screen center approved-login">
@@ -155,7 +155,7 @@
     <button type="button" class="q5-tile" data-go="recepcion" style="--q5-img:url('assets/portada4/avellanas-p.jpg')"><b>Recepciones</b><small>Materia prima, insumos y materiales</small><span aria-hidden="true">→</span></button>
     <button type="button" class="q5-tile" data-go="despacho" style="--q5-img:url('assets/portada4/patio-v.jpg')"><b>Despachos</b><small>Nacional y exportación</small><span aria-hidden="true">→</span></button>
     <button type="button" class="q5-tile" data-go="procesos" style="--q5-img:url('assets/portada4/nueces-p.jpg')"><b>Procesos</b><small>Cereza, piscinas, nuez y retail</small><span aria-hidden="true">→</span></button>
-    <div class="q5-procs" aria-label="Procesos directo"><button type="button" data-go="congelado">❄️ Cereza congelada</button><button type="button" data-go="piscinas">🍒 Piscinas</button><button type="button" data-go="nsc">🌰 Nuez sin cáscara</button><button type="button" data-go="almendra">🥜 Almendra</button><button type="button" data-go="retail">🛒 Retail</button></div>
+    <div class="q5-procs" aria-label="Procesos directo"><button type="button" data-go="congelado">❄️ Cereza congelada</button><button type="button" data-go="piscinas">🍒 Piscinas</button><button type="button" data-go="nsc">🌰 Nuez sin cáscara</button><button type="button" data-go="almendra">🥜 Almendra</button><button type="button" data-go="grandesind">🏭 Grandes Industrias</button><button type="button" data-go="retail">🛒 Retail</button></div>
   </nav>
 
   <div class="q3-today" role="region" aria-label="Hora y clima">
@@ -425,7 +425,7 @@
         <div class="process-choice-grid">
           <button type="button" class="process-choice-card" data-go="congelado"><span class="process-choice-icon">❄</span><div><b>Cereza congelada</b><small>Recepción, tinas (PPM) y producto terminado en vivo.</small></div><strong>Ingresar →</strong></button><button type="button" class="process-choice-card" data-go="piscinas"><span class="process-choice-icon">◫</span><div><b>Piscinas</b><small>Controles, calidad y trazabilidad de piscinas.</small></div><strong>Ingresar →</strong></button>
           <button type="button" class="process-choice-card nsc-choice" data-go="nsc"><span class="process-choice-icon">◒</span><div><b>Nuez sin cáscara</b><small>Análisis en vivo, carga por foto y norma de presentación.</small></div><strong>Ingresar →</strong></button>
-          <button type="button" class="process-choice-card" data-go="almendra"><span class="process-choice-icon">🥜</span><div><b>Almendra sin cáscara</b><small>RG-CL-026 producto terminado y RG-CL-105 impurezas, en vivo.</small></div><strong>Ingresar →</strong></button><button type="button" class="process-choice-card retail-choice" data-go="retail"><span class="process-choice-icon">▦</span><div><b>Retail</b><small>RG-CL-058 · Control de proceso y producto terminado.</small></div><strong>Ingresar →</strong></button>
+          <button type="button" class="process-choice-card" data-go="almendra"><span class="process-choice-icon">🥜</span><div><b>Almendra sin cáscara</b><small>RG-CL-026 producto terminado y RG-CL-105 impurezas, en vivo.</small></div><strong>Ingresar →</strong></button><button type="button" class="process-choice-card" data-go="grandesind"><span class="process-choice-icon">🏭</span><div><b>Grandes Industrias</b><small>RG-CL-093 selección de cubos: granulometría, defectos y organolépticos.</small></div><strong>Ingresar →</strong></button><button type="button" class="process-choice-card retail-choice" data-go="retail"><span class="process-choice-icon">▦</span><div><b>Retail</b><small>RG-CL-058 · Control de proceso y producto terminado.</small></div><strong>Ingresar →</strong></button>
         </div>
       </section>
 
@@ -499,6 +499,7 @@
       <section id="nsc" class="view"></section>
       <section id="congelado" class="view"></section>
       <section id="almendra" class="view"></section>
+      <section id="grandesind" class="view"></section>
       <section id="aql" class="view">
   <div class="pagehead"><div><p class="eyebrow">CONTROL DE CALIDAD</p><h1>AQL · Muestreo por atributos</h1><p>Calculadora e inspección con flujo inspirado en QIMA y motor basado en la tabla de referencia cargada en Quality Hub.</p></div></div>
   <div class="panel aql-qima">
@@ -600,6 +601,6 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="assets/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
-  <script src="portada.js?v=20261221-1"></script>
-  <script type="module" src="app.js?v=20261221-1"></script>
+  <script src="portada.js?v=20261221-2"></script>
+  <script type="module" src="app.js?v=20261221-2"></script>
 </body></html>

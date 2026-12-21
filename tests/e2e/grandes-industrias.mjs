@@ -1,0 +1,24 @@
+// 21-12-2026 · Grandes Industrias (cubos RG-CL-093): crear día, registrar cubo, verlo e imagen WhatsApp.
+import {startHarness} from './harness.mjs';import {writeFileSync} from 'node:fs';
+const h=await startHarness({users:{uq:{email:'calidad@test.local',role:'administrador',nombre:'Cristina Demo'}}});
+const out=[];const ok=(n,c,d='')=>{out.push({prueba:n,resultado:c?'APROBADA':'FALLIDA',detalle:String(d).slice(0,120)});if(!c)process.exitCode=1};
+const {page,errors}=await h.open('uq',{viewport:{width:390,height:844},isMobile:true,hasTouch:true});await page.waitForTimeout(2500);
+await page.evaluate(()=>document.querySelector('[data-go="grandesind"]')?.click());await page.waitForTimeout(1500);
+ok('La vista Grandes Industrias se monta',await page.evaluate(()=>!!document.querySelector('#grandesind #giBody')));
+await page.evaluate(()=>{window.__blobs=[];const o=URL.createObjectURL;URL.createObjectURL=(b)=>{window.__blobs.push(b);return o(b);};});
+await page.click('#giAdd');await page.waitForTimeout(600);
+ok('Abre el formulario de cubo',await page.evaluate(()=>!!document.querySelector('#giForm [name="gr_g45"]')));
+await page.evaluate(()=>{const f=document.querySelector('#giForm');const set=(n,v)=>{const el=f.querySelector(`[name="${n}"]`);if(el){el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));}};
+  set('hora','11:15');set('linea','2');set('humedadPepa','3,2');set('gr_g45','140');set('gr_g56','95');set('gr_g34','40');set('gr_g67','20');set('df_rancidez','0,4');set('df_danoInsecto','0,2');set('materiaExtrana','1');
+  f.querySelectorAll('[data-tg]').forEach(b=>{if(b.dataset.tg==='tostado:medio'||b.dataset.tg==='org_olor:c'||b.dataset.tg==='org_color:c'||b.dataset.tg==='org_sabor:nc'||b.dataset.tg==='condicion:Aprobado')b.click();});
+  f.querySelector('#giOk').click();});
+await page.waitForTimeout(1200);
+const t=await page.evaluate(()=>document.querySelector('#giBody .cg-tiempo')?.textContent||'');
+ok('El cubo aparece en la lista',/Cubos/.test(t)&&/Organoléptico NC|Aprobado/.test(t),t.slice(0,80));
+ok('Sabor NC detectado en la lista',/NC: Sabor/.test(t),t.slice(0,100));
+await page.evaluate(()=>document.querySelector('#giBody [data-wa]')?.click());
+await page.waitForFunction(()=>window.__blobs&&window.__blobs.length,null,{timeout:15000}).catch(()=>{});
+const b64=await page.evaluate(async()=>{const b=window.__blobs.at(-1);if(!b)return null;const buf=await b.arrayBuffer();let s='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s);});
+ok('Genera la imagen PNG',!!b64);if(b64)writeFileSync('/tmp/cubo-app.png',Buffer.from(b64,'base64'));
+const bad=errors.filter(e=>/pageerror|TypeError|ReferenceError/.test(e));ok('Sin errores de página',!bad.length,bad.join(' | '));
+console.table(out);await h.close();
