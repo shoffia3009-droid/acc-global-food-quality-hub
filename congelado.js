@@ -785,10 +785,24 @@ export function mountCongelado(host, api) {
     <div id="cgBody"></div>
     <div class="cg-toast" id="cgToast" role="status" aria-live="polite" hidden></div>
     <input type="file" accept="image/*" capture="environment" id="cgCam" data-photo-ui-attached="1" hidden><input type="file" accept="image/*" id="cgGal" data-photo-ui-attached="1" hidden><input type="file" accept="image/*,application/pdf" id="cgRead" data-photo-ui-attached="1" hidden>
+    <input type="file" accept="image/*" id="cgEv" hidden>
     <dialog class="nx-dialog" id="cgDialog"><form method="dialog" id="cgForm"></form></dialog>
   </div>`;
   const dlg = () => q('#cgDialog'), form = () => q('#cgForm');
   for (const id of ['#cgCam', '#cgGal', '#cgRead']) q(id).onchange = (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void fotoElegida(f); };
+  // Foto de evidencia de un registro ya guardado: campo dedicado y guardado directo (igual que Nuez sin cáscara).
+  let evFor = null;
+  q('#cgEv').onchange = (e) => {
+    const file = e.target.files?.[0]; e.target.value = ''; if (!file || !evFor) return;
+    const id = evFor, url = URL.createObjectURL(file);
+    openDialog(`<h3>Adjuntar foto al registro</h3><div class="cg-imgprev"><img src="${url}" alt="Foto a adjuntar"></div><p class="nx-muted">El registro no cambia: solo queda la foto como evidencia.</p>`, async () => {
+      if (!api.evidence) throw new Error('Esta versión no puede guardar fotos de evidencia.');
+      if (!navigator.onLine) throw new Error('Sin internet: la foto no se puede subir ahora. Inténtalo cuando vuelva la señal.');
+      const meta = await api.evidence(id, { id: newId(), name: file.name || `foto_${Date.now()}.jpg`, type: file.type || 'image/jpeg', blob: file });
+      if (meta?.uploadPending) throw new Error('La foto no se pudo subir. ' + (meta.uploadError || 'Inténtalo de nuevo.'));
+      URL.revokeObjectURL(url); lastSaved = { kind: 'foto', label: 'Foto adjunta al registro' };
+    }, 'Adjuntar foto');
+  };
 
   function openDialog(html, onSave, okText = 'Guardar') {
     form().innerHTML = html + `<div class="nx-dfoot"><span class="nx-err" id="cgErr"></span><button value="cancel" class="nx-btn" formnovalidate>Cancelar</button><button value="ok" class="nx-btn nx-primary" id="cgOk">${okText}</button></div>`;
@@ -1524,7 +1538,7 @@ export function mountCongelado(host, api) {
     q('#cgGuia') && (q('#cgGuia').onclick = () => { mode = 'guia'; render(); });
     q('#cgLim') && (q('#cgLim').onclick = () => { limOpen = !limOpen; render(); });
     host.querySelectorAll('[data-wa]').forEach((x) => x.onclick = () => { const [k, i] = x.dataset.wa.split(':'); compartir(k, i, p); });
-    host.querySelectorAll('[data-fev]').forEach((x) => x.onclick = () => { const [k, i] = x.dataset.fev.split(':'); photoFor = { k, i }; photoMode = 'one'; q('#cgGal').click(); });
+    host.querySelectorAll('[data-fev]').forEach((x) => x.onclick = () => { const [, i] = x.dataset.fev.split(':'); evFor = i; q('#cgEv').click(); });
     b.querySelectorAll('[data-cam],[data-gal]').forEach((x) => x.onclick = () => { photoFor = x.dataset.cam || x.dataset.gal; photoMode = 'ev'; q(x.dataset.cam ? '#cgCam' : '#cgGal').click(); });
     b.querySelectorAll('[data-read]').forEach((x) => x.onclick = () => { photoFor = x.dataset.read; photoMode = 'read'; q('#cgRead').click(); });
     b.querySelectorAll('[data-ger2]').forEach((x) => x.onclick = () => openDecision({ proceso: REC_PROC }, x.dataset.ger2));
