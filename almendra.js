@@ -35,6 +35,24 @@ export const USDA_GRADOS = {
 };
 export const ftNames = (h) => { const n = []; if (h.ftNestle) n.push('Nestlé'); if (h.ftUsda && USDA_GRADOS[h.ftUsda]) n.push(USDA_GRADOS[h.ftUsda].l); return n; };
 
+// La muestra de almendra es de 500 g: % de defecto = gramos / 500 * 100.
+export const ALM_MUESTRA_G = 500;
+export const almPct = (g) => { const n = num(g); return n === null ? null : n / ALM_MUESTRA_G * 100; };
+// Límite más estricto entre las fichas aplicadas, para un parámetro.
+export function almLimite(h, key) {
+  const vals = [];
+  if (h.ftNestle) { const m = { splitBroken: FT_NESTLE.splitBroken, doubles: FT_NESTLE.doubles, chipScratch: FT_NESTLE.chipScratch, total: FT_NESTLE.totalDefMax }[key]; if (m != null) vals.push(m); }
+  if (h.ftUsda && USDA_GRADOS[h.ftUsda]) { const g = USDA_GRADOS[h.ftUsda]; const m = { splitBroken: g.splitBroken, doubles: g.doubles, chipScratch: g.chipScratch, total: g.other }[key]; if (m != null) vals.push(m); }
+  return vals.length ? Math.min(...vals) : null;
+}
+// ¿Algún defecto clave fuera de la ficha? (para marcar el registro)
+export function almFueraFicha(h, a) {
+  if (!ftNames(h).length) return [];
+  const ray = (num(a.rayadasLeves) || 0) + (num(a.rayadasGraves) || 0);
+  const checks = [['Defectos totales', almPct(almTotalDef(a)), almLimite(h, 'total')], ['Partidas', almPct(a.partidas), almLimite(h, 'splitBroken')], ['Gemelas', almPct(a.gemelas), almLimite(h, 'doubles')], ['Rayadas', ray / ALM_MUESTRA_G * 100, almLimite(h, 'chipScratch')]];
+  return checks.filter(([, pct, lim]) => lim != null && pct != null && pct > lim).map(([l]) => l);
+}
+
 export const almTotalDef = (a) => ALM_DEF.reduce((s, [k]) => s + (num(a[k]) || 0), 0);
 export const almHumOut = (a) => { const h = num(a.humedadPepa); return h !== null && (h < HUM_MIN || h > HUM_MAX); };
 
@@ -91,8 +109,21 @@ export function almPtCardSvg(h = {}, a = {}, { foto = null, logo = null, font = 
     ${T(P + 34, y + 42, 'TOTAL DEFECTOS', 22, { fill: '#bdbdbd', ls: 2 })}${T(P + 34, y + 80, fmt(total, 3) + ' g', 40, { fam: HF, w: 400, fill: O })}
     ${T(W - P - 34, y + 42, 'IMPUREZAS', 18, { fill: '#bdbdbd', anchor: 'end', ls: 2 })}${T(W - P - 34, y + 78, `${a.impurezas == null || a.impurezas === '' ? '—' : esc(a.impurezas) + ' u'}   ·   Materia extraña ${a.materiaExtrana == null || a.materiaExtrana === '' ? '—' : esc(a.materiaExtrana) + ' u'}`, 22, { fill: '#fff', anchor: 'end', w: 700 })}`);
   y += 96 + 26;
+  // vs ficha técnica (muestra 500 g): % de los defectos clave contra el límite más estricto aplicado.
+  if (ftNames(h).length) {
+    const ray = (num(a.rayadasLeves) || 0) + (num(a.rayadasGraves) || 0);
+    const rows = [['Defectos totales', almPct(almTotalDef(a)), almLimite(h, 'total')], ['Partidas', almPct(a.partidas), almLimite(h, 'splitBroken')], ['Gemelas (doble)', almPct(a.gemelas), almLimite(h, 'doubles')], ['Rayadas', (num(a.rayadasLeves) === null && num(a.rayadasGraves) === null) ? null : ray / ALM_MUESTRA_G * 100, almLimite(h, 'chipScratch')]].filter((r) => r[2] != null);
+    if (rows.length) {
+      const bh = 72 + rows.length * 54;
+      parts.push(`<rect x="${P}" y="${y}" width="${W - 2 * P}" height="${bh}" rx="22" fill="#fafafa" stroke="#ececec" stroke-width="2"/>${T(P + 30, y + 46, `VS FICHA TÉCNICA`, 26, { fam: HF, w: 400, fill: '#444' })}${T(W - P - 30, y + 44, `muestra ${ALM_MUESTRA_G} g`, 20, { fill: '#9a9a9a', anchor: 'end' })}`);
+      let yy = y + 72;
+      for (const [l, pct, lim] of rows) { const bad = pct != null && pct > lim, c = bad ? RED : GREEN;
+        parts.push(`${T(P + 30, yy + 34, esc(l), 23, { w: 600, fill: '#333' })}${T(P + 470, yy + 34, pct == null ? '—' : fmt(pct, 2) + '%', 24, { anchor: 'end', w: 800, fill: bad ? RED : INK })}${T(P + 500, yy + 34, `máx ${fmt(lim)}%`, 20, { fill: '#9a9a9a' })}${T(W - P - 30, yy + 34, pct == null ? '—' : bad ? 'FUERA' : 'OK', 22, { anchor: 'end', w: 800, fill: c })}`); yy += 54; }
+      y += bh + 24;
+    }
+  }
   if (a.observaciones) { parts.push(`<rect x="${P}" y="${y}" width="${W - 2 * P}" height="92" rx="18" fill="#fff6ef" stroke="#ffd9bd" stroke-width="2"/>${T(P + 28, y + 38, 'OBSERVACIONES', 18, { fill: '#b5651d', ls: 2 })}${T(P + 28, y + 72, esc(String(a.observaciones).slice(0, 90)), 24, { w: 600, fill: '#5a3a1a' })}`); y += 92 + 24; }
-  parts.push(T(P, y + 28, `Unidades/100 g y humedad (5–6%) contra Nestlé. Condición definida por Calidad. Límites completos en la app.`, 18, { fill: '#9a9a9a', w: 600 })); y += 60;
+  parts.push(T(P, y + 28, `Muestra ${ALM_MUESTRA_G} g. Semáforo de defectos contra la ficha aplicada. Condición definida por Calidad.`, 18, { fill: '#9a9a9a', w: 600 })); y += 60;
   parts.push(`<rect x="0" y="${y}" width="${W}" height="104" fill="${INK}"/><rect x="0" y="${y}" width="${W}" height="6" fill="${O}"/>${T(P, y + 62, `Registró: ${esc(String(a.by || '—').replace(/\s*✍$/, ''))}`, 24, { fill: '#bdbdbd', w: 600 })}${T(W - P, y + 62, 'ACC GLOBAL FOOD · CALIDAD', 24, { fill: O, anchor: 'end', ls: 2 })}`);
   const H = y + 104;
   return { w: W, h: H, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${font ? `<style>@font-face{font-family:AntonCard;src:url(${font}) format('woff')}</style>` : ''}<defs>
@@ -262,7 +293,7 @@ export function mountAlmendra(host, api) {
     const pend = pendingOwn();
     const aviso = pend.length ? `<section class="cg-pend ${pend.find((e) => e._err) ? 'mal' : ''}" role="status"><div><b>${pend.length} registro(s) de este teléfono sin subir</b><span>${navigator.onLine ? 'Subiendo…' : 'Sin internet: se suben solos al volver la señal.'}</span></div><button type="button" id="almSubir">Subir ahora</button></section>` : '';
     const h = p?.head || {};
-    const ptList = p ? (p.pt.length ? `<div class="cg-tiempo">${[...p.pt].reverse().map((a) => { const rech = /rech|^r$/i.test(a.condicion || ''), hout = almHumOut(a); return hecho(hhmm(a.hora), `Producto terminado · línea ${esc(a.linea ?? '—')}`, rech ? 'Rechazado' : hout ? 'Humedad fuera' : 'Aprobado', rech || hout, `Humedad ${fmt(num(a.humedadPepa))}% · total defectos ${fmt(almTotalDef(a), 3)} g · ${uni100List(a.uni100g).length} submuestra(s) 100 g`, `${waBtn('pt', a.id)}${editBtns('pt', a.id)}`); }).join('')}</div>` : '<p class="cg-vacio">Aún no hay análisis este día.</p>') : '<p class="cg-vacio">Crea un día de proceso para empezar.</p>';
+    const ptList = p ? (p.pt.length ? `<div class="cg-tiempo">${[...p.pt].reverse().map((a) => { const rech = /rech|^r$/i.test(a.condicion || ''), hout = almHumOut(a), ff = almFueraFicha(p.head, a); const mal = rech || hout || ff.length; return hecho(hhmm(a.hora), `Producto terminado · línea ${esc(a.linea ?? '—')}`, rech ? 'Rechazado' : ff.length ? 'Fuera de ficha' : hout ? 'Humedad fuera' : 'Aprobado', mal, `Humedad ${fmt(num(a.humedadPepa))}% · defectos ${fmt(almPct(almTotalDef(a)), 2)}% (${fmt(almTotalDef(a), 3)} g)${ff.length ? ' · fuera: ' + esc(ff.join(', ')) : ''} · ${uni100List(a.uni100g).length} submuestra(s) 100 g`, `${waBtn('pt', a.id)}${editBtns('pt', a.id)}`); }).join('')}</div>` : '<p class="cg-vacio">Aún no hay análisis este día.</p>') : '<p class="cg-vacio">Crea un día de proceso para empezar.</p>';
     const impList = impG ? `<div class="cg-tiempo">${impG.impr.slice(0, 40).map((r) => hecho(`${dmy(r.fecha)} ${hhmm(r.hora)}`, `Impurezas · línea ${esc(r.linea ?? '—')}`, `${esc(r.nImpurezas)} u`, false, `Lote ${esc(r.lote || '—')}${r.proceso ? ' · proceso ' + esc(r.proceso) : ''}`, editBtns('imp', r.id))).join('')}</div>` : '<p class="cg-vacio">Aún no hay registros de impurezas.</p>';
     return `${aviso}<div class="cg-cols"><div class="cg-col1">
       <section class="cg-dia"><span class="cg-cal" aria-hidden="true"><b>${esc(String(h.fecha || today()).slice(8, 10))}</b><small>${['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][Number(String(h.fecha || today()).slice(5, 7)) - 1] || ''}</small></span>
