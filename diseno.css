@@ -494,3 +494,10 @@ html body #hoyResumen:empty::after,html body #hoyResumen[hidden]+.ds-vacio{displ
 #home .sg-arbol-lado svg{width:clamp(130px,11vw,170px)!important;height:auto}
 #home .sg-arbol-lado .sg-fn{font-size:18px;margin-top:6px}
 @media (max-width:720px){#home .sg-t-navidad-arbol.sg-arbol-lado{position:relative;top:auto;right:auto;bottom:auto;min-height:200px}#home .sg-arbol-lado svg{width:110px!important}#home .sg-arbol-lado .sg-fn{font-size:15px}}
+
+/* Árbol en video (columna derecha del inicio) */
+#home .sg-arbol-lado.sg-t-navidad-arbol{padding:0;overflow:hidden;justify-content:flex-end;min-height:340px;background:#0b1020}
+#home .sg-arbol-lado .sg-arbol-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%;display:block}
+#home .sg-arbol-lado::after{content:"";position:absolute;inset:auto 0 0 0;height:42%;background:linear-gradient(to top,rgba(8,8,12,.78),rgba(8,8,12,0));pointer-events:none}
+#home .sg-arbol-lado .sg-fn{position:relative;z-index:1;margin:0 0 16px;font-size:22px}
+@media (max-width:720px){#home .sg-arbol-lado.sg-t-navidad-arbol{min-height:300px}#home .sg-arbol-lado .sg-fn{font-size:18px}}
