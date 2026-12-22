@@ -72,7 +72,7 @@
 @media (max-width:760px){:is(#nsc,#clienteNsc,#nxPrintArea,#congelado) .nx-howto,#almendra) .nx-howto,#grandesind) .nx-howto{grid-template-columns:1fr}}:is(#nsc,#clienteNsc,#nxPrintArea,#congelado) .nx-fig,#almendra) .nx-fig,#grandesind) .nx-fig{background:#fff}:is(#nsc,#clienteNsc,#nxPrintArea,#congelado) .nx-fig img,#almendra) .nx-fig img,#grandesind) .nx-fig img{object-fit:contain;background:#fff}
 
 /* Instalar app */
-.side-install{display:flex;align-items:center;gap:10px;width:100%;margin:6px 0 2px;padding:10px 12px;border-radius:10px;border:1px solid #c8202e;background:#c8202e;color:#17191b;font-weight:800;font-size:13.5px;cursor:pointer}
+.side-install{display:flex;align-items:center;gap:10px;width:100%;margin:6px 0 2px;padding:10px 12px;border-radius:10px;border:1px solid #c8202e;background:#c8202e;color:#fff;font-weight:800;font-size:13.5px;cursor:pointer}
 .side-install.hidden{display:none}
 .qh-install-help{border:0;border-radius:18px;padding:0;max-width:min(420px,calc(100vw - 32px));box-shadow:0 20px 60px rgba(0,0,0,.35)}
 .qh-install-help::backdrop{background:rgba(10,11,12,.55)}

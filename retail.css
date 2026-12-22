@@ -261,7 +261,7 @@
 .qx-tools{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;justify-content:flex-end}
 .qx-seg{display:inline-flex;background:#ffffff12;border:1px solid #ffffff1f;border-radius:999px;padding:3px}
 .qx-seg button{border:0;background:transparent;color:#d8d4ca;font-size:12px;font-weight:800;padding:7px 14px;border-radius:999px}
-.qx-seg button.on{background:var(--qx-acc);color:var(--qx-ink)}
+.qx-seg button.on{background:var(--qx-acc);color:#fff}
 .qx-seg button:focus-visible,.qx-tools select:focus-visible{outline:2px solid var(--qx-acc);outline-offset:2px}
 .qx-tools select{background:#ffffff12;color:#f4f1ea;border:1px solid #ffffff2b;border-radius:999px;padding:7px 14px;font-size:12px;font-weight:700;max-width:240px}
 .qx-tools select option{color:#17191b}

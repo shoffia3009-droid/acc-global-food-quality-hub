@@ -161,6 +161,7 @@ html body #hoyResumen:empty::after,html body #hoyResumen[hidden]+.ds-vacio{displ
 #appView#appView#appView #home .q5-tile>span{background:rgba(255,255,255,.18)!important;backdrop-filter:blur(4px)}
 #appView#appView#appView #home .q5-procs button{min-height:44px!important;border-radius:999px!important;border:1px solid var(--ds-linea)!important;background:var(--ds-blanco)!important;color:var(--ds-carbon)!important;font-weight:650!important}
 #appView#appView#appView #home .q3-gallery :is(h2,h3,p){color:var(--ds-carbon)!important}
+#appView#appView#appView #home .q3-gallery p{color:#fff!important}
 
 /* ═════════════════════════ BARRA INFERIOR (celular) ═══════════════════════ */
 #appView#appView#appView .m-bar{display:none!important}
