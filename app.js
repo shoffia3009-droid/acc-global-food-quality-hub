@@ -746,6 +746,7 @@ function renderTurnoLinea(){
  const h=Number(new Date().toLocaleTimeString('en-GB',{hour:'2-digit',hour12:false,timeZone:'America/Santiago'}));
  const nombre=String(currentUser?.displayName||currentUser?.email?.split('@')[0]||'').trim().split(/[\s._-]+/)[0]||'';
  const sal=$('#dsSaludo');if(sal)sal.textContent=`${h<12?'Buenos días':h<20?'Buenas tardes':'Buenas noches'}${nombre?', '+nombre.charAt(0).toUpperCase()+nombre.slice(1):''}`;
+ {const s2=$('#q4Saludo'),s1=$('#dsSaludo');if(s2&&s1)s2.textContent=s1.textContent}
  const fe=$('#dsFecha');if(fe){const t=new Date().toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long',timeZone:'America/Santiago'});fe.textContent=t.charAt(0).toUpperCase()+t.slice(1)}
  const recs=Array.isArray(records)?records:[],delDia=r=>String(r.fecha||r.fechaRecepcion||r.fechaDespacho||r.createdAt||'').slice(0,10)===hoy;
  const nRec=recs.filter(r=>r.type==='recepcion'&&delDia(r)).length,nDes=recs.filter(r=>r.type==='despacho'&&delDia(r)).length;
@@ -780,7 +781,7 @@ async function renderHoy(sync=false){
  const hora=new Date().toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit',timeZone:'America/Santiago'});
  const head=!items.length?'Aún no hay registros hoy. Toca una opción de abajo para empezar.':bad?`Hay ${bad} cosa${bad>1?'s':''} que corregir ahora`:warn?'Todo en norma, con avisos por revisar':'Todo dentro de norma ✔';
  host.className='hoy '+(bad?'bad':warn?'warn':items.length?'ok':'');
- host.innerHTML=`<div class="hoy-top"><span class="hoy-k">Hoy · ${esc(hora)}</span><h2>${esc(head)}</h2></div>${items.length?`<ul>${items.map(i=>`<li class="${i.t}"><i aria-hidden="true">${i.t==='bad'?'!':i.t==='warn'?'i':'✔'}</i><span>${esc(i.txt)}</span>${i.go?`<button type="button" data-hoy="${i.go}" aria-label="Ver">Ver ›</button>`:''}</li>`).join('')}</ul>`:''}`;
+ host.innerHTML=`<div class="hoy-top"><span class="hoy-k">Hoy · ${esc(hora)}</span><h2>${esc(head)}</h2></div>${items.length?`<ul>${items.map(i=>`<li class="${i.t}"><i aria-hidden="true">${i.t==='bad'?'!':i.t==='warn'?'i':'✔'}</i>${(()=>{const k=i.txt.indexOf(': ');return k>0&&k<40?`<b class="hoy-n">${esc(i.txt.slice(0,k))}</b><span class="hoy-x">${esc(i.txt.slice(k+2).replace(/^./,c=>c.toUpperCase()))}</span>`:`<b class="hoy-n">Calidad</b><span class="hoy-x">${esc(i.txt)}</span>`})()}${i.go?`<button type="button" data-hoy="${i.go}" aria-label="Ver">Ver <span aria-hidden="true">→</span></button>`:''}</li>`).join('')}</ul>`:''}`;
  host.hidden=false;
  host.querySelectorAll('[data-hoy]').forEach(b=>b.onclick=()=>go(b.dataset.hoy));
 }

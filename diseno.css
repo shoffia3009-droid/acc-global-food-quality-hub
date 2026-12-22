@@ -540,53 +540,113 @@ html body #hoyResumen:empty::after,html body #hoyResumen[hidden]+.ds-vacio{displ
 #home .sg-arbol-lado.sg-t-navidad-arbol{flex:none;min-height:0;height:340px}
 @media (max-width:720px){#home .sg-arbol-lado.sg-t-navidad-arbol{height:380px}}
 
-/* ═══ 22-12-2026 · Portada v5 (Signum): diseño por bandas parejas.
-   1) Saludo. 2) Foto + árbol, mismo alto. 3) Turno + hora/clima, mismo alto. 4) Lo que toca + accesos. 5) Galería. ═══ */
-#appView#appView#appView #home.qp3.active-view{
-  grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(320px,.8fr)!important;
-  grid-template-rows:none!important;
-  grid-template-areas:"saludo saludo saludo" "hero hero arbol" "turno turno today" "tocat tocat go" "toca toca go" "galeria galeria galeria"!important;
-  gap:22px 24px!important;align-items:stretch!important}
-#appView#appView#appView #home.qp3.active-view:not(:has(.sg-arbol-lado)){grid-template-areas:"saludo saludo saludo" "hero hero today" "turno turno turno" "tocat tocat go" "toca toca go" "galeria galeria galeria"!important}
+
+/* ═══ 22-12-2026 · Portada v6: según el diseño de Cristina (hora y clima en una franja; foto con saludo y árbol; accesos; prioridades) ═══ */
+@font-face{font-family:"Signum Serif";src:url("assets/fonts/playfair-sub.woff2") format("woff2");font-weight:400 900;font-display:swap}
+#appView:has(#home.active-view) .workspace,#appView:has(#home.active-view) main{background:#F6F4F0!important}
+#appView#appView#appView #home.qp3.active-view{grid-template-columns:minmax(0,1fr) clamp(240px,19vw,300px)!important;grid-template-rows:none!important;
+  grid-template-areas:"today today" "hero arbol" "goh goh" "go go" "tocat tocat" "toca toca" "turno turno" "galeria galeria"!important;gap:18px 18px!important;align-items:stretch!important}
+#appView#appView#appView #home.qp3.active-view:not(:has(.sg-arbol-lado)){grid-template-areas:"today today" "hero hero" "goh goh" "go go" "tocat tocat" "toca toca" "turno turno" "galeria galeria"!important}
 #appView#appView#appView #home.qp3 .ds-side,#appView#appView#appView #home.qp3 .ds-side.sg-con-arbol{display:contents!important}
-#appView#appView#appView #home.qp3 .ds-saludo{grid-area:saludo;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;padding:2px 2px 0}
-#appView#appView#appView #home.qp3 .ds-saludo h2{font-size:34px!important;letter-spacing:-.01em}
-#appView#appView#appView #home.qp3 .ds-saludo p{margin:0;font-size:15px;color:var(--ds-grafito)}
-#appView#appView#appView #home.qp3 .q4-hero{grid-area:hero;aspect-ratio:auto!important;height:clamp(360px,28vw,470px)!important;align-self:stretch}
-#appView#appView#appView #home.qp3 .sg-arbol-lado{grid-area:arbol;height:auto!important;min-height:0!important;align-self:stretch;border-radius:var(--ds-r3,22px)!important;box-shadow:0 14px 34px rgba(0,0,0,.18)!important;border:0!important}
-#appView#appView#appView #home.qp3 .ds-turno{grid-area:turno;align-self:stretch;display:flex;flex-direction:column;justify-content:center;padding:22px 26px!important;margin:0!important}
-#appView#appView#appView #home.qp3 .q3-today{grid-area:today;align-self:stretch;grid-template-columns:1fr!important;align-content:center;gap:14px!important;padding:20px 24px!important}
-#appView#appView#appView #home.qp3 .q3-today .q3-clock{border-right:0!important;padding:0 0 14px!important;border-bottom:1px solid var(--ds-linea,#e6e6e8)}
-#appView#appView#appView #home.qp3 .q3-today .q3-clock b{font-size:44px!important}
-#appView#appView#appView #home.qp3 .ds-t{grid-area:tocat;margin:6px 2px -8px!important;font-size:19px!important;font-weight:800!important;align-self:end}
+#appView#appView#appView #home.qp3 .ds-saludo{display:none!important}
+#home .q6-head h2,#home .q4-copy #qp3Title,#home .q4-lema,#home .q5-tile b,#home .sg-arbol-lado .sg-fn{font-family:"Signum Serif",Georgia,"Times New Roman",serif!important;font-variation-settings:normal!important;font-stretch:normal!important}
+
+/* Franja de hora y clima */
+#appView#appView#appView #home.qp3 .q3-today{grid-area:today;display:grid!important;grid-template-columns:auto auto auto minmax(0,1fr)!important;grid-template-rows:auto auto;column-gap:0!important;row-gap:2px!important;align-items:center;padding:14px 22px!important;margin:0!important;background:#fff!important;border:1px solid #E7E3DC!important;border-radius:16px!important;box-shadow:0 1px 2px rgba(20,20,20,.04)!important}
+#appView#appView#appView #home.qp3 .q3-today .q3-clock{display:contents!important}
+#appView#appView#appView #home.qp3 .q3-today .q3-label{grid-column:1;grid-row:1;font-size:11.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#6B6F76;padding-right:34px}
+#appView#appView#appView #home.qp3 .q3-today .q3-clock>b{grid-column:1;grid-row:2;font-size:34px!important;line-height:1;padding-right:34px;color:#16181B!important}
+#appView#appView#appView #home.qp3 .q3-today .q3-clock>b .q3-sec{font-size:15px!important}
+#appView#appView#appView #home.qp3 .q3-today :is(#qhpDate,.q3-weekline){grid-row:1/3;display:flex!important;flex-direction:column;justify-content:center;gap:6px;padding:2px 34px;border-left:1px solid #E7E3DC;color:#16181B!important}
+#appView#appView#appView #home.qp3 .q3-today #qhpDate{grid-column:2}
+#appView#appView#appView #home.qp3 .q3-today .q3-weekline{grid-column:3}
+#home .q3-today :is(#qhpDate small,#qhpWeek){font-size:11.5px!important;font-weight:700!important;letter-spacing:.12em;text-transform:uppercase;color:#6B6F76!important}
+#home .q3-today :is(#qhpDate b,#qhpWeekRange){font-size:17px!important;font-weight:700!important;color:#16181B!important}
+#appView#appView#appView #home.qp3 .q3-today .q3-weather{grid-column:4;grid-row:1/3;display:flex!important;align-items:center;gap:26px;min-width:0;padding:0 0 0 34px!important;border-left:1px solid #E7E3DC!important;border-right:0!important}
+#home .q3-today .q3-wx-icon{width:40px;height:40px;flex:none;stroke:#C8102E!important}
+#home .q3-today .q3-wx-main{display:flex;flex-direction:column;line-height:1.1}
+#home .q3-today .q3-wx-main b{font-size:28px!important}
+#home .q3-today .q3-wx-main span{font-size:13px;color:#4B4F56}
+#home .q3-today .q3-wx-meta{display:flex!important;gap:28px;margin:0!important;flex-wrap:wrap}
+#home .q3-today .q3-wx-meta div{display:flex;flex-direction:column;gap:6px}
+#home .q3-today .q3-wx-meta dt{font-size:12.5px;color:#6B6F76}
+#home .q3-today .q3-wx-meta dd{margin:0;font-size:17px;font-weight:700;color:#16181B}
+#home .q3-today .q3-wx-src{margin-left:auto;font-size:11.5px;color:#8B8F96;white-space:nowrap}
+
+/* Foto con saludo */
+#appView#appView#appView #home.qp3 .q4-hero{grid-area:hero;aspect-ratio:auto!important;height:clamp(300px,24vw,380px)!important;border-radius:18px!important}
+#home .q4-copy .q3-kicker,#home .q4-copy #qp3Title{display:block!important}
+#appView#appView#appView #home.qp3 .q4-copy{left:40px!important;right:40px!important;top:50%!important;bottom:auto!important;transform:translateY(-50%);max-width:640px;animation:none!important}
+#appView#appView#appView #home.qp3 .q4-copy .q3-kicker{background:none!important;padding:0!important;margin:0 0 18px!important;font-size:12.5px!important;font-weight:700!important;letter-spacing:.24em!important;text-transform:uppercase!important;color:#fff!important}
+#appView#appView#appView #home.qp3 .q4-copy #qp3Title{margin:0!important;max-width:12ch;font-size:clamp(40px,4.2vw,64px)!important;font-weight:700!important;line-height:1.02!important;letter-spacing:-.005em!important;color:#fff!important;text-shadow:0 2px 18px rgba(0,0,0,.35)}
+#home .q4-rule{display:block;width:52px;height:4px;margin:18px 0 16px;border-radius:2px;background:#C8102E}
+#home .q4-lema{margin:0 0 26px;font-size:clamp(18px,1.45vw,23px);color:#fff;text-shadow:0 1px 10px rgba(0,0,0,.4)}
+#appView#appView#appView #home.qp3 .q4-cta{min-height:44px!important;padding:10px 24px!important;border-radius:6px!important;font-size:15px!important;background:#C8102E!important}
+#appView#appView#appView #home.qp3 .q4-dots{left:auto!important;right:44px!important;bottom:26px!important;width:200px!important}
+#appView#appView#appView #home.qp3 .q4-shade{background:linear-gradient(90deg,rgba(10,8,8,.82) 0%,rgba(10,8,8,.55) 38%,rgba(10,8,8,.12) 70%,rgba(10,8,8,0) 100%)!important}
+
+/* Árbol */
+#appView#appView#appView #home.qp3 .sg-arbol-lado{grid-area:arbol;height:auto!important;min-height:0!important;align-self:stretch;border-radius:18px!important;border:0!important;box-shadow:none!important}
+#home .sg-arbol-lado .sg-fn{font-size:clamp(26px,2vw,34px)!important;font-weight:700!important;font-style:normal!important;color:#fff!important;margin-bottom:22px!important}
+
+/* Encabezados de sección */
+#home .q6-head{display:flex!important;align-items:flex-end;justify-content:space-between;gap:16px;margin:8px 2px -4px!important;padding:0!important;background:none!important}
+#home .q6-head h2{margin:0;font-size:clamp(26px,2vw,32px)!important;font-weight:700!important;color:#16181B!important;letter-spacing:-.005em}
+#home .q6-head p{margin:0 0 4px;font-size:13.5px;color:#6B6F76}
+#appView#appView#appView #home.qp3 .q6-head-go{grid-area:goh}
+#appView#appView#appView #home.qp3 .ds-t.q6-head{grid-area:tocat}
+#home .q6-more{min-height:38px;padding:6px 16px;border:1.5px solid #C8102E!important;border-radius:6px;background:#fff!important;color:#C8102E!important;font-weight:700;font-size:14px;cursor:pointer}
+
+/* Accesos directos */
+#appView#appView#appView #home.qp3 .q5-go{grid-area:go;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:16px!important;margin:0!important;align-self:start}
+#appView#appView#appView #home .q5-go .q5-tile{min-height:142px!important;padding:22px 22px 18px!important;justify-content:flex-start!important;border:1px solid #E7E3DC!important;border-radius:16px!important;background:linear-gradient(90deg,#fff 34%,rgba(255,255,255,.55) 52%,rgba(255,255,255,0) 72%),var(--q5-img) right center/62% 100% no-repeat,#fff!important;color:#16181B!important;box-shadow:none!important}
+#appView#appView#appView #home .q5-go .q5-tile::before,#appView#appView#appView #home .q5-go .q5-tile::after{display:none!important}
+#appView#appView#appView #home .q5-go .q5-tile b{font-size:clamp(24px,1.9vw,30px)!important;font-weight:700!important;color:#16181B!important;text-shadow:none!important;line-height:1.1}
+#appView#appView#appView #home .q5-go .q5-tile small{display:block!important;max-width:58%;margin-top:6px;font-size:14.5px!important;line-height:1.35;color:#4B4F56!important;text-shadow:none!important;opacity:1!important}
+#appView#appView#appView #home .q5-go .q5-tile>span{position:static!important;margin-top:auto;width:auto!important;height:auto!important;background:none!important;color:#C8102E!important;font-size:24px!important;font-weight:400!important;padding-top:12px}
+#appView#appView#appView #home .q5-go .q5-tile:hover{border-color:#C8102E!important;transform:translateY(-2px);box-shadow:0 10px 26px rgba(20,20,20,.08)!important}
+#appView#appView#appView #home.qp3 .q5-procs{grid-column:1/-1;display:flex!important;flex-wrap:wrap!important;gap:10px!important;margin:0!important;padding:0!important;overflow:visible!important}
+#appView#appView#appView #home .q5-procs button{min-height:36px!important;padding:6px 12px!important;border:1px solid #E1DDD6!important;border-radius:6px!important;background:#fff!important;color:#2A2C30!important;font-size:13.5px!important;font-weight:700!important}
+#appView#appView#appView #home .q5-procs button:hover{border-color:#C8102E!important;color:#C8102E!important}
+
+/* Prioridades del turno */
 #appView#appView#appView #home.qp3 #hoyResumen,#appView#appView#appView #home.qp3 .ds-vacio{grid-area:toca;align-self:start}
-#appView#appView#appView #home.qp3 .q5-go{grid-area:go;align-self:start;grid-template-columns:1fr!important;gap:12px!important;margin:0!important}
-#appView#appView#appView #home.qp3 .q5-go .q5-tile{min-height:112px!important}
-#appView#appView#appView #home.qp3 .q5-procs{flex-wrap:wrap!important;overflow:visible!important;margin:2px 0 0!important;padding:0!important}
-#appView#appView#appView #home.qp3 .q3-gallery{grid-area:galeria}
-@media (max-width:1199px){
-  #appView#appView#appView #home.qp3.active-view,#appView#appView#appView #home.qp3.active-view:not(:has(.sg-arbol-lado)){grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-areas:"saludo saludo" "hero hero" "arbol today" "turno turno" "tocat tocat" "toca toca" "go go" "galeria galeria"!important}
-  #appView#appView#appView #home.qp3.active-view:not(:has(.sg-arbol-lado)){grid-template-areas:"saludo saludo" "hero hero" "today today" "turno turno" "tocat tocat" "toca toca" "go go" "galeria galeria"!important}
-  #appView#appView#appView #home.qp3 .q5-go{grid-template-columns:repeat(3,1fr)!important}
-  #appView#appView#appView #home.qp3 .sg-arbol-lado{min-height:300px!important}
+html body #home #hoyResumen ul{display:block!important;margin:0;padding:6px 18px;border:1px solid #E7E3DC;border-radius:16px;background:#fff}
+html body #home #hoyResumen li{display:grid!important;grid-template-columns:4px minmax(150px,200px) minmax(0,1fr) auto!important;align-items:center;gap:16px!important;padding:14px 4px!important;border:0!important;border-bottom:1px solid #EEEAE4!important;border-radius:0!important;background:none!important;box-shadow:none!important}
+html body #home #hoyResumen li:last-child{border-bottom:0!important}
+html body #home #hoyResumen li>i{width:4px!important;height:24px!important;border-radius:2px!important;background:#C8102E!important}
+html body #home #hoyResumen li.ok>i{background:#2E9E62!important}
+html body #home #hoyResumen li.warn>i{background:#E0782A!important}
+html body #home #hoyResumen li .hoy-n{font-weight:700;font-size:15px;color:#16181B}
+html body #home #hoyResumen li .hoy-x{font-size:15px;color:#3B3F45}
+html body #home #hoyResumen li button{min-height:32px!important;padding:0 6px!important;background:none!important;color:#C8102E!important;font-weight:700!important;font-size:15px!important}
+
+/* Turno (estaciones) al final, en una franja */
+#appView#appView#appView #home.qp3 .ds-turno{grid-area:turno;margin:6px 0 0!important;padding:20px 26px!important;border-radius:16px!important}
+
+@media (max-width:1100px){
+  #appView#appView#appView #home.qp3 .q3-today{grid-template-columns:auto auto auto!important;row-gap:14px!important}
+  #appView#appView#appView #home.qp3 .q3-today .q3-weather{grid-column:1/-1;grid-row:3;padding:14px 0 0!important;border-left:0!important;border-top:1px solid #E7E3DC}
 }
-@media (max-width:759px){
-  #appView#appView#appView #home.qp3.active-view,#appView#appView#appView #home.qp3.active-view:not(:has(.sg-arbol-lado)){grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"hero" "saludo" "today" "turno" "tocat" "toca" "arbol" "go" "galeria"!important;gap:16px!important}
-  #appView#appView#appView #home.qp3 :is(.ds-saludo,.ds-turno,.q3-today,.ds-t,#hoyResumen,.ds-vacio,.sg-arbol-lado,.q5-go){margin-left:14px!important;margin-right:14px!important}
-  #appView#appView#appView #home.qp3 .ds-saludo h2{font-size:26px!important}
-  #appView#appView#appView #home.qp3 .q4-hero{height:min(54vh,460px)!important}
+@media (max-width:899px){
+  #appView#appView#appView #home.qp3.active-view,#appView#appView#appView #home.qp3.active-view:not(:has(.sg-arbol-lado)){grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"hero" "today" "arbol" "goh" "go" "tocat" "toca" "turno" "galeria"!important;gap:16px!important}
+  #appView#appView#appView #home.qp3 :is(.q3-today,.sg-arbol-lado,.q6-head,.q5-go,#hoyResumen,.ds-vacio,.ds-turno){margin-left:14px!important;margin-right:14px!important}
+  #appView#appView#appView #home.qp3 .q4-hero{height:min(58vh,460px)!important;border-radius:0!important}
+  #appView#appView#appView #home.qp3 .q4-copy{left:22px!important;right:22px!important}
+  #appView#appView#appView #home.qp3 .q4-dots{right:22px!important;width:150px!important}
+  #appView#appView#appView #home.qp3 .q3-today{grid-template-columns:1fr 1fr!important}
+  #appView#appView#appView #home.qp3 .q3-today .q3-clock>b,#appView#appView#appView #home.qp3 .q3-today .q3-label{padding-right:16px}
+  #appView#appView#appView #home.qp3 .q3-today #qhpDate{grid-column:2;grid-row:1/3;padding:0 0 0 16px}
+  #appView#appView#appView #home.qp3 .q3-today .q3-weekline{grid-column:1/-1;grid-row:3;border-left:0;padding:12px 0 0;border-top:1px solid #E7E3DC;flex-direction:row;gap:10px;align-items:baseline}
+  #appView#appView#appView #home.qp3 .q3-today .q3-weather{grid-row:4;flex-wrap:wrap;gap:16px}
+  #home .q3-today .q3-wx-src{margin-left:0}
   #appView#appView#appView #home.qp3 .sg-arbol-lado{height:400px!important}
-  #appView#appView#appView #home.qp3 .ds-turno{padding:18px 14px!important}
-}
-/* v5 · ajustes: el espacio sobrante va al final de "lo que toca"; turno más grande y legible en la banda ancha */
-@media (min-width:1200px){
-  #appView#appView#appView #home.qp3.active-view{grid-template-rows:auto auto auto auto 1fr auto!important}
-  #appView#appView#appView #home.qp3 .ds-t{align-self:start;margin:4px 2px -10px!important}
-  #appView#appView#appView #home.qp3 .ds-turno .ds-th{margin-bottom:22px}
-  #appView#appView#appView #home.qp3 .ds-turno .ds-th b{font-size:22px}
-  #appView#appView#appView #home.qp3 .ds-turno .ds-th span{font-size:14px}
-  #appView#appView#appView #home.qp3 .ds-est::before{top:31px}
-  #appView#appView#appView #home.qp3 .ds-e i{width:66px;height:66px;font-size:24px}
-  #appView#appView#appView #home.qp3 .ds-e b{font-size:15px!important;margin-top:4px}
-  #appView#appView#appView #home.qp3 .ds-e small{font-size:13px}
+  #appView#appView#appView #home.qp3 .q5-go{grid-template-columns:1fr!important}
+  #appView#appView#appView #home .q5-go .q5-tile{min-height:120px!important}
+  html body #home #hoyResumen li{grid-template-columns:4px minmax(0,1fr) auto!important;row-gap:2px!important}
+  html body #home #hoyResumen li>i{grid-row:1/3}
+  html body #home #hoyResumen li .hoy-n{grid-column:2}
+  html body #home #hoyResumen li .hoy-x{grid-column:2;font-size:14px}
+  html body #home #hoyResumen li button{grid-column:3;grid-row:1/3}
+  #home .q6-head h2{font-size:25px!important}
 }

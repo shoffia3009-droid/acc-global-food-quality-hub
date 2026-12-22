@@ -84,7 +84,7 @@
 
     <div class="q4-copy">
       <p class="q3-kicker" id="q4Kick">Nuestra planta</p>
-      <h1 id="qp3Title"><span>Calidad que se demuestra</span><span>en cada lote.</span></h1>
+      <h1 id="qp3Title"><span id="q4Saludo">Hola</span></h1><i class="q4-rule" aria-hidden="true"></i><p class="q4-lema">Calidad que se demuestra en cada lote.</p>
       <p class="q4-phrase" id="q4Phrase" aria-live="polite">Todo lo que entra a la planta pasa por Calidad.</p>
       <button type="button" class="q3-btn q3-btn-yellow q4-cta" id="q4Cta" data-go="recepcion">Ir a Recepciones <span aria-hidden="true">→</span></button>
     </div>
@@ -95,14 +95,15 @@
   <section class="ds-side" aria-label="Tu turno">
     <div class="ds-saludo"><h2 id="dsSaludo">Hola</h2><p id="dsFecha"></p></div>
     <div class="ds-turno" id="dsTurno" role="group" aria-label="Turno de hoy por estación"></div>
-    <h3 class="ds-t">Lo que toca ahora</h3>
+    <div class="ds-t q6-head"><h2>Prioridades del turno</h2><button type="button" class="q6-more" data-go="revision">Ver pendientes <span aria-hidden="true">→</span></button></div>
     <section class="hoy" id="hoyResumen" aria-live="polite" hidden></section>
   </section>
+  <div class="q6-head q6-head-go"><h2>Accesos directos</h2><p>Registra y consulta sin perder tiempo</p></div>
   <nav class="q5-go" id="q5Go" aria-label="Ir a registrar">
     <button type="button" class="q5-tile" data-go="recepcion" style="--q5-img:url('../assets/portada4/avellanas-p.jpg')"><b>Recepciones</b><small>Materia prima, insumos y materiales</small><span aria-hidden="true">→</span></button>
+    <button type="button" class="q5-tile" data-go="procesos" style="--q5-img:url('../assets/portada4/nueces-p.jpg')"><b>Procesos</b><small>Controles y seguimiento de producción</small><span aria-hidden="true">→</span></button>
     <button type="button" class="q5-tile" data-go="despacho" style="--q5-img:url('../assets/retail/almendras.jpg')"><b>Despachos</b><small>Nacional y exportación</small><span aria-hidden="true">→</span></button>
-    <button type="button" class="q5-tile" data-go="procesos" style="--q5-img:url('../assets/portada4/nueces-p.jpg')"><b>Procesos</b><small>Cereza, piscinas, nuez y retail</small><span aria-hidden="true">→</span></button>
-    <div class="q5-procs" aria-label="Procesos directo"><button type="button" data-go="congelado">❄️ Cereza congelada</button><button type="button" data-go="piscinas">🍒 Piscinas</button><button type="button" data-go="nsc">🌰 Nuez sin cáscara</button><button type="button" data-go="almendra">🥜 Almendra</button><button type="button" data-go="grandesind">🏭 Grandes Industrias</button><button type="button" data-go="retail">🛒 Retail</button></div>
+    <div class="q5-procs" aria-label="Procesos directo"><button type="button" data-go="congelado">Cereza congelada ›</button><button type="button" data-go="piscinas">Piscinas ›</button><button type="button" data-go="nsc">Nuez sin cáscara ›</button><button type="button" data-go="almendra">Almendra ›</button><button type="button" data-go="grandesind">Grandes Industrias ›</button><button type="button" data-go="retail">Retail ›</button></div>
   </nav>
 
   <div class="q3-today" role="region" aria-label="Hora y clima">
@@ -156,9 +157,9 @@
 
 </main></div></div><script>
 // Datos de ejemplo para revisar el orden de la portada (solo en esta página de pruebas).
-document.getElementById('dsSaludo').textContent='Buenas tardes, Cristina';document.getElementById('dsFecha').textContent='Martes, 22 de diciembre';
+document.getElementById('dsSaludo').textContent='Buenas tardes, Cristina';document.getElementById('q4Saludo').textContent='Buenas tardes, Cristina';document.getElementById('dsFecha').textContent='Martes, 22 de diciembre';
 const est=[['0','Recepción','sin registros',''],['!','Cereza','tina 3, 4, 6 fuera','mal'],['!','Piscinas','1er análisis','mal'],['0','Nuez','sin análisis',''],['0','Despacho','sin cargas','']];
 document.getElementById('dsTurno').innerHTML='<div class="ds-th"><b>Tu turno hoy</b><span>toca una estación</span></div><div class="ds-est">'+est.map(e=>`<button type="button" class="ds-e ${e[3]}"><i>${e[0]}</i><b>${e[1]}</b><small>${e[2]}</small></button>`).join('')+'</div>';
 const al=['Cereza congelada: las tinas 3, 4, 6 están fuera de rango. Hay que corregir y volver a medir.','Cereza congelada: 4 análisis de producto terminado fuera de límite.','Piscinas: primer análisis de cereza sulfitada pendiente en 48 piscinas.','Vida útil: 12 lotes con un mes o menos o vencidos. Manda muestra a laboratorio o cierra el lote.','Estudios de vida útil: 19 sin fecha de inicio.'];
-const h=document.getElementById('hoyResumen');h.hidden=false;h.innerHTML='<ul>'+al.map((t,i)=>`<li class="${i<3?'bad':'warn'}"><i></i><span>${t}</span><button type="button">Ver ›</button></li>`).join('')+'</ul>';
+const h=document.getElementById('hoyResumen');h.hidden=false;h.innerHTML='<ul>'+al.map((t,i)=>{const k=t.indexOf(': ');return `<li class="${i<3?'bad':'warn'}"><i></i><b class="hoy-n">${t.slice(0,k)}</b><span class="hoy-x">${t.slice(k+2).replace(/^./,c=>c.toUpperCase())}</span><button type="button">Ver <span>→</span></button></li>`}).join('')+'</ul>';
 </script><script src="../portada.js"></script></body></html>

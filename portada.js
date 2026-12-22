@@ -26,7 +26,7 @@
     const fs=d=>fShort.format(new Date(d.getTime())).replace('.','');
     if($('qhpWeek'))$('qhpWeek').textContent='Semana '+isoWeek(today);
     if($('qhpWeekRange'))$('qhpWeekRange').textContent=fs(mon)+' al '+fs(sun)+' '+sun.getUTCFullYear();
-    if($('qhpDate'))$('qhpDate').textContent=cap(fDay.format(now));
+    if($('qhpDate')){const wd=new Intl.DateTimeFormat('es-CL',{weekday:'long',timeZone:ZONA}).format(now),dm=new Intl.DateTimeFormat('es-CL',{day:'numeric',month:'long',year:'numeric',timeZone:ZONA}).format(now);$('qhpDate').innerHTML='<small>'+wd+'</small><b>'+dm+'</b>'}
     if($('qhpTime'))$('qhpTime').textContent=fTime.format(now);
     if($('qhpSec'))$('qhpSec').textContent=fSec.format(now).padStart(2,'0');
   }
@@ -105,7 +105,7 @@
       slides[n].querySelector('img')?.removeAttribute('loading');
       dots.forEach((d,k)=>{d.classList.toggle('is-active',k===n);d.classList.toggle('is-done',k<n);d.setAttribute('aria-selected',String(k===n));const bar=d.querySelector('i');bar.style.animation='none';void bar.offsetWidth;bar.style.animation=''});
       const d=slides[n].dataset,kick=$('q4Kick'),phr=$('q4Phrase'),cta=$('q4Cta');
-      if(kick&&d.kick)kick.textContent=d.kick;
+      if(kick&&d.kick)kick.textContent='Nuestra planta · '+d.kick;
       if(phr&&d.phrase){phr.textContent=d.phrase;phr.classList.remove('q4-in');void phr.offsetWidth;phr.classList.add('q4-in');}
       if(cta&&d.go){cta.dataset.go=d.go;cta.firstChild.textContent=(d.cta||'Abrir')+' ';}
       i=n;restart();

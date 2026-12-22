@@ -138,7 +138,7 @@
 
     <div class="q4-copy">
       <p class="q3-kicker" id="q4Kick">Nuestra planta</p>
-      <h1 id="qp3Title"><span>Calidad que se demuestra</span><span>en cada lote.</span></h1>
+      <h1 id="qp3Title"><span id="q4Saludo">Hola</span></h1><i class="q4-rule" aria-hidden="true"></i><p class="q4-lema">Calidad que se demuestra en cada lote.</p>
       <p class="q4-phrase" id="q4Phrase" aria-live="polite">Todo lo que entra a la planta pasa por Calidad.</p>
       <button type="button" class="q3-btn q3-btn-yellow q4-cta" id="q4Cta" data-go="recepcion">Ir a Recepciones <span aria-hidden="true">→</span></button>
     </div>
@@ -149,14 +149,15 @@
   <section class="ds-side" aria-label="Tu turno">
     <div class="ds-saludo"><h2 id="dsSaludo">Hola</h2><p id="dsFecha"></p></div>
     <div class="ds-turno" id="dsTurno" role="group" aria-label="Turno de hoy por estación"></div>
-    <h3 class="ds-t">Lo que toca ahora</h3>
+    <div class="ds-t q6-head"><h2>Prioridades del turno</h2><button type="button" class="q6-more" data-go="revision">Ver pendientes <span aria-hidden="true">→</span></button></div>
     <section class="hoy" id="hoyResumen" aria-live="polite" hidden></section>
   </section>
+  <div class="q6-head q6-head-go"><h2>Accesos directos</h2><p>Registra y consulta sin perder tiempo</p></div>
   <nav class="q5-go" id="q5Go" aria-label="Ir a registrar">
     <button type="button" class="q5-tile" data-go="recepcion" style="--q5-img:url('assets/portada4/avellanas-p.jpg')"><b>Recepciones</b><small>Materia prima, insumos y materiales</small><span aria-hidden="true">→</span></button>
+    <button type="button" class="q5-tile" data-go="procesos" style="--q5-img:url('assets/portada4/nueces-p.jpg')"><b>Procesos</b><small>Controles y seguimiento de producción</small><span aria-hidden="true">→</span></button>
     <button type="button" class="q5-tile" data-go="despacho" style="--q5-img:url('assets/retail/almendras.jpg')"><b>Despachos</b><small>Nacional y exportación</small><span aria-hidden="true">→</span></button>
-    <button type="button" class="q5-tile" data-go="procesos" style="--q5-img:url('assets/portada4/nueces-p.jpg')"><b>Procesos</b><small>Cereza, piscinas, nuez y retail</small><span aria-hidden="true">→</span></button>
-    <div class="q5-procs" aria-label="Procesos directo"><button type="button" data-go="congelado">❄️ Cereza congelada</button><button type="button" data-go="piscinas">🍒 Piscinas</button><button type="button" data-go="nsc">🌰 Nuez sin cáscara</button><button type="button" data-go="almendra">🥜 Almendra</button><button type="button" data-go="grandesind">🏭 Grandes Industrias</button><button type="button" data-go="retail">🛒 Retail</button></div>
+    <div class="q5-procs" aria-label="Procesos directo"><button type="button" data-go="congelado">Cereza congelada ›</button><button type="button" data-go="piscinas">Piscinas ›</button><button type="button" data-go="nsc">Nuez sin cáscara ›</button><button type="button" data-go="almendra">Almendra ›</button><button type="button" data-go="grandesind">Grandes Industrias ›</button><button type="button" data-go="retail">Retail ›</button></div>
   </nav>
 
   <div class="q3-today" role="region" aria-label="Hora y clima">

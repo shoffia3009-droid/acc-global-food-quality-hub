@@ -2,7 +2,7 @@ import { chromium } from 'playwright';
 import fs from 'node:fs';
 const b = await chromium.launch();
 const errs = [];
-for (const w of [1280, 1600, 1880, 1024, 390]) {
+for (const w of [1700, 1366, 1024, 390]) {
   const pg = await b.newPage({ viewport: { width: w, height: w === 390 ? 844 : 1000 } });
   pg.on('pageerror', (e) => errs.push(`${w}: ${e.message}`));
   await pg.goto('http://127.0.0.1:8080/qa/home.html?temporada=navidad', { waitUntil: 'load', timeout: 60000 });
