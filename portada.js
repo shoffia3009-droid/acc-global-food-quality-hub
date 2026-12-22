@@ -163,8 +163,8 @@ const SG_BASE=(document.currentScript&&document.currentScript.src)||location.hre
   }
   // 22-12-2026: video de Cristina ("Navidad de verano"): árbol real frente a viñas y cordillera. En loop, sin sonido; con imagen fija si el equipo pide menos movimiento.
   function VIDEO(){const quieto=matchMedia('(prefers-reduced-motion: reduce)').matches;const v=new URL('assets/navidad/arbol-verano',SG_BASE).pathname;
-    return quieto?`<img class="sg-arbol-video" src="${v}.jpg?v=20261222-s18" alt="" decoding="async"><p class="sg-fn">Feliz Navidad</p>`
-      :`<video class="sg-arbol-video" poster="${v}.jpg?v=20261222-s18" autoplay muted loop playsinline preload="auto" disablepictureinpicture aria-hidden="true"><source src="${v}.webm?v=20261222-s18" type="video/webm"><source src="${v}.mp4?v=20261222-s18" type="video/mp4"></video><p class="sg-fn">Feliz Navidad</p>`}
+    return quieto?`<img class="sg-arbol-video" src="${v}.jpg?v=20261222-s19" alt="" decoding="async"><p class="sg-fn">Feliz Navidad</p>`
+      :`<video class="sg-arbol-video" poster="${v}.jpg?v=20261222-s19" autoplay muted loop playsinline preload="auto" disablepictureinpicture aria-hidden="true"><source src="${v}.webm?v=20261222-s19" type="video/webm"><source src="${v}.mp4?v=20261222-s19" type="video/mp4"></video><p class="sg-fn">Feliz Navidad</p>`}
   function nieve(){let o='';for(let i=0;i<42;i++){o+=`<i style="left:${(Math.random()*100).toFixed(1)}%;animation-duration:${(7+Math.random()*9).toFixed(1)}s;animation-delay:-${(Math.random()*14).toFixed(1)}s;width:${(2+Math.random()*4).toFixed(1)}px;height:${(2+Math.random()*4).toFixed(1)}px;opacity:${(.45+Math.random()*.5).toFixed(2)}"></i>`}return `<div class="sg-nieve">${o}</div><p class="sg-fn sg-fn-nieve">Feliz Navidad</p>`}
   function guirnalda(){
     let path='M0 6',bul='';const W=1000,n=9;
@@ -192,7 +192,7 @@ const SG_BASE=(document.currentScript&&document.currentScript.src)||location.hre
     if(!el){el=document.createElement('div');host.appendChild(el)}
     el.className='sg-temporada sg-t-'+clave+(clave==='navidad-arbol'?' sg-arbol-'+(host===hero?'borde':host===lado?'lado':'reloj'):'');el.setAttribute('aria-hidden','true');
     const enLado=clave==='navidad-arbol'&&host===lado,marca=clave+(enLado?':video':'');
-    if(enLado)el.style.setProperty('--sg-poster',`url('${new URL('assets/navidad/arbol-verano.jpg?v=20261222-s18',SG_BASE).pathname}')`);else el.style.removeProperty('--sg-poster');
+    if(enLado)el.style.setProperty('--sg-poster',`url('${new URL('assets/navidad/arbol-verano.jpg?v=20261222-s19',SG_BASE).pathname}')`);else el.style.removeProperty('--sg-poster');
     if(el.dataset.tipo!==marca){el.dataset.tipo=marca;el.innerHTML=tipo==='anonuevo'?FUEGOS:est==='nieve'?nieve():est==='guirnalda'?guirnalda():enLado?VIDEO():arbol()}
     if(clave==='navidad-guirnalda')hero.classList.add('sg-con-guirnalda');
   }
