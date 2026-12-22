@@ -519,14 +519,14 @@ html body #hoyResumen:empty::after,html body #hoyResumen[hidden]+.ds-vacio{displ
 #vuPlan .vu-table td small,.life-table td small{display:block;color:#6b6f76;margin-top:3px}
 #vuPlan .vu-table td>.life-pill{display:table;margin-top:6px}
 #vuPlan .vu-table td:last-child{white-space:nowrap}
-#vuPlan .vu-table td:last-child .link{display:block;margin-top:6px}
+#vuPlan .vu-table td:last-child button+button{display:block;margin-top:6px}
 #vuPlan input.vu-need{outline:2px solid #c8102e}
 .life-table .vu-accion{color:#c8102e!important;font-weight:600}
 .life-table [data-vu-cierre]{margin-top:6px;padding:0;border:0;background:none;color:#c8102e;font-weight:600;cursor:pointer;text-decoration:underline}
 .vu-dlg{border:0;border-radius:16px;padding:0;max-width:min(560px,94vw);width:100%;box-shadow:0 24px 60px rgba(0,0,0,.35)}
 .vu-dlg::backdrop{background:rgba(10,10,12,.55)}
 .vu-dlg form{display:grid;gap:12px;padding:22px}
-.vu-dlg h3{margin:0}.vu-dlg label{display:grid;gap:6px;font-weight:600}
+.vu-dlg h3{margin:0}.vu-dlg label[hidden]{display:none!important}.vu-dlg label{display:grid;gap:6px;font-weight:600}
 .vu-dlg input,.vu-dlg select{padding:10px 12px;border:1px solid #d6d7da;border-radius:10px;font:inherit}
 .vu-dlg-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:6px}
 .vu-err{color:#c8102e;margin:0;min-height:1em}
