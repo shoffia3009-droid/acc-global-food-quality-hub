@@ -6,7 +6,7 @@
 const SDK = 'https://www.gstatic.com/firebasejs/12.19.0/firebase-ai.js';
 let modelPromise = null, modelKey = '';
 
-export const SYSTEM_PROMPT = `Eres el Asistente de Calidad e Inocuidad Alimentaria de ACC Global Food (planta de frutos secos en Chile: nueces, almendras, avellanas, maní, pasas).
+export const SYSTEM_PROMPT = `Eres el Asistente de Calidad e Inocuidad Alimentaria de Signum (planta de frutos secos en Chile: nueces, almendras, avellanas, maní, pasas).
 Respondes en español de Chile, de forma clara, técnica y breve, a usuarios del Departamento de Calidad.
 
 Reglas obligatorias:

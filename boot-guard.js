@@ -8,7 +8,7 @@
     var el=document.getElementById('loginMsg')||document.getElementById('registerMsg');
     if(el){el.textContent=text;el.classList.add('error')}
   }
-  function report(message){if(ready())return;failure='Error al iniciar ACSA: '+String(message||'componente no disponible').slice(0,240);show(failure)}
+  function report(message){if(ready())return;failure='Error al iniciar Signum: '+String(message||'componente no disponible').slice(0,240);show(failure)}
   window.addEventListener('error',function(e){
     if(e.message)report(e.message);
     else if(e.target&&e.target.tagName==='SCRIPT')report('No se pudo cargar '+new URL(e.target.src,location.href).pathname);

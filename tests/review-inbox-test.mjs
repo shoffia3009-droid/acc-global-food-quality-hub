@@ -10,7 +10,7 @@ const recs=[
  {id:'e',type:'recepcion',estado:'Anulado'}];
 // Alertas
 assert.match(recordAlerts(recs[0],T)[0].texto,/6,2 %.*4–5 %/);
-const b=recordAlerts(recs[1],T);assert.equal(b.length,1);assert.match(b[0].texto,/bajo el mínimo de 60 %/);assert.match(b[0].regla,/ACC/);
+const b=recordAlerts(recs[1],T);assert.equal(b.length,1);assert.match(b[0].texto,/bajo el mínimo de 60 %/);assert.match(b[0].regla,/Regla interna de Calidad/);
 assert.equal(lifeInfo('2026-01-01','2026-12-31','2026-11-09').dias,52);
 const c=recordAlerts(recs[2],T);assert.match(c[0].texto,/vence en 21 día\(s\).*laboratorio/);
 assert.equal(recordAlerts({...recs[2],muestraLaboratorio:{fecha:'x'}},T).length,0,'muestra enviada: deja de insistir');

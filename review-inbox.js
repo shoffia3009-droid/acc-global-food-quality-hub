@@ -3,7 +3,7 @@
 // La decisión usa SOLO los cambios de estado que el servidor ya permite (backend/data-policy.mjs → transitions).
 // Nada se decide solo: la app propone y la persona firma.
 
-export const POLICY={vidaMinimaRecepcion:60,diasLaboratorio:30,fuente:'Regla interna ACC Global Food (Jefatura de Calidad, 09-11-2026)'};
+export const POLICY={vidaMinimaRecepcion:60,diasLaboratorio:30,fuente:'Regla interna de Calidad (Jefatura de Calidad, 09-11-2026)'};
 // Liberar / Retener / Rechazar según el tipo de registro y su estado actual.
 export const DECISIONS={
  recepcion:{liberar:'Conforme',liberarObs:'Conforme con observación',retener:'Bloqueado',rechazar:'Rechazado'},

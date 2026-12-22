@@ -1,9 +1,9 @@
 import {initReceptionAnalytics,refreshReceptionAnalytics,rg001Rows} from './reception-analytics-ui.js';
 import {initAlmondDashboard,refreshAlmondDashboard} from './almond-analytics.js?v=20261116-1';
 import {initReclamos,render as renderReclamos} from './reclamos-ui.js?v=20261110-3';
-import {buildInbox,allowedDecisions,needsReason,signDecision,POLICY as REVIEW_POLICY} from './review-inbox.js?v=20261109-1';
+import {buildInbox,allowedDecisions,needsReason,signDecision,POLICY as REVIEW_POLICY} from './review-inbox.js?v=20261222-s6';
 let reviewTab='porFirmar';
-import {openRecordDetail,openWorkbookViewer,openEvidenceViewer,searchByLot,globalSearch,computeDashboard,roleInfo,ROLE_MATRIX,columnChart,mergeAnalyses,openBookViewer} from './quality-hub-views.js?v=20261222-s3';
+import {openRecordDetail,openWorkbookViewer,openEvidenceViewer,searchByLot,globalSearch,computeDashboard,roleInfo,ROLE_MATRIX,columnChart,mergeAnalyses,openBookViewer} from './quality-hub-views.js?v=20261222-s6';
 let receptionAnalysesCache=[];
 import {analysisId,parseRg001Sheet} from './reception-analytics.js';
 import {readXlsx,XLSX_LITE} from './xlsx-lite.js';
@@ -11,14 +11,14 @@ import {parseRg063Sheet,rg063Rows} from './almond-analytics.js?v=20261116-1';
 import {openDailyMail} from './daily-mail.js?v=20261116-1';
 import {personKey,reviewAuthors} from './review-identity.js';
 import {chileToday, lifeStatus} from './life-engine.js';
-import {mountPools} from './piscinas.js?v=20261222-s3';
-import {mountNsc} from './nsc-proceso.js?v=20261222-s3';
-import {mountCongelado} from './congelado.js?v=20261222-s3';
-import {mountAlmendra} from './almendra.js?v=20261222-s3';
-import {mountGrandesIndustrias} from './grandes-industrias.js?v=20261222-s3';
-import {initVozGlobal} from './voz.js?v=20261222-s3';
-import {compartirWhatsApp} from './compartir.js?v=20261222-s3';
-import {turnoHtml,bindTurno} from './turno.js?v=20261222-s3';
+import {mountPools} from './piscinas.js?v=20261222-s6';
+import {mountNsc} from './nsc-proceso.js?v=20261222-s6';
+import {mountCongelado} from './congelado.js?v=20261222-s6';
+import {mountAlmendra} from './almendra.js?v=20261222-s6';
+import {mountGrandesIndustrias} from './grandes-industrias.js?v=20261222-s6';
+import {initVozGlobal} from './voz.js?v=20261222-s6';
+import {compartirWhatsApp} from './compartir.js?v=20261222-s6';
+import {turnoHtml,bindTurno} from './turno.js?v=20261222-s6';
 import {resolveAqlInspection, decideAqlInspection, resolveAqlForLetter, recommendInspectionSwitch} from './aql-engine.js';
 import {enqueue, pending, acknowledge, removeJobs} from './sync-store.js';
 import {buildExpertAnswer} from './ai-expert.js';
@@ -1953,7 +1953,7 @@ function renderRetailHistory(){const host=$('#retailHistory');if(!host)return;co
  host.innerHTML=`<div class="rh-wrap"><table class="rh-table"><thead><tr><th>Fecha</th><th>Producto / variedad</th><th>Lote</th><th>Cliente · envase</th><th class="num">Controles</th><th class="num">Obs.</th><th class="num">Fotos</th><th>Estado</th><th class="rh-act"></th></tr></thead><tbody>${rows.map(r=>{const c=r.controls||[],obs=c.filter(x=>x.estado!=='Conforme'||retailHasNC(x)).length,ev=(r.evidencias||[]).filter(e=>String(e.status||'').toLowerCase()!=='retirada'),secs=RETAIL_PHOTO_SECTIONS.filter(([n])=>ev.some(e=>e.section===n)).length,cls=r.estado==='Conforme'?'ok':r.estado==='Pendiente'?'':'bad';return `<tr><td class="rh-date">${esc(fmt(r.fechaProceso))}</td><td><b>${esc(r.productoVariedad||'Retail')}</b><small>${esc(r.productor||'')}</small></td><td>${esc(r.lote||'—')}</td><td>${esc(r.cliente||'—')}<small>${esc(r.tipoEnvase||'')}</small></td><td class="num">${c.length}</td><td class="num">${obs?`<span class="rh-obs">${obs}</span>`:'0'}</td><td class="num">${ev.length}<small>${secs}/7 secciones</small></td><td><span class="retail-badge ${cls}">${esc(r.estado||'Pendiente')}</span></td><td class="rh-act"><button class="primary" data-retail-view="${esc(r.id)}">Ver</button><button class="ghost" data-retail-pdf="${esc(r.id)}">PDF</button><button class="ghost" data-retail-xlsx="${esc(r.id)}">Excel</button><button class="ghost" data-retail-edit="${esc(r.id)}">Editar</button><button class="ghost rh-wa" data-retail-wa="${esc(r.id)}" title="Compartir por WhatsApp">🟢 WhatsApp</button></td></tr>`}).join('')}</tbody></table></div>`;
  host.querySelectorAll('[data-retail-view]').forEach(b=>b.onclick=()=>openRetailView(b.dataset.retailView));host.querySelectorAll('[data-retail-edit]').forEach(b=>b.onclick=()=>loadRetailRecord(b.dataset.retailEdit));host.querySelectorAll('[data-retail-pdf]').forEach(b=>b.onclick=()=>exportRetailPdf(records.find(r=>r.id===b.dataset.retailPdf)));host.querySelectorAll('[data-retail-xlsx]').forEach(b=>b.onclick=()=>exportRetailExcel(records.find(r=>r.id===b.dataset.retailXlsx)));
  // 12-12-2026: compartir el registro guardado por WhatsApp (la persona elige el chat y confirma).
- host.querySelectorAll('[data-retail-wa]').forEach(b=>b.onclick=()=>{const r=records.find(x=>x.id===b.dataset.retailWa);if(!r)return;const c=r.controls||[],obs=c.filter(x=>x.estado!=='Conforme'||retailHasNC(x)).length;void compartirWhatsApp([`*Retail* · ${fmt(r.fechaProceso)}`,[r.productoVariedad,r.lote?'lote '+r.lote:'',r.cliente].filter(Boolean).join(' · '),`Estado: ${r.estado||'Pendiente'} · ${c.length} control(es)${obs?` · ${obs} con observación`:''}`,r.observaciones?`Obs.: ${r.observaciones}`:'','— ACC Global Food · Calidad'].filter(Boolean).join('\n'))})}
+ host.querySelectorAll('[data-retail-wa]').forEach(b=>b.onclick=()=>{const r=records.find(x=>x.id===b.dataset.retailWa);if(!r)return;const c=r.controls||[],obs=c.filter(x=>x.estado!=='Conforme'||retailHasNC(x)).length;void compartirWhatsApp([`*Retail* · ${fmt(r.fechaProceso)}`,[r.productoVariedad,r.lote?'lote '+r.lote:'',r.cliente].filter(Boolean).join(' · '),`Estado: ${r.estado||'Pendiente'} · ${c.length} control(es)${obs?` · ${obs} con observación`:''}`,r.observaciones?`Obs.: ${r.observaciones}`:'','— Signum · Calidad'].filter(Boolean).join('\n'))})}
 // 16-11-2026 · Ver un registro Retail completo dentro de la app (datos, controles y fotos por sección), sin descargar.
 function retailNeto(row){const b=Number(row.pesoBrutoEnvase),e=Number(row.pesoEnvase);return Number.isFinite(b)&&b>0?(b-(Number.isFinite(e)?e:0)):null}
 function openRetailView(id){

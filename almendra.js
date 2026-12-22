@@ -2,7 +2,7 @@
 // Registros: RG-CL-026 (proceso / producto terminado) y RG-CL-105 (impurezas del proceso).
 // Mismo camino que Cereza congelada: en vivo, offline, dictado, foto, imagen a WhatsApp.
 // La versión del formato se estampa en cada registro (control documental BRC v9).
-import { vozNumeros } from './voz.js?v=20261222-s3';
+import { vozNumeros } from './voz.js?v=20261222-s6';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (v) => { if (v === null || v === undefined || String(v).trim() === '') return null; const n = Number(String(v).replace('%', '').replace(',', '.').trim()); return Number.isFinite(n) ? n : null; };
@@ -172,8 +172,8 @@ export function mountAlmendra(host, api) {
 
   host.innerHTML = `<div class="nx cg cg-flow">
     <header class="qhp qhp-alm">
-      <div class="qhp-photo" style="--img:url('assets/almendra/portada.jpg?v=20261222-s3')"></div>
-      <div class="qhp-side" style="--img2:url('assets/almendra/planta.jpg?v=20261222-s3')"></div>
+      <div class="qhp-photo" style="--img:url('assets/almendra/portada.jpg?v=20261222-s6')"></div>
+      <div class="qhp-side" style="--img2:url('assets/almendra/planta.jpg?v=20261222-s6')"></div>
       <div class="qhp-glow"></div><div class="qhp-grain"></div><div class="qhp-scrim"></div>
       <div class="qhp-top">
         <div class="qhp-brand"><span class="qhp-mark">ACC</span><span class="qhp-brandtxt">Global&nbsp;Food</span></div>

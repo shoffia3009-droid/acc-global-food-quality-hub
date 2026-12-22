@@ -1,5 +1,5 @@
-import { compartirWhatsApp } from './compartir.js?v=20261222-s3';
-import { turnoHtml, bindTurno } from './turno.js?v=20261222-s3';
+import { compartirWhatsApp } from './compartir.js?v=20261222-s6';
+import { turnoHtml, bindTurno } from './turno.js?v=20261222-s6';
 // 02-12-2026 · Proceso NSC en vivo (registro de calidad de nueces sin cáscara partidas mecánicamente).
 // Cada análisis (cada 20–30 min) se guarda como evento propio y aparece en todos los equipos sin recargar.
 // Carga por foto: Gemini (Firebase AI Logic, plan gratuito) lee la ficha; la persona revisa y confirma.
@@ -696,7 +696,7 @@ export function mountNsc(host, api) {
       const b = ev.currentTarget, t = b.textContent; b.disabled = true; b.textContent = 'Armando Excel…';
       try {
         const JSZip = api.JSZip?.() || window.JSZip; if (!JSZip) throw new Error('Falta el componente de Excel; recarga la página.');
-        const bytes = await (await fetch('assets/nsc/TEMPLATE_RG-CL-044.xlsx?v=20261222-s3')).arrayBuffer();
+        const bytes = await (await fetch('assets/nsc/TEMPLATE_RG-CL-044.xlsx?v=20261222-s6')).arrayBuffer();
         const partes = Math.max(1, Math.ceil(p.impurezas.length / RG044_FILAS));
         for (let i = 0; i < partes; i++) {
           const out = await buildRg044(bytes, p, JSZip, i);
@@ -713,8 +713,8 @@ export function mountNsc(host, api) {
     // Compartir lo ya guardado (no se vuelve a escribir nada).
     const cab = () => `*Nuez sin cáscara · proceso ${fmtProc(p.proceso)}*\n${[p.producto, p.cliente, p.lote ? 'lote ' + p.lote : '', dmy(p.fecha)].filter(Boolean).join(' · ')}`;
     const linea = (a) => `${a.hora || '—'}${a.linea ? ' · línea ' + a.linea : ''} · halves ${a.p.halves === null ? '—' : fmt(a.p.halves) + ' %'} · T. grande ${a.p.trozoGrande === null ? '—' : fmt(a.p.trozoGrande) + ' %'}${nscDefTotal(a) === null ? '' : ' · defectos ' + fmt(nscDefTotal(a)) + ' %'}${a.condicion ? ' · ' + (a.condicion === 'R' ? 'Rechazado' : 'Aprobado') : ''}`;
-    q('#nxShare') && (q('#nxShare').onclick = () => { const A = p.analisis, H = avg(A.map((a) => a.p.halves)); if (A.length) return void compartirImagen(p, A.at(-1), `${cab()}\nHalves promedio ${H === null ? '—' : fmt(H) + ' %'} · ${A.length} análisis\nÚltimo: ${linea(A.at(-1))}\n— ACC Global Food · Calidad`); void compartirWhatsApp(`${cab()}\nHalves promedio ${H === null ? '—' : fmt(H) + ' %'} · ${A.length} análisis${A.length ? '\nÚltimo: ' + linea(A.at(-1)) : ''}\n— ACC Global Food · Calidad`); });
-    host.querySelectorAll('[data-wa]').forEach((b) => b.onclick = () => { const a = p.analisis.find((x) => x.id === b.dataset.wa); if (a) void compartirImagen(p, a, `${cab()}\nAnálisis ${linea(a)}\n— ACC Global Food · Calidad`); });
+    q('#nxShare') && (q('#nxShare').onclick = () => { const A = p.analisis, H = avg(A.map((a) => a.p.halves)); if (A.length) return void compartirImagen(p, A.at(-1), `${cab()}\nHalves promedio ${H === null ? '—' : fmt(H) + ' %'} · ${A.length} análisis\nÚltimo: ${linea(A.at(-1))}\n— Signum · Calidad`); void compartirWhatsApp(`${cab()}\nHalves promedio ${H === null ? '—' : fmt(H) + ' %'} · ${A.length} análisis${A.length ? '\nÚltimo: ' + linea(A.at(-1)) : ''}\n— Signum · Calidad`); });
+    host.querySelectorAll('[data-wa]').forEach((b) => b.onclick = () => { const a = p.analisis.find((x) => x.id === b.dataset.wa); if (a) void compartirImagen(p, a, `${cab()}\nAnálisis ${linea(a)}\n— Signum · Calidad`); });
     host.querySelectorAll('[data-evid]').forEach((b) => b.onclick = () => { evFor = b.dataset.evid; q('#nxEv').click(); });
     host.querySelectorAll('[data-toggle]').forEach((b) => b.onclick = () => { const id = b.dataset.toggle; open.has(id) ? open.delete(id) : open.add(id); render(); });
     host.querySelectorAll('[data-edit]').forEach((b) => b.onclick = () => openAnalysis(p, p.analisis.find((a) => a.id === b.dataset.edit)));
