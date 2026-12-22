@@ -650,3 +650,20 @@ html body #home #hoyResumen li button{min-height:32px!important;padding:0 6px!im
   html body #home #hoyResumen li button{grid-column:3;grid-row:1/3}
   #home .q6-head h2{font-size:25px!important}
 }
+/* v6 · ajustes de especificidad */
+#appView:has(#home.active-view){background:#F6F4F0!important}
+#appView#appView#appView #home.qp3 .q4-copy #qp3Title{position:static!important;width:auto!important;height:auto!important;overflow:visible!important;clip:auto!important;white-space:normal!important;text-transform:none!important}
+#appView#appView#appView #home.qp3 .q4-copy #qp3Title span{display:block;color:#fff!important}
+#appView#appView#appView #home.qp3 .q3-today{align-items:center!important}
+#appView#appView#appView #home.qp3 .q3-today .q3-label{align-self:end}
+#appView#appView#appView #home.qp3 .q3-today .q3-clock>b{align-self:start}
+#appView#appView#appView #home.qp3 .q3-today #qhpDate small,#appView#appView#appView #home.qp3 .q3-today #qhpWeek{font-size:11.5px!important;font-weight:700!important;letter-spacing:.12em!important;text-transform:uppercase!important;color:#6B6F76!important}
+#appView#appView#appView #home.qp3 .q3-today #qhpDate b,#appView#appView#appView #home.qp3 .q3-today #qhpWeekRange{font-size:17px!important;font-weight:700!important;line-height:1.2!important;color:#16181B!important;letter-spacing:0!important}
+#appView#appView#appView #home.qp3 .q3-today .q3-wx-meta{display:flex!important;flex-wrap:nowrap!important;gap:30px!important;margin:0!important;grid-column:auto!important}
+#appView#appView#appView #home.qp3 .q3-today .q3-wx-meta>div{display:flex!important;flex-direction:column!important;gap:6px!important}
+#appView#appView#appView #home.qp3 .q3-today .q3-wx-meta dt{font-size:12.5px!important;color:#6B6F76!important}
+#appView#appView#appView #home.qp3 .q3-today .q3-wx-meta dd{margin:0!important;font-size:17px!important;font-weight:700!important;color:#16181B!important}
+#appView#appView#appView #home.qp3 .q3-today .q3-wx-main b{font-size:28px!important;line-height:1!important}
+#appView#appView#appView #home.qp3 .q3-today .q3-wx-main span{font-size:13px!important;color:#4B4F56!important;font-weight:500!important}
+@media (max-width:1400px){#appView#appView#appView #home.qp3 .q3-today .q3-wx-meta>div:nth-child(n+4){display:none!important}}
+@media (max-width:899px){#appView#appView#appView #home.qp3 .q3-today .q3-wx-meta{flex-wrap:wrap!important;gap:14px 22px!important}#appView#appView#appView #home.qp3 .q3-today .q3-wx-meta>div:nth-child(n+4){display:flex!important}}
