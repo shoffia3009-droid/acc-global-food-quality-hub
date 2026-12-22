@@ -24,8 +24,23 @@ export const CG_PT = [
 ];
 export const CG_CAJA_KG = 13.6;
 export const CG_BRIX_MIN = 18; // Brix mínimo de producto terminado (confirmado por Cristina 14-12-2026)
-/* ── Tinas de la línea (cuaderno de planta + confirmación 11-12-2026) ── */
+/* ── Tinas de la línea ──
+   Parámetros vigentes desde el 19-12-2026 (cambio registrado por la asesora en planta e informado por Cristina Parraguez el 22-12-2026).
+   Los registros anteriores a esa fecha se evalúan con los parámetros que regían entonces (CG_TINAS_ANTES). */
+export const CG_TINAS_DESDE = '2026-12-19';
+export const CG_GOTA_PPM = 20; // 1 gota de HI3850C-0 ≈ 20 ppm de ácido ascórbico
+export const CG_ASC_PPM = [5000, 9000]; // 5.000 a 9.000 ppm = 250 a 450 gotas
+export const CG_GOTAS = [CG_ASC_PPM[0] / CG_GOTA_PPM, CG_ASC_PPM[1] / CG_GOTA_PPM];
 export const CG_TINAS = {
+  1: { quim: 'peracetico', ppm: [50, 100], ph: [3.0, 6.0], dosis: 'Peracético 1 L' },
+  2: { quim: 'ninguno', dosis: 'Sin químico' },
+  3: { quim: 'ascorbico', gotas: CG_GOTAS, ph: [3.7, 3.8], brix: [1, 1.9], dosis: 'Ascórbico 8 kg (refuerzo 3 kg)' },
+  4: { quim: 'ascorbico', gotas: CG_GOTAS, ph: [3.6, 3.8], brix: [1, 2], dosis: 'Ascórbico 6 kg (refuerzo 3 kg)' },
+  5: { quim: 'peracetico', ppm: [50, 100], dosis: 'Peracético 500 ml' },
+  6: { quim: 'ascorbico', gotas: CG_GOTAS, ph: [3.6, 3.8], brix: [1, 2], dosis: 'Ascórbico 500 g (refuerzo 500 g)' }
+};
+/* Parámetros que regían hasta el 18-12-2026 (cuaderno de planta + confirmación 11-12-2026). */
+export const CG_TINAS_ANTES = {
   1: { quim: 'peracetico', ppm: [50, 100], ph: [3.0, 6.0], dosis: 'Peracético 1,5 L (refuerzo 500 ml)' },
   2: { quim: 'ascorbico', ph: [3.0, 5.5], dosis: 'Ascórbico 100 g' },
   3: { quim: 'ascorbico', ph: [3.0, 5.5], dosis: 'Ascórbico 5 kg (refuerzo 1 kg)' },
@@ -33,7 +48,29 @@ export const CG_TINAS = {
   5: { quim: 'peracetico', ppm: [50, 100], dosis: 'Peracético 300 ml (refuerzo 100 ml)' },
   6: { quim: 'ascorbico', ph: [3.0, 5.5], dosis: 'Ascórbico 500 g (refuerzo 40 g)' }
 };
-export const CG_GOTAS_OK = 80; // ~80 gotas de HI3850C-0; menos = ascórbico bajo
+export const CG_GOTAS_OK = 80; // criterio anterior al 19-12-2026: ~80 gotas o más
+export const cgTinasDe = (fecha) => (fecha && String(fecha).slice(0, 10) < CG_TINAS_DESDE ? CG_TINAS_ANTES : CG_TINAS);
+export const cgQuim = (t = {}) => (t.quim === 'peracetico' ? 'Peracético' : t.quim === 'ascorbico' ? 'Ascórbico' : 'Sin químico');
+export const cgRango = (t = {}) => (t.quim === 'peracetico' && t.ppm ? `${t.ppm[0]}–${t.ppm[1]} ppm` : t.quim === 'ascorbico' ? (t.gotas ? `${t.gotas[0]}–${t.gotas[1]} gotas (${CG_ASC_PPM[0].toLocaleString('es-CL')}–${CG_ASC_PPM[1].toLocaleString('es-CL')} ppm)` : `${CG_GOTAS_OK} gotas o más`) : '—');
+/* Historial de cambios de parámetros (trazabilidad BRC). */
+export const CG_TINAS_CAMBIOS = [
+  { vigente: '2026-12-19', registro: 'Asesora, en planta (sábado 19-12-2026)', informa: 'Cristina Parraguez, Jefa de Calidad (22-12-2026)',
+    cambios: [
+      'Tina 1: peracético 1,5 L (refuerzo 500 ml) → 1 L.',
+      'Tina 2: ascórbico 100 g → sin químico.',
+      'Tina 3: ascórbico 5 kg (refuerzo 1 kg) → 8 kg (refuerzo 3 kg). pH 3,0–5,5 → 3,7–3,8. Brix 1–1,9 (nuevo).',
+      'Tina 4: ascórbico 2 y 2 kg (refuerzo 500 y 500 g) → 6 kg (refuerzo 3 kg). pH 3,0–5,5 → 3,6–3,8. Brix 1–2 (nuevo).',
+      'Tina 5: peracético 300 ml (refuerzo 100 ml) → 500 ml.',
+      'Tina 6: ascórbico 500 g (refuerzo 40 g) → 500 g (refuerzo 500 g). pH 3,0–5,5 → 3,6–3,8. Brix 1–2 (nuevo).',
+      'Ascórbico en tinas 3, 4 y 6: ≈80 gotas o más → 5.000 a 9.000 ppm (250 a 450 gotas).'
+    ],
+    otros: ['Bins: 100 ml (peracético, por confirmar).', 'Máquina de espalda (desinfección de la mañana): 25 ml (peracético, por confirmar).', 'Tina 5: no lleva pH ni Brix.'] }
+];
+/* Desinfección fuera de las tinas (vigente desde el 19-12-2026). */
+export const CG_DESINF = [
+  { donde: 'Bins', dosis: '100 ml', quim: 'Peracético (por confirmar)' },
+  { donde: 'Máquina de espalda (desinfección de la mañana)', dosis: '25 ml', quim: 'Peracético (por confirmar)' }
+];
 export const CG_ESTACIONES = ['Tina 1', 'Cinta ancha de alimentación', 'Despalilladora', 'Tina 2', 'Cinta elevadora', 'Sortex', 'Cinta al calibrador', 'Calibrador Kerian', 'Descarozadoras', 'Tinas 3 y 4', 'Tina 6 y Tina 5', 'Envasado en cajas'];
 const EST_TINA = { 1: 0, 2: 3, 3: 9, 4: 9, 5: 10, 6: 10 };
 
@@ -55,22 +92,29 @@ export function descEval(r = {}) {
 }
 export const descMal = (p) => (p.desc || []).filter((r) => descEval(r).length);
 export function cgTinaEval(m) {
-  const t = CG_TINAS[m.tina]; const motivos = [];
+  const t = cgTinasDe(m.fecha)[m.tina]; const motivos = [];
   if (!t) return { ok: null, motivos };
-  const ppm = cgNum(m.peracetico), ph = cgNum(m.ph), gotas = cgNum(m.gotas);
+  const ppm = cgNum(m.peracetico), ph = cgNum(m.ph), gotas = cgNum(m.gotas), brix = cgNum(m.brix);
   if (t.ppm && ppm !== null && (ppm < t.ppm[0] || ppm > t.ppm[1])) motivos.push(`Peracético ${fmt(ppm)} ppm (rango ${t.ppm[0]}–${t.ppm[1]})`);
   if (t.ph && ph !== null && (ph < t.ph[0] || ph > t.ph[1])) motivos.push(`pH ${fmt(ph, 2)} (rango ${fmt(t.ph[0])}–${fmt(t.ph[1])})`);
-  if (t.quim === 'ascorbico' && gotas !== null && gotas < CG_GOTAS_OK) motivos.push(`Ascórbico bajo: ${gotas} gotas (≈${CG_GOTAS_OK}); agregar ascórbico`);
-  const medido = (t.ppm ? ppm !== null : false) || (t.ph ? ph !== null : false) || gotas !== null;
+  if (t.quim === 'ascorbico' && gotas !== null) {
+    if (t.gotas && gotas < t.gotas[0]) motivos.push(`Ascórbico bajo: ${fmt(gotas)} gotas (rango ${t.gotas[0]}–${t.gotas[1]}); agregar ascórbico`);
+    else if (t.gotas && gotas > t.gotas[1]) motivos.push(`Ascórbico alto: ${fmt(gotas)} gotas (rango ${t.gotas[0]}–${t.gotas[1]})`);
+    else if (!t.gotas && gotas < CG_GOTAS_OK) motivos.push(`Ascórbico bajo: ${gotas} gotas (≈${CG_GOTAS_OK}); agregar ascórbico`);
+  }
+  if (t.brix && brix !== null && (brix < t.brix[0] || brix > t.brix[1])) motivos.push(`Brix ${fmt(brix, 2)} (rango ${fmt(t.brix[0])}–${fmt(t.brix[1])})`);
+  const medido = (t.ppm ? ppm !== null : false) || (t.ph ? ph !== null : false) || (t.quim === 'ascorbico' && gotas !== null) || (t.brix ? brix !== null : false);
   return { ok: medido ? motivos.length === 0 : null, motivos };
 }
 /** Qué hacer cuando una medición sale fuera (texto simple para el control). */
 export function cgAccion(m) {
-  const t = CG_TINAS[m.tina]; if (!t) return '';
-  const out = [], ppm = cgNum(m.peracetico), ph = cgNum(m.ph), gotas = cgNum(m.gotas);
+  const t = cgTinasDe(m.fecha)[m.tina]; if (!t) return '';
+  const out = [], ppm = cgNum(m.peracetico), ph = cgNum(m.ph), gotas = cgNum(m.gotas), brix = cgNum(m.brix);
   if (t.ppm && ppm !== null && ppm < t.ppm[0]) out.push('Agrega el refuerzo de peracético y vuelve a medir en 15 minutos.');
   if (t.ppm && ppm !== null && ppm > t.ppm[1]) out.push('Peracético alto: agrega agua limpia o espera, y vuelve a medir antes de pasar fruta.');
-  if (t.quim === 'ascorbico' && gotas !== null && gotas < CG_GOTAS_OK) out.push('Agrega ácido ascórbico a la tina y vuelve a medir en 15 minutos.');
+  if (t.quim === 'ascorbico' && gotas !== null && gotas < (t.gotas ? t.gotas[0] : CG_GOTAS_OK)) out.push('Agrega ácido ascórbico a la tina y vuelve a medir en 15 minutos.');
+  if (t.quim === 'ascorbico' && t.gotas && gotas !== null && gotas > t.gotas[1]) out.push('Ascórbico alto: agrega agua limpia y vuelve a medir.');
+  if (t.brix && brix !== null && (brix < t.brix[0] || brix > t.brix[1])) out.push('Brix fuera de rango: revisa la tina y avisa a la Jefa de Calidad.');
   if (t.ph && ph !== null && (ph < t.ph[0] || ph > t.ph[1])) out.push('pH fuera de rango: revisa la dosificación y avisa a la Jefa de Calidad.');
   return out.join(' ');
 }
@@ -221,9 +265,9 @@ function cgCardKit({ foto, logo, font, kicker, t1, t2, sub, pill = '❄  CEREZA 
 const quien = (rows) => [...new Set(rows.map((r) => String(r.by || '').replace(/\s*✍$/, '').replace(/\s*\(transcrito.*\)$/, '')).filter(Boolean))].join(', ') || '—';
 const ultimaPorTina = (tinas) => { const u = {}; for (const m of [...tinas].sort((a, b) => String(a.hora || a.at || '').localeCompare(String(b.hora || b.at || '')))) u[m.tina] = m; return u; };
 const tinaFila = (n, m) => {
-  const t = CG_TINAS[n] || {}, ev = m ? cgTinaEval(m) : { ok: null, motivos: [] }, ppm = m ? cgNum(m.peracetico) : null, ph = m ? cgNum(m.ph) : null, go = m ? cgNum(m.gotas) : null;
-  const malPpm = t.ppm && ppm !== null && (ppm < t.ppm[0] || ppm > t.ppm[1]), malPh = t.ph && ph !== null && (ph < t.ph[0] || ph > t.ph[1]), malGo = t.quim === 'ascorbico' && go !== null && go < CG_GOTAS_OK;
-  return { ev, fila: [`Tina ${n}`, t.quim === 'peracetico' ? 'Peracético' : 'Ascórbico', [t.quim === 'peracetico' ? (ppm === null ? '—' : fmt(ppm) + ' ppm') : (go === null ? '—' : fmt(go) + ' gotas'), malPpm || malGo], [ph === null ? '—' : fmt(ph, 2), malPh], m ? hhmm(m.hora) : '—', [ev.ok === null ? 'Sin medir' : ev.ok ? 'En rango' : 'Fuera', ev.ok === false]] };
+  const t = (m ? cgTinasDe(m.fecha) : CG_TINAS)[n] || {}, ev = m ? cgTinaEval(m) : { ok: null, motivos: [] }, ppm = m ? cgNum(m.peracetico) : null, ph = m ? cgNum(m.ph) : null, go = m ? cgNum(m.gotas) : null;
+  const malPpm = t.ppm && ppm !== null && (ppm < t.ppm[0] || ppm > t.ppm[1]), malPh = t.ph && ph !== null && (ph < t.ph[0] || ph > t.ph[1]), malGo = t.quim === 'ascorbico' && go !== null && (t.gotas ? (go < t.gotas[0] || go > t.gotas[1]) : go < CG_GOTAS_OK);
+  return { ev, fila: [`Tina ${n}`, cgQuim(t), [t.quim === 'peracetico' ? (ppm === null ? '—' : fmt(ppm) + ' ppm') : t.quim === 'ascorbico' ? (go === null ? '—' : fmt(go) + ' gotas') : '—', malPpm || malGo], [ph === null ? '—' : fmt(ph, 2), malPh], m ? hhmm(m.hora) : '—', [ev.ok === null ? 'Sin medir' : ev.ok ? 'En rango' : 'Fuera', ev.ok === false]] };
 };
 /** Tarjeta de las tinas del día: última medición de cada tina contra sus parámetros. */
 export function cgTinasCardSvg(head = {}, tinas = [], { foto = null, logo = null, font = null } = {}) {
@@ -233,7 +277,7 @@ export function cgTinasCardSvg(head = {}, tinas = [], { foto = null, logo = null
   k.sec('ÚLTIMA MEDICIÓN POR TINA', `${tinas.length} mediciones hoy`);
   k.tabla(['TINA', 'QUÍMICO', 'CONCENTRACIÓN', 'PH', 'HORA', 'ESTADO'], filas.map((f) => f.fila), { anchos: [170, 190, 220, 120, 120, 152], malo: (r) => filas[r].ev.ok === false });
   k.sec('PARÁMETROS');
-  k.tabla(['TINA', 'QUÍMICO', 'RANGO', 'PH'], Object.entries(CG_TINAS).map(([n, t]) => [`Tina ${n}`, t.quim === 'peracetico' ? 'Peracético' : 'Ascórbico', t.ppm ? `${fmt(t.ppm[0])}–${fmt(t.ppm[1])} ppm` : `${CG_GOTAS_OK} gotas o más`, t.ph ? `${fmt(t.ph[0], 1)}–${fmt(t.ph[1], 1)}` : '—']), { anchos: [200, 240, 300, 232] });
+  k.tabla(['TINA', 'QUÍMICO', 'RANGO', 'PH'], Object.entries(cgTinasDe(p.head?.fecha)).map(([n, t]) => [`Tina ${n}`, cgQuim(t), cgRango(t), t.ph ? `${fmt(t.ph[0], 1)}–${fmt(t.ph[1], 1)}` : '—']), { anchos: [200, 240, 300, 232] });
   return k.fin(`Registró: ${esc(quien(tinas))}`, 'Rangos cargados por Calidad en la app · RG-CL-079');
 }
 /** Resumen del día de proceso: recepciones, tinas, descarozadoras y producto terminado. */
@@ -875,13 +919,13 @@ export function mountCongelado(host, api) {
     openDialog(`<h3>${edit ? 'Corregir medición' : 'Medición de tina'}</h3>${vozBox()}
       <div class="nx-dgrid">${inp('hora', 'Hora', a.hora || nowHM(), 'type="time" required')}<label class="nx-f"><span>N° de tina</span><select name="tina" id="cgTinaSel">${Object.keys(CG_TINAS).map((n) => `<option value="${n}" ${String(n) === String(t0) ? 'selected' : ''}>Tina ${n} · ${CG_TINAS[n].quim === 'peracetico' ? 'Peracético' : 'Ascórbico'}</option>`).join('')}</select></label></div>
       <div class="nx-dgrid" id="cgTinaFields"></div><p class="nx-muted" id="cgTinaHint"></p>${motivoField(edit)}`, async (fd) => {
-      const n = Number(fd.get('tina')); const d = { ...pick(fd, ['hora', 'peracetico', 'ph', 'gotas']), tina: n, fecha: p.head.fecha };
-      if (!['peracetico', 'ph', 'gotas'].some((k) => d[k] !== undefined)) throw new Error('Anota al menos una medición.');
+      const n = Number(fd.get('tina')); const d = { ...pick(fd, ['hora', 'peracetico', 'ph', 'gotas', 'brix']), tina: n, fecha: p.head.fecha };
+      if (!['peracetico', 'ph', 'gotas', 'brix'].some((k) => d[k] !== undefined)) throw new Error('Anota al menos una medición.');
       await push('tina', p.proceso, d, needMotivo(fd, edit));
     });
     const fields = () => {
-      const n = Number(q('#cgTinaSel').value), t = CG_TINAS[n];
-      q('#cgTinaFields').innerHTML = (t.quim === 'peracetico' ? num('peracetico', 'Ácido peracético', a.peracetico, `ppm · ${t.ppm[0]}–${t.ppm[1]}`) : num('gotas', 'Ácido ascórbico', a.gotas, `gotas HI3850C-0 · ≈${CG_GOTAS_OK}`)) + num('ph', 'pH', a.ph, t.ph ? `${fmt(t.ph[0])}–${fmt(t.ph[1])}` : '');
+      const n = Number(q('#cgTinaSel').value), t = cgTinasDe(p.head?.fecha)[n];
+      q('#cgTinaFields').innerHTML = (t.quim === 'peracetico' ? num('peracetico', 'Ácido peracético', a.peracetico, `ppm · ${t.ppm[0]}–${t.ppm[1]}`) : t.quim === 'ascorbico' ? num('gotas', 'Ácido ascórbico', a.gotas, t.gotas ? `gotas HI3850C-0 · ${t.gotas[0]}–${t.gotas[1]}` : `gotas HI3850C-0 · ≈${CG_GOTAS_OK}`) : '<p class="nx-muted">Esta tina no lleva químico.</p>') + (t.ph ? num('ph', 'pH', a.ph, `${fmt(t.ph[0])}–${fmt(t.ph[1])}`) : t.quim === 'ninguno' ? num('ph', 'pH (opcional)', a.ph, '') : '') + (t.brix ? num('brix', 'Brix', a.brix, `${fmt(t.brix[0])}–${fmt(t.brix[1])}`) : '');
       q('#cgTinaHint').textContent = 'Rango cargado por Calidad en la app. Si queda fuera, se marca en rojo al guardar.';
     };
     q('#cgTinaSel').onchange = fields; fields(); bindVoz();
@@ -1150,8 +1194,8 @@ export function mountCongelado(host, api) {
     for (const n of Object.keys(CG_TINAS)) {
       const m = p ? [...p.tinas].reverse().find((x) => String(x.tina) === n) : null;
       if (!m) continue;
-      const ev = cgTinaEval(m), t = CG_TINAS[n];
-      const val = t.quim === 'peracetico' ? (cgNum(m.peracetico) !== null ? `${fmt(cgNum(m.peracetico))} ppm` : '') : (cgNum(m.gotas) !== null ? `${m.gotas} gotas` : '');
+      const ev = cgTinaEval(m), t = cgTinasDe(m.fecha)[n];
+      const val = [t.quim === 'peracetico' ? (cgNum(m.peracetico) !== null ? `${fmt(cgNum(m.peracetico))} ppm` : '') : t.quim === 'ascorbico' ? (cgNum(m.gotas) !== null ? `${m.gotas} gotas` : '') : '', t.brix && cgNum(m.brix) !== null ? `Brix ${fmt(cgNum(m.brix), 2)}` : ''].filter(Boolean).join(' · ');
       out[n] = { estado: ev.ok === null ? 'idle' : ev.ok ? 'ok' : 'bad', texto: `${[val, cgNum(m.ph) !== null ? 'pH ' + fmt(cgNum(m.ph), 2) : ''].filter(Boolean).join(' · ')} · ${hhmm(m.hora)}`, m, ev };
     }
     return out;
@@ -1299,7 +1343,7 @@ export function mountCongelado(host, api) {
     const fuera = p.pt.filter((a) => cgPtEval(a).length).length;
     return {
       rec: `${r.length} registrada${r.length === 1 ? '' : 's'}`,
-      tinas: med ? `${med} de 6 medidas${rech ? ` · ${rech} fuera` : ''}` : 'sin medir',
+      tinas: med ? `${med} de ${Object.values(CG_TINAS).filter((t) => t.quim !== 'ninguno').length} medidas${rech ? ` · ${rech} fuera` : ''}` : 'sin medir',
       desc: (p.desc.length + p.despal.length) ? `${p.desc.length} control(es)${descMal(p).length ? ` · ${descMal(p).length} fuera` : ''}` : 'sin controles',
       pt: p.pt.length ? `${p.pt.length} análisis${fuera ? ` · ${fuera} fuera` : ''}` : (p.carozos.length ? `${p.carozos.length} rev. carozo` : 'sin análisis'),
       bad: { tinas: rech > 0, desc: descMal(p).length > 0, pt: fuera > 0 }
@@ -1310,7 +1354,7 @@ export function mountCongelado(host, api) {
   function ahora(p) {
     const r = recsDia(p), est = estadosTinas(p);
     const rech = Object.entries(est).filter(([, e]) => e.estado === 'bad').map(([n]) => n);
-    const falta = Object.keys(CG_TINAS).filter((n) => !est[n]);
+    const falta = Object.keys(CG_TINAS).filter((n) => !est[n] && CG_TINAS[n].quim !== 'ninguno');
     const ger = r.find((x) => recResumen(x).gerencia && !x.decision);
     if (step === 'rec') {
       if (ger) return { t: `Falta la decisión de Gerencia para ${ger.productor || 'una recepción'} (°Brix ${fmt(recResumen(ger).brix)}).`, bad: true, btn: 'Registrar decisión', act: 'ger', id: ger.id };
@@ -1372,7 +1416,7 @@ export function mountCongelado(host, api) {
   function lineaTinas(p) {
     const est = estadosTinas(p), now = ahora(p), w = W();
     return `<section class="cg-planta" aria-label="Línea de tinas"><div class="cg-planta-h"><b>Línea de tinas</b><span>toca una tina para medirla</span></div>
-      <div class="cg-cinta">${Object.keys(CG_TINAS).map((n) => { const e = est[n], t = CG_TINAS[n]; const cls = e ? (e.estado === 'bad' ? 'mal' : e.estado === 'ok' ? 'ok' : '') : ''; return `<button type="button" class="cg-tq ${cls} ${now.act === 'tina' && String(now.id) === n ? 'ahora' : ''}" data-tn="${n}" ${w ? '' : 'disabled'} aria-label="Tina ${n}, ${t.quim === 'peracetico' ? 'peracético' : 'ascórbico'}: ${e ? esc(e.texto) : 'sin medir'}"><span class="cg-tanque"><i></i><b>${n}</b></span><strong>${t.quim === 'peracetico' ? 'Peracético' : 'Ascórbico'}</strong><small>${e ? esc(e.texto) : 'sin medir'}</small></button>`; }).join('')}</div>
+      <div class="cg-cinta">${Object.keys(CG_TINAS).map((n) => { const e = est[n], t = CG_TINAS[n]; const cls = e ? (e.estado === 'bad' ? 'mal' : e.estado === 'ok' ? 'ok' : '') : ''; return `<button type="button" class="cg-tq ${cls} ${now.act === 'tina' && String(now.id) === n ? 'ahora' : ''}" data-tn="${n}" ${w ? '' : 'disabled'} aria-label="Tina ${n}, ${cgQuim(t).toLowerCase()}: ${e ? esc(e.texto) : 'sin medir'}"><span class="cg-tanque"><i></i><b>${n}</b></span><strong>${cgQuim(t)}</strong><small>${e ? esc(e.texto) : 'sin medir'}</small></button>`; }).join('')}</div>
       <div class="cg-ley"><span><i class="ok"></i>En rango</span><span><i class="mal"></i>Fuera de rango</span><span><i></i>Sin medir</span></div></section>`;
   }
   /** Las 5 descarozadoras en línea, con el carozo de la última revisión. */
@@ -1392,7 +1436,7 @@ export function mountCongelado(host, api) {
     return `<section class="cg-an"><div class="cg-an-h"><div><b>Análisis de producto terminado</b><span>${a ? `último a las ${esc(hhmm(a.hora))} · línea ${esc(a.linea ?? '—')} · ${p.pt.length} hoy${a.oxidacion === 'si' ? ' · con oxidación' : a.oxidacion === 'no' ? ' · sin oxidación' : ''}` : 'aún no hay análisis hoy'}</span></div><div class="cg-an-bs">${a ? `<button type="button" class="cg-an-wa" data-wa="pt:${esc(a.id)}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.1.1.6-.1 1.2z"/></svg>WhatsApp + imagen</button>` : ''}${w ? '<button type="button" class="cg-an-b" data-ptadd>Registrar análisis</button>' : ''}</div></div><div class="cg-an-g">${filas}</div></section>`;
   }
   /** Parámetros de las tinas cargados en la app (rangos de control). */
-  const paramTinas = () => `<details class="cg-param" open><summary>Parámetros de las tinas</summary><div class="nx-tablewrap"><table class="nx-table"><thead><tr><th>Tina</th><th>Químico</th><th>Concentración</th><th>pH</th></tr></thead><tbody>${Object.entries(CG_TINAS).map(([n, t]) => `<tr><td><b>${n}</b></td><td>${t.quim === 'peracetico' ? 'Peracético' : 'Ascórbico'}</td><td>${t.ppm ? `${fmt(t.ppm[0])}–${fmt(t.ppm[1])} ppm` : `${CG_GOTAS_OK} gotas o más`}</td><td>${t.ph ? `${fmt(t.ph[0], 1)}–${fmt(t.ph[1], 1)}` : '—'}</td></tr>`).join('')}</tbody></table></div></details>`;
+  const paramTinas = () => `<details class="cg-param" open><summary>Parámetros de las tinas</summary><p class="nx-muted">Vigentes desde el ${dmy(CG_TINAS_DESDE)}.</p><div class="nx-tablewrap"><table class="nx-table"><thead><tr><th>Tina</th><th>Químico</th><th>Dosis</th><th>Concentración</th><th>pH</th><th>Brix</th></tr></thead><tbody>${Object.entries(CG_TINAS).map(([n, t]) => `<tr><td><b>${n}</b></td><td>${cgQuim(t)}</td><td>${esc(t.dosis)}</td><td>${cgRango(t)}</td><td>${t.ph ? `${fmt(t.ph[0], 1)}–${fmt(t.ph[1], 1)}` : '—'}</td><td>${t.brix ? `${fmt(t.brix[0], 1)}–${fmt(t.brix[1], 1)}` : '—'}</td></tr>`).join('')}</tbody></table></div><div class="nx-tablewrap"><table class="nx-table"><thead><tr><th>Desinfección</th><th>Dosis</th><th>Químico</th></tr></thead><tbody>${CG_DESINF.map((d) => `<tr><td>${esc(d.donde)}</td><td>${esc(d.dosis)}</td><td>${esc(d.quim)}</td></tr>`).join('')}</tbody></table></div><details class="cg-cambios"><summary>Historial de cambios de parámetros</summary>${CG_TINAS_CAMBIOS.map((c) => `<div class="cg-cambio"><p><b>Vigente desde ${dmy(c.vigente)}</b> · Registró: ${esc(c.registro)} · Informó: ${esc(c.informa)}</p><ul>${c.cambios.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>${c.otros?.length ? `<p class="nx-muted">Además: ${c.otros.map(esc).join(' ')}</p>` : ''}</div>`).join('')}</details></details>`;
   /* RG-CL-075 · Despalilladora y descarozadoras (planilla de Calidad). */
   const ultDesc = (p) => { const u = {}; for (const r of [...p.desc].sort((a, b) => String(a.hora || '').localeCompare(String(b.hora || '')))) u[String(r.linea)] = r; return u; };
   function lineaDesc075(p) {
@@ -1420,7 +1464,7 @@ export function mountCongelado(host, api) {
     const rows = [...p.tinas].reverse();
     const refs = p.refuerzos.length ? `<h3 class="cg-listh">Refuerzos y cambios de agua</h3><div class="cg-tiempo">${[...p.refuerzos].reverse().map((r) => hecho(hhmm(r.hora), `${r.tina === 'bins' ? 'Bins' : 'Tina ' + esc(r.tina)} · refuerzo`, '', false, `${esc(r.cantidad)} · ${esc(r.quimico)}`, W() ? `<button type="button" class="cg-act mal" data-fa="ref:${esc(r.id)}">Anular</button>` : '')).join('')}</div>` : '';
     if (!rows.length) return '<p class="cg-vacio">Aún no hay mediciones este día. Toca una tina para empezar.</p>' + refs;
-    return `<div class="cg-tiempo">${rows.map((m) => { const ev = cgTinaEval(m); const q = CG_TINAS[m.tina]?.quim === 'peracetico' ? 'peracético' : 'ascórbico'; return hecho(hhmm(m.hora), `Tina ${esc(m.tina)} · ${q}`, ev.ok === false ? 'Fuera de rango' : ev.ok ? 'En rango' : '', ev.ok === false, [cgNum(m.peracetico) !== null ? fmt(cgNum(m.peracetico)) + ' ppm' : '', cgNum(m.gotas) !== null ? fmt(cgNum(m.gotas)) + ' gotas' : '', cgNum(m.ph) !== null ? 'pH ' + fmt(cgNum(m.ph), 2) : '', m.by ? esc(m.by) : ''].filter(Boolean).join(' · '), `${evBtn('tina', m.id)}${editBtns('tina', m.id)}`); }).join('')}</div>` + refs;
+    return `<div class="cg-tiempo">${rows.map((m) => { const ev = cgTinaEval(m); const q = cgQuim(cgTinasDe(m.fecha)[m.tina]).toLowerCase(); return hecho(hhmm(m.hora), `Tina ${esc(m.tina)} · ${q}`, ev.ok === false ? 'Fuera de rango' : ev.ok ? 'En rango' : '', ev.ok === false, [cgNum(m.peracetico) !== null ? fmt(cgNum(m.peracetico)) + ' ppm' : '', cgNum(m.gotas) !== null ? fmt(cgNum(m.gotas)) + ' gotas' : '', cgNum(m.ph) !== null ? 'pH ' + fmt(cgNum(m.ph), 2) : '', cgNum(m.brix) !== null ? 'Brix ' + fmt(cgNum(m.brix), 2) : '', m.by ? esc(m.by) : ''].filter(Boolean).join(' · '), `${evBtn('tina', m.id)}${editBtns('tina', m.id)}`); }).join('')}</div>` + refs;
   }
   function ptLista(p) {
     const items = [...p.pt.map((a) => ['pt', a]), ...p.carozos.map((r) => ['caro', r])].sort((a, b) => String(b[1].hora || '').localeCompare(String(a[1].hora || '')));
@@ -1732,7 +1776,7 @@ export function mountCongelado(host, api) {
       const rc = recsDia(p), ptFuera = p.pt.filter((a) => cgPtEval(a).length).length, descFuera = (p.desc || []).filter((r) => descEval(r).length).length;
       S.resumen.push([F(p), p.head.cliente || '', p.head.loteCliente || '', rc.length, p.tinas.length, (p.refuerzos || []).length, (p.desc || []).length, (p.despal || []).length, p.pt.length, ptFuera + descFuera]);
       for (const r of rc) { const R = recResumen(r); S.rec.push([F(p), hhmm(r.hora), p.head.cliente || '', r.productor || '', n(R.brix), R.top ? n(R.top[2]) : '', R.conDef[0] ? R.conDef[0][1] : '', R.conDef[0] ? n(R.conDef[0][2]) : '', R.gerencia ? 'Sí' : 'No', r.decision ? (r.decision.decision === 'aprobado' ? 'Aprobada' : 'Rechazada') : '', quien(r.by)]); }
-      for (const m of p.tinas) { const t = CG_TINAS[m.tina] || {}, perac = t.quim === 'peracetico'; const ev = cgTinaEval(m); S.tinas.push([F(p), hhmm(m.hora), m.tina, perac ? 'Peracético' : 'Ascórbico', perac ? n(m.peracetico) : n(m.gotas), perac ? 'ppm' : 'gotas', n(m.ph), ev.ok === false ? 'Fuera' : ev.ok ? 'En rango' : '', quien(m.by)]); }
+      for (const m of p.tinas) { const t = cgTinasDe(m.fecha)[m.tina] || {}, perac = t.quim === 'peracetico'; const ev = cgTinaEval(m); S.tinas.push([F(p), hhmm(m.hora), m.tina, cgQuim(t), perac ? n(m.peracetico) : n(m.gotas), perac ? 'ppm' : t.quim === 'ascorbico' ? 'gotas' : '', n(m.ph), ev.ok === false ? 'Fuera' : ev.ok ? 'En rango' : '', quien(m.by)]); }
       for (const r of (p.refuerzos || [])) S.ref.push([F(p), hhmm(r.hora), donde(r.tina), r.cantidad || '', r.quimico || '', quien(r.by)]);
       for (const r of (p.desc || [])) { const f = descEval(r); S.desc.push([F(p), hhmm(r.hora), 'D' + (r.linea ?? ''), n(r.conCarozo), n(r.sinCarozo), n(r.trozo), n(r.impurezas), n(r.materia), f.length ? 'Fuera de norma' : 'En norma', quien(r.by)]); }
       for (const r of (p.despal || [])) S.despal.push([F(p), hhmm(r.hora), r.linea ?? '', n(r.conPedicelo), n(r.sinPedicelo), quien(r.by)]);
@@ -1785,18 +1829,18 @@ export function mountCongelado(host, api) {
     const est = estadosTinas(p);
     return `<section class="nx-card"><h3>Estado de las tinas <small>${p ? esc(dmy(p.head.fecha)) + ' · ' + esc(p.head.cliente || '') : 'Crea un día de proceso para ver las tinas'}</small></h3>
       <div class="nx-tablewrap"><table class="nx-table cg-est"><thead><tr><th>Tina</th><th>Estación</th><th>Químico y dosis</th><th>Rango</th><th>Última medición</th><th>Estado</th></tr></thead><tbody>
-      ${Object.entries(CG_TINAS).map(([n, t]) => { const e = est[n]; return `<tr><td><b>Tina ${n}</b></td><td>${EST_TINA[n] + 1}. ${esc(CG_ESTACIONES[EST_TINA[n]])}</td><td>${esc(t.dosis)}</td><td>${t.ppm ? `${t.ppm[0]}–${t.ppm[1]} ppm` : `≈${CG_GOTAS_OK} gotas`}${t.ph ? ` · pH ${fmt(t.ph[0])}–${fmt(t.ph[1])}` : ''}</td><td>${e ? esc(e.texto) : '—'}</td><td>${e ? badge(e.estado === 'idle' ? null : e.estado === 'ok') : '<span class="cg-b na">Sin medir</span>'}</td></tr>`; }).join('')}</tbody></table></div>
+      ${Object.entries(CG_TINAS).map(([n, t]) => { const e = est[n]; return `<tr><td><b>Tina ${n}</b></td><td>${EST_TINA[n] + 1}. ${esc(CG_ESTACIONES[EST_TINA[n]])}</td><td>${esc(t.dosis)}</td><td>${cgRango(t)}${t.ph ? ` · pH ${fmt(t.ph[0])}–${fmt(t.ph[1])}` : ''}${t.brix ? ` · Brix ${fmt(t.brix[0])}–${fmt(t.brix[1])}` : ''}</td><td>${e ? esc(e.texto) : '—'}</td><td>${e ? badge(e.estado === 'idle' ? null : e.estado === 'ok') : '<span class="cg-b na">Sin medir</span>'}</td></tr>`; }).join('')}</tbody></table></div>
       <p class="nx-muted">La maqueta 3D de arriba muestra la línea completa; cada tina se pinta con su última medición (verde aprobada, roja rechazada).</p></section>`;
   }
   function bindLinea() {}
   function guiaHtml() {
     return `<section class="nx-card cg-guia"><h3>Medir ácido ascórbico <small>Kit Hanna HI3850</small></h3>
       <div class="cg-frascos"><div><i>1</i><b>HI3850A-0</b><span>1 ml</span></div><div><i>2</i><b>Almidón</b><span>Starch indicator · 4 gotas</span></div><div><i>3</i><b>HI3850C-0</b><span>se cuenta gota a gota</span></div></div>
-      <ol class="cg-etapas"><li><b>Toma 50 ml de muestra</b> del agua de la tina.</li><li><b>Agrega 1 ml de HI3850A-0</b> (frasco 1) y <b>4 gotas de almidón</b> (frasco 2). Mezcla.</li><li><b>Agrega gotas de HI3850C-0</b> (frasco 3) una por una, contando, hasta que cambie el color.</li><li><b>Anota el número de gotas.</b> Lo normal es ≈ ${CG_GOTAS_OK} gotas. <b>Si da menos, está bajo</b>: hay que agregar un poco más de ácido ascórbico a la tina.</li></ol>
+      <ol class="cg-etapas"><li><b>Toma 50 ml de muestra</b> del agua de la tina.</li><li><b>Agrega 1 ml de HI3850A-0</b> (frasco 1) y <b>4 gotas de almidón</b> (frasco 2). Mezcla.</li><li><b>Agrega gotas de HI3850C-0</b> (frasco 3) una por una, contando, hasta que cambie el color.</li><li><b>Anota el número de gotas.</b> Lo correcto es entre ${CG_GOTAS[0]} y ${CG_GOTAS[1]} gotas (${CG_ASC_PPM[0].toLocaleString('es-CL')} a ${CG_ASC_PPM[1].toLocaleString('es-CL')} ppm). <b>Si da menos, está bajo</b>: hay que agregar un poco más de ácido ascórbico a la tina.</li></ol>
       <div class="cg-counter"><p>Contador de gotas</p><b id="cgDrops">0</b><div><button type="button" class="nx-btn" id="cgDropMinus">− 1</button><button type="button" class="nx-btn nx-primary cg-big" id="cgDropPlus">+ 1 gota</button><button type="button" class="nx-btn" id="cgDropReset">Reiniciar</button></div><p id="cgDropMsg" class="nx-muted">Toca «+ 1 gota» cada vez que cae una.</p></div></section>`;
   }
   function bindGuia() {
-    let n = 0; const show = () => { q('#cgDrops').textContent = n; q('#cgDropMsg').textContent = n === 0 ? 'Toca «+ 1 gota» cada vez que cae una.' : n < CG_GOTAS_OK ? `Si cambió de color ahora: ${n} gotas → BAJO, agregar ascórbico.` : `${n} gotas → OK.`; };
+    let n = 0; const show = () => { q('#cgDrops').textContent = n; q('#cgDropMsg').textContent = n === 0 ? 'Toca «+ 1 gota» cada vez que cae una.' : n < CG_GOTAS[0] ? `Si cambió de color ahora: ${n} gotas → BAJO, agregar ascórbico.` : n > CG_GOTAS[1] ? `${n} gotas → ALTO (máx. ${CG_GOTAS[1]}).` : `${n} gotas → OK (${CG_GOTAS[0]}–${CG_GOTAS[1]}).`; };
     q('#cgDropPlus').onclick = () => { n++; show(); navigator.vibrate?.(15); }; q('#cgDropMinus').onclick = () => { n = Math.max(0, n - 1); show(); }; q('#cgDropReset').onclick = () => { n = 0; show(); };
   }
   function specHtml() {

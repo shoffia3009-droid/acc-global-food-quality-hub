@@ -8,11 +8,22 @@ const ctx = {module: {exports: {}}, setTimeout, clearTimeout, Uint8Array, ArrayB
 vm.runInNewContext(readFileSync(R + 'assets/jszip.min.js', 'utf8'), ctx);
 const JSZip = ctx.module.exports.loadAsync ? ctx.module.exports : ctx.JSZip;
 
-assert.equal(cgTinaEval({tina: 1, peracetico: '80', ph: '4,2'}).ok, true);
-assert.equal(cgTinaEval({tina: 5, peracetico: '120'}).ok, false);
-assert.equal(cgTinaEval({tina: 3, gotas: '70', ph: '3,5'}).ok, false);
-assert.equal(cgTinaEval({tina: 2, ph: '6'}).ok, false);
-assert.equal(cgTinaEval({tina: 2}).ok, null);
+// Antes del 19-12-2026 rigen los parámetros anteriores.
+const F0 = '2026-12-11';
+assert.equal(cgTinaEval({fecha: F0, tina: 1, peracetico: '80', ph: '4,2'}).ok, true);
+assert.equal(cgTinaEval({fecha: F0, tina: 5, peracetico: '120'}).ok, false);
+assert.equal(cgTinaEval({fecha: F0, tina: 3, gotas: '70', ph: '3,5'}).ok, false);
+assert.equal(cgTinaEval({fecha: F0, tina: 2, ph: '6'}).ok, false);
+assert.equal(cgTinaEval({fecha: F0, tina: 2}).ok, null);
+// Desde el 19-12-2026: ascórbico 250–450 gotas, pH y Brix por tina; tina 2 sin químico.
+const F1 = '2026-12-22';
+assert.equal(cgTinaEval({fecha: F1, tina: 3, gotas: '300', ph: '3,75', brix: '1,5'}).ok, true);
+assert.equal(cgTinaEval({fecha: F1, tina: 3, gotas: '200'}).ok, false);
+assert.equal(cgTinaEval({fecha: F1, tina: 4, gotas: '500'}).ok, false);
+assert.equal(cgTinaEval({fecha: F1, tina: 6, ph: '3,5'}).ok, false);
+assert.equal(cgTinaEval({fecha: F1, tina: 4, brix: '2,5'}).ok, false);
+assert.equal(cgTinaEval({fecha: F1, tina: 2, ph: '6'}).ok, null);
+assert.equal(cgTinaEval({fecha: F1, tina: 1, peracetico: '80', ph: '4,2'}).ok, true);
 const mp = cgMpEval({desvColor: '9', blanda: '3', podridos: '2', hongo: '2', brix: '20'});
 assert.equal(mp.ok, false); assert.equal(mp.sum[3], 4); assert.ok(mp.alertas.length);
 assert.deepEqual(cgPtEval({cal20: '94', pedicelo: '6', mellizas: '1'}), ['cal20', 'pedicelo']);
