@@ -487,3 +487,10 @@ html body #hoyResumen:empty::after,html body #hoyResumen[hidden]+.ds-vacio{displ
 #home .sg-arbol-reloj svg{width:78px!important}
 #home .sg-arbol-reloj .sg-fn{font-size:12px;color:#b4232f;text-shadow:none}
 @media (max-width:720px){#home .sg-t-navidad-arbol.sg-arbol-borde{bottom:58px;right:10px}#home .sg-arbol-borde svg{width:70px!important}#home .sg-arbol-borde .sg-fn{font-size:11px}#home .sg-t-navidad-arbol.sg-arbol-reloj{top:14px;transform:none;right:14px}#home .sg-arbol-reloj svg{width:58px!important}#home .sg-arbol-reloj .sg-fn{font-size:10px}}
+
+/* Árbol en la columna derecha del inicio, bajo los avisos, centrado en el espacio libre */
+#appView#appView#appView #home.qp3 .ds-side.sg-con-arbol{display:flex!important;flex-direction:column}
+#home .sg-t-navidad-arbol.sg-arbol-lado{position:relative;top:auto;right:auto;bottom:auto;flex:1 1 auto;min-height:250px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px 12px 16px;border-radius:var(--ds-r2,18px);background:radial-gradient(120% 90% at 50% 40%,#25171a 0%,#121214 70%);border:1px solid rgba(226,52,68,.22);filter:none;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+#home .sg-arbol-lado svg{width:clamp(130px,11vw,170px)!important;height:auto}
+#home .sg-arbol-lado .sg-fn{font-size:18px;margin-top:6px}
+@media (max-width:720px){#home .sg-t-navidad-arbol.sg-arbol-lado{position:relative;top:auto;right:auto;bottom:auto;min-height:200px}#home .sg-arbol-lado svg{width:110px!important}#home .sg-arbol-lado .sg-fn{font-size:15px}}

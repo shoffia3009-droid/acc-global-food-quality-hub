@@ -2,8 +2,8 @@ import { chromium } from 'playwright';
 import fs from 'node:fs';
 const b = await chromium.launch();
 const errs = [];
-for (const [w, l] of [[1600,'borde'],[1600,'reloj'],[390,'borde'],[390,'reloj']]) {
-  const pg = await b.newPage({ viewport: { width: w, height: w === 390 ? 844 : 950 } });
+for (const [w, l] of [[1600,'lado'],[390,'lado']]) {
+  const pg = await b.newPage({ viewport: { width: w, height: w === 390 ? 2200 : 1100 } });
   pg.on('pageerror', (e) => errs.push(`${l} ${w}: ${e.message}`));
   await pg.goto('http://127.0.0.1:8080/qa/home.html?temporada=navidad&navidad=arbol&arbol=' + l, { waitUntil: 'load', timeout: 60000 });
   await pg.waitForTimeout(3500);

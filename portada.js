@@ -151,7 +151,7 @@
 (function(){
   const fp=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago',month:'2-digit',day:'2-digit'});
   const ESTILO_NAVIDAD='arbol'; // arbol · nieve · guirnalda
-  const ARBOL_LUGAR='borde'; // borde (esquina de la foto) · reloj (al lado del reloj, fuera de la foto)
+  const ARBOL_LUGAR='lado'; // lado (columna derecha, bajo los avisos) · borde (esquina de la foto) · reloj
   // Árbol de luces: espiral de luces cálidas, estrella con brillo.
   function arbol(){
     let luces='';const N=54;
@@ -177,14 +177,15 @@
     const tipo=forz==='navidad'||forz==='anonuevo'?forz:(m===12&&d<=26)?'navidad':((m===12&&d>=31)||(m===1&&d<=2))?'anonuevo':'';
     const clave=tipo==='navidad'?'navidad-'+est:tipo;
     const lugar=qs.get('arbol')||ARBOL_LUGAR;
-    const hoy=document.querySelector('#home .q3-today');
-    const host=clave==='navidad-arbol'&&lugar==='reloj'&&hoy?hoy:hero;
+    const hoy=document.querySelector('#home .q3-today'),lado=document.querySelector('#home .ds-side');
+    const host=clave==='navidad-arbol'&&lugar==='reloj'&&hoy?hoy:clave==='navidad-arbol'&&lugar==='lado'&&lado?lado:hero;
+    if(lado)lado.classList.toggle('sg-con-arbol',host===lado);
     document.querySelectorAll('#home .sg-temporada').forEach(x=>{if(x.parentNode!==host)x.remove()});
     let el=host.querySelector('.sg-temporada');
     hero.classList.remove('sg-con-guirnalda');
     if(!tipo){if(el)el.remove();return}
     if(!el){el=document.createElement('div');host.appendChild(el)}
-    el.className='sg-temporada sg-t-'+clave+(clave==='navidad-arbol'?' sg-arbol-'+(host===hero?'borde':'reloj'):'');el.setAttribute('aria-hidden','true');
+    el.className='sg-temporada sg-t-'+clave+(clave==='navidad-arbol'?' sg-arbol-'+(host===hero?'borde':host===lado?'lado':'reloj'):'');el.setAttribute('aria-hidden','true');
     if(el.dataset.tipo!==clave){el.dataset.tipo=clave;el.innerHTML=tipo==='anonuevo'?FUEGOS:est==='nieve'?nieve():est==='guirnalda'?guirnalda():arbol()}
     if(clave==='navidad-guirnalda')hero.classList.add('sg-con-guirnalda');
   }
