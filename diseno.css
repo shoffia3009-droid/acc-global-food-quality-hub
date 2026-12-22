@@ -445,3 +445,12 @@ html body #hoyResumen:empty::after,html body #hoyResumen[hidden]+.ds-vacio{displ
 @media (prefers-reduced-motion:reduce){#home .sg-temporada .tw,#home .sg-temporada .fw{animation:none;opacity:1}}
 #appView#appView#appView #home.qp3 .q3-weather{border-right:0!important;padding-right:0!important}
 @media (max-width:720px){#home .sg-temporada{top:auto;bottom:64px;right:16px}#home .sg-temporada svg{width:64px}}
+/* Tinas: notas, desinfección e historial de cambios de parámetros */
+#congelado .cg-param .cg-pnota{margin:6px 0 10px;font-size:13px;color:var(--ds-grafito)}
+#congelado .cg-param .nx-tablewrap{overflow-x:auto;margin-bottom:6px}
+#congelado .cg-cambios{margin-top:12px;padding:12px 14px;border-radius:var(--ds-r);background:var(--ds-acero);border:1px solid var(--ds-linea)}
+#congelado .cg-cambios>summary{cursor:pointer;font-weight:750;font-size:14.5px}
+#congelado .cg-cambio{margin-top:10px;font-size:13.5px;line-height:1.45}
+#congelado .cg-cambio p{margin:0 0 6px}
+#congelado .cg-cambio ul{margin:0 0 6px;padding-left:18px}
+#congelado .cg-cambio li{margin:2px 0}
