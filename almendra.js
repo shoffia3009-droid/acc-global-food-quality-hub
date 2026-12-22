@@ -2,7 +2,7 @@
 // Registros: RG-CL-026 (proceso / producto terminado) y RG-CL-105 (impurezas del proceso).
 // Mismo camino que Cereza congelada: en vivo, offline, dictado, foto, imagen a WhatsApp.
 // La versión del formato se estampa en cada registro (control documental BRC v9).
-import { vozNumeros } from './voz.js?v=20261221-2';
+import { vozNumeros } from './voz.js?v=20261221-3';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (v) => { if (v === null || v === undefined || String(v).trim() === '') return null; const n = Number(String(v).replace('%', '').replace(',', '.').trim()); return Number.isFinite(n) ? n : null; };
