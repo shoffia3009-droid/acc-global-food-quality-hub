@@ -1,7 +1,7 @@
 // 21-12-2026 · Grandes Industrias (en alcance BRC).
 // Primer registro: RG-CL-093 Selección de cubos (granulometría + defectos + organolépticos).
 // Mismo camino que Almendra: en vivo, offline, dictado, imagen a WhatsApp. Muestra 200–300 g.
-import { vozNumeros } from './voz.js?v=20261221-3';
+import { vozNumeros } from './voz.js?v=20261222-1';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (v) => { if (v === null || v === undefined || String(v).trim() === '') return null; const n = Number(String(v).replace('%', '').replace(',', '.').trim()); return Number.isFinite(n) ? n : null; };
@@ -12,7 +12,7 @@ const procKey = (s) => String(s ?? '').trim().replace(/\s+/g, ' ');
 
 export const GI_VER = { cubo: { cod: 'RG-CL-093', v: '2' } };
 // Granulometría por malla (mm). Se registra en gramos; el % sale del total.
-export const GRAN = [['m2', '(-) 2 mm'], ['g23', '2-3'], ['g34', '3-4'], ['g45', '4-5'], ['g56', '5-6'], ['g67', '6-7'], ['g78', '7-8'], ['g89', '8-9'], ['g910', '9-10'], ['g1011', '10-11'], ['g1112', '11-12'], ['gp12', '+12']];
+export const GRAN = [['lt14', '(-) 1,4'], ['g14_2', '1,4-2'], ['g2_335', '2-3,35'], ['g335_4', '3,35-4'], ['g4_5', '4-5'], ['g5_6', '5-6'], ['g6_7', '6-7'], ['g7_8', '7-8'], ['g8_9', '8-9']];
 export const CUBO_DEF = [['rancidez', 'Rancidez'], ['hongos', 'Hongos'], ['pudricion', 'Pudrición'], ['danoInsecto', 'Daño de insecto']];
 export const ORG = [['olor', 'Olor'], ['color', 'Color'], ['sabor', 'Sabor']];
 
