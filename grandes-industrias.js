@@ -156,8 +156,7 @@ export function mountGrandesIndustrias(host, api) {
 
   host.innerHTML = `<div class="nx cg cg-flow">
     <header class="qhp qhp-gi">
-      <div class="qhp-photo" style="--img:url('assets/portada4/nueces-h.jpg?v=20261222-s11')"></div>
-      <div class="qhp-side" style="--img2:url('assets/portada4/mani-p.jpg?v=20261222-s11')"></div>
+      <div class="qhp-photo" style="--img:url('assets/portada4/mani-p.jpg?v=20261222-s11')"></div>
       <div class="qhp-glow"></div><div class="qhp-grain"></div><div class="qhp-scrim"></div>
       <div class="qhp-top">
         <div class="qhp-brand"><img class="qhp-logo" src="assets/signum-logo.svg" alt="Signum"></div>
