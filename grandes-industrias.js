@@ -1,7 +1,7 @@
 // 21-12-2026 · Grandes Industrias (en alcance BRC).
 // Primer registro: RG-CL-093 Selección de cubos (granulometría + defectos + organolépticos).
 // Mismo camino que Almendra: en vivo, offline, dictado, imagen a WhatsApp. Muestra 200–300 g.
-import { vozNumeros } from './voz.js?v=20261222-s13';
+import { vozNumeros } from './voz.js?v=20261222-s14';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (v) => { if (v === null || v === undefined || String(v).trim() === '') return null; const n = Number(String(v).replace('%', '').replace(',', '.').trim()); return Number.isFinite(n) ? n : null; };
@@ -156,7 +156,7 @@ export function mountGrandesIndustrias(host, api) {
 
   host.innerHTML = `<div class="nx cg cg-flow">
     <header class="qhp qhp-gi">
-      <div class="qhp-photo" style="--img:url('assets/grandes/mani.jpg?v=20261222-s13')"></div>
+      <div class="qhp-photo" style="--img:url('assets/grandes/mani.jpg?v=20261222-s14')"></div>
       <div class="qhp-glow"></div><div class="qhp-grain"></div><div class="qhp-scrim"></div>
       <div class="qhp-top">
         <div class="qhp-brand"><img class="qhp-logo" src="assets/app/icon-192.png" alt="Signum"></div>
