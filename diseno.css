@@ -420,3 +420,5 @@ html body #hoyResumen:empty::after,html body #hoyResumen[hidden]+.ds-vacio{displ
 @media(max-width:900px){#loginView.approved-login .approved-brand{width:min(340px,82vw)!important}}
 #home .q4-hero .sg-hero-logo{position:absolute;z-index:6;top:18px;left:clamp(16px,4vw,56px);width:min(380px,62vw);height:auto;border-radius:14px;box-shadow:0 12px 34px rgba(0,0,0,.5);pointer-events:none}
 @media(max-width:720px){#home .q4-hero .sg-hero-logo{width:min(300px,74vw);top:14px}}
+/* Signum · portada solo con fruta: sin textos sobre la foto */
+#home .q4-copy .q3-kicker,#home .q4-copy #qp3Title,#home .q4-copy .q4-phrase{display:none!important}
