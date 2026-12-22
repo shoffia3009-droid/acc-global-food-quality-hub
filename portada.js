@@ -147,3 +147,23 @@
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
+/* Signum · adornos de temporada: arbolito del 1 al 26 de diciembre; fuegos artificiales del 31 de diciembre al 2 de enero. */
+(function(){
+  const fp=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago',month:'2-digit',day:'2-digit'});
+  const ARBOL='<svg viewBox="0 0 120 150" aria-hidden="true"><defs><linearGradient id="sgOro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe7a8"/><stop offset="1" stop-color="#d9a441"/></linearGradient></defs><path d="M60 8l4.2 8.6 9.4 1.4-6.8 6.6 1.6 9.4L60 29.6l-8.4 4.4 1.6-9.4-6.8-6.6 9.4-1.4z" fill="url(#sgOro)"/><g fill="none" stroke="url(#sgOro)" stroke-width="2.2" stroke-linecap="round"><path d="M60 38L40 66h40z"/><path d="M60 58L32 96h56z"/><path d="M60 82L24 128h72z"/><path d="M60 128v14"/></g><g fill="#e23444"><circle class="tw" cx="52" cy="60" r="2.6"/><circle class="tw" cx="70" cy="88" r="2.6"/><circle class="tw" cx="46" cy="92" r="2.6"/><circle class="tw" cx="62" cy="112" r="2.6"/><circle class="tw" cx="80" cy="120" r="2.6"/><circle class="tw" cx="38" cy="120" r="2.6"/></g><g fill="#fff"><circle class="tw" cx="64" cy="70" r="1.6"/><circle class="tw" cx="54" cy="104" r="1.6"/><circle class="tw" cx="72" cy="104" r="1.6"/></g></svg>';
+  const ray=(cx,cy,r,col,n)=>{let o='';for(let i=0;i<n;i++){const a=i*2*Math.PI/n,x1=cx+Math.cos(a)*r*.35,y1=cy+Math.sin(a)*r*.35,x2=cx+Math.cos(a)*r,y2=cy+Math.sin(a)*r;o+=`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/><circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="1.6" fill="${col}" stroke="none"/>`}return o};
+  const FUEGOS=`<svg viewBox="0 0 150 130" aria-hidden="true"><g class="fw a" fill="none" stroke="#e23444" stroke-width="1.8" stroke-linecap="round">${ray(55,50,40,'#e23444',14)}</g><g class="fw b" fill="none" stroke="#f3d27a" stroke-width="1.6" stroke-linecap="round">${ray(110,38,28,'#f3d27a',12)}</g><g class="fw c" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round">${ray(100,95,24,'#ffffff',10)}</g></svg>`;
+  function poner(){
+    const hero=document.querySelector('#home .q4-hero');if(!hero)return;
+    const p=Object.fromEntries(fp.formatToParts(new Date()).map(x=>[x.type,x.value]));const m=+p.month,d=+p.day;
+    const forz=new URLSearchParams(location.search).get('temporada');
+    const tipo=forz==='navidad'||forz==='anonuevo'?forz:(m===12&&d<=26)?'navidad':((m===12&&d>=31)||(m===1&&d<=2))?'anonuevo':'';
+    let el=hero.querySelector('.sg-temporada');
+    if(!tipo){if(el)el.remove();return}
+    if(el&&el.dataset.tipo===tipo)return;
+    if(!el){el=document.createElement('div');el.className='sg-temporada';hero.appendChild(el)}
+    el.dataset.tipo=tipo;el.innerHTML=tipo==='navidad'?ARBOL:FUEGOS;el.setAttribute('aria-hidden','true');
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',poner);else poner();
+  setInterval(poner,10*60*1000);
+})();
