@@ -578,3 +578,15 @@ html body #hoyResumen:empty::after,html body #hoyResumen[hidden]+.ds-vacio{displ
   #appView#appView#appView #home.qp3 .sg-arbol-lado{height:400px!important}
   #appView#appView#appView #home.qp3 .ds-turno{padding:18px 14px!important}
 }
+/* v5 · ajustes: el espacio sobrante va al final de "lo que toca"; turno más grande y legible en la banda ancha */
+@media (min-width:1200px){
+  #appView#appView#appView #home.qp3.active-view{grid-template-rows:auto auto auto auto 1fr auto!important}
+  #appView#appView#appView #home.qp3 .ds-t{align-self:start;margin:4px 2px -10px!important}
+  #appView#appView#appView #home.qp3 .ds-turno .ds-th{margin-bottom:22px}
+  #appView#appView#appView #home.qp3 .ds-turno .ds-th b{font-size:22px}
+  #appView#appView#appView #home.qp3 .ds-turno .ds-th span{font-size:14px}
+  #appView#appView#appView #home.qp3 .ds-est::before{top:31px}
+  #appView#appView#appView #home.qp3 .ds-e i{width:66px;height:66px;font-size:24px}
+  #appView#appView#appView #home.qp3 .ds-e b{font-size:15px!important;margin-top:4px}
+  #appView#appView#appView #home.qp3 .ds-e small{font-size:13px}
+}
