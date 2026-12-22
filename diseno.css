@@ -443,3 +443,5 @@ html body #hoyResumen:empty::after,html body #hoyResumen[hidden]+.ds-vacio{displ
 #home .sg-temporada .fw.b{animation-delay:1.1s}#home .sg-temporada .fw.c{animation-delay:2.1s}
 @keyframes sgFw{0%{transform:scale(.2);opacity:0}15%{opacity:1}70%{opacity:.85}100%{transform:scale(1.05);opacity:0}}
 @media (prefers-reduced-motion:reduce){#home .sg-temporada .tw,#home .sg-temporada .fw{animation:none;opacity:1}}
+#appView#appView#appView #home.qp3 .q3-weather{border-right:0!important;padding-right:0!important}
+@media (max-width:720px){#home .sg-temporada{top:auto;bottom:64px;right:16px}#home .sg-temporada svg{width:64px}}
