@@ -1,5 +1,5 @@
-import { compartirWhatsApp } from './compartir.js?v=20261222-5';
-import { turnoHtml, bindTurno } from './turno.js?v=20261222-5';
+import { compartirWhatsApp } from './compartir.js?v=20261222-s2';
+import { turnoHtml, bindTurno } from './turno.js?v=20261222-s2';
 // 02-12-2026 · Proceso NSC en vivo (registro de calidad de nueces sin cáscara partidas mecánicamente).
 // Cada análisis (cada 20–30 min) se guarda como evento propio y aparece en todos los equipos sin recargar.
 // Carga por foto: Gemini (Firebase AI Logic, plan gratuito) lee la ficha; la persona revisa y confirma.
@@ -70,7 +70,7 @@ export const nscDefTotal = (a) => sumOf(a.p, NSC_DEF);
 
 /** 14-12-2026 · Tarjeta (1080 px) de un análisis NSC para compartir por WhatsApp, igual que Cereza congelada. */
 export function nscCardSvg(p = {}, a = {}, { foto = null, logo = null, font = null } = {}) {
-  const W = 1080, P = 54, O = '#f26522', RED = '#e8213f', GREEN = '#1f9d55', INK = '#121212';
+  const W = 1080, P = 54, O = '#c8202e', RED = '#e8213f', GREEN = '#1f9d55', INK = '#121212';
   const HF = "AntonCard,Impact,'Arial Black',sans-serif", TF = "'Segoe UI',Roboto,Arial,sans-serif";
   const T = (tx, ty, t, size, { fam = TF, w = 800, fill = INK, anchor = 'start', ls = 0 } = {}) => `<text x="${tx}" y="${ty}" font-family="${fam}" font-weight="${w}" font-size="${size}" fill="${fill}" text-anchor="${anchor}" letter-spacing="${ls}">${t}</text>`;
   const pct = (v) => v === null || v === undefined ? null : v;
@@ -696,7 +696,7 @@ export function mountNsc(host, api) {
       const b = ev.currentTarget, t = b.textContent; b.disabled = true; b.textContent = 'Armando Excel…';
       try {
         const JSZip = api.JSZip?.() || window.JSZip; if (!JSZip) throw new Error('Falta el componente de Excel; recarga la página.');
-        const bytes = await (await fetch('assets/nsc/TEMPLATE_RG-CL-044.xlsx?v=20261222-5')).arrayBuffer();
+        const bytes = await (await fetch('assets/nsc/TEMPLATE_RG-CL-044.xlsx?v=20261222-s2')).arrayBuffer();
         const partes = Math.max(1, Math.ceil(p.impurezas.length / RG044_FILAS));
         for (let i = 0; i < partes; i++) {
           const out = await buildRg044(bytes, p, JSZip, i);

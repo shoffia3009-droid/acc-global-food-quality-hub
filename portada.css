@@ -10,8 +10,8 @@
   --ink:#1c1e22;
   --muted:#686d75;
   --line:#dfe2e5;
-  --yellow:#f4b915;
-  --orange:#e8731a;
+  --yellow:#c8202e;
+  --orange:#c8202e;
   --alert:#d9480f;
   --font:'Archivo','Segoe UI',Roboto,Arial,sans-serif;
   margin:0;padding:0 0 0;min-height:100dvh;color:var(--ink);font-family:var(--font);background:var(--concrete);
@@ -173,9 +173,9 @@
 /* ---------- menú lateral en la portada ---------- */
 #appView:has(#home.qp3.active-view)>aside{min-height:100dvh;background:#1c1e22!important;border-right:0!important}
 #appView:has(#home.qp3.active-view) nav.side button{font-size:13px!important;min-height:38px!important;color:#c9ccd1!important;background:transparent!important;border:1px solid transparent!important}
-#appView:has(#home.qp3.active-view) nav.side button span{color:#f4b915!important}
+#appView:has(#home.qp3.active-view) nav.side button span{color:#c8202e!important}
 #appView:has(#home.qp3.active-view) nav.side button:hover{color:#fff!important;background:rgba(255,255,255,.05)!important}
-#appView:has(#home.qp3.active-view) nav.side button.active{color:#1c1e22!important;background:#f4b915!important;border-color:#f4b915!important}
+#appView:has(#home.qp3.active-view) nav.side button.active{color:#1c1e22!important;background:#c8202e!important;border-color:#c8202e!important}
 #appView:has(#home.qp3.active-view) nav.side button.active span{color:#1c1e22!important}
 
 /* ---------- responsive ---------- */
@@ -196,7 +196,7 @@
 }
 @media (max-width:980px){
   #appView:has(#home.qp3.active-view) .workspace>header{background:#1c1e22!important;border-bottom:0!important}
-  #appView:has(#home.qp3.active-view) .workspace>header .mobile-brand b{color:#f4b915!important}
+  #appView:has(#home.qp3.active-view) .workspace>header .mobile-brand b{color:#c8202e!important}
   #appView:has(#home.qp3.active-view) .qh-userbar .qh-dateblock,
   #appView:has(#home.qp3.active-view) .qh-userbar .qh-today,
   #appView:has(#home.qp3.active-view) .qh-userbar .qh-bell,
@@ -282,16 +282,16 @@
 .q5-go{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:18px clamp(20px,4vw,56px) 0}
 .q5-tile{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;min-height:150px;padding:18px 20px;border:0;border-radius:18px;overflow:hidden;color:#fff;text-align:left;cursor:pointer;background:#111 var(--q5-img) center/cover no-repeat;box-shadow:0 10px 30px rgba(16,24,40,.14);transition:transform .2s ease,box-shadow .2s ease}
 .q5-tile::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(0,0,0,.05) 20%,rgba(0,0,0,.78) 100%)}
-.q5-tile::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:#f26522}
+.q5-tile::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:#c8202e}
 .q5-tile b{font-size:24px;font-weight:900;line-height:1.05}
 .q5-tile small{margin-top:4px;font-size:13px;opacity:.9}
-.q5-tile>span{position:absolute;top:14px;right:16px;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#f26522;color:#fff;font-weight:900}
+.q5-tile>span{position:absolute;top:14px;right:16px;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#c8202e;color:#fff;font-weight:900}
 .q5-tile:hover{transform:translateY(-2px);box-shadow:0 16px 36px rgba(16,24,40,.2)}
 .q5-tile:active{transform:scale(.98)}
-.q5-tile:focus-visible,.q5-procs button:focus-visible{outline:3px solid #f26522;outline-offset:3px}
+.q5-tile:focus-visible,.q5-procs button:focus-visible{outline:3px solid #c8202e;outline-offset:3px}
 .q5-procs{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
 .q5-procs button{min-height:44px;padding:10px 16px;border:1px solid #e6e3dd;border-radius:999px;background:#fff;color:#1b1d21;font-weight:700;font-size:14px;cursor:pointer}
-.q5-procs button:hover{border-color:#f26522;color:#c2410c}
+.q5-procs button:hover{border-color:#c8202e;color:#c2410c}
 @media(max-width:720px){
  #home.qp3 .q4-hero{height:56dvh!important;min-height:420px!important}
  #home.qp3 .q4-copy{bottom:56px!important;left:16px!important}

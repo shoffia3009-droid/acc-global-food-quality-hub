@@ -1,7 +1,7 @@
 // 21-12-2026 · Grandes Industrias (en alcance BRC).
 // Primer registro: RG-CL-093 Selección de cubos (granulometría + defectos + organolépticos).
 // Mismo camino que Almendra: en vivo, offline, dictado, imagen a WhatsApp. Muestra 200–300 g.
-import { vozNumeros } from './voz.js?v=20261222-5';
+import { vozNumeros } from './voz.js?v=20261222-s2';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (v) => { if (v === null || v === undefined || String(v).trim() === '') return null; const n = Number(String(v).replace('%', '').replace(',', '.').trim()); return Number.isFinite(n) ? n : null; };
@@ -22,7 +22,7 @@ export const cuboNC = (a) => ORG.filter(([k]) => a['org_' + k] === 'nc').map(([,
 
 // ───────────────────────── Imagen para WhatsApp (RG-CL-093) ─────────────────────────
 export function cuboCardSvg(h = {}, a = {}, { foto = null, logo = null, font = null } = {}) {
-  const W = 1080, P = 54, O = '#f26522', RED = '#e8213f', GREEN = '#1f9d55', INK = '#121212', GR = '#2b7bbd';
+  const W = 1080, P = 54, O = '#c8202e', RED = '#e8213f', GREEN = '#1f9d55', INK = '#121212', GR = '#2b7bbd';
   const HF = "AntonCard,Impact,'Arial Black',sans-serif", TF = "'Segoe UI',Roboto,Arial,sans-serif";
   const T = (x, y, s, size, { fam = TF, w = 800, fill = INK, anchor = 'start', ls = 0 } = {}) => `<text x="${x}" y="${y}" font-family="${fam}" font-weight="${w}" font-size="${size}" fill="${fill}" text-anchor="${anchor}" letter-spacing="${ls}">${s}</text>`;
   const total = cuboGranTotal(a), hum = num(a.humedadPepa);
@@ -67,7 +67,7 @@ export function cuboCardSvg(h = {}, a = {}, { foto = null, logo = null, font = n
   const H = y + 104;
   return { w: W, h: H, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${font ? `<style>@font-face{font-family:AntonCard;src:url(${font}) format('woff')}</style>` : ''}<defs>
     <linearGradient id="gbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1a26"/><stop offset="1" stop-color="#143449"/></linearGradient>
-    <radialGradient id="gglow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#f26522" stop-opacity=".5"/><stop offset="1" stop-color="#f26522" stop-opacity="0"/></radialGradient>
+    <radialGradient id="gglow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#c8202e" stop-opacity=".5"/><stop offset="1" stop-color="#c8202e" stop-opacity="0"/></radialGradient>
     </defs><rect width="${W}" height="${H}" fill="#fff"/>${parts.join('')}</svg>` };
 }
 
@@ -85,7 +85,7 @@ export const MANI_PAR = [
 export const maniFuera = (a) => { let n = 0; for (const [p] of MANI_MOM) for (const [key, , chk] of MANI_PAR) { const v = a[p + key]; if (v != null && v !== '' && !chk(v)) n++; } return n; };
 
 export function maniCardSvg(a = {}, { foto = null, logo = null, font = null } = {}) {
-  const W = 1080, P = 54, O = '#f26522', RED = '#e8213f', GREEN = '#1f9d55', INK = '#121212';
+  const W = 1080, P = 54, O = '#c8202e', RED = '#e8213f', GREEN = '#1f9d55', INK = '#121212';
   const HF = "AntonCard,Impact,'Arial Black',sans-serif", TF = "'Segoe UI',Roboto,Arial,sans-serif";
   const T = (x, y, s, size, { fam = TF, w = 800, fill = INK, anchor = 'start', ls = 0 } = {}) => `<text x="${x}" y="${y}" font-family="${fam}" font-weight="${w}" font-size="${size}" fill="${fill}" text-anchor="${anchor}" letter-spacing="${ls}">${s}</text>`;
   const parts = []; let y = 0; const HH = 430;
@@ -120,7 +120,7 @@ export function maniCardSvg(a = {}, { foto = null, logo = null, font = null } = 
   const H = y + 104;
   return { w: W, h: H, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${font ? `<style>@font-face{font-family:AntonCard;src:url(${font}) format('woff')}</style>` : ''}<defs>
     <linearGradient id="mbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#241306"/><stop offset="1" stop-color="#43260f"/></linearGradient>
-    <radialGradient id="mglow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#f26522" stop-opacity=".5"/><stop offset="1" stop-color="#f26522" stop-opacity="0"/></radialGradient>
+    <radialGradient id="mglow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#c8202e" stop-opacity=".5"/><stop offset="1" stop-color="#c8202e" stop-opacity="0"/></radialGradient>
     </defs><rect width="${W}" height="${H}" fill="#fff"/>${parts.join('')}</svg>` };
 }
 
@@ -156,8 +156,8 @@ export function mountGrandesIndustrias(host, api) {
 
   host.innerHTML = `<div class="nx cg cg-flow">
     <header class="qhp qhp-gi">
-      <div class="qhp-photo" style="--img:url('assets/portada4/nueces-h.jpg?v=20261222-5')"></div>
-      <div class="qhp-side" style="--img2:url('assets/portada4/planta-h.jpg?v=20261222-5')"></div>
+      <div class="qhp-photo" style="--img:url('assets/portada4/nueces-h.jpg?v=20261222-s2')"></div>
+      <div class="qhp-side" style="--img2:url('assets/portada4/planta-h.jpg?v=20261222-s2')"></div>
       <div class="qhp-glow"></div><div class="qhp-grain"></div><div class="qhp-scrim"></div>
       <div class="qhp-top">
         <div class="qhp-brand"><span class="qhp-mark">ACC</span><span class="qhp-brandtxt">Global&nbsp;Food</span></div>

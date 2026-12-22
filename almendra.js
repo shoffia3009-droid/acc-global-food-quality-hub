@@ -2,7 +2,7 @@
 // Registros: RG-CL-026 (proceso / producto terminado) y RG-CL-105 (impurezas del proceso).
 // Mismo camino que Cereza congelada: en vivo, offline, dictado, foto, imagen a WhatsApp.
 // La versión del formato se estampa en cada registro (control documental BRC v9).
-import { vozNumeros } from './voz.js?v=20261222-5';
+import { vozNumeros } from './voz.js?v=20261222-s2';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (v) => { if (v === null || v === undefined || String(v).trim() === '') return null; const n = Number(String(v).replace('%', '').replace(',', '.').trim()); return Number.isFinite(n) ? n : null; };
@@ -58,7 +58,7 @@ export const almHumOut = (a) => { const h = num(a.humedadPepa); return h !== nul
 
 // ───────────────────────── Imagen para WhatsApp (RG-CL-026) ─────────────────────────
 export function almPtCardSvg(h = {}, a = {}, { foto = null, logo = null, font = null } = {}) {
-  const W = 1080, P = 54, O = '#f26522', RED = '#e8213f', GREEN = '#1f9d55', INK = '#121212';
+  const W = 1080, P = 54, O = '#c8202e', RED = '#e8213f', GREEN = '#1f9d55', INK = '#121212';
   const HF = "AntonCard,Impact,'Arial Black',sans-serif", TF = "'Segoe UI',Roboto,Arial,sans-serif";
   const T = (x, y, s, size, { fam = TF, w = 800, fill = INK, anchor = 'start', ls = 0 } = {}) => `<text x="${x}" y="${y}" font-family="${fam}" font-weight="${w}" font-size="${size}" fill="${fill}" text-anchor="${anchor}" letter-spacing="${ls}">${s}</text>`;
   const hum = num(a.humedadPepa), humOut = almHumOut(a);
@@ -128,7 +128,7 @@ export function almPtCardSvg(h = {}, a = {}, { foto = null, logo = null, font = 
   const H = y + 104;
   return { w: W, h: H, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${font ? `<style>@font-face{font-family:AntonCard;src:url(${font}) format('woff')}</style>` : ''}<defs>
     <linearGradient id="abg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1a1206"/><stop offset="1" stop-color="#3a2a12"/></linearGradient>
-    <radialGradient id="aglow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#f26522" stop-opacity=".55"/><stop offset="1" stop-color="#f26522" stop-opacity="0"/></radialGradient>
+    <radialGradient id="aglow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#c8202e" stop-opacity=".55"/><stop offset="1" stop-color="#c8202e" stop-opacity="0"/></radialGradient>
     <linearGradient id="arg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8213f"/><stop offset="1" stop-color="#b3121c"/></linearGradient>
     </defs><rect width="${W}" height="${H}" fill="#fff"/>${parts.join('')}</svg>` };
 }
@@ -172,8 +172,8 @@ export function mountAlmendra(host, api) {
 
   host.innerHTML = `<div class="nx cg cg-flow">
     <header class="qhp qhp-alm">
-      <div class="qhp-photo" style="--img:url('assets/almendra/portada.jpg?v=20261222-5')"></div>
-      <div class="qhp-side" style="--img2:url('assets/almendra/planta.jpg?v=20261222-5')"></div>
+      <div class="qhp-photo" style="--img:url('assets/almendra/portada.jpg?v=20261222-s2')"></div>
+      <div class="qhp-side" style="--img2:url('assets/almendra/planta.jpg?v=20261222-s2')"></div>
       <div class="qhp-glow"></div><div class="qhp-grain"></div><div class="qhp-scrim"></div>
       <div class="qhp-top">
         <div class="qhp-brand"><span class="qhp-mark">ACC</span><span class="qhp-brandtxt">Global&nbsp;Food</span></div>

@@ -1,4 +1,4 @@
-import { vozNumeros, marcarRangos, vozRangos } from './voz.js?v=20261222-5';
+import { vozNumeros, marcarRangos, vozRangos } from './voz.js?v=20261222-s2';
 // 11-12-2026 · Proceso Congelado (cereza congelada), en vivo como NSC.
 // Recepción de materia prima (DC-CL-001a), tinas de la línea (RG-CL-079) y producto terminado (RG-CL-078).
 // Eventos solo se agregan en piscinasEventos (modulo:'congelado'); corregir o anular crea un evento nuevo con motivo.
@@ -99,7 +99,7 @@ export function cgPtEval(a) {
 
 /** Tarjeta (1080 px) de una muestra de producto terminado, comparada con la ficha (CG_PT). */
 export function cgPtCardSvg(head = {}, a = {}, { foto = null, logo = null, font = null } = {}) {
-  const W = 1080, P = 54, O = '#f26522', RED = '#e8213f', GREEN = '#1f9d55', INK = '#121212';
+  const W = 1080, P = 54, O = '#c8202e', RED = '#e8213f', GREEN = '#1f9d55', INK = '#121212';
   const x = (s) => esc(s), f1 = (n) => fmt(n, 1);
   const HF = "AntonCard,Impact,'Arial Black',sans-serif", TF = "'Segoe UI',Roboto,Arial,sans-serif";
   const T = (tx, ty, s, size, { fam = TF, w = 800, fill = INK, anchor = 'start', ls = 0 } = {}) => `<text x="${tx}" y="${ty}" font-family="${fam}" font-weight="${w}" font-size="${size}" fill="${fill}" text-anchor="${anchor}" letter-spacing="${ls}">${s}</text>`;
@@ -177,7 +177,7 @@ export function cgPtCardSvg(head = {}, a = {}, { foto = null, logo = null, font 
 
 /* 15-12-2026 · Tarjetas de Tinas y Resumen del día (mismo estilo que Producto terminado). */
 function cgCardKit({ foto, logo, font, kicker, t1, t2, sub, pill = '❄  CEREZA CONGELADA', sello }) {
-  const W = 1080, P = 54, O = '#f26522', RED = '#e8213f', GREEN = '#1f9d55', INK = '#121212';
+  const W = 1080, P = 54, O = '#c8202e', RED = '#e8213f', GREEN = '#1f9d55', INK = '#121212';
   const HF = "AntonCard,Impact,'Arial Black',sans-serif", TF = "'Segoe UI',Roboto,Arial,sans-serif";
   const T = (tx, ty, s, size, { fam = TF, w = 800, fill = INK, anchor = 'start', ls = 0 } = {}) => `<text x="${tx}" y="${ty}" font-family="${fam}" font-weight="${w}" font-size="${size}" fill="${fill}" text-anchor="${anchor}" letter-spacing="${ls}">${s}</text>`;
   const parts = [], HH = 820;
@@ -291,7 +291,7 @@ export function cg075CardSvg(p, { foto = null, logo = null, font = null } = {}) 
 
 /** Tarjeta (1080 px) de una revisión de carozo por descarozadora. */
 export function cgCaroCardSvg(head = {}, r = {}, { foto = null, logo = null, font = null, ejemplo = false } = {}) {
-  const W = 1080, P = 54, O = '#f26522', RED = '#e8213f', INK = '#121212';
+  const W = 1080, P = 54, O = '#c8202e', RED = '#e8213f', INK = '#121212';
   const x = (s) => esc(s), f0 = (n) => fmt(n, 1);
   const HF = "AntonCard,Impact,'Arial Black',sans-serif", TF = "'Segoe UI',Roboto,Arial,sans-serif";
   const T = (tx, ty, s, size, { fam = TF, w = 800, fill = INK, anchor = 'start', ls = 0 } = {}) => `<text x="${tx}" y="${ty}" font-family="${fam}" font-weight="${w}" font-size="${size}" fill="${fill}" text-anchor="${anchor}" letter-spacing="${ls}">${s}</text>`;
@@ -486,7 +486,7 @@ export function recCardSvg(r, { foto = null, logo = null, font = null } = {}) {
   const R = recResumen(r), W = 1080, P = 54;
   const x = (s) => esc(s), f1 = (n) => fmt(n, 1);
   const HF = "AntonCard,Impact,'Arial Black',sans-serif", TF = "'Segoe UI',Roboto,Arial,sans-serif";
-  const O = '#f26522', RED = '#e8213f', INK = '#121212';
+  const O = '#c8202e', RED = '#e8213f', INK = '#121212';
   const parts = []; let y = 0;
   const T = (tx, ty, s, size, { fam = TF, w = 800, fill = INK, anchor = 'start', ls = 0, op = 1 } = {}) => `<text x="${tx}" y="${ty}" font-family="${fam}" font-weight="${w}" font-size="${size}" fill="${fill}" text-anchor="${anchor}" letter-spacing="${ls}" opacity="${op}">${s}</text>`;
   const seedR = (n) => { let s = n; return () => (s = (s * 9301 + 49297) % 233280) / 233280; };
@@ -1254,7 +1254,7 @@ export function mountCongelado(host, api) {
     fbSelect(box, fb.sel, p);
   }
   function update3d(p) {
-    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261222-5'; document.head.appendChild(l); }
+    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261222-s2'; document.head.appendChild(l); }
     if (!hasWebGL) {
       const box = q('#cg3d'); box._p = p;
       if (!box.querySelector('#c3sView')) fbMount(box, p);
@@ -1266,8 +1266,8 @@ export function mountCongelado(host, api) {
     v3loading = true;
     const box = q('#cg3d');
     (async () => {
-      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261222-5')).text();
-      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261222-5']) await loadScript(src);
+      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261222-s2')).text();
+      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261222-s2']) await loadScript(src);
       window.CG3D_MOUNT();
       v3 = true; window.CG3D_LIVE?.(estadosTinas(current()));
     })().catch((e) => {
