@@ -502,3 +502,32 @@ html body #hoyResumen:empty::after,html body #hoyResumen[hidden]+.ds-vacio{displ
 #home .sg-arbol-lado::after{content:"";position:absolute;inset:auto 0 0 0;height:30%;background:linear-gradient(to top,rgba(8,8,12,.7),rgba(8,8,12,0));pointer-events:none}
 #home .sg-arbol-lado .sg-fn{position:relative;z-index:1;margin:0 0 14px;font-size:22px}
 @media (max-width:720px){#home .sg-arbol-lado.sg-t-navidad-arbol{min-height:420px}#home .sg-arbol-lado .sg-fn{font-size:18px}}
+/* Vida útil: estudios DC-PL-048, producto maestro, alertas del día */
+#vuPlan .vu{display:grid;gap:18px;margin-bottom:18px}
+#vuPlan .vu-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:12px}
+#vuPlan .vu-head h2{margin:2px 0 4px}
+#vuPlan .vu-head .muted{max-width:720px;margin:0}
+#vuPlan .vu-tabs{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:var(--ds-gris,#f0f1f3)}
+#vuPlan .vu-tabs button{border:0;background:transparent;padding:8px 14px;border-radius:999px;font-weight:600;cursor:pointer;color:inherit}
+#vuPlan .vu-tabs button.on{background:#111;color:#fff}
+#vuPlan .vu-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#vuPlan .vu-li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--ds-linea,#e6e6e8);border-radius:12px;background:#fff}
+#vuPlan .vu-li div{display:grid;gap:2px}#vuPlan .vu-li small{color:#6b6f76}
+#vuPlan .vu-li.vu-atrasado{border-left:4px solid #c8102e}#vuPlan .vu-li.vu-toca{border-left:4px solid #e0782a}#vuPlan .vu-li.vu-lote{border-left:4px solid #c8102e}
+#vuPlan .vu-nota{margin:10px 0 0;font-weight:600;color:#c8102e}
+#vuPlan .vu-table td{vertical-align:top}
+#vuPlan .vu-table td small,.life-table td small{display:block;color:#6b6f76;margin-top:3px}
+#vuPlan .vu-table td>.life-pill{display:table;margin-top:6px}
+#vuPlan .vu-table td:last-child{white-space:nowrap}
+#vuPlan .vu-table td:last-child .link{display:block;margin-top:6px}
+#vuPlan input.vu-need{outline:2px solid #c8102e}
+.life-table .vu-accion{color:#c8102e!important;font-weight:600}
+.life-table [data-vu-cierre]{margin-top:6px;padding:0;border:0;background:none;color:#c8102e;font-weight:600;cursor:pointer;text-decoration:underline}
+.vu-dlg{border:0;border-radius:16px;padding:0;max-width:min(560px,94vw);width:100%;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.vu-dlg::backdrop{background:rgba(10,10,12,.55)}
+.vu-dlg form{display:grid;gap:12px;padding:22px}
+.vu-dlg h3{margin:0}.vu-dlg label{display:grid;gap:6px;font-weight:600}
+.vu-dlg input,.vu-dlg select{padding:10px 12px;border:1px solid #d6d7da;border-radius:10px;font:inherit}
+.vu-dlg-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:6px}
+.vu-err{color:#c8102e;margin:0;min-height:1em}
+@media (max-width:720px){#vuPlan .vu-li{grid-template-columns:1fr;}#vuPlan .vu-li button{justify-self:start}}

@@ -1,0 +1,164 @@
+// Signum · Vida útil: estudios (DC-PL-048), producto maestro, alertas del día y cierre de lotes.
+// Registros en piscinasEventos (modulo 'vidautil'), solo se agregan: cada cambio queda en el historial para BRC.
+import { VU_FAMILIAS, VU_NUEVOS, VU_ANALISIS, VU_CIERRES, vuFamilia, familiaDeProducto, familiaTerminada, hitosEstudio, estadoHito, alertasEstudio, insumosEstudio, accionLote } from './vida-util-plan.js?v=20261222-s18';
+
+export function mountVidaUtil(host, api) {
+  let events = [], filtro = 'nuevos', buscar = '', maestro = [];
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Santiago' });
+  const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '_' + Math.random().toString(36).slice(2));
+  const fmt = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? iso.split('-').reverse().join('-') : iso || '');
+  const LDB = 'acc-vidautil-v1';
+  const ldb = () => new Promise((ok, no) => { const r = indexedDB.open(LDB, 1); r.onupgradeneeded = () => r.result.createObjectStore('events', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  const lput = async (rows) => { if (!rows.length) return; const d = await ldb(); await new Promise((ok, no) => { const tx = d.transaction('events', 'readwrite'); rows.forEach((r) => tx.objectStore('events').put(r)); tx.oncomplete = ok; tx.onerror = () => no(tx.error); }); };
+  const lall = async () => { const d = await ldb(); return new Promise((ok, no) => { const r = d.transaction('events').objectStore('events').getAll(); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); };
+  let syncing = false;
+  const pendingOwn = () => events.filter((e) => e._local && e.owner === api.user()?.uid);
+  async function syncOut() {
+    if (syncing || !navigator.onLine || !api.user()) return; syncing = true;
+    try { for (const e of pendingOwn().sort((a, b) => String(a.at).localeCompare(String(b.at)))) { const { _local, _err, ...wire } = e; try { await api.push(e.id, wire); delete e._local; delete e._err; await lput([e]); } catch (x) { e._err = String(x.message || x).slice(0, 160); } } }
+    finally { syncing = false; render(); api.changed?.(); }
+  }
+  async function push(kind, data) {
+    if (!api.canWrite()) throw new Error('Tu perfil es de solo lectura.');
+    if (api.ensureFirma) await api.ensureFirma();
+    const ev = { id: newId(), at: new Date().toISOString(), by: api.firmante?.() || api.user()?.displayName || api.user()?.email || '', owner: api.user()?.uid, kind, data, _local: true };
+    await lput([ev]); events.push(ev); render(); api.changed?.(); void syncOut(); return ev;
+  }
+  async function loadLocal() { try { const rows = await lall(); const seen = new Set(events.map((e) => e.id)); for (const r of rows) if (!seen.has(r.id)) events.push(r); } catch {} }
+  async function pull() { try { const rows = await api.pull(); const byId = new Map(events.map((e) => [e.id, e])); for (const r of rows) { const cur = byId.get(r.id); if (!cur || !cur._local) byId.set(r.id, r); } events = [...byId.values()]; await lput(rows.filter((r) => !r._local)); render(); api.changed?.(); } catch (e) { console.warn('vida útil pull', e); } }
+  const orden = (a, b) => String(a.at).localeCompare(String(b.at));
+
+  // Estado derivado de los registros (el último manda).
+  function estudios() {
+    const m = new Map();
+    for (const e of events.filter((x) => x.kind === 'estudio').sort(orden)) m.set(e.data.familia, e);
+    return m;
+  }
+  function hechos(estudioId) { return new Map(events.filter((e) => e.kind === 'analisis' && e.data.estudio === estudioId).sort(orden).map((e) => [e.data.hito, e])); }
+  function cierres() { const m = new Map(); for (const e of events.filter((x) => x.kind === 'cierre').sort(orden)) m.set(e.data.key, e); return m; }
+
+  function alertasHoy() {
+    const hoy = today(), out = [];
+    for (const [fam, ev] of estudios()) {
+      const f = vuFamilia(fam); if (!f) continue;
+      for (const h of alertasEstudio(ev.data.inicio, hoy, new Set(hechos(ev.id).keys()))) out.push({ tipo: 'estudio', fam: f, ev, h });
+    }
+    const pend = VU_NUEVOS.filter((id) => !estudios().has(id)).length;
+    return { hitos: out.sort((a, b) => ({ atrasado: 0, toca: 1, pronto: 2 }[a.h.estado] - { atrasado: 0, toca: 1, pronto: 2 }[b.h.estado]) || a.h.hasta.localeCompare(b.h.hasta)), sinInicio: pend };
+  }
+
+  host.innerHTML = `<div class="vu">
+    <div class="panel vu-hoy"><div class="vu-head"><div><p class="eyebrow red">HOY</p><h2>Lo que toca en vida útil</h2></div></div><div data-vu="hoy"></div></div>
+    <div class="panel vu-est"><div class="vu-head"><div><p class="eyebrow red">DC-PL-048</p><h2>Estudios de vida útil</h2><p class="muted">Tú pones la fecha de inicio. Signum avisa el análisis inicial (primer cuatrimestre), el sensorial de cada mes y el análisis final (entre el mes 11,5 y 13).</p></div>
+      <div class="vu-tabs" role="tablist"><button type="button" data-vu-f="nuevos" role="tab">Estudios nuevos (${VU_NUEVOS.length})</button><button type="button" data-vu-f="todos" role="tab">Todas las familias (${VU_FAMILIAS.length})</button></div></div>
+      <div data-vu="estudios"></div></div>
+    <div class="panel vu-maestro"><div class="vu-head"><div><p class="eyebrow red">BRC · UNA VIDA ÚTIL POR PRODUCTO</p><h2>Producto maestro</h2><p class="muted">Cada producto con su familia y su estudio. Los pendientes son los que aún no tienen estudio.</p></div></div>
+      <div class="filters"><input data-vu="buscar" placeholder="Buscar producto o código"><select data-vu="mfiltro"><option value="all">Todos</option><option value="con-estudio">Con estudio</option><option value="pendiente">Pendientes</option></select></div><div data-vu="maestro"></div></div>
+    <dialog class="vu-dlg" data-vu="dlg"><form method="dialog" data-vu="form"></form></dialog>
+  </div>`;
+  const q = (s) => host.querySelector(s);
+  host.querySelectorAll('[data-vu-f]').forEach((b) => b.onclick = () => { filtro = b.dataset.vuF; render(); });
+  q('[data-vu="buscar"]').oninput = (e) => { buscar = e.target.value.trim().toUpperCase(); renderMaestro(); };
+  q('[data-vu="mfiltro"]').onchange = () => renderMaestro();
+  fetch(new URL('./assets/vida-util-maestro.json?v=20261222-s18', import.meta.url)).then((r) => r.json()).then((rows) => { maestro = rows; renderMaestro(); }).catch(() => {});
+
+  const PILL = { atrasado: ['red', 'Atrasado'], toca: ['orange', 'Toca ahora'], pronto: ['yellow', 'Esta semana'], hecho: ['green', 'Hecho'], futuro: ['gray', 'Programado'] };
+  function renderHoy() {
+    const { hitos, sinInicio } = alertasHoy(), lotes = (api.lotes?.() || []).filter((r) => accionLote(r));
+    const rows = [
+      ...hitos.map(({ fam, ev, h }) => `<li class="vu-li vu-${h.estado}"><span class="life-pill life-${PILL[h.estado][0]}">${PILL[h.estado][1]}</span><div><b>${esc(fam.nombre)} · ${esc(h.nombre)}</b><small>${h.desde === h.hasta ? 'Fecha ' + fmt(h.hasta) : 'Entre ' + fmt(h.desde) + ' y ' + fmt(h.hasta)}</small></div><button type="button" class="secondary" data-vu-an="${esc(ev.data.familia)}" data-vu-h="${esc(h.id)}">Registrar</button></li>`),
+      ...lotes.slice(0, 30).map((r) => `<li class="vu-li vu-lote"><span class="life-pill life-${r.days < 0 ? 'red' : 'orange'}">${r.days < 0 ? 'Vencido' : r.days + ' días'}</span><div><b>${esc(r.product || '')} · lote ${esc(r.loteInterno || r.loteExterno || '—')}</b><small>${esc(accionLote(r))}</small></div><button type="button" class="secondary" data-vu-cierre="${esc(r._key)}">Cerrar lote</button></li>`),
+    ];
+    q('[data-vu="hoy"]').innerHTML = (rows.length ? `<ul class="vu-list">${rows.join('')}</ul>` : '<p class="muted">Nada pendiente hoy.</p>')
+      + (lotes.length > 30 ? `<p class="muted">Y ${lotes.length - 30} lotes más con menos de un mes. Revísalos en las tablas de abajo.</p>` : '')
+      + (sinInicio ? `<p class="vu-nota">${sinInicio} estudio${sinInicio > 1 ? 's' : ''} nuevo${sinInicio > 1 ? 's' : ''} sin fecha de inicio.</p>` : '');
+    bind(q('[data-vu="hoy"]'));
+  }
+  function renderEstudios() {
+    const hoy = today(), est = estudios();
+    host.querySelectorAll('[data-vu-f]').forEach((b) => b.classList.toggle('on', b.dataset.vuF === filtro));
+    const fams = filtro === 'nuevos' ? VU_NUEVOS.map(vuFamilia) : VU_FAMILIAS;
+    q('[data-vu="estudios"]').innerHTML = `<div style="overflow:auto"><table class="life-table vu-table"><thead><tr><th>Familia</th><th>Estudio anterior (DC-PL-048)</th><th>Muestras</th><th>Estudio nuevo</th><th>Próximo análisis</th><th></th></tr></thead><tbody>${fams.map((f) => {
+      const ev = est.get(f.id), ins = insumosEstudio(f), hech = ev ? hechos(ev.id) : new Map();
+      const prox = ev ? hitosEstudio(ev.data.inicio).map((h) => ({ ...h, estado: estadoHito(h, hoy, new Set(hech.keys())) })).find((h) => h.estado !== 'hecho') : null;
+      const term = familiaTerminada(f, hoy);
+      return `<tr><td><b>${esc(f.nombre)}</b>${f.nota ? `<small>${esc(f.nota)}</small>` : ''}</td>
+        <td>${esc(f.estudio)}${f.ext ? `<small>Extensión: ${esc(f.ext)}</small>` : ''}<span class="life-pill life-${term ? 'red' : 'green'}">${term ? 'Terminado' : 'Vigente'}</span></td>
+        <td>${ins ? `${ins.muestras} muestras<small>${ins.kilos.toLocaleString('es-CL')} kg · ${ins.bolsas} bolsas · ${ins.etiquetas} etiquetas</small>` : '<span class="life-pill life-gray">Pendiente</span><small>El DC-PL-048 no trae cantidad.</small>'}</td>
+        <td>${ev ? `Inicio ${fmt(ev.data.inicio)}<small>${hech.size} de ${hitosEstudio(ev.data.inicio).length} análisis registrados</small>` : `<input type="date" data-vu-ini="${esc(f.id)}" aria-label="Fecha de inicio ${esc(f.nombre)}">`}</td>
+        <td>${prox ? `<span class="life-pill life-${PILL[prox.estado][0]}">${PILL[prox.estado][1]}</span> ${esc(prox.nombre)}<small>${prox.desde === prox.hasta ? fmt(prox.hasta) : fmt(prox.desde) + ' a ' + fmt(prox.hasta)}</small>` : ev ? '<span class="life-pill life-green">Estudio completo</span>' : '<small>Sin fecha de inicio</small>'}</td>
+        <td>${ev ? `<button type="button" class="secondary" data-vu-an="${esc(f.id)}">Registrar análisis</button><button type="button" class="link" data-vu-ver="${esc(f.id)}">Ver historial</button>` : `<button type="button" class="primary" data-vu-start="${esc(f.id)}">Iniciar estudio</button>`}</td></tr>`;
+    }).join('')}</tbody></table></div><p class="muted">Análisis de laboratorio del DC-PL-048: ${VU_ANALISIS.join(', ')}.</p>`;
+    bind(q('[data-vu="estudios"]'));
+  }
+  function renderMaestro() {
+    const box = q('[data-vu="maestro"]'); if (!box) return;
+    const f = q('[data-vu="mfiltro"]')?.value || 'all';
+    const rows = maestro.map((p) => ({ ...p, m: familiaDeProducto(p.nombre) })).filter((p) => (f === 'all' || p.m.estado === f) && (!buscar || (p.nombre + ' ' + p.codigo).toUpperCase().includes(buscar)));
+    const pend = maestro.filter((p) => familiaDeProducto(p.nombre).estado === 'pendiente').length;
+    box.innerHTML = `<p>${maestro.length} productos · ${maestro.length - pend} con estudio · ${pend} pendientes</p><div style="overflow:auto;max-height:520px"><table class="life-table"><thead><tr><th>Código</th><th>Producto</th><th>Familia</th><th>Estudio</th></tr></thead><tbody>${rows.map((p) => `<tr><td>${esc(p.codigo)}</td><td>${esc(p.nombre)}</td><td>${p.m.familia ? esc(p.m.familia.nombre) : `<span class="life-pill life-gray">${p.m.estado === 'sin-vida-util' ? 'Sin vida útil' : 'Pendiente'}</span><small>${esc(p.m.motivo)}</small>`}</td><td>${p.m.familia ? esc(p.m.familia.estudio) + (p.m.familia.ext ? `<small>Extensión: ${esc(p.m.familia.ext)}</small>` : '') : ''}</td></tr>`).join('') || '<tr><td colspan="4">Sin productos para este filtro.</td></tr>'}</tbody></table></div>`;
+  }
+
+  // Diálogos
+  const dlg = () => q('[data-vu="dlg"]'), form = () => q('[data-vu="form"]');
+  function abrir(html, onOk) {
+    form().innerHTML = html + `<div class="vu-dlg-actions"><button type="button" class="secondary" data-vu-x>Cancelar</button><button type="submit" class="primary">Guardar</button></div><p class="vu-err" data-vu-err></p>`;
+    form().querySelector('[data-vu-x]').onclick = () => dlg().close();
+    form().onsubmit = async (e) => { e.preventDefault(); try { await onOk(new FormData(form())); dlg().close(); } catch (x) { form().querySelector('[data-vu-err]').textContent = x.message || String(x); } };
+    dlg().showModal();
+  }
+  function dlgAnalisis(famId, hitoId) {
+    const f = vuFamilia(famId), ev = estudios().get(famId); if (!f || !ev) return;
+    const hech = hechos(ev.id), hs = hitosEstudio(ev.data.inicio);
+    abrir(`<h3>Registrar análisis · ${esc(f.nombre)}</h3><p class="muted">Estudio iniciado el ${fmt(ev.data.inicio)}.</p>
+      <label>Análisis<select name="hito" required>${hs.map((h) => `<option value="${h.id}" ${h.id === hitoId ? 'selected' : ''}>${esc(h.nombre)}${hech.has(h.id) ? ' (ya registrado)' : ''}</option>`).join('')}</select></label>
+      <label>Fecha<input type="date" name="fecha" required value="${today()}"></label>
+      <label>Resultado<select name="resultado" required><option>Conforme</option><option>No conforme</option></select></label>
+      <label>Observación o N° de informe<input name="obs"></label>`, async (fd) => {
+      await push('analisis', { familia: famId, estudio: ev.id, hito: fd.get('hito'), fecha: fd.get('fecha'), resultado: fd.get('resultado'), obs: String(fd.get('obs') || '').trim() });
+    });
+  }
+  function dlgHistorial(famId) {
+    const f = vuFamilia(famId), ev = estudios().get(famId); if (!f || !ev) return;
+    const hs = hitosEstudio(ev.data.inicio), hech = hechos(ev.id);
+    form().innerHTML = `<h3>${esc(f.nombre)} · estudio desde ${fmt(ev.data.inicio)}</h3><p class="muted">Iniciado por ${esc(ev.by)}.</p><div style="overflow:auto;max-height:60vh"><table class="life-table"><thead><tr><th>Análisis</th><th>Cuándo toca</th><th>Registro</th></tr></thead><tbody>${hs.map((h) => { const r = hech.get(h.id); return `<tr><td>${esc(h.nombre)}</td><td>${h.desde === h.hasta ? fmt(h.hasta) : fmt(h.desde) + ' a ' + fmt(h.hasta)}</td><td>${r ? `<span class="life-pill life-${r.data.resultado === 'Conforme' ? 'green' : 'red'}">${esc(r.data.resultado)}</span> ${fmt(r.data.fecha)}<small>${esc(r.by)}${r.data.obs ? ' · ' + esc(r.data.obs) : ''}</small>` : '—'}</td></tr>`; }).join('')}</tbody></table></div><div class="vu-dlg-actions"><button type="button" class="primary" data-vu-x>Cerrar</button></div>`;
+    form().querySelector('[data-vu-x]').onclick = () => dlg().close(); form().onsubmit = (e) => e.preventDefault(); dlg().showModal();
+  }
+  function dlgCierre(key) {
+    const row = (api.lotes?.() || []).find((r) => r._key === key); if (!row) return;
+    abrir(`<h3>Cerrar lote</h3><p><b>${esc(row.product || '')}</b> · lote ${esc(row.loteInterno || row.loteExterno || '—')} · vence ${fmt(row.venc)}</p>
+      <label>¿Qué pasó con el lote?<select name="estado" required>${Object.entries(VU_CIERRES).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></label>
+      <label data-vu-nv hidden>Nuevo vencimiento (según resultado de laboratorio)<input type="date" name="nuevaVenc"></label>
+      <label>Nota (N° de informe, OV o motivo)<input name="nota"></label>`, async (fd) => {
+      const estado = fd.get('estado'), nuevaVenc = String(fd.get('nuevaVenc') || '');
+      if (estado === 'extendido' && !(nuevaVenc > String(row.venc || ''))) throw new Error('Pon un vencimiento nuevo posterior al actual.');
+      if (estado === 'extendido' && !String(fd.get('nota') || '').trim()) throw new Error('Anota el N° de informe del laboratorio que respalda la extensión.');
+      await push('cierre', { key, estado, nuevaVenc: estado === 'extendido' ? nuevaVenc : '', nota: String(fd.get('nota') || '').trim(), producto: row.product || '', lote: row.loteInterno || row.loteExterno || '', vencAnterior: row.venc || '' });
+    });
+    const sel = form().querySelector('[name="estado"]'), nv = form().querySelector('[data-vu-nv]');
+    sel.onchange = () => { nv.hidden = sel.value !== 'extendido'; };
+  }
+  function bind(box) {
+    box.querySelectorAll('[data-vu-start]').forEach((b) => b.onclick = async () => {
+      const id = b.dataset.vuStart, inp = box.querySelector(`[data-vu-ini="${id}"]`), f = vuFamilia(id);
+      if (!inp?.value) { inp?.focus(); inp?.classList.add('vu-need'); return; }
+      if (!confirm(`¿Iniciar el estudio de ${f.nombre} el ${fmt(inp.value)}?`)) return;
+      try { await push('estudio', { familia: id, inicio: inp.value, muestras: f.muestras }); } catch (x) { alert(x.message); }
+    });
+    box.querySelectorAll('[data-vu-an]').forEach((b) => b.onclick = () => dlgAnalisis(b.dataset.vuAn, b.dataset.vuH));
+    box.querySelectorAll('[data-vu-ver]').forEach((b) => b.onclick = () => dlgHistorial(b.dataset.vuVer));
+    box.querySelectorAll('[data-vu-cierre]').forEach((b) => b.onclick = () => dlgCierre(b.dataset.vuCierre));
+  }
+  function render() { try { renderHoy(); renderEstudios(); } catch (e) { console.error('vida útil', e); } }
+
+  void loadLocal().then(() => { render(); api.changed?.(); }); void pull();
+  addEventListener('online', () => void syncOut());
+  return {
+    refresh: () => { void pull(); render(); },
+    render,
+    cierres,
+    cerrarLote: (key) => dlgCierre(key),
+    resumen: () => { const { hitos, sinInicio } = alertasHoy(); return { hitos: hitos.filter((x) => x.h.estado !== 'pronto').length, sinInicio }; },
+  };
+}
