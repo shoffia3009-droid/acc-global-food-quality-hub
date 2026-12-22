@@ -477,3 +477,13 @@ html body #hoyResumen:empty::after,html body #hoyResumen[hidden]+.ds-vacio{displ
 #home .q4-hero.sg-con-guirnalda .sg-hero-logo{top:46px!important}
 @media (max-width:720px){#home .sg-t-navidad-arbol{top:auto;bottom:64px;right:12px}#home .sg-t-navidad-arbol svg{width:92px!important}#home .sg-t-navidad-arbol .sg-fn{font-size:13px}#home .sg-t-navidad-nieve .sg-fn{top:auto;bottom:70px;right:18px;font-size:20px}#home .sg-t-navidad-guirnalda .sg-fn{top:auto;bottom:70px;right:18px;font-size:18px}}
 @media (prefers-reduced-motion:reduce){#home .sg-nieve i{animation:none;display:none}}
+
+/* Árbol a un costado: esquina inferior derecha de la foto, o al lado del reloj */
+#home .sg-t-navidad-arbol.sg-arbol-borde{top:auto;bottom:22px;right:18px}
+#home .sg-arbol-borde svg{width:clamp(84px,7vw,112px)!important}
+#home .sg-arbol-borde .sg-fn{font-size:13px}
+#appView #home .q3-today{position:relative}
+#home .sg-t-navidad-arbol.sg-arbol-reloj{top:50%;bottom:auto;right:20px;transform:translateY(-50%);filter:drop-shadow(0 2px 6px rgba(0,0,0,.18))}
+#home .sg-arbol-reloj svg{width:78px!important}
+#home .sg-arbol-reloj .sg-fn{font-size:12px;color:#b4232f;text-shadow:none}
+@media (max-width:720px){#home .sg-t-navidad-arbol.sg-arbol-borde{bottom:58px;right:10px}#home .sg-arbol-borde svg{width:70px!important}#home .sg-arbol-borde .sg-fn{font-size:11px}#home .sg-t-navidad-arbol.sg-arbol-reloj{top:14px;transform:none;right:14px}#home .sg-arbol-reloj svg{width:58px!important}#home .sg-arbol-reloj .sg-fn{font-size:10px}}
