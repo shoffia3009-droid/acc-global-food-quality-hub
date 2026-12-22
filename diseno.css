@@ -381,7 +381,7 @@ html body #hoyResumen:empty::after,html body #hoyResumen[hidden]+.ds-vacio{displ
 .qhp::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;z-index:7;background:linear-gradient(90deg,#9e1622,#e23444 55%,#9e1622)}
 .qhp-top{display:flex;align-self:stretch;width:100%;align-items:center;justify-content:space-between;padding:22px 26px 0;box-sizing:border-box}
 .qhp-brand{display:flex;align-items:center;gap:11px;margin-right:auto}
-.qhp-logo{display:block;height:46px;width:auto;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.qhp-logo{display:block;height:46px;width:46px;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.45)}
 .qhp-brandtxt{color:#fff;font-weight:800;font-size:15px;letter-spacing:.4px;text-shadow:0 1px 6px rgba(0,0,0,.6)}
 .qhp .qhp-live{white-space:nowrap;background:rgba(255,255,255,.14);color:#eafff1;padding:6px 13px;border-radius:999px;font-size:12px;font-weight:750;display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(5px)}
 .qhp .qhp-live i{width:8px;height:8px;border-radius:50%;background:#43e08a;box-shadow:0 0 0 0 rgba(67,224,138,.6);animation:qhpPulse 2.2s ease-out infinite}
