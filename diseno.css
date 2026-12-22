@@ -539,3 +539,42 @@ html body #hoyResumen:empty::after,html body #hoyResumen[hidden]+.ds-vacio{displ
 #appView#appView#appView #home.qp3 .ds-side.sg-con-arbol{display:grid!important;gap:14px;align-content:start;align-self:start}
 #home .sg-arbol-lado.sg-t-navidad-arbol{flex:none;min-height:0;height:340px}
 @media (max-width:720px){#home .sg-arbol-lado.sg-t-navidad-arbol{height:380px}}
+
+/* ═══ 22-12-2026 · Portada v5 (Signum): diseño por bandas parejas.
+   1) Saludo. 2) Foto + árbol, mismo alto. 3) Turno + hora/clima, mismo alto. 4) Lo que toca + accesos. 5) Galería. ═══ */
+#appView#appView#appView #home.qp3.active-view{
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(320px,.8fr)!important;
+  grid-template-rows:none!important;
+  grid-template-areas:"saludo saludo saludo" "hero hero arbol" "turno turno today" "tocat tocat go" "toca toca go" "galeria galeria galeria"!important;
+  gap:22px 24px!important;align-items:stretch!important}
+#appView#appView#appView #home.qp3.active-view:not(:has(.sg-arbol-lado)){grid-template-areas:"saludo saludo saludo" "hero hero today" "turno turno turno" "tocat tocat go" "toca toca go" "galeria galeria galeria"!important}
+#appView#appView#appView #home.qp3 .ds-side,#appView#appView#appView #home.qp3 .ds-side.sg-con-arbol{display:contents!important}
+#appView#appView#appView #home.qp3 .ds-saludo{grid-area:saludo;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;padding:2px 2px 0}
+#appView#appView#appView #home.qp3 .ds-saludo h2{font-size:34px!important;letter-spacing:-.01em}
+#appView#appView#appView #home.qp3 .ds-saludo p{margin:0;font-size:15px;color:var(--ds-grafito)}
+#appView#appView#appView #home.qp3 .q4-hero{grid-area:hero;aspect-ratio:auto!important;height:clamp(360px,28vw,470px)!important;align-self:stretch}
+#appView#appView#appView #home.qp3 .sg-arbol-lado{grid-area:arbol;height:auto!important;min-height:0!important;align-self:stretch;border-radius:var(--ds-r3,22px)!important;box-shadow:0 14px 34px rgba(0,0,0,.18)!important;border:0!important}
+#appView#appView#appView #home.qp3 .ds-turno{grid-area:turno;align-self:stretch;display:flex;flex-direction:column;justify-content:center;padding:22px 26px!important;margin:0!important}
+#appView#appView#appView #home.qp3 .q3-today{grid-area:today;align-self:stretch;grid-template-columns:1fr!important;align-content:center;gap:14px!important;padding:20px 24px!important}
+#appView#appView#appView #home.qp3 .q3-today .q3-clock{border-right:0!important;padding:0 0 14px!important;border-bottom:1px solid var(--ds-linea,#e6e6e8)}
+#appView#appView#appView #home.qp3 .q3-today .q3-clock b{font-size:44px!important}
+#appView#appView#appView #home.qp3 .ds-t{grid-area:tocat;margin:6px 2px -8px!important;font-size:19px!important;font-weight:800!important;align-self:end}
+#appView#appView#appView #home.qp3 #hoyResumen,#appView#appView#appView #home.qp3 .ds-vacio{grid-area:toca;align-self:start}
+#appView#appView#appView #home.qp3 .q5-go{grid-area:go;align-self:start;grid-template-columns:1fr!important;gap:12px!important;margin:0!important}
+#appView#appView#appView #home.qp3 .q5-go .q5-tile{min-height:112px!important}
+#appView#appView#appView #home.qp3 .q5-procs{flex-wrap:wrap!important;overflow:visible!important;margin:2px 0 0!important;padding:0!important}
+#appView#appView#appView #home.qp3 .q3-gallery{grid-area:galeria}
+@media (max-width:1199px){
+  #appView#appView#appView #home.qp3.active-view,#appView#appView#appView #home.qp3.active-view:not(:has(.sg-arbol-lado)){grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-areas:"saludo saludo" "hero hero" "arbol today" "turno turno" "tocat tocat" "toca toca" "go go" "galeria galeria"!important}
+  #appView#appView#appView #home.qp3.active-view:not(:has(.sg-arbol-lado)){grid-template-areas:"saludo saludo" "hero hero" "today today" "turno turno" "tocat tocat" "toca toca" "go go" "galeria galeria"!important}
+  #appView#appView#appView #home.qp3 .q5-go{grid-template-columns:repeat(3,1fr)!important}
+  #appView#appView#appView #home.qp3 .sg-arbol-lado{min-height:300px!important}
+}
+@media (max-width:759px){
+  #appView#appView#appView #home.qp3.active-view,#appView#appView#appView #home.qp3.active-view:not(:has(.sg-arbol-lado)){grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"hero" "saludo" "today" "turno" "tocat" "toca" "arbol" "go" "galeria"!important;gap:16px!important}
+  #appView#appView#appView #home.qp3 :is(.ds-saludo,.ds-turno,.q3-today,.ds-t,#hoyResumen,.ds-vacio,.sg-arbol-lado,.q5-go){margin-left:14px!important;margin-right:14px!important}
+  #appView#appView#appView #home.qp3 .ds-saludo h2{font-size:26px!important}
+  #appView#appView#appView #home.qp3 .q4-hero{height:min(54vh,460px)!important}
+  #appView#appView#appView #home.qp3 .sg-arbol-lado{height:400px!important}
+  #appView#appView#appView #home.qp3 .ds-turno{padding:18px 14px!important}
+}
