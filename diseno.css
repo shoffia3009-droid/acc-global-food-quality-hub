@@ -413,3 +413,10 @@ html body #hoyResumen:empty::after,html body #hoyResumen[hidden]+.ds-vacio{displ
 .qhp-actions .secondary:hover{background:rgba(255,255,255,.24)}
 .qhp-actions .primary{background:var(--ds-naranjo,#c8202e);color:#fff}
 .qhp-actions .primary:hover{filter:brightness(1.06)}
+/* Signum · logo protagonista: menú, inicio de sesión y portada */
+#appView#appView#appView>aside .brand{background:transparent!important;border:0!important;box-shadow:none!important;padding:4px 0 10px!important;margin:0 0 14px!important;display:block!important}
+#appView#appView#appView>aside .brand img{display:block;width:100%!important;max-width:none!important;height:auto!important;border-radius:14px;box-shadow:0 10px 28px rgba(0,0,0,.45)}
+#loginView.approved-login .approved-brand{width:min(420px,78vw)!important;height:auto!important;border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.45)}
+@media(max-width:900px){#loginView.approved-login .approved-brand{width:min(340px,82vw)!important}}
+#home .q4-hero .sg-hero-logo{position:absolute;z-index:6;top:18px;left:clamp(16px,4vw,56px);width:min(380px,62vw);height:auto;border-radius:14px;box-shadow:0 12px 34px rgba(0,0,0,.5);pointer-events:none}
+@media(max-width:720px){#home .q4-hero .sg-hero-logo{width:min(300px,74vw);top:14px}}
