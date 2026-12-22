@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>ACC Global Food · Quality Hub</title>
+  <title>Signum · Inteligencia en calidad</title>
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#17191b">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="Quality Hub">
+  <meta name="apple-mobile-web-app-title" content="Signum">
   <link rel="apple-touch-icon" href="assets/app/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/app/favicon-32.png">
   <link rel="stylesheet" href="styles.css?v=20261116-1">
@@ -25,10 +25,10 @@
 </head>
 <body>
 <div id="loginView" class="screen center approved-login">
-  <img src="assets/globalfood-logo.svg" class="approved-brand" alt="ACC Global Food">
+  <img src="assets/signum-logo.svg" class="approved-brand" alt="Signum">
   <div class="login-card">
     <h1>Departamento de Calidad</h1>
-    <p>ACC Global Food · Calidad e Inocuidad</p>
+    <p>Signum · Calidad e Inocuidad</p>
     <form id="loginForm">
       <label>Correo o usuario<input id="email" type="text" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="Correo, o usuario de área (ej. nsc)" autocomplete="username"></label>
       <label>Contraseña<input id="password" type="password" placeholder="••••••••" autocomplete="current-password"></label>
@@ -59,7 +59,7 @@
 
 <div id="pendingView" class="screen center hidden">
   <div class="login-card pending-card">
-    <img src="assets/globalfood-logo.svg" class="login-logo" alt="ACC Global Food">
+    <img src="assets/signum-logo.svg" class="login-logo" alt="Signum">
     <p class="eyebrow">CUENTA CREADA</p>
     <h1>Solicitud enviada</h1>
     <p>La sesión está iniciada. Revisa el estado indicado y vuelve a intentarlo cuando corresponda.</p>
@@ -86,7 +86,7 @@
 
   <div id="menuOverlay" class="menu-overlay"></div>
   <aside>
-    <div class="brand"><img src="assets/globalfood-logo.svg" alt="ACC Global Food"><div><b>Calidad</b><span>ACC Global Food</span></div></div>
+    <div class="brand"><img src="assets/signum-logo.svg" alt="Signum"><div><b>Signum</b><span>Inteligencia en calidad</span></div></div>
     <nav class="side qh-main-nav">
       <button data-view="home" class="active"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</button>
       <button data-view="recepcion"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v6H4zM4 14h16v6H4z"/><path d="M8 7h3M8 17h3"/></svg>Recepciones</button>
@@ -501,7 +501,7 @@
       <section id="almendra" class="view"></section>
       <section id="grandesind" class="view"></section>
       <section id="aql" class="view">
-  <div class="pagehead"><div><p class="eyebrow">CONTROL DE CALIDAD</p><h1>AQL · Muestreo por atributos</h1><p>Calculadora e inspección con flujo inspirado en QIMA y motor basado en la tabla de referencia cargada en Quality Hub.</p></div></div>
+  <div class="pagehead"><div><p class="eyebrow">CONTROL DE CALIDAD</p><h1>AQL · Muestreo por atributos</h1><p>Calculadora e inspección con flujo inspirado en QIMA y motor basado en la tabla de referencia cargada en Signum.</p></div></div>
   <div class="panel aql-qima">
     <div class="aql-intro"><div><b>1 · Defina el plan</b><span>Lote, nivel y tipo de inspección</span></div><div><b>2 · Revise la muestra</b><span>Críticos, mayores y menores</span></div><div><b>3 · Registre el resultado</b><span>Ac / Re y decisión trazable</span></div></div>
     <div class="form-grid aql-identity">
@@ -544,7 +544,7 @@
 <div id="reviewList" class="rv-list"></div></section>
 <section id="reclamos" class="view"></section>
 <section id="registros" class="view"><div class="pagehead"><div><p class="eyebrow red">HISTORIAL</p><h1>Registros de Calidad</h1></div></div><div class="panel"><div class="filters rec-filters"><input id="searchInput" type="search" placeholder="Buscar por lote, producto, fecha o proveedor" aria-label="Buscar registros"><select id="filterType" aria-label="Tipo de registro"><option value="all">Todos los tipos</option><option value="recepcion">Recepciones</option><option value="despacho">Despachos</option><option value="retail">Procesos</option></select><select id="filterSync" aria-label="Estado de sincronización"><option value="all">Todos</option><option value="pendientes">Pendientes de sincronización</option><option value="rechazados">No confirmados</option><option value="revision">Requieren revisión</option><option value="anulados">Anulados</option><option value="borrados">Borrados</option><option value="activos">Sin anulados</option></select></div><p id="recordsSummary" class="muted rec-summary" role="status"></p><div id="recordsList" class="records rec-list"></div></div></section>
-          <section id="auditoria" class="view"><div class="pagehead"><div><p class="eyebrow red">CONFIGURACIÓN Y TRAZABILIDAD</p><h1>Configuración</h1><p>Integraciones y trazabilidad de cambios del sistema.</p></div></div><div class="panel"><h3>CORREO CORPORATIVO</h3><p class="muted">El acceso a ACSA Quality Hub esta separado de la bandeja de correo. Las OV y facturas se sincronizan desde la cuenta Gmail / Google Workspace de integracion.</p><div class="record"><div><b>Cuenta</b><small id="corporateMailAccount">cparraguez@acc-globalfood.com</small></div></div><div class="record"><div><b>Proveedor de correo</b><small>Gmail / Google Workspace</small></div></div><div id="gmailProviderSettings"><div class="row"><button id="connectIntegrationMailbox" type="button" class="primary">Conectar Gmail</button><button id="disconnectIntegrationMailbox" type="button" class="ghost">Desconectar correo</button></div></div><div id="mailBridgeConfigStatus" class="status-line">Comprobando integración…</div></div><div class="panel"><h3>Auditoría</h3><div class="filters"><input id="auditSearch" placeholder="Lote, usuario, entidad, motivo..."><select id="auditAction"><option value="all">Todas las acciones</option><option>creación</option><option>actualización</option><option>autorización</option><option>retiro de evidencia</option><option>retiro de fotografía por corrección</option><option>retiro de registro por corrección</option><option>creación de inspección AQL</option><option>anulación</option><option>eliminación definitiva</option></select><button id="auditRefresh" type="button" class="secondary">Actualizar</button></div><div id="auditList" class="records"></div></div></section>
+          <section id="auditoria" class="view"><div class="pagehead"><div><p class="eyebrow red">CONFIGURACIÓN Y TRAZABILIDAD</p><h1>Configuración</h1><p>Integraciones y trazabilidad de cambios del sistema.</p></div></div><div class="panel"><h3>CORREO CORPORATIVO</h3><p class="muted">El acceso a Signum está separado de la bandeja de correo. Las OV y facturas se sincronizan desde la cuenta Gmail / Google Workspace de integracion.</p><div class="record"><div><b>Cuenta</b><small id="corporateMailAccount">cparraguez@acc-globalfood.com</small></div></div><div class="record"><div><b>Proveedor de correo</b><small>Gmail / Google Workspace</small></div></div><div id="gmailProviderSettings"><div class="row"><button id="connectIntegrationMailbox" type="button" class="primary">Conectar Gmail</button><button id="disconnectIntegrationMailbox" type="button" class="ghost">Desconectar correo</button></div></div><div id="mailBridgeConfigStatus" class="status-line">Comprobando integración…</div></div><div class="panel"><h3>Auditoría</h3><div class="filters"><input id="auditSearch" placeholder="Lote, usuario, entidad, motivo..."><select id="auditAction"><option value="all">Todas las acciones</option><option>creación</option><option>actualización</option><option>autorización</option><option>retiro de evidencia</option><option>retiro de fotografía por corrección</option><option>retiro de registro por corrección</option><option>creación de inspección AQL</option><option>anulación</option><option>eliminación definitiva</option></select><button id="auditRefresh" type="button" class="secondary">Actualizar</button></div><div id="auditList" class="records"></div></div></section>
     </main>
   </div>
 </div>

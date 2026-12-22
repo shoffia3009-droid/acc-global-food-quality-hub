@@ -22,7 +22,7 @@ export function buildExpertAnswer(question='', snapshot={}){
   const q=norm(question), sources=matchRegulatorySources(question);
   const lines=(items,formatter,empty='Sin registros que coincidan.')=>items?.length?items.map((x,i)=>`${i+1}. ${formatter(x)}`).join('\n'):empty;
   if(/vida util|vida útil|venc|caduc/.test(q)){
-    return {type:'operational',title:'Vida útil · revisión operativa',body:`Registros de vida útil: ${snapshot.life||0}\nAlertas: ${snapshot.lifeAlertCount||0}\n${lines(snapshot.lifeAlerts,x=>`${x.product||'Producto'} · lote ${x.lot||'s/i'}${Number.isFinite(x.days)?` · ${x.days} día(s)`:''}${x.client?` · cliente ${x.client}`:''}`)}`,sources:[],caveat:'Usa los datos actualmente sincronizados en el Quality Hub.'};
+    return {type:'operational',title:'Vida útil · revisión operativa',body:`Registros de vida útil: ${snapshot.life||0}\nAlertas: ${snapshot.lifeAlertCount||0}\n${lines(snapshot.lifeAlerts,x=>`${x.product||'Producto'} · lote ${x.lot||'s/i'}${Number.isFinite(x.days)?` · ${x.days} día(s)`:''}${x.client?` · cliente ${x.client}`:''}`)}`,sources:[],caveat:'Usa los datos actualmente sincronizados en Signum.'};
   }
   if(/aql|muestreo|rechaz/.test(q)){
     return {type:'operational',title:'AQL · control de inspecciones',body:`Inspecciones guardadas: ${snapshot.aql||0}\nRechazadas: ${snapshot.aqlRejectedCount||0}\n${lines(snapshot.aqlRejected,x=>`${x.product||'Producto'} · lote ${x.batch||x.lot||'s/i'} · Nivel ${x.level||'s/i'} · ${x.type||''}`)}`,sources:[],caveat:'El cálculo AQL se realiza en el módulo AQL con la tabla NCh 44 / ISO 2859-1 cargada en el sistema.'};
@@ -38,7 +38,7 @@ export function buildExpertAnswer(question='', snapshot={}){
     if(snapshot.aqlRejectedCount>0)issues.push(`${snapshot.aqlRejectedCount} inspección(es) AQL rechazada(s)`);
     if(snapshot.pendingSync>0)issues.push(`${snapshot.pendingSync} evidencia(s) pendiente(s) de respaldo`);
     if(snapshot.online===false)issues.push('equipo offline');
-    return {type:'system-audit',title:'Control del Quality Hub',body:[
+    return {type:'system-audit',title:'Control de Signum',body:[
       `Recepciones: ${snapshot.receipts||0} · Despachos: ${snapshot.dispatches||0} · OV: ${snapshot.ov||0}`,
       `Pendientes: ${snapshot.pending||0} · Bloqueados/Rechazados: ${snapshot.blocked||0}`,
       `Vida útil en alerta: ${snapshot.lifeAlertCount||0} · AQL rechazados: ${snapshot.aqlRejectedCount||0}`,
@@ -53,7 +53,7 @@ export function buildExpertAnswer(question='', snapshot={}){
     title:sources.length?'Fuentes oficiales aplicables a verificar':'Consulta técnica de Calidad e Inocuidad',
     body:sources.length
       ? 'La consulta requiere revisión del requisito vigente según producto, mercado, proceso y fecha. No se debe concluir cumplimiento hasta contrastar el texto aplicable y la evidencia de planta.'
-      : 'Puedo revisar datos operativos del Quality Hub (vida útil, AQL, OV, pendientes y bloqueados) o ayudarte a identificar la fuente normativa que corresponde a una consulta técnica.',
+      : 'Puedo revisar datos operativos de Signum (vida útil, AQL, OV, pendientes y bloqueados) o ayudarte a identificar la fuente normativa que corresponde a una consulta técnica.',
     sources,
     caveat:'Separar siempre: requisito legal · norma/certificación · requisito de cliente · recomendación técnica.'
   };

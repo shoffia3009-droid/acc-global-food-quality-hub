@@ -115,7 +115,7 @@ export async function rg063ImageReport(r, photoBlobs = []) {
   // Firmas
   y += 10; c.fillStyle = LINE; c.fillRect(P, y, IW, 1); y += 40;
   [['REALIZADO POR', r.realizadoPor], ['VERIFICADO POR', r.verificadoPor]].forEach(([l, v], i) => { const x = P + i * (IW / 2); c.fillStyle = MUT; c.font = `800 14px ${FONT}`; c.fillText(l, x, y); c.fillStyle = INK; c.font = `800 24px ${FONT}`; c.fillText(fit(c, v || '—', IW / 2 - 30), x, y + 36); });
-  c.fillStyle = '#b9b4a8'; c.font = `500 14px ${FONT}`; const gen = `Quality Hub · generado ${new Date().toLocaleString('es-CL')}`; c.fillText(gen, W - P - c.measureText(gen).width, H - 24);
+  c.fillStyle = '#b9b4a8'; c.font = `500 14px ${FONT}`; const gen = `Signum · generado ${new Date().toLocaleString('es-CL')}`; c.fillText(gen, W - P - c.measureText(gen).width, H - 24);
 
   const blob = await new Promise((res) => cv.toBlob(res, 'image/png'));
   if (!blob) throw new Error('El navegador no pudo crear la imagen.');

@@ -88,7 +88,7 @@ export async function askQualityAi({ app, question, snapshot, history = [], mode
   const list = [...new Set([...(models || []), modelName, ...DEFAULT_MODELS].filter(Boolean))];
   const contents = history.slice(-6).map(h => ({ role: h.role, parts: [{ text: h.text }] }));
   const today = new Date().toLocaleDateString('es-CL', { timeZone: 'America/Santiago' });
-  contents.push({ role: 'user', parts: [{ text: `Fecha actual: ${today}\nDATOS_APP (JSON sincronizado del Quality Hub, solo lectura):\n${compact(snapshot)}\n\nPREGUNTA:\n${question}` }] });
+  contents.push({ role: 'user', parts: [{ text: `Fecha actual: ${today}\nDATOS_APP (JSON sincronizado de Signum, solo lectura):\n${compact(snapshot)}\n\nPREGUNTA:\n${question}` }] });
   const attempts = [];
   let lastError = null, lastTemporary = null;
   for (const name of list){
