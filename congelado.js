@@ -64,12 +64,12 @@ export const CG_TINAS_CAMBIOS = [
       'Tina 6: ascórbico 500 g (refuerzo 40 g) → 500 g (refuerzo 500 g). pH 3,0–5,5 → 3,6–3,8. Brix 1–2 (nuevo).',
       'Ascórbico en tinas 3, 4 y 6: ≈80 gotas o más → 5.000 a 9.000 ppm (250 a 450 gotas).'
     ],
-    otros: ['Bins: 100 ml (peracético, por confirmar).', 'Máquina de espalda (desinfección de la mañana): 25 ml (peracético, por confirmar).', 'Tina 5: no lleva pH ni Brix.'] }
+    otros: ['Bins: 100 ml de peracético.', 'Máquina de espalda (desinfección de la mañana): 25 ml de peracético.', 'Tina 5: no lleva pH ni Brix.'] }
 ];
 /* Desinfección fuera de las tinas (vigente desde el 19-12-2026). */
 export const CG_DESINF = [
-  { donde: 'Bins', dosis: '100 ml', quim: 'Peracético (por confirmar)' },
-  { donde: 'Máquina de espalda (desinfección de la mañana)', dosis: '25 ml', quim: 'Peracético (por confirmar)' }
+  { donde: 'Bins', dosis: '100 ml', quim: 'Peracético' },
+  { donde: 'Máquina de espalda (desinfección de la mañana)', dosis: '25 ml', quim: 'Peracético' }
 ];
 export const CG_ESTACIONES = ['Tina 1', 'Cinta ancha de alimentación', 'Despalilladora', 'Tina 2', 'Cinta elevadora', 'Sortex', 'Cinta al calibrador', 'Calibrador Kerian', 'Descarozadoras', 'Tinas 3 y 4', 'Tina 6 y Tina 5', 'Envasado en cajas'];
 const EST_TINA = { 1: 0, 2: 3, 3: 9, 4: 9, 5: 10, 6: 10 };
