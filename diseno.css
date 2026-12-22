@@ -458,3 +458,19 @@ html body #hoyResumen:empty::after,html body #hoyResumen[hidden]+.ds-vacio{displ
 #congelado .cg-param .nx-table :is(th,td){white-space:nowrap}
 #congelado .cg-param .nx-table td:nth-child(2){white-space:normal}
 #congelado .cg-cambios{margin:12px 16px 16px}
+/* Navidad · tres estilos */
+#home .sg-temporada .sg-fn{margin:2px 0 0;text-align:center;font-family:Georgia,"Times New Roman",serif!important;font-style:italic;font-size:17px;letter-spacing:.6px;color:#ffe3a3;text-shadow:0 0 12px rgba(255,190,90,.55),0 2px 8px rgba(0,0,0,.8)}
+#home .sg-t-navidad-arbol svg{width:clamp(130px,12vw,180px)!important}
+#home .sg-t-navidad-arbol .tw{animation:sgTw 2.6s ease-in-out infinite}
+#home .sg-t-navidad-nieve{inset:0;top:0!important;right:0!important;bottom:0;left:0;overflow:hidden;filter:none}
+#home .sg-nieve{position:absolute;inset:0}
+#home .sg-nieve i{position:absolute;top:-12px;border-radius:50%;background:#fff;box-shadow:0 0 6px rgba(255,255,255,.8);animation:sgSnow linear infinite}
+@keyframes sgSnow{0%{transform:translate3d(0,0,0)}50%{transform:translate3d(14px,260px,0)}100%{transform:translate3d(-8px,560px,0)}}
+#home .sg-t-navidad-nieve .sg-fn{position:absolute;top:22px;right:28px;margin:0;font-size:clamp(22px,2.2vw,32px);color:#fff;text-shadow:0 0 14px rgba(255,255,255,.45),0 2px 10px rgba(0,0,0,.8)}
+#home .sg-t-navidad-guirnalda{top:0!important;left:0;right:0!important;filter:none}
+#home .sg-t-navidad-guirnalda .sg-guir{display:block;width:100%!important;height:54px}
+#home .sg-t-navidad-guirnalda .tw{animation:sgTw 2.6s ease-in-out infinite}
+#home .sg-t-navidad-guirnalda .sg-fn{position:absolute;top:66px;right:30px;margin:0;font-size:clamp(20px,2vw,28px)}
+#home .q4-hero.sg-con-guirnalda .sg-hero-logo{top:46px!important}
+@media (max-width:720px){#home .sg-t-navidad-arbol{top:auto;bottom:64px;right:12px}#home .sg-t-navidad-arbol svg{width:92px!important}#home .sg-t-navidad-arbol .sg-fn{font-size:13px}#home .sg-t-navidad-nieve .sg-fn{top:auto;bottom:70px;right:18px;font-size:20px}#home .sg-t-navidad-guirnalda .sg-fn{top:auto;bottom:70px;right:18px;font-size:18px}}
+@media (prefers-reduced-motion:reduce){#home .sg-nieve i{animation:none;display:none}}

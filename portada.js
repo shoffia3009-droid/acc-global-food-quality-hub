@@ -147,22 +147,40 @@
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
-/* Signum · adornos de temporada: arbolito del 1 al 26 de diciembre; fuegos artificiales del 31 de diciembre al 2 de enero. */
+/* Signum · adornos de temporada: Navidad del 1 al 26 de diciembre; fuegos artificiales del 31 de diciembre al 2 de enero. */
 (function(){
   const fp=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago',month:'2-digit',day:'2-digit'});
-  const ARBOL='<svg viewBox="0 0 120 150" aria-hidden="true"><defs><linearGradient id="sgOro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe7a8"/><stop offset="1" stop-color="#d9a441"/></linearGradient></defs><path d="M60 8l4.2 8.6 9.4 1.4-6.8 6.6 1.6 9.4L60 29.6l-8.4 4.4 1.6-9.4-6.8-6.6 9.4-1.4z" fill="url(#sgOro)"/><g fill="none" stroke="url(#sgOro)" stroke-width="2.2" stroke-linecap="round"><path d="M60 38L40 66h40z"/><path d="M60 58L32 96h56z"/><path d="M60 82L24 128h72z"/><path d="M60 128v14"/></g><g fill="#e23444"><circle class="tw" cx="52" cy="60" r="2.6"/><circle class="tw" cx="70" cy="88" r="2.6"/><circle class="tw" cx="46" cy="92" r="2.6"/><circle class="tw" cx="62" cy="112" r="2.6"/><circle class="tw" cx="80" cy="120" r="2.6"/><circle class="tw" cx="38" cy="120" r="2.6"/></g><g fill="#fff"><circle class="tw" cx="64" cy="70" r="1.6"/><circle class="tw" cx="54" cy="104" r="1.6"/><circle class="tw" cx="72" cy="104" r="1.6"/></g></svg>';
+  const ESTILO_NAVIDAD='arbol'; // arbol · nieve · guirnalda
+  // Árbol de luces: espiral de luces cálidas, estrella con brillo.
+  function arbol(){
+    let luces='';const N=46;
+    for(let i=0;i<N;i++){const t=i/(N-1),y=34+t*150,half=6+t*62,x=90+Math.sin(t*Math.PI*7)*half,c=i%3===0?'#ff4d5e':i%3===1?'#ffd27a':'#fff4d6',r=i%3===2?2.4:3.4;
+      luces+=`<circle class="tw" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${c}" style="animation-delay:${(i*0.17%2.6).toFixed(2)}s"/>`}
+    return `<svg viewBox="0 0 180 210" aria-hidden="true"><defs><filter id="sgGl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><radialGradient id="sgStar"><stop offset="0" stop-color="#fff8df"/><stop offset=".6" stop-color="#ffd27a"/><stop offset="1" stop-color="#d9a441"/></radialGradient></defs><path d="M90 186V200" stroke="#d9a441" stroke-width="3" stroke-linecap="round"/><g filter="url(#sgGl)">${luces}</g><g filter="url(#sgGl)"><path class="tw" d="M90 6l5.6 11.4 12.6 1.8-9.1 8.9 2.1 12.5L90 34.7l-11.2 5.9 2.1-12.5-9.1-8.9 12.6-1.8z" fill="url(#sgStar)"/></g><text x="90" y="208" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="0">.</text></svg><p class="sg-fn">Feliz Navidad</p>`;
+  }
+  function nieve(){let o='';for(let i=0;i<42;i++){o+=`<i style="left:${(Math.random()*100).toFixed(1)}%;animation-duration:${(7+Math.random()*9).toFixed(1)}s;animation-delay:-${(Math.random()*14).toFixed(1)}s;width:${(2+Math.random()*4).toFixed(1)}px;height:${(2+Math.random()*4).toFixed(1)}px;opacity:${(.45+Math.random()*.5).toFixed(2)}"></i>`}return `<div class="sg-nieve">${o}</div><p class="sg-fn sg-fn-nieve">Feliz Navidad</p>`}
+  function guirnalda(){
+    let path='M0 6',bul='';const W=1000,n=9;
+    for(let k=0;k<n;k++){const x0=k*W/n,x1=(k+1)*W/n;path+=` Q ${((x0+x1)/2).toFixed(0)} 40 ${x1.toFixed(0)} 6`}
+    for(let k=0;k<n*3;k++){const seg=Math.floor(k/3),u=(k%3+1)/4,x0=seg*W/n,x1=(seg+1)*W/n,xm=(x0+x1)/2;const x=(1-u)*(1-u)*x0+2*(1-u)*u*xm+u*u*x1,y=(1-u)*(1-u)*6+2*(1-u)*u*40+u*u*6;const c=k%2?'#ffd27a':'#ff4d5e';
+      bul+=`<g class="tw" style="animation-delay:${(k*0.23%2.6).toFixed(2)}s"><rect x="${(x-2.5).toFixed(1)}" y="${(y-2).toFixed(1)}" width="5" height="5" rx="1" fill="#2a2a2e"/><ellipse cx="${x.toFixed(1)}" cy="${(y+9).toFixed(1)}" rx="5.2" ry="7.6" fill="${c}"/></g>`}
+    return `<svg class="sg-guir" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true"><defs><filter id="sgGl2" x="-20%" y="-50%" width="140%" height="220%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><path d="${path}" fill="none" stroke="#1b1b1f" stroke-width="2"/><g filter="url(#sgGl2)">${bul}</g></svg><p class="sg-fn sg-fn-guir">Feliz Navidad</p>`;
+  }
   const ray=(cx,cy,r,col,n)=>{let o='';for(let i=0;i<n;i++){const a=i*2*Math.PI/n,x1=cx+Math.cos(a)*r*.35,y1=cy+Math.sin(a)*r*.35,x2=cx+Math.cos(a)*r,y2=cy+Math.sin(a)*r;o+=`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/><circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="1.6" fill="${col}" stroke="none"/>`}return o};
   const FUEGOS=`<svg viewBox="0 0 150 130" aria-hidden="true"><g class="fw a" fill="none" stroke="#e23444" stroke-width="1.8" stroke-linecap="round">${ray(55,50,40,'#e23444',14)}</g><g class="fw b" fill="none" stroke="#f3d27a" stroke-width="1.6" stroke-linecap="round">${ray(110,38,28,'#f3d27a',12)}</g><g class="fw c" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round">${ray(100,95,24,'#ffffff',10)}</g></svg>`;
   function poner(){
     const hero=document.querySelector('#home .q4-hero');if(!hero)return;
     const p=Object.fromEntries(fp.formatToParts(new Date()).map(x=>[x.type,x.value]));const m=+p.month,d=+p.day;
-    const forz=new URLSearchParams(location.search).get('temporada');
+    const qs=new URLSearchParams(location.search),forz=qs.get('temporada'),est=qs.get('navidad')||ESTILO_NAVIDAD;
     const tipo=forz==='navidad'||forz==='anonuevo'?forz:(m===12&&d<=26)?'navidad':((m===12&&d>=31)||(m===1&&d<=2))?'anonuevo':'';
+    const clave=tipo==='navidad'?'navidad-'+est:tipo;
     let el=hero.querySelector('.sg-temporada');
+    hero.classList.remove('sg-con-guirnalda');
     if(!tipo){if(el)el.remove();return}
-    if(el&&el.dataset.tipo===tipo)return;
-    if(!el){el=document.createElement('div');el.className='sg-temporada';hero.appendChild(el)}
-    el.dataset.tipo=tipo;el.innerHTML=tipo==='navidad'?ARBOL:FUEGOS;el.setAttribute('aria-hidden','true');
+    if(!el){el=document.createElement('div');hero.appendChild(el)}
+    el.className='sg-temporada sg-t-'+clave;el.setAttribute('aria-hidden','true');
+    if(el.dataset.tipo!==clave){el.dataset.tipo=clave;el.innerHTML=tipo==='anonuevo'?FUEGOS:est==='nieve'?nieve():est==='guirnalda'?guirnalda():arbol()}
+    if(clave==='navidad-guirnalda')hero.classList.add('sg-con-guirnalda');
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',poner);else poner();
   setInterval(poner,10*60*1000);
