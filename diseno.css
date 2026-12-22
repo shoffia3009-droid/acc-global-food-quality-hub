@@ -422,12 +422,8 @@ html body #hoyResumen:empty::after,html body #hoyResumen[hidden]+.ds-vacio{displ
 @media(max-width:720px){#home .q4-hero .sg-hero-logo{width:min(300px,74vw);top:14px}}
 /* Signum · portada solo con fruta: sin textos sobre la foto */
 #home .q4-copy .q3-kicker,#home .q4-copy #qp3Title,#home .q4-copy .q4-phrase{display:none!important}
-/* Signum — ingreso: negro, rojo y fruta, con la ruta (camión, helicóptero, avión, barco) */
+/* Signum — ingreso: imagen elegida por Cristina (camión, avión, barco, fruta, rojo y negro) */
 #loginView.approved-login{background-color:#0b0b0d!important;
-  background-image:linear-gradient(90deg,rgba(8,8,10,.92) 0%,rgba(8,8,10,.62) 55%,rgba(8,8,10,.38) 100%),url('assets/congelado/cereza-congelada.jpg')!important;
-  background-size:cover!important;background-position:center!important}
-@media(min-width:901px){
-  #loginView.approved-login{
-    background-image:url('assets/signum-ruta.png'),linear-gradient(90deg,rgba(8,8,10,.92) 0%,rgba(8,8,10,.62) 55%,rgba(8,8,10,.38) 100%),url('assets/congelado/cereza-congelada.jpg')!important;
-    background-size:100% auto,cover,cover!important;background-position:center bottom,center,center!important;background-repeat:no-repeat!important}
-}
+  background-image:url('assets/signum-ingreso.jpg')!important;
+  background-size:cover!important;background-position:center center!important;background-repeat:no-repeat!important}
+@media(max-width:900px){#loginView.approved-login{background-position:28% center!important}}
