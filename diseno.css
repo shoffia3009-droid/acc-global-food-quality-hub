@@ -446,7 +446,7 @@ html body #hoyResumen:empty::after,html body #hoyResumen[hidden]+.ds-vacio{displ
 #appView#appView#appView #home.qp3 .q3-weather{border-right:0!important;padding-right:0!important}
 @media (max-width:720px){#home .sg-temporada{top:auto;bottom:64px;right:16px}#home .sg-temporada svg{width:64px}}
 /* Tinas: notas, desinfección e historial de cambios de parámetros */
-#congelado .cg-param .cg-pnota{margin:6px 0 10px;font-size:13px;color:var(--ds-grafito)}
+#congelado .cg-param .cg-pnota{margin:6px 16px 10px;font-size:13px;color:var(--ds-grafito)}
 #congelado .cg-param .nx-tablewrap{overflow-x:auto;margin-bottom:6px}
 #congelado .cg-cambios{margin-top:12px;padding:12px 14px;border-radius:var(--ds-r);background:var(--ds-acero);border:1px solid var(--ds-linea)}
 #congelado .cg-cambios>summary{cursor:pointer;font-weight:750;font-size:14.5px}
@@ -454,3 +454,7 @@ html body #hoyResumen:empty::after,html body #hoyResumen[hidden]+.ds-vacio{displ
 #congelado .cg-cambio p{margin:0 0 6px}
 #congelado .cg-cambio ul{margin:0 0 6px;padding-left:18px}
 #congelado .cg-cambio li{margin:2px 0}
+#congelado .cg-param .nx-table{min-width:0!important;width:100%}
+#congelado .cg-param .nx-table :is(th,td){white-space:nowrap}
+#congelado .cg-param .nx-table td:nth-child(2){white-space:normal}
+#congelado .cg-cambios{margin:12px 16px 16px}
