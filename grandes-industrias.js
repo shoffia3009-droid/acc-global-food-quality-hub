@@ -1,7 +1,7 @@
 // 21-12-2026 · Grandes Industrias (en alcance BRC).
 // Primer registro: RG-CL-093 Selección de cubos (granulometría + defectos + organolépticos).
 // Mismo camino que Almendra: en vivo, offline, dictado, imagen a WhatsApp. Muestra 200–300 g.
-import { vozNumeros } from './voz.js?v=20261222-1';
+import { vozNumeros } from './voz.js?v=20261222-2';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (v) => { if (v === null || v === undefined || String(v).trim() === '') return null; const n = Number(String(v).replace('%', '').replace(',', '.').trim()); return Number.isFinite(n) ? n : null; };
@@ -155,8 +155,21 @@ export function mountGrandesIndustrias(host, api) {
   async function pull() { try { const rows = await api.pull(); const byId = new Map(events.map((e) => [e.id, e])); for (const r of rows) { const cur = byId.get(r.id); if (!cur || !cur._local) byId.set(r.id, r); } events = [...byId.values()]; await lput(rows.filter((r) => !r._local)); render(); } catch (e) { console.warn('GI pull', e); } }
 
   host.innerHTML = `<div class="nx cg cg-flow">
-    <div class="pp-head"><div class="pp-title"><p class="pp-crumb">Procesos</p><h1>Grandes Industrias <span class="nx-live" id="giLive"><i></i>En vivo</span></h1>
-      <p class="pp-sub">Selección de cubos (${GI_VER.cubo.cod}): granulometría, defectos y organolépticos. Muestra 200–300 g.</p></div></div>
+    <header class="qhp qhp-gi">
+      <div class="qhp-photo" style="--img:url('assets/portada4/nueces-h.jpg?v=20261222-2')"></div>
+      <div class="qhp-side" style="--img2:url('assets/portada4/planta-h.jpg?v=20261222-2')"></div>
+      <div class="qhp-glow"></div><div class="qhp-grain"></div><div class="qhp-scrim"></div>
+      <div class="qhp-top">
+        <div class="qhp-brand"><span class="qhp-mark">ACC</span><span class="qhp-brandtxt">Global&nbsp;Food</span></div>
+        <span class="nx-live qhp-live" id="giLive"><i></i>En vivo</span>
+      </div>
+      <div class="qhp-body">
+        <p class="qhp-eyebrow">Procesos · En planta</p>
+        <h1 class="qhp-title">Grandes Industrias</h1>
+        <div class="qhp-meta"><span>${GI_VER.cubo.cod} · ${GI_VER.mani.cod}</span><span>Cubos · Tostado de maní</span><span>Muestra 200–300 g</span></div>
+      </div>
+      <span class="qhp-sidetag">Línea Grandes Industrias</span>
+    </header>
     <div id="giBody"></div>
     <dialog class="nx-dialog" id="giDialog"><form method="dialog" id="giForm"></form></dialog>
   </div>`;
