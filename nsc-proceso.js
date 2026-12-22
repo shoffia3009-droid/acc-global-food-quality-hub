@@ -1,5 +1,5 @@
-import { compartirWhatsApp } from './compartir.js?v=20261222-s20';
-import { turnoHtml, bindTurno } from './turno.js?v=20261222-s20';
+import { compartirWhatsApp } from './compartir.js?v=20261222-s21';
+import { turnoHtml, bindTurno } from './turno.js?v=20261222-s21';
 // 02-12-2026 · Proceso NSC en vivo (registro de calidad de nueces sin cáscara partidas mecánicamente).
 // Cada análisis (cada 20–30 min) se guarda como evento propio y aparece en todos los equipos sin recargar.
 // Carga por foto: Gemini (Firebase AI Logic, plan gratuito) lee la ficha; la persona revisa y confirma.
@@ -696,7 +696,7 @@ export function mountNsc(host, api) {
       const b = ev.currentTarget, t = b.textContent; b.disabled = true; b.textContent = 'Armando Excel…';
       try {
         const JSZip = api.JSZip?.() || window.JSZip; if (!JSZip) throw new Error('Falta el componente de Excel; recarga la página.');
-        const bytes = await (await fetch('assets/nsc/TEMPLATE_RG-CL-044.xlsx?v=20261222-s20')).arrayBuffer();
+        const bytes = await (await fetch('assets/nsc/TEMPLATE_RG-CL-044.xlsx?v=20261222-s21')).arrayBuffer();
         const partes = Math.max(1, Math.ceil(p.impurezas.length / RG044_FILAS));
         for (let i = 0; i < partes; i++) {
           const out = await buildRg044(bytes, p, JSZip, i);
