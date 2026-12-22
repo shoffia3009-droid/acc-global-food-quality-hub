@@ -460,7 +460,10 @@ html body #hoyResumen:empty::after,html body #hoyResumen[hidden]+.ds-vacio{displ
 #congelado .cg-cambios{margin:12px 16px 16px}
 /* Navidad · tres estilos */
 #home .sg-temporada .sg-fn{margin:2px 0 0;text-align:center;font-family:Georgia,"Times New Roman",serif!important;font-style:italic;font-size:17px;letter-spacing:.6px;color:#ffe3a3;text-shadow:0 0 12px rgba(255,190,90,.55),0 2px 8px rgba(0,0,0,.8)}
-#home .sg-t-navidad-arbol svg{width:clamp(130px,12vw,180px)!important}
+#home .sg-t-navidad-arbol svg{width:clamp(140px,13vw,195px)!important}
+#home .sg-t-navidad-arbol .lz{animation:sgBlink 1.6s ease-in-out infinite}
+@keyframes sgBlink{0%,100%{opacity:.08}35%,70%{opacity:1}}
+@media (prefers-reduced-motion:reduce){#home .sg-t-navidad-arbol .lz{animation:none;opacity:1}}
 #home .sg-t-navidad-arbol .tw{animation:sgTw 2.6s ease-in-out infinite}
 #home .sg-t-navidad-nieve{inset:0;top:0!important;right:0!important;bottom:0;left:0;overflow:hidden;filter:none}
 #home .sg-nieve{position:absolute;inset:0}

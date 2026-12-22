@@ -153,9 +153,10 @@
   const ESTILO_NAVIDAD='arbol'; // arbol · nieve · guirnalda
   // Árbol de luces: espiral de luces cálidas, estrella con brillo.
   function arbol(){
-    let luces='';const N=46;
+    let luces='';const N=54;
     for(let i=0;i<N;i++){const t=i/(N-1),y=34+t*150,half=6+t*62,x=90+Math.sin(t*Math.PI*7)*half,c=i%3===0?'#ff4d5e':i%3===1?'#ffd27a':'#fff4d6',r=i%3===2?2.4:3.4;
-      luces+=`<circle class="tw" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${c}" style="animation-delay:${(i*0.17%2.6).toFixed(2)}s"/>`}
+      const dur=(1.1+((i*37)%13)/10).toFixed(2),del=((i*0.41)%2.3).toFixed(2);
+      luces+=`<g class="lz" style="animation-duration:${dur}s;animation-delay:-${del}s"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r*2.6).toFixed(1)}" fill="${c}" opacity=".28"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${c}"/></g>`}
     return `<svg viewBox="0 0 180 210" aria-hidden="true"><defs><filter id="sgGl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><radialGradient id="sgStar"><stop offset="0" stop-color="#fff8df"/><stop offset=".6" stop-color="#ffd27a"/><stop offset="1" stop-color="#d9a441"/></radialGradient></defs><path d="M90 186V200" stroke="#d9a441" stroke-width="3" stroke-linecap="round"/><g filter="url(#sgGl)">${luces}</g><g filter="url(#sgGl)"><path class="tw" d="M90 6l5.6 11.4 12.6 1.8-9.1 8.9 2.1 12.5L90 34.7l-11.2 5.9 2.1-12.5-9.1-8.9 12.6-1.8z" fill="url(#sgStar)"/></g><text x="90" y="208" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="0">.</text></svg><p class="sg-fn">Feliz Navidad</p>`;
   }
   function nieve(){let o='';for(let i=0;i<42;i++){o+=`<i style="left:${(Math.random()*100).toFixed(1)}%;animation-duration:${(7+Math.random()*9).toFixed(1)}s;animation-delay:-${(Math.random()*14).toFixed(1)}s;width:${(2+Math.random()*4).toFixed(1)}px;height:${(2+Math.random()*4).toFixed(1)}px;opacity:${(.45+Math.random()*.5).toFixed(2)}"></i>`}return `<div class="sg-nieve">${o}</div><p class="sg-fn sg-fn-nieve">Feliz Navidad</p>`}
