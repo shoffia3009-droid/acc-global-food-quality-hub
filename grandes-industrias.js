@@ -1,7 +1,7 @@
 // 21-12-2026 · Grandes Industrias (en alcance BRC).
 // Primer registro: RG-CL-093 Selección de cubos (granulometría + defectos + organolépticos).
 // Mismo camino que Almendra: en vivo, offline, dictado, imagen a WhatsApp. Muestra 200–300 g.
-import { vozNumeros } from './voz.js?v=20261221-2';
+import { vozNumeros } from './voz.js?v=20261221-3';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (v) => { if (v === null || v === undefined || String(v).trim() === '') return null; const n = Number(String(v).replace('%', '').replace(',', '.').trim()); return Number.isFinite(n) ? n : null; };
@@ -71,9 +71,62 @@ export function cuboCardSvg(h = {}, a = {}, { foto = null, logo = null, font = n
     </defs><rect width="${W}" height="${H}" fill="#fff"/>${parts.join('')}</svg>` };
 }
 
+// ───────────────────────── Tostado de maní (RG-CL-087) ─────────────────────────
+GI_VER.mani = { cod: 'RG-CL-087', v: '2' };
+export const MANI_MOM = [['i', 'Inicio'], ['m', 'Intermedia'], ['f', 'Final']];
+// [clave, etiqueta, chequeo, cómo mostrar]
+export const MANI_PAR = [
+  ['TempBaja', 'Temp. baja (≥95°C)', (v) => num(v) != null && num(v) >= 95, (v) => fmt(num(v)) + '°'],
+  ['TempAlta', 'Temp. alta (≥140°C)', (v) => num(v) != null && num(v) >= 140, (v) => fmt(num(v)) + '°'],
+  ['Altura', 'Altura cama (≤3 cm)', (v) => num(v) != null && num(v) <= 3, (v) => fmt(num(v), 1) + ' cm'],
+  ['Vel', 'Velocidad (=50 Hz)', (v) => num(v) != null && num(v) === 50, (v) => fmt(num(v)) + ' Hz'],
+  ['Ext', 'Extracción (100%)', (v) => v === 'si', (v) => v === 'si' ? 'Abierta' : v === 'no' ? 'Cerrada' : '—'],
+];
+export const maniFuera = (a) => { let n = 0; for (const [p] of MANI_MOM) for (const [key, , chk] of MANI_PAR) { const v = a[p + key]; if (v != null && v !== '' && !chk(v)) n++; } return n; };
+
+export function maniCardSvg(a = {}, { foto = null, logo = null, font = null } = {}) {
+  const W = 1080, P = 54, O = '#f26522', RED = '#e8213f', GREEN = '#1f9d55', INK = '#121212';
+  const HF = "AntonCard,Impact,'Arial Black',sans-serif", TF = "'Segoe UI',Roboto,Arial,sans-serif";
+  const T = (x, y, s, size, { fam = TF, w = 800, fill = INK, anchor = 'start', ls = 0 } = {}) => `<text x="${x}" y="${y}" font-family="${fam}" font-weight="${w}" font-size="${size}" fill="${fill}" text-anchor="${anchor}" letter-spacing="${ls}">${s}</text>`;
+  const parts = []; let y = 0; const HH = 430;
+  parts.push(foto ? `<image href="${foto}" x="0" y="0" width="${W}" height="${HH}" preserveAspectRatio="xMidYMid slice"/><rect width="${W}" height="${HH}" fill="#241306" fill-opacity=".5"/>` : `<rect width="${W}" height="${HH}" fill="url(#mbg)"/><circle cx="${W * .82}" cy="${HH * .3}" r="340" fill="url(#mglow)"/>`);
+  parts.push(logo ? `<image href="${logo}" x="${P}" y="42" height="60" width="260" preserveAspectRatio="xMinYMid meet"/>` : T(P, 92, 'ACC Global Food', 36, { fill: '#fff' }));
+  parts.push(`<rect x="${W - P - 420}" y="50" width="420" height="58" rx="29" fill="#2a1403" fill-opacity=".78" stroke="#ffd9b0" stroke-opacity=".7" stroke-width="2"/>${T(W - P - 210, 89, '🏭  GRANDES INDUSTRIAS', 23, { fill: '#ffe9d2', anchor: 'middle', ls: 2 })}`);
+  parts.push(`<rect x="${P}" y="${HH - 232}" width="10" height="44" fill="${O}"/>${T(P + 26, HH - 198, `MONITOREO DE PROCESO · ${GI_VER.mani.cod} v${GI_VER.mani.v}`, 26, { fill: '#fff', ls: 3 })}
+    ${T(P - 4, HH - 108, 'TOSTADO', 92, { fam: HF, w: 400, fill: '#fff' })}${T(P - 4, HH - 22, 'DE MANÍ', 92, { fam: HF, w: 400, fill: O })}`);
+  const ok = !maniFuera(a), sx = W - P - 135, sy = HH - 140;
+  parts.push(`<circle cx="${sx}" cy="${sy}" r="112" fill="#0d0d0d" fill-opacity=".55"/><circle cx="${sx}" cy="${sy}" r="92" fill="none" stroke="${ok ? GREEN : RED}" stroke-width="12"/>${T(sx, sy + 16, ok ? '✔' : '✕', 76, { fam: HF, w: 400, fill: ok ? '#7be0a5' : '#ff6b81', anchor: 'middle' })}${T(sx, sy + 54, ok ? 'CUMPLE' : 'NO CUMPLE', 21, { fill: '#fff', anchor: 'middle', ls: 2 })}`);
+  y = HH; parts.push(`<rect x="0" y="${y}" width="${W}" height="12" fill="${O}"/>`); y += 12;
+  const cab = [['Producto', a.producto], ['Lote', a.lote], ['Fecha', dmy(a.fecha)], ['Humedad inicial', a.humInicial ? a.humInicial + '%' : ''], ['Humedad final', a.humFinal ? a.humFinal + '%' : '']].filter((r) => r[1]);
+  const cw0 = (W - 2 * P - 56) / Math.max(1, cab.length);
+  parts.push(`<rect x="${P}" y="${y + 16}" width="${W - 2 * P}" height="76" rx="18" fill="#f4f2ee"/>`);
+  cab.forEach((r, i) => parts.push(`${T(P + 28 + i * cw0, y + 48, esc(r[0]).toUpperCase(), 15, { fill: '#9a9a9a', ls: 1 })}${T(P + 28 + i * cw0, y + 76, esc(r[1]), 23, { w: 700 })}`));
+  y += 76 + 40;
+  parts.push(`<rect x="${P}" y="${y}" width="12" height="40" rx="3" fill="${O}"/>${T(P + 28, y + 36, 'PARÁMETROS DEL CICLO', 40, { fam: HF, w: 400 })}`); y += 60;
+  const colX = [P + 360, P + 590, P + 820], colW = 200, rh = 70, th = 60;
+  parts.push(`<rect x="${P}" y="${y}" width="${W - 2 * P}" height="${th}" rx="14" fill="${INK}"/>${T(P + 24, y + 40, 'PARÁMETRO', 20, { fill: '#bbb', ls: 1 })}`);
+  MANI_MOM.forEach(([, c], i) => parts.push(T(colX[i] + colW / 2, y + 40, c.toUpperCase(), 20, { fill: '#fff', anchor: 'middle', ls: 1 })));
+  y += th + 6;
+  MANI_PAR.forEach(([key, l, chk, disp], ri) => {
+    parts.push(`<rect x="${P}" y="${y}" width="${W - 2 * P}" height="${rh}" rx="12" fill="${ri % 2 ? '#f7f7f7' : '#fff'}" stroke="#eee" stroke-width="1"/>${T(P + 24, y + 44, l, 22, { w: 600, fill: '#333' })}`);
+    MANI_MOM.forEach(([pfx], i) => { const val = a[pfx + key], has = val != null && val !== '', good = has && chk(val), bad = has && !good; parts.push(`<rect x="${colX[i]}" y="${y + 12}" width="${colW}" height="${rh - 24}" rx="10" fill="${bad ? '#fdecee' : good ? '#eaf6ef' : '#fafafa'}"/>${T(colX[i] + colW / 2, y + 46, has ? disp(val) : '—', 24, { anchor: 'middle', w: 800, fill: bad ? RED : good ? '#17733f' : '#bbb' })}`); });
+    y += rh + 6;
+  });
+  y += 18;
+  parts.push(`<rect x="${P}" y="${y}" width="${W - 2 * P}" height="86" rx="20" fill="${INK}"/>${T(P + 34, y + 38, 'TOTAL PRODUCTO NO CONFORME', 20, { fill: '#bdbdbd', ls: 1 })}${T(P + 34, y + 74, a.totalNC ? esc(a.totalNC) : '0', 34, { fam: HF, w: 400, fill: O })}${a.observaciones ? T(W - P - 34, y + 56, esc(String(a.observaciones).slice(0, 50)), 22, { anchor: 'end', fill: '#fff', w: 600 }) : ''}`);
+  y += 86 + 24;
+  parts.push(T(P, y + 26, 'No cumple = algún valor fuera: bloquear la carga, repetir el ciclo y limpiar el tostador antes de seguir.', 18, { fill: '#9a9a9a', w: 600 })); y += 54;
+  parts.push(`<rect x="0" y="${y}" width="${W}" height="104" fill="${INK}"/><rect x="0" y="${y}" width="${W}" height="6" fill="${O}"/>${T(P, y + 62, `Registró: ${esc(String(a.by || '—').replace(/\s*✍$/, ''))}`, 24, { fill: '#bdbdbd', w: 600 })}${T(W - P, y + 62, 'ACC GLOBAL FOOD · CALIDAD', 24, { fill: O, anchor: 'end', ls: 2 })}`);
+  const H = y + 104;
+  return { w: W, h: H, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${font ? `<style>@font-face{font-family:AntonCard;src:url(${font}) format('woff')}</style>` : ''}<defs>
+    <linearGradient id="mbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#241306"/><stop offset="1" stop-color="#43260f"/></linearGradient>
+    <radialGradient id="mglow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#f26522" stop-opacity=".5"/><stop offset="1" stop-color="#f26522" stop-opacity="0"/></radialGradient>
+    </defs><rect width="${W}" height="${H}" fill="#fff"/>${parts.join('')}</svg>` };
+}
+
 // ───────────────────────── Montaje ─────────────────────────
 export function mountGrandesIndustrias(host, api) {
-  let events = [], sel = '', lastPushed = null;
+  let events = [], sel = '', mode = 'cubos', lastPushed = null;
   const q = (s) => host.querySelector(s);
   const who = () => api.user()?.displayName || api.user()?.email || '';
   const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '_' + Math.random().toString(36).slice(2));
@@ -94,7 +147,8 @@ export function mountGrandesIndustrias(host, api) {
     if (!W()) throw new Error('Tu perfil es de solo lectura.');
     if (api.ensureFirma) await api.ensureFirma();
     const tk = api.firma?.() || '';
-    const ev = { id: newId(), at: new Date().toISOString(), by: api.firmante?.() || who(), owner: api.user()?.uid, kind, proceso: procKey(proceso), data: { ...data, _cod: GI_VER.cubo.cod, _ver: GI_VER.cubo.v }, ...extra, ...(tk ? { _firma: tk } : {}), _local: true };
+    const ver = kind === 'mani' ? GI_VER.mani : GI_VER.cubo;
+    const ev = { id: newId(), at: new Date().toISOString(), by: api.firmante?.() || who(), owner: api.user()?.uid, kind, proceso: procKey(proceso), data: { ...data, _cod: ver.cod, _ver: ver.v }, ...extra, ...(tk ? { _firma: tk } : {}), _local: true };
     await lput([ev]); events.push(ev); lastPushed = ev; void syncOut(); return ev;
   }
   async function loadLocal() { try { const rows = await lall(); const seen = new Set(events.map((e) => e.id)); for (const r of rows) if (!seen.has(r.id)) events.push(r); } catch {} }
@@ -181,6 +235,10 @@ export function mountGrandesIndustrias(host, api) {
   const editBtns = (id) => W() ? `<button type="button" class="cg-act" data-fe="${esc(id)}">Corregir</button><button type="button" class="cg-act mal" data-fa="${esc(id)}">Anular</button>` : '';
 
   function body() {
+    const toggle = `<div class="gi-modes" role="tablist"><button type="button" class="gi-mode ${mode === 'cubos' ? 'on' : ''}" data-mode="cubos">Selección de cubos</button><button type="button" class="gi-mode ${mode === 'mani' ? 'on' : ''}" data-mode="mani">Tostado de maní</button></div>`;
+    return toggle + (mode === 'mani' ? bodyMani() : bodyCubos());
+  }
+  function bodyCubos() {
     const g = grupos(); let p = g.find((x) => x.proceso === sel) || g[0];
     const h = p?.head || {}, pend = pendingOwn();
     const aviso = pend.length ? `<section class="cg-pend ${pend.find((e) => e._err) ? 'mal' : ''}" role="status"><div><b>${pend.length} registro(s) de este teléfono sin subir</b><span>${navigator.onLine ? 'Subiendo…' : 'Sin internet: se suben solos al volver la señal.'}</span></div><button type="button" id="giSubir">Subir ahora</button></section>` : '';
@@ -194,6 +252,62 @@ export function mountGrandesIndustrias(host, api) {
       ${h.granCliente ? `<details class="cg-param" open><summary>Especificación del cliente</summary><p class="nx-muted">${esc(h.granCliente)}</p></details>` : ''}
     </div><div class="cg-col2"><h3 class="cg-listh">Cubos de hoy</h3>${list}</div></div>`;
   }
+  // ── Tostado de maní ──
+  function maniList() { return live(events).filter((e) => e.kind === 'mani').map((e) => ({ ...e.data, id: e.id, by: e.by })).sort((a, b) => String(b.fecha + (b.iHora || '')).localeCompare(String(a.fecha + (a.iHora || '')))); }
+  const rowMani = (id) => maniList().find((x) => x.id === id);
+  function bodyMani() {
+    const manis = maniList();
+    const list = manis.length ? `<div class="cg-tiempo">${manis.slice(0, 60).map((a) => { const f = maniFuera(a); return hecho(`${dmy(a.fecha)} ${hhmm(a.iHora || '')}`, `Maní · lote ${esc(a.lote || '—')}`, f ? 'No cumple' : 'Cumple', !!f, `Humedad ${esc(a.humInicial || '—')}% → ${esc(a.humFinal || '—')}%${f ? ` · ${f} valor(es) fuera de límite` : ''}`, `<button type="button" class="cg-act wa" data-wam="${esc(a.id)}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/></svg>WhatsApp + imagen</button>${W() ? `<button type="button" class="cg-act" data-fem="${esc(a.id)}">Corregir</button><button type="button" class="cg-act mal" data-fam="${esc(a.id)}">Anular</button>` : ''}`); }).join('')}</div>` : '<p class="cg-vacio">Aún no hay ciclos de tostado.</p>';
+    return `<section class="cg-foco"><p>Tostado de maní · ${GI_VER.mani.cod} v${GI_VER.mani.v}</p><h2>${manis.length} ciclo(s) registrado(s)</h2>${W() ? `<div class="cg-foco-a"><button type="button" class="cg-foco-b" id="giAddMani">Registrar ciclo de tostado</button></div>` : ''}</section>
+      <div class="cg-col2 gi-manilist"><h3 class="cg-listh">Ciclos de tostado</h3>${list}</div>`;
+  }
+  function openMani(edit) {
+    const a = edit || {};
+    const tgl = (name, opts, cur) => `<div class="cg-ox-tg" role="group">${opts.map(([v, l]) => `<button type="button" class="cg-ox-b ${cur === v ? 'on' : ''}" data-tg="${name}:${v}">${l}</button>`).join('')}</div><input type="hidden" name="${name}" value="${esc(cur || '')}">`;
+    const mom = (pfx, titulo) => `<p class="nx-sec">${titulo}</p><div class="nx-dgrid">${inp(pfx + 'Hora', 'Hora', a[pfx + 'Hora'] || '', 'type="time"')}${numf(pfx + 'TempBaja', 'Temp. baja', a[pfx + 'TempBaja'], '≥95°C')}${numf(pfx + 'TempAlta', 'Temp. alta', a[pfx + 'TempAlta'], '≥140°C')}${numf(pfx + 'Altura', 'Altura cama', a[pfx + 'Altura'], '≤3 cm')}${numf(pfx + 'Vel', 'Velocidad', a[pfx + 'Vel'], '=50 Hz')}</div><div class="cg-ox"><span class="cg-ox-t">Extracción de aire</span>${tgl(pfx + 'Ext', [['si', 'Abierta (100%)'], ['no', 'Cerrada']], a[pfx + 'Ext'])}</div>`;
+    openDialog(`<h3>${edit ? 'Corregir ciclo de tostado' : 'Tostado de maní'}</h3><p class="nx-muted">Monitoreo del ciclo (32 ±1 min). Límites: ≥95°C / ≥140°C / ≤3 cm / 50 Hz / extracción abierta.</p>
+      <div class="nx-dgrid">${inp('fecha', 'Fecha', a.fecha || today(), 'type="date" required')}${inp('producto', 'Producto', a.producto)}${inp('lote', 'Lote', a.lote)}</div>
+      <div class="nx-dgrid">${numf('humInicial', 'Humedad inicial', a.humInicial, '%')}${numf('humFinal', 'Humedad final', a.humFinal, '%')}</div>
+      ${mom('i', 'Inicio (0 min)')}${mom('m', 'Intermedia (~16 min)')}${mom('f', 'Final (32 min)')}
+      <div class="nx-dgrid">${numf('totalNC', 'Total producto no conforme', a.totalNC, 'unid.')}</div>
+      <label class="nx-f"><span>Observaciones</span><textarea name="observaciones" rows="2" maxlength="500">${esc(a.observaciones || '')}</textarea></label>${motivoField(edit)}`, async (fd) => {
+      const keys = ['fecha', 'producto', 'lote', 'humInicial', 'humFinal', 'totalNC', 'observaciones', ...MANI_MOM.flatMap(([p]) => [p + 'Hora', p + 'TempBaja', p + 'TempAlta', p + 'Altura', p + 'Vel', p + 'Ext'])];
+      const d = pick(fd, keys);
+      await push('mani', `MANI-${d.fecha}-${d.lote || 's-l'}-${Date.now().toString().slice(-4)}`, d, needMotivo(fd, edit));
+    });
+    const f = q('#giForm');
+    f.querySelectorAll('[data-tg]').forEach((b) => b.onclick = () => { const [name, val] = b.dataset.tg.split(':'); const i2 = f.querySelector(`[name="${name}"]`); if (i2) i2.value = val; b.parentElement.querySelectorAll('[data-tg]').forEach((x) => x.classList.toggle('on', x === b)); });
+  }
+  function anularMani(id) {
+    const row = rowMani(id); if (!row) return;
+    openDialog(`<h3>Anular ciclo</h3><p class="nx-muted">Se marca como anulado (no se borra; queda el historial, BRC).</p>${inp('motivo', 'Motivo (obligatorio)', '', 'required maxlength="500"')}`, async (fd) => { const m = String(fd.get('motivo') || '').trim(); if (m.length < 5) throw new Error('Escribe el motivo (mínimo 5 letras).'); const ev = live(events).find((e) => e.kind === 'mani' && e.id === id); await push('anul', ev?.proceso || 'MANI', { ref: id, motivo: m }); }, 'Anular');
+  }
+  function compartirMani(id) {
+    const row = rowMani(id); if (!row) return;
+    const base = `Maní ${dmy(row.fecha)} lote ${row.lote || ''}`.trim();
+    const txt = `Grandes Industrias · Tostado de maní\nLote ${row.lote || '—'} · ${dmy(row.fecha)}\nHumedad ${row.humInicial || '—'}% → ${row.humFinal || '—'}%\n${maniFuera(row) ? 'NO CUMPLE (' + maniFuera(row) + ' valor(es) fuera)' : 'CUMPLE'}\n${GI_VER.mani.cod} v${GI_VER.mani.v} · ACC Global Food`;
+    let png = null, foto = null;
+    openDialog(`<h3>Compartir por WhatsApp</h3><p class="nx-muted">Se abre el menú de compartir del teléfono: eliges WhatsApp, el chat y confirmas. No se envía nada solo.</p>
+      <div class="cg-imgprev" id="giPrev"><i>Armando la imagen…</i></div><button type="button" class="nx-btn" id="giDl">Descargar imagen</button> <label class="nx-link cg-ownphoto">📷 Usar foto de portada<input type="file" accept="image/*" id="giFoto" hidden></label>
+      <p class="nx-sec">Texto que va con la imagen</p><pre class="cg-wtxt">${esc(txt)}</pre>`, async () => {
+      if (!png) throw new Error('Espera a que termine de armarse la imagen.');
+      const file = new File([png], `${base}.png`, { type: 'image/png' });
+      if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], text: txt }); return; } catch (e) { if (e?.name === 'AbortError') throw new Error('Envío cancelado.'); } }
+      if (api.download) api.download(png, `${base}.png`); else { const el = document.createElement('a'); el.href = URL.createObjectURL(png); el.download = `${base}.png`; el.click(); }
+      window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank', 'noopener');
+    }, '🟢 Abrir WhatsApp');
+    q('#giDl').onclick = () => { if (!png) return; if (api.download) api.download(png, `${base}.png`); else { const el = document.createElement('a'); el.href = URL.createObjectURL(png); el.download = `${base}.png`; el.click(); } };
+    const build = async () => {
+      png = null; const prev = q('#giPrev'); if (!prev) return; prev.innerHTML = '<i>Armando la imagen…</i>';
+      const { svg, w, h } = maniCardSvg(row, { foto, logo: null });
+      const img = new Image(); await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error('No se pudo dibujar la imagen.')); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+      const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0);
+      png = await new Promise((ok) => c.toBlob(ok, 'image/png'));
+      prev.innerHTML = ''; const im = new Image(); im.src = URL.createObjectURL(png); prev.appendChild(im);
+    };
+    q('#giFoto').onchange = async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; try { foto = await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(f); }); await build(); } catch (er) { alert(er.message); } };
+    build().catch((e) => { const pv = q('#giPrev'); if (pv) pv.innerHTML = `<b class="bad">${esc(e.message)}</b>`; });
+  }
   function render() {
     const l = q('#giLive'), pend = pendingOwn().length, offline = !navigator.onLine;
     if (l) { l.classList.toggle('off', offline); l.classList.toggle('wait', !offline && pend > 0); l.innerHTML = offline ? `<i></i>Sin internet${pend ? ` · ${pend} por subir` : ''}` : pend ? `<i></i>Subiendo ${pend}…` : '<i></i>En vivo'; }
@@ -201,6 +315,11 @@ export function mountGrandesIndustrias(host, api) {
   }
   function bind() {
     const b = q('#giBody');
+    b.querySelectorAll('[data-mode]').forEach((x) => x.onclick = () => { mode = x.dataset.mode; render(); });
+    q('#giAddMani') && (q('#giAddMani').onclick = () => openMani());
+    b.querySelectorAll('[data-wam]').forEach((x) => x.onclick = () => compartirMani(x.dataset.wam));
+    b.querySelectorAll('[data-fem]').forEach((x) => x.onclick = () => { const r = rowMani(x.dataset.fem); if (r) openMani(r); });
+    b.querySelectorAll('[data-fam]').forEach((x) => x.onclick = () => anularMani(x.dataset.fam));
     q('#giDaySel') && (q('#giDaySel').onchange = (e) => { if (e.target.value === '__nuevo') { e.target.value = sel; return openProc(); } sel = e.target.value; render(); });
     q('#giEditDia') && (q('#giEditDia').onclick = () => { const p = grupos().find((x) => x.proceso === sel); p ? openProc(p) : openProc(); });
     q('#giAdd') && (q('#giAdd').onclick = async () => { const p = await ensureDia(); openCubo(p); });

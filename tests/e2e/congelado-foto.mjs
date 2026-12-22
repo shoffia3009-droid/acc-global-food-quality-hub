@@ -1,6 +1,6 @@
 // 21-12-2026 · Congelado: adjuntar foto de evidencia a un análisis PT (campo dedicado, igual que NSC).
 import {startHarness} from './harness.mjs';
-const D='2026-12-21';let n=0;
+const D=new Date().toISOString().slice(0,10);let n=0;
 const ev=(kind,proceso,data)=>({id:'e'+(++n),at:`${D}T1${n%9}:0${n%6}:00Z`,kind,proceso,modulo:'congelado',by:'Yeniffer',owner:'ua',data});
 const P=`${D}-DEMO`;
 const seed={piscinasEventos:[ev('proceso',P,{fecha:D,cliente:'DEMO',loteCliente:'L1'}),ev('pt',P,{fecha:D,hora:'10:00',linea:'1',brix:'20',cal20:'97',pedicelo:'2',carozo:'1',color:'4',oxidacion:'no'})]};
