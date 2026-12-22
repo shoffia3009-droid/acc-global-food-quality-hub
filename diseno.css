@@ -673,3 +673,13 @@ html body:has(#home.active-view),html body:has(#home.active-view) #appView,html 
 @media (min-width:900px){#appView#appView#appView #home.qp3 .q3-today .q3-wx-meta>div:nth-child(n+4){display:none!important}}
 #appView#appView#appView #home .q5-go .q5-tile{background:linear-gradient(90deg,#fff 46%,rgba(255,255,255,.7) 58%,rgba(255,255,255,0) 78%),var(--q5-img) right center/54% 100% no-repeat,#fff!important}
 #appView#appView#appView #home .q5-go .q5-tile small{max-width:50%!important}
+@media (max-width:899px){
+  #appView#appView#appView #home.qp3 .q3-today :is(.q3-weekline,#qhpNoExiste){grid-column:1/-1!important;grid-row:3!important;flex-direction:row!important;align-items:baseline;gap:10px!important;padding:12px 0 0!important;border-left:0!important;border-top:1px solid #E7E3DC}
+  #appView#appView#appView #home.qp3 .q3-today #qhpDate{grid-column:2!important;grid-row:1/3!important;padding:0 0 0 16px!important}
+  #appView#appView#appView #home.qp3 .q3-today .q3-weather{grid-column:1/-1!important;grid-row:4!important;padding:12px 0 0!important}
+  html body #home #hoyResumen li .hoy-n{grid-row:1!important}
+  html body #home #hoyResumen li .hoy-x{grid-row:2!important}
+  html body #home #hoyResumen li>i{grid-column:1!important;grid-row:1/3!important}
+  html body #home #hoyResumen li button{grid-column:3!important;grid-row:1/3!important}
+  #home .q6-head{flex-wrap:wrap}
+}
