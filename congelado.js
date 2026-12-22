@@ -1,4 +1,4 @@
-import { vozNumeros, marcarRangos, vozRangos } from './voz.js?v=20261222-s10';
+import { vozNumeros, marcarRangos, vozRangos } from './voz.js?v=20261222-s11';
 // 11-12-2026 · Proceso Congelado (cereza congelada), en vivo como NSC.
 // Recepción de materia prima (DC-CL-001a), tinas de la línea (RG-CL-079) y producto terminado (RG-CL-078).
 // Eventos solo se agregan en piscinasEventos (modulo:'congelado'); corregir o anular crea un evento nuevo con motivo.
@@ -623,7 +623,7 @@ export function recCardSvg(r, { foto = null, logo = null, font = null } = {}) {
     <linearGradient id="topfrost" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfefff" stop-opacity=".28"/><stop offset="1" stop-color="#cfefff" stop-opacity="0"/></linearGradient>
     <linearGradient id="ice" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0e2433"/><stop offset=".6" stop-color="#141618"/><stop offset="1" stop-color="#2a1208"/></linearGradient>
     <radialGradient id="glow"><stop offset="0" stop-color="${O}" stop-opacity=".8"/><stop offset="1" stop-color="${O}" stop-opacity="0"/></radialGradient>
-    <linearGradient id="og" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a5c"/><stop offset="1" stop-color="${O}"/></linearGradient>
+    <linearGradient id="og" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f06a76"/><stop offset="1" stop-color="${O}"/></linearGradient>
     <linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff3b55"/><stop offset="1" stop-color="#a50f23"/></linearGradient></defs>
     <rect width="${W}" height="${H}" fill="#f2efea"/>${parts.join('')}</svg>` };
 }
@@ -1254,7 +1254,7 @@ export function mountCongelado(host, api) {
     fbSelect(box, fb.sel, p);
   }
   function update3d(p) {
-    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261222-s10'; document.head.appendChild(l); }
+    if (!document.querySelector('link[href^="assets/congelado/linea3d.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/congelado/linea3d.css?v=20261222-s11'; document.head.appendChild(l); }
     if (!hasWebGL) {
       const box = q('#cg3d'); box._p = p;
       if (!box.querySelector('#c3sView')) fbMount(box, p);
@@ -1266,8 +1266,8 @@ export function mountCongelado(host, api) {
     v3loading = true;
     const box = q('#cg3d');
     (async () => {
-      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261222-s10')).text();
-      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261222-s10']) await loadScript(src);
+      box.innerHTML = await (await fetch('assets/congelado/linea3d.html.part?v=20261222-s11')).text();
+      for (const src of ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js', 'assets/congelado/linea3d.js?v=20261222-s11']) await loadScript(src);
       window.CG3D_MOUNT();
       v3 = true; window.CG3D_LIVE?.(estadosTinas(current()));
     })().catch((e) => {
