@@ -192,6 +192,7 @@ const SG_BASE=(document.currentScript&&document.currentScript.src)||location.hre
     if(!el){el=document.createElement('div');host.appendChild(el)}
     el.className='sg-temporada sg-t-'+clave+(clave==='navidad-arbol'?' sg-arbol-'+(host===hero?'borde':host===lado?'lado':'reloj'):'');el.setAttribute('aria-hidden','true');
     const enLado=clave==='navidad-arbol'&&host===lado,marca=clave+(enLado?':video':'');
+    if(enLado)el.style.setProperty('--sg-poster',`url('${new URL('assets/navidad/arbol-verano.jpg?v=20261222-s18',SG_BASE).pathname}')`);else el.style.removeProperty('--sg-poster');
     if(el.dataset.tipo!==marca){el.dataset.tipo=marca;el.innerHTML=tipo==='anonuevo'?FUEGOS:est==='nieve'?nieve():est==='guirnalda'?guirnalda():enLado?VIDEO():arbol()}
     if(clave==='navidad-guirnalda')hero.classList.add('sg-con-guirnalda');
   }
