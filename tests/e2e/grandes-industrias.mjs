@@ -7,9 +7,9 @@ await page.evaluate(()=>document.querySelector('[data-go="grandesind"]')?.click(
 ok('La vista Grandes Industrias se monta',await page.evaluate(()=>!!document.querySelector('#grandesind #giBody')));
 await page.evaluate(()=>{window.__blobs=[];const o=URL.createObjectURL;URL.createObjectURL=(b)=>{window.__blobs.push(b);return o(b);};});
 await page.click('#giAdd');await page.waitForTimeout(600);
-ok('Abre el formulario de cubo',await page.evaluate(()=>!!document.querySelector('#giForm [name="gr_g45"]')));
+ok('Abre el formulario de cubo',await page.evaluate(()=>!!document.querySelector('#giForm [name="gr_g4_5"]')));
 await page.evaluate(()=>{const f=document.querySelector('#giForm');const set=(n,v)=>{const el=f.querySelector(`[name="${n}"]`);if(el){el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));}};
-  set('hora','11:15');set('linea','2');set('humedadPepa','3,2');set('gr_g45','140');set('gr_g56','95');set('gr_g34','40');set('gr_g67','20');set('df_rancidez','0,4');set('df_danoInsecto','0,2');set('materiaExtrana','1');
+  set('hora','11:15');set('linea','2');set('humedadPepa','3,2');set('gr_g4_5','140');set('gr_g5_6','95');set('gr_g2_335','40');set('gr_g6_7','20');set('df_rancidez','0,4');set('df_danoInsecto','0,2');set('materiaExtrana','1');
   f.querySelectorAll('[data-tg]').forEach(b=>{if(b.dataset.tg==='tostado:medio'||b.dataset.tg==='org_olor:c'||b.dataset.tg==='org_color:c'||b.dataset.tg==='org_sabor:nc'||b.dataset.tg==='condicion:Aprobado')b.click();});
   f.querySelector('#giOk').click();});
 await page.waitForTimeout(1200);

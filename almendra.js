@@ -2,7 +2,7 @@
 // Registros: RG-CL-026 (proceso / producto terminado) y RG-CL-105 (impurezas del proceso).
 // Mismo camino que Cereza congelada: en vivo, offline, dictado, foto, imagen a WhatsApp.
 // La versión del formato se estampa en cada registro (control documental BRC v9).
-import { vozNumeros } from './voz.js?v=20261221-3';
+import { vozNumeros } from './voz.js?v=20261222-2';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (v) => { if (v === null || v === undefined || String(v).trim() === '') return null; const n = Number(String(v).replace('%', '').replace(',', '.').trim()); return Number.isFinite(n) ? n : null; };
@@ -171,8 +171,21 @@ export function mountAlmendra(host, api) {
   async function pull() { try { const rows = await api.pull(); const byId = new Map(events.map((e) => [e.id, e])); for (const r of rows) { const cur = byId.get(r.id); if (!cur || !cur._local) byId.set(r.id, r); } events = [...byId.values()]; await lput(rows.filter((r) => !r._local)); render(); } catch (e) { console.warn('almendra pull', e); } }
 
   host.innerHTML = `<div class="nx cg cg-flow">
-    <div class="pp-head"><div class="pp-title"><p class="pp-crumb">Procesos</p><h1>Almendra sin cáscara <span class="nx-live" id="almLive"><i></i>En vivo</span></h1>
-      <p class="pp-sub">Producto terminado (${ALM_VER.pt.cod}) e impurezas (${ALM_VER.imp.cod}). Lo que guardas se ve al instante en todos los equipos.</p></div></div>
+    <header class="qhp qhp-alm">
+      <div class="qhp-photo" style="--img:url('assets/almendra/portada.jpg?v=20261222-2')"></div>
+      <div class="qhp-side" style="--img2:url('assets/almendra/planta.jpg?v=20261222-2')"></div>
+      <div class="qhp-glow"></div><div class="qhp-grain"></div><div class="qhp-scrim"></div>
+      <div class="qhp-top">
+        <div class="qhp-brand"><span class="qhp-mark">ACC</span><span class="qhp-brandtxt">Global&nbsp;Food</span></div>
+        <span class="nx-live qhp-live" id="almLive"><i></i>En vivo</span>
+      </div>
+      <div class="qhp-body">
+        <p class="qhp-eyebrow">Procesos · Grandes Industrias</p>
+        <h1 class="qhp-title">Almendra sin cáscara</h1>
+        <div class="qhp-meta"><span>${ALM_VER.pt.cod} · ${ALM_VER.imp.cod}</span><span>Norma USDA + Nestlé</span><span>Muestra 500 g</span></div>
+      </div>
+      <span class="qhp-sidetag">Área de almendras</span>
+    </header>
     <div id="almBody"></div>
     <input type="file" accept="image/*" capture="environment" id="almCam" hidden><input type="file" accept="image/*" id="almGal" hidden>
     <dialog class="nx-dialog" id="almDialog"><form method="dialog" id="almForm"></form></dialog>
