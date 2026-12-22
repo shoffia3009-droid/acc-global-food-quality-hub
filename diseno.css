@@ -523,7 +523,7 @@ html body #hoyResumen:empty::after,html body #hoyResumen[hidden]+.ds-vacio{displ
 #vuPlan input.vu-need{outline:2px solid #c8102e}
 .life-table .vu-accion{color:#c8102e!important;font-weight:600}
 .life-table [data-vu-cierre]{margin-top:6px;padding:0;border:0;background:none;color:#c8102e;font-weight:600;cursor:pointer;text-decoration:underline}
-.vu-dlg{border:0;border-radius:16px;padding:0;max-width:min(560px,94vw);width:100%;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.vu-dlg{height:auto;min-height:0;max-height:90vh;border:0;border-radius:16px;padding:0;max-width:min(560px,94vw);width:100%;box-shadow:0 24px 60px rgba(0,0,0,.35)}
 .vu-dlg::backdrop{background:rgba(10,10,12,.55)}
 .vu-dlg form{display:grid;gap:12px;padding:22px}
 .vu-dlg h3{margin:0}.vu-dlg label[hidden]{display:none!important}.vu-dlg label{display:grid;gap:6px;font-weight:600}
