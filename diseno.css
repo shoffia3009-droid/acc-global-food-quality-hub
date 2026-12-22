@@ -428,6 +428,6 @@ html body #hoyResumen:empty::after,html body #hoyResumen[hidden]+.ds-vacio{displ
   background-size:cover!important;background-position:center!important}
 @media(min-width:901px){
   #loginView.approved-login{
-    background-image:url('assets/signum-ruta.svg'),linear-gradient(90deg,rgba(8,8,10,.92) 0%,rgba(8,8,10,.62) 55%,rgba(8,8,10,.38) 100%),url('assets/congelado/cereza-congelada.jpg')!important;
+    background-image:url('assets/signum-ruta.png'),linear-gradient(90deg,rgba(8,8,10,.92) 0%,rgba(8,8,10,.62) 55%,rgba(8,8,10,.38) 100%),url('assets/congelado/cereza-congelada.jpg')!important;
     background-size:100% auto,cover,cover!important;background-position:center bottom,center,center!important;background-repeat:no-repeat!important}
 }
