@@ -667,3 +667,9 @@ html body #home #hoyResumen li button{min-height:32px!important;padding:0 6px!im
 #appView#appView#appView #home.qp3 .q3-today .q3-wx-main span{font-size:13px!important;color:#4B4F56!important;font-weight:500!important}
 @media (max-width:1400px){#appView#appView#appView #home.qp3 .q3-today .q3-wx-meta>div:nth-child(n+4){display:none!important}}
 @media (max-width:899px){#appView#appView#appView #home.qp3 .q3-today .q3-wx-meta{flex-wrap:wrap!important;gap:14px 22px!important}#appView#appView#appView #home.qp3 .q3-today .q3-wx-meta>div:nth-child(n+4){display:flex!important}}
+#appView#appView#appView #home.qp3 .q4-copy #qp3Title,#appView#appView#appView #home.qp3 .q4-copy #qp3Title span{font-family:"Signum Serif",Georgia,"Times New Roman",serif!important;font-weight:700!important;font-variation-settings:normal!important;font-stretch:normal!important}
+html body:has(#home.active-view),html body:has(#home.active-view) #appView,html body:has(#home.active-view) .workspace,html body:has(#home.active-view) main{background:#F6F4F0!important}
+#appView#appView#appView #home.qp3 .q3-today .q3-wx-meta :is(dt,dd){white-space:nowrap!important}
+@media (min-width:900px){#appView#appView#appView #home.qp3 .q3-today .q3-wx-meta>div:nth-child(n+4){display:none!important}}
+#appView#appView#appView #home .q5-go .q5-tile{background:linear-gradient(90deg,#fff 46%,rgba(255,255,255,.7) 58%,rgba(255,255,255,0) 78%),var(--q5-img) right center/54% 100% no-repeat,#fff!important}
+#appView#appView#appView #home .q5-go .q5-tile small{max-width:50%!important}
