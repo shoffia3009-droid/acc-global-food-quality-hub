@@ -330,18 +330,13 @@ function saludoBienvenida(u){
   nombre=nombre?nombre.charAt(0).toUpperCase()+nombre.slice(1):'';
   const tip=SALUDO_TIPS[Math.floor(Math.random()*SALUDO_TIPS.length)];
   const texto=`${saludo}${nombre?', '+nombre:''}. Que tengas un buen día y un buen proceso.`;
-  const muted=()=>{try{return localStorage.getItem('acsaSaludoVoz')==='off'}catch{return false}};
   const el=document.createElement('div');el.className='saludo-toast';el.setAttribute('role','status');
-  el.innerHTML=`<button class="saludo-x" type="button" aria-label="Cerrar">✕</button><div class="saludo-h">${esc(texto)}</div><div class="saludo-tip"><b>Recuerda:</b> ${esc(tip.charAt(0).toUpperCase()+tip.slice(1))}</div><button class="saludo-voz" type="button">${muted()?'🔇 Voz':'🔊 Voz'}</button>`;
+  el.innerHTML=`<button class="saludo-x" type="button" aria-label="Cerrar">✕</button><div class="saludo-h">${esc(texto)}</div><div class="saludo-tip"><b>Recuerda:</b> ${esc(tip.charAt(0).toUpperCase()+tip.slice(1))}</div>`;
   document.body.appendChild(el);
   requestAnimationFrame(()=>el.classList.add('show'));
   const quitar=()=>{el.classList.remove('show');setTimeout(()=>el.remove(),400)};
   const auto=setTimeout(quitar,12000);
-  const hablar=()=>{if(muted())return;try{const sp=window.speechSynthesis;if(!sp)return;sp.cancel();const utt=new SpeechSynthesisUtterance(`${texto} Recuerda: ${tip}`);utt.lang='es-CL';utt.rate=1;const vs=sp.getVoices()||[];const es=vs.find(v=>/es([-_])?(CL|419|MX|US|ES)/i.test(v.lang))||vs.find(v=>/^es/i.test(v.lang));if(es)utt.voice=es;sp.speak(utt)}catch{}};
-  el.querySelector('.saludo-x').onclick=()=>{clearTimeout(auto);try{window.speechSynthesis.cancel()}catch{}quitar()};
-  el.querySelector('.saludo-voz').onclick=()=>{const off=muted();try{localStorage.setItem('acsaSaludoVoz',off?'on':'off')}catch{}el.querySelector('.saludo-voz').textContent=off?'🔊 Voz':'🔇 Voz';if(off)hablar();else try{window.speechSynthesis.cancel()}catch{}};
-  // Las voces pueden cargar con retraso en el primer ingreso.
-  if(window.speechSynthesis&&!window.speechSynthesis.getVoices().length){window.speechSynthesis.onvoiceschanged=()=>{window.speechSynthesis.onvoiceschanged=null;hablar()}}else{hablar()}
+  el.querySelector('.saludo-x').onclick=()=>{clearTimeout(auto);quitar()};
  }catch(e){console.warn('Saludo',e)}
 }
 
