@@ -422,7 +422,7 @@ html body #hoyResumen:empty::after,html body #hoyResumen[hidden]+.ds-vacio{displ
 #home .q4-copy .q3-kicker,#home .q4-copy #qp3Title,#home .q4-copy .q4-phrase{display:none!important}
 /* Signum — ingreso: imagen elegida por Cristina (camión, avión, barco, fruta, rojo y negro) */
 #loginView.approved-login{background-color:#0b0b0d!important;
-  background-image:url('assets/signum-ingreso.jpg?v=20261223b')!important;
+  background-image:url('assets/signum-ingreso.jpg?v=20261223c')!important;
   background-size:cover!important;background-position:center center!important;background-repeat:no-repeat!important}
 @media(max-width:900px){#loginView.approved-login{background-position:28% center!important}}
 
