@@ -128,7 +128,7 @@ export function cgMpEval(d) {
   for (const [g, l, lim] of CG_SUMAS) if (sum[g] > lim) motivos.push(`${l}: ${fmt(sum[g])}% (máx ${lim}%)`);
   for (const [k, l, lim] of CG_MP_OTROS) { const v = cgNum(d[k]); if (v !== null && v > lim) motivos.push(`${l} ${fmt(v)}% (máx ${lim}%)`); }
   const brix = cgNum(d.brix), gerencia = brix !== null && brix >= 16;
-  if (gerencia) alertas.push(`Brix ${fmt(brix)}° sobre la especificación (< 16°): lo aprueba o rechaza Gerencia`);
+  if (gerencia) alertas.push(`Brix ${fmt(brix)}° sobre la especificación (< 16°): lo aprueba o rechaza Calidad`);
   const hum = cgNum(d.humedad); if (hum !== null && (hum < 80 || hum > 85)) alertas.push(`Humedad ${fmt(hum)}% (especificación 80–85%)`);
   return { ok: motivos.length === 0, motivos, alertas, sum, gerencia };
 }
@@ -294,7 +294,7 @@ export function cgDiaCardSvg(p, { foto = null, logo = null, font = null, recs = 
   const nMal = ptMal.length + tinMal.length + caroMal.length, hay = p.pt.length + p.tinas.length + p.carozos.length + (p.desc || []).length + (p.despal || []).length + recs.length;
   const k = cgCardKit({ foto, logo, font, kicker: 'CONTROL DE PROCESO', t1: 'RESUMEN', t2: 'DEL DÍA', sub: [dmy(h.fecha), h.cliente, h.loteCliente ? 'lote ' + h.loteCliente : ''].filter(Boolean).map(esc).join('  ·  '), sello: { ok: hay ? !nMal : null, n: nMal } });
   if (hay) k.banda(nMal ? [ptMal.length ? `${ptMal.length} PT` : '', tinMal.length ? `${tinMal.length} TINA(S)` : '', caroMal.length ? `${caroMal.length} DESCAROZADORA(S)` : ''].filter(Boolean).join(' · ') + ' FUERA DE NORMA' : 'TODO EL DÍA DENTRO DE NORMA', nMal > 0);
-  if (recs.length) { k.sec('RECEPCIONES', `${recs.length} camión(es)`); k.tabla(['HORA', 'PRODUCTOR', '°BRIX', 'GERENCIA'], recs.map((r) => { const R = recResumen(r); return [hhmm(r.hora), esc(r.productor || '—'), [R.brix === null ? '—' : fmt(R.brix), R.gerencia], r.decision ? (r.decision.decision === 'aprobado' ? 'Aprobada' : 'Rechazada') : R.gerencia ? ['Pendiente', true] : '—']; }), { anchos: [150, 420, 170, 232] }); }
+  if (recs.length) { k.sec('RECEPCIONES', `${recs.length} camión(es)`); k.tabla(['HORA', 'PRODUCTOR', '°BRIX', 'CALIDAD'], recs.map((r) => { const R = recResumen(r); return [hhmm(r.hora), esc(r.productor || '—'), [R.brix === null ? '—' : fmt(R.brix), R.gerencia], r.decision ? (r.decision.decision === 'aprobado' ? 'Aprobada' : 'Rechazada') : R.gerencia ? ['Pendiente', true] : '—']; }), { anchos: [150, 420, 170, 232] }); }
   k.sec('TINAS', `${p.tinas.length} mediciones`);
   if (p.tinas.length) k.tabla(['TINA', 'QUÍMICO', 'CONCENTRACIÓN', 'PH', 'HORA', 'ESTADO'], tf.map((f) => f.fila), { anchos: [170, 190, 220, 120, 120, 152] }); else k.vacio('Sin mediciones de tinas este día.');
   // 15-12-2026: el resumen del día va en promedios (pedido de Cristina); el detalle hora a hora queda en cada imagen del proceso.
@@ -510,7 +510,7 @@ export const REC_DEF = [['pitting', 'Pitting'], ['partida', 'Partida'], ['insect
 export const REC_INFO = ['fecha', 'hora', 'productor', 'camion', 'guia', 'kilos', 'variedad', 'tipo', 'brix', 'obs'];
 export const REC_KEYS = [...REC_INFO, ...REC_CAL.map(([k]) => k), ...REC_PED.map(([k]) => k), ...REC_COLOR.map(([k]) => k), ...REC_DEF.map(([k]) => k)];
 
-/** Recepciones vivas (sin reemplazadas ni anuladas), la más nueva primero, con su decisión de Gerencia. */
+/** Recepciones vivas (sin reemplazadas ni anuladas), la más nueva primero, con su decisión de Calidad. */
 export function recState(events) {
   const ev = events.filter((e) => e.proceso === REC_PROC);
   const dead = new Set(ev.map((e) => e.reemplaza).filter(Boolean));
@@ -569,10 +569,10 @@ export function recCardSvg(r, { foto = null, logo = null, font = null } = {}) {
   y = HH;
   parts.push(`<rect x="0" y="${y}" width="${W}" height="12" fill="${O}"/>`); y += 12;
 
-  /* 2 · Aviso de Gerencia (Brix 16 o más) */
+  /* 2 · Aviso de Calidad (Brix 16 o más) */
   if (R.gerencia) {
     const d = r.decision, ok = d?.decision === 'aprobado';
-    parts.push(`<rect x="0" y="${y}" width="${W}" height="110" fill="${d ? (ok ? '#1f9d55' : '#b3121c') : '#b3121c'}"/>${T(W / 2, y + 70, d ? `${ok ? '✔ APROBADO' : '✘ RECHAZADO'} POR GERENCIA${d.autoriza ? ' · ' + x(d.autoriza).toUpperCase() : ''}` : `BRIX ${f1(brx)}° · DECIDE GERENCIA`, 40, { fam: HF, w: 400, fill: '#fff', anchor: 'middle', ls: 2 })}`);
+    parts.push(`<rect x="0" y="${y}" width="${W}" height="110" fill="${d ? (ok ? '#1f9d55' : '#b3121c') : '#b3121c'}"/>${T(W / 2, y + 70, d ? `${ok ? '✔ APROBADO' : '✘ RECHAZADO'} POR CALIDAD${d.autoriza ? ' · ' + x(d.autoriza).toUpperCase() : ''}` : `BRIX ${f1(brx)}° · DECIDE CALIDAD`, 40, { fam: HF, w: 400, fill: '#fff', anchor: 'middle', ls: 2 })}`);
     y += 110;
   }
 
@@ -954,9 +954,9 @@ export function mountCongelado(host, api) {
     });
   }
   function openDecision(p, mpId) {
-    openDialog(`<h3>Decisión de Gerencia</h3><p class="nx-muted">Brix sobre la especificación (&lt; 16°). Registra lo que decidió Gerencia.</p>
+    openDialog(`<h3>Decisión de Calidad</h3><p class="nx-muted">Brix sobre la especificación (&lt; 16°). Registra lo que decidió Calidad.</p>
       <div class="cg-dec"><label><input type="radio" name="decision" value="aprobado" required> <b>Aprobado</b> · se procesa</label><label><input type="radio" name="decision" value="rechazado"> <b>Rechazado</b> · se devuelve o separa</label></div>
-      <div class="nx-dgrid">${inp('autoriza', 'Quién autorizó (Gerencia)', '', 'required')}${inp('hora', 'Hora', nowHM(), 'type="time" required')}</div>${inp('motivo', 'Comentario', '', 'maxlength="300"')}`, async (fd) => {
+      <div class="nx-dgrid"><label class="nx-f"><span>Quién autorizó (Calidad)</span><input name="autoriza" list="cgAprobadores" required autocomplete="off"><datalist id="cgAprobadores"><option value="Geraldine Zamorano"></option><option value="Cristina Parraguez"></option></datalist></label>${inp('hora', 'Hora', nowHM(), 'type="time" required')}</div>${inp('motivo', 'Comentario', '', 'maxlength="300"')}`, async (fd) => {
       const d = pick(fd, ['decision', 'autoriza', 'hora', 'motivo']);
       if (!d.decision) throw new Error('Marca Aprobado o Rechazado.');
       await push('decision', p.proceso, { ...d, mpId });
@@ -1060,7 +1060,7 @@ export function mountCongelado(host, api) {
     const byDay = list.reduce((m, x) => ((m[x.fecha || '—'] ||= []).push(x), m), {});
     const side = Object.entries(byDay).slice(0, 30).map(([d, xs]) => `<div class="nx-plh">${esc(dmy(d))} <span>${xs.length}</span></div>${xs.map((x) => { const S = recResumen(x); return `<button type="button" class="nx-proc ${x.id === r.id ? 'on' : ''}" data-rec="${esc(x.id)}"><b>${esc(x.productor || '—')}</b><span>${esc(hhmm(x.hora) || '')}${x.camion ? ' · Camión ' + esc(x.camion) : ''}${S.brix !== null ? ' · ' + fmt(S.brix) + '°Bx' : ''}</span><em class="${S.gerencia && !x.decision ? 'bad' : ''}">${S.top ? 'Cal. ' + esc(S.top[1]) : ''}${S.conDef[0] ? ' · ' + esc(S.conDef[0][1]) + ' ' + fmt(S.conDef[0][2]) + '%' : ''}</em></button>`; }).join('')}`).join('');
     const max = Math.max(...R.cal.map((c) => c[2]), 1), dmax = Math.max(...R.conDef.map((d) => d[2]), 1);
-    const ger = R.gerencia ? `<div class="cg-ger">${r.decision ? `<b>${r.decision.decision === 'aprobado' ? '✔ Aprobado' : '✘ Rechazado'} por Gerencia</b><span>${esc(r.decision.autoriza || '')}${r.decision.motivo ? ' · ' + esc(r.decision.motivo) : ''}</span>` : `<b>Brix ${fmt(R.brix)}° (16° o más): decide Gerencia</b>${w ? `<button type="button" class="nx-btn" data-recger="${esc(r.id)}">Registrar decisión</button>` : ''}`}</div>` : '';
+    const ger = R.gerencia ? `<div class="cg-ger">${r.decision ? `<b>${r.decision.decision === 'aprobado' ? '✔ Aprobado' : '✘ Rechazado'} por Calidad</b><span>${esc(r.decision.autoriza || '')}${r.decision.motivo ? ' · ' + esc(r.decision.motivo) : ''}</span>` : `<b>Brix ${fmt(R.brix)}° (16° o más): decide Calidad</b>${w ? `<button type="button" class="nx-btn" data-recger="${esc(r.id)}">Registrar decisión</button>` : ''}`}</div>` : '';
     return `<div class="nx-layout"><aside class="nx-procs">${side}</aside><div>
       <section class="nx-card cg-rhead"><div class="cg-rh1"><div><span class="cg-kick">Recepción de cereza</span><h2>${esc(r.productor || '—')}</h2><p>${esc(dmy(r.fecha))}${r.hora ? ' · ' + esc(hhmm(r.hora)) : ''}${[['Camión', r.camion], ['Guía', r.guia], ['Variedad', r.variedad], ['Tipo', r.tipo]].filter(([, v]) => v).map(([l, v]) => ` · ${l} ${esc(v)}`).join('')}${r.kilos ? ` · ${fmt(cgNum(r.kilos), 0)} kg` : ''}</p></div>
         <div class="cg-brix"><small>°Brix</small><b>${R.brix === null ? '—' : fmt(R.brix)}</b></div></div>${ger}
@@ -1363,7 +1363,7 @@ export function mountCongelado(host, api) {
     const falta = Object.keys(CG_TINAS).filter((n) => !est[n] && CG_TINAS[n].quim !== 'ninguno');
     const ger = r.find((x) => recResumen(x).gerencia && !x.decision);
     if (step === 'rec') {
-      if (ger) return { t: `Falta la decisión de Gerencia para ${ger.productor || 'una recepción'} (°Brix ${fmt(recResumen(ger).brix)}).`, bad: true, btn: 'Registrar decisión', act: 'ger', id: ger.id };
+      if (ger) return { t: `Falta la decisión de Calidad para ${ger.productor || 'una recepción'} (°Brix ${fmt(recResumen(ger).brix)}).`, bad: true, btn: 'Registrar decisión', act: 'ger', id: ger.id };
       return r.length ? { t: r.length === 1 ? 'Hay 1 camión registrado hoy. Si llega otro, regístralo.' : `Hay ${r.length} camiones registrados hoy. Si llega otro, regístralo.`, btn: 'Registrar recepción', act: 'add' } : { t: 'Registra el primer camión del día. Puedes dictarlo.', btn: 'Registrar recepción', act: 'add' };
     }
     if (step === 'desc') {
@@ -1464,7 +1464,7 @@ export function mountCongelado(host, api) {
   function recLista(p) {
     const rows = [...recsDia(p)].reverse();
     if (!rows.length) return '<p class="cg-vacio">Aún no hay camiones registrados este día.</p>';
-    return `<div class="cg-tiempo">${rows.map((r) => { const R = recResumen(r); const ger = R.gerencia && !r.decision; return hecho(hhmm(r.hora), esc(r.productor || 'Recepción'), r.decision ? (r.decision.decision === 'aprobado' ? 'Aprobada por Gerencia' : 'Rechazada por Gerencia') : ger ? 'Falta Gerencia' : '', ger || r.decision?.decision === 'rechazado', `°Brix ${R.brix === null ? '—' : fmt(R.brix)} · calibre ${R.top ? esc(R.top[1]) + ' mm' : '—'}${R.conDef[0] ? ' · ' + esc(R.conDef[0][1]) + ' ' + fmt(R.conDef[0][2]) + '%' : ''}`, `${shareBtn('rec', r.id)}${evBtn('rec', r.id)}${ger && W() ? `<button type="button" class="cg-act" data-ger2="${esc(r.id)}">Decisión</button>` : ''}${editBtns('rec', r.id)}`); }).join('')}</div>`;
+    return `<div class="cg-tiempo">${rows.map((r) => { const R = recResumen(r); const ger = R.gerencia && !r.decision; return hecho(hhmm(r.hora), esc(r.productor || 'Recepción'), r.decision ? (r.decision.decision === 'aprobado' ? 'Aprobada por Calidad' : 'Rechazada por Calidad') : ger ? 'Falta Calidad' : '', ger || r.decision?.decision === 'rechazado', `°Brix ${R.brix === null ? '—' : fmt(R.brix)} · calibre ${R.top ? esc(R.top[1]) + ' mm' : '—'}${R.conDef[0] ? ' · ' + esc(R.conDef[0][1]) + ' ' + fmt(R.conDef[0][2]) + '%' : ''}`, `${shareBtn('rec', r.id)}${evBtn('rec', r.id)}${ger && W() ? `<button type="button" class="cg-act" data-ger2="${esc(r.id)}">Decisión</button>` : ''}${editBtns('rec', r.id)}`); }).join('')}</div>`;
   }
   function tinasLista(p) {
     const rows = [...p.tinas].reverse();
@@ -1555,7 +1555,7 @@ export function mountCongelado(host, api) {
   function afterSave() {
     const e = lastPushed; lastPushed = null; if (!e) return;
     const p = dia();
-    if (e.kind === 'recepcion') { const R = recResumen(e.data); lastSaved = { kind: 'rec', id: e.id, label: `Recepción de ${e.data.productor || ''} guardada`, fuera: R.gerencia ? `Brix ${fmt(R.brix)}°: falta registrar la decisión de Gerencia.` : '' }; }
+    if (e.kind === 'recepcion') { const R = recResumen(e.data); lastSaved = { kind: 'rec', id: e.id, label: `Recepción de ${e.data.productor || ''} guardada`, fuera: R.gerencia ? `Brix ${fmt(R.brix)}°: falta registrar la decisión de Calidad.` : '' }; }
     else if (e.kind === 'tina') { const ev = cgTinaEval(e.data); lastSaved = { kind: 'tinas', id: p.proceso, label: `Tina ${e.data.tina} guardada`, fuera: ev.ok === false ? `Fuera de rango: ${ev.motivos.join(' · ')}` : '' }; }
     else if (e.kind === 'pt') { const f = cgPtEval(e.data); lastSaved = { kind: 'pt', id: e.id, label: `Análisis de las ${hhmm(e.data.hora)} guardado`, fuera: f.length ? `Fuera de límite: ${f.map(ptLabel).join(', ')}` : '' }; }
     else if (e.kind === 'carozo') lastSaved = { kind: 'caro', id: e.id, label: 'Revisión de carozo guardada' };
@@ -1713,8 +1713,8 @@ export function mountCongelado(host, api) {
   }
   function mpHtml(p) {
     return `${W() ? `<div class="cg-add"><button type="button" class="nx-btn nx-primary" id="cgAddMp">+ Recepción</button></div>` : ''}
-      ${p.mp.length ? p.mp.map((a) => { const ev = cgMpEval(a), dec = p.decisiones?.[a.id]; const final = !ev.ok ? false : ev.gerencia ? (dec ? dec.decision === 'aprobado' : null) : true; return `<section class="nx-card cg-mp"><div class="cg-mp-h"><div><b>${esc(a.productor || '—')}</b><span>${esc(hhmm(a.hora))}${a.guia ? ' · ' + esc(a.guia) : ''}${a.variedad ? ' · ' + esc(a.variedad) : ''}</span></div>${final === null ? '<span class="cg-b warn">Espera Gerencia</span>' : badge(final)}</div>
-        ${ev.gerencia && ev.ok ? `<div class="cg-ger">${dec ? `<b>${dec.decision === 'aprobado' ? '✔ Aprobado' : '✘ Rechazado'} por Gerencia</b><span>${esc(dec.autoriza || '')}${dec.motivo ? ' · ' + esc(dec.motivo) : ''} · ${esc(hhmm(dec.hora || ''))}</span>` : `<b>Brix ${fmt(cgNum(a.brix))}° sobre 16°: decide Gerencia</b><span>Mientras tanto, la fruta queda retenida.</span>${W() ? `<button type="button" class="nx-btn nx-primary" data-ger="${esc(a.id)}">Registrar decisión de Gerencia</button>` : ''}`}</div>` : ''}
+      ${p.mp.length ? p.mp.map((a) => { const ev = cgMpEval(a), dec = p.decisiones?.[a.id]; const final = !ev.ok ? false : ev.gerencia ? (dec ? dec.decision === 'aprobado' : null) : true; return `<section class="nx-card cg-mp"><div class="cg-mp-h"><div><b>${esc(a.productor || '—')}</b><span>${esc(hhmm(a.hora))}${a.guia ? ' · ' + esc(a.guia) : ''}${a.variedad ? ' · ' + esc(a.variedad) : ''}</span></div>${final === null ? '<span class="cg-b warn">Espera Calidad</span>' : badge(final)}</div>
+        ${ev.gerencia && ev.ok ? `<div class="cg-ger">${dec ? `<b>${dec.decision === 'aprobado' ? '✔ Aprobado' : '✘ Rechazado'} por Calidad</b><span>${esc(dec.autoriza || '')}${dec.motivo ? ' · ' + esc(dec.motivo) : ''} · ${esc(hhmm(dec.hora || ''))}</span>` : `<b>Brix ${fmt(cgNum(a.brix))}° sobre 16°: decide Calidad</b><span>Mientras tanto, la fruta queda retenida.</span>${W() ? `<button type="button" class="nx-btn nx-primary" data-ger="${esc(a.id)}">Registrar decisión de Calidad</button>` : ''}`}</div>` : ''}
         <div class="cg-sums">${CG_SUMAS.map(([g, l, lim]) => `<div class="${ev.sum[g] > lim ? 'bad' : ''}"><span>${l}</span><b>${fmt(ev.sum[g])}%</b><small>máx ${lim}%</small></div>`).join('')}<div><span>Brix</span><b>${fmt(cgNum(a.brix))}°</b><small>&lt; 16°</small></div><div><span>Descalibre</span><b>${fmt(cgNum(a.descalibre))}%</b><small>máx 20%</small></div></div>
         ${ev.motivos.length ? `<p class="cg-why bad">✘ ${esc(ev.motivos.join(' · '))}</p>` : ''}${ev.alertas.length ? `<p class="cg-why warn">⚠ ${esc(ev.alertas.join(' · '))}</p>` : ''}
         <p class="nx-muted">Registró ${esc(a.by || '—')}${a.editado ? ' · editado' : ''} ${acts('mp', a)}</p></section>`; }).join('') : '<section class="nx-card"><p class="nx-muted">Sin recepciones en este día. Se evalúan con la especificación DC-CL-001a.</p></section>'}`;
@@ -1772,7 +1772,7 @@ export function mountCongelado(host, api) {
     const n = (v) => { const x = cgNum(v); return x === null ? '' : x; };
     const F = (p) => dmy(p.head.fecha), donde = (t) => t === 'bins' ? 'Bins de bandejas' : /^\d+$/.test(String(t)) ? `Tina ${t}` : (t || '');
     const S = { resumen: [['Fecha', 'Cliente', 'Lote', 'Recepciones', 'Tinas', 'Refuerzos', 'Descaroz.', 'Despalill.', 'Prod. terminado', 'Fuera de norma']],
-      rec: [['Fecha', 'Hora', 'Cliente', 'Productor', '°Brix', 'Calibre mayor (mm)', 'Defecto principal', 'Defecto %', 'Gerencia', 'Decisión', 'Registró']],
+      rec: [['Fecha', 'Hora', 'Cliente', 'Productor', '°Brix', 'Calibre mayor (mm)', 'Defecto principal', 'Defecto %', 'Calidad', 'Decisión', 'Registró']],
       tinas: [['Fecha', 'Hora', 'Tina', 'Químico', 'Concentración', 'Unidad', 'pH', 'Estado', 'Registró']],
       ref: [['Fecha', 'Hora', 'Dónde', 'Cantidad', 'Químico', 'Registró']],
       desc: [['Fecha', 'Hora', 'Descarozadora', 'Con carozo %', 'Sin carozo %', 'Trozo %', 'Impurezas', 'Materia extraña', 'Estado', 'Registró']],
