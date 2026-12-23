@@ -13,7 +13,7 @@ import {personKey,reviewAuthors} from './review-identity.js';
 import {chileToday, lifeStatus} from './life-engine.js';
 import {mountPools} from './piscinas.js?v=20261222-s21';
 import {mountNsc} from './nsc-proceso.js?v=20261222-s21';
-import {mountCongelado} from './congelado.js?v=20261222-s21';
+import {mountCongelado} from './congelado.js?v=20261223-s22';
 import {mountAlmendra} from './almendra.js?v=20261222-s21';
 import {mountVidaUtil} from './vida-util.js?v=20261222-s21';
 import {VU_CIERRES,accionLote} from './vida-util-plan.js?v=20261222-s21';
