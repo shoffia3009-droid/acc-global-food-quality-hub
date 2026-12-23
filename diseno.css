@@ -719,3 +719,19 @@ html body:has(#home.active-view),html body:has(#home.active-view) #appView,html 
 #laboratorios .lb-td-btns{text-align:right}
 #laboratorios .lb-td-btns .secondary{padding:6px 12px;font-size:13.5px}
 @media (max-width:860px){#laboratorios .lb-bli{grid-template-columns:1fr}#laboratorios .lb-li-btns{justify-content:flex-start}}
+#laboratorios .lb-table td:first-child,#laboratorios .lb-table td:first-child small{white-space:nowrap}
+#laboratorios .lb-table .life-pill{white-space:nowrap}
+#laboratorios .lb-grid>*{min-width:0}
+@media (max-width:860px){
+ #laboratorios .lb-grid{display:block}
+ #laboratorios .lb-tree,#laboratorios .lb-main{width:auto!important;max-width:none!important;margin:0 0 16px}
+ #laboratorios .lb-table thead{display:none}
+ #laboratorios .lb-table,#laboratorios .lb-table tbody{display:block;width:100%}
+ #laboratorios .lb-table tr{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:14px 0;border-bottom:1px solid #E8E4DE}
+ #laboratorios .lb-table td{display:block;padding:0!important;border:0!important}
+ #laboratorios .lb-table td:nth-child(1){grid-column:1;grid-row:1}
+ #laboratorios .lb-table td:nth-child(5){grid-column:2;grid-row:1;text-align:right}
+ #laboratorios .lb-table td:nth-child(3){grid-column:1/-1}
+ #laboratorios .lb-table td:nth-child(2),#laboratorios .lb-table td:nth-child(4){grid-column:1/-1;color:#4B4F56;font-size:14px}
+ #laboratorios .lb-table td:nth-child(6){grid-column:1/-1;text-align:left;margin-top:6px}
+}
