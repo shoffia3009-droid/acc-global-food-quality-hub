@@ -1,9 +1,9 @@
 import {initReceptionAnalytics,refreshReceptionAnalytics,rg001Rows} from './reception-analytics-ui.js';
 import {initAlmondDashboard,refreshAlmondDashboard} from './almond-analytics.js?v=20261116-1';
 import {initReclamos,render as renderReclamos} from './reclamos-ui.js?v=20261110-3';
-import {buildInbox,allowedDecisions,needsReason,signDecision,POLICY as REVIEW_POLICY} from './review-inbox.js?v=20261223-s25';
+import {buildInbox,allowedDecisions,needsReason,signDecision,POLICY as REVIEW_POLICY} from './review-inbox.js?v=20261223-s26';
 let reviewTab='porFirmar';
-import {openRecordDetail,openWorkbookViewer,openEvidenceViewer,searchByLot,globalSearch,computeDashboard,roleInfo,ROLE_MATRIX,columnChart,mergeAnalyses,openBookViewer} from './quality-hub-views.js?v=20261223-s25';
+import {openRecordDetail,openWorkbookViewer,openEvidenceViewer,searchByLot,globalSearch,computeDashboard,roleInfo,ROLE_MATRIX,columnChart,mergeAnalyses,openBookViewer} from './quality-hub-views.js?v=20261223-s26';
 let receptionAnalysesCache=[];
 import {analysisId,parseRg001Sheet} from './reception-analytics.js';
 import {readXlsx,XLSX_LITE} from './xlsx-lite.js';
@@ -11,17 +11,17 @@ import {parseRg063Sheet,rg063Rows} from './almond-analytics.js?v=20261116-1';
 import {openDailyMail} from './daily-mail.js?v=20261116-1';
 import {personKey,reviewAuthors} from './review-identity.js';
 import {chileToday, lifeStatus} from './life-engine.js';
-import {mountPools} from './piscinas.js?v=20261223-s25';
-import {mountNsc} from './nsc-proceso.js?v=20261223-s25';
-import {mountCongelado} from './congelado.js?v=20261223-s25';
-import {mountAlmendra} from './almendra.js?v=20261223-s25';
-import {mountVidaUtil} from './vida-util.js?v=20261223-s25';
-import {mountLaboratorios,labDeCorreo} from './laboratorios.js?v=20261223-s25';
-import {VU_CIERRES,accionLote} from './vida-util-plan.js?v=20261223-s25';
-import {mountGrandesIndustrias} from './grandes-industrias.js?v=20261223-s25';
-import {initVozGlobal} from './voz.js?v=20261223-s25';
-import {compartirWhatsApp} from './compartir.js?v=20261223-s25';
-import {turnoHtml,bindTurno} from './turno.js?v=20261223-s25';
+import {mountPools} from './piscinas.js?v=20261223-s26';
+import {mountNsc} from './nsc-proceso.js?v=20261223-s26';
+import {mountCongelado} from './congelado.js?v=20261223-s26';
+import {mountAlmendra} from './almendra.js?v=20261223-s26';
+import {mountVidaUtil} from './vida-util.js?v=20261223-s26';
+import {mountLaboratorios,labDeCorreo} from './laboratorios.js?v=20261223-s26';
+import {VU_CIERRES,accionLote} from './vida-util-plan.js?v=20261223-s26';
+import {mountGrandesIndustrias} from './grandes-industrias.js?v=20261223-s26';
+import {initVozGlobal} from './voz.js?v=20261223-s26';
+import {compartirWhatsApp} from './compartir.js?v=20261223-s26';
+import {turnoHtml,bindTurno} from './turno.js?v=20261223-s26';
 import {resolveAqlInspection, decideAqlInspection, resolveAqlForLetter, recommendInspectionSwitch} from './aql-engine.js';
 import {enqueue, pending, acknowledge, removeJobs} from './sync-store.js';
 import {buildExpertAnswer} from './ai-expert.js';
@@ -305,6 +305,46 @@ function showClientApp(u,cliente){
 }
 $('#clienteLogoutBtn')?.addEventListener('click',()=>{clientMode=false;return signOutWithReason('client selected Log out')});
 $('#clienteAccountBtn')?.addEventListener('click',()=>void openAccountDialog());
+// 23-12-2026 · Saludo de bienvenida con recordatorio de buenas prácticas (voz del navegador, sin costo de IA).
+const SALUDO_TIPS=[
+ 'rellena tus registros apenas terminas cada control, no al final del día.',
+ 'lávate y sanitiza las manos antes de manipular producto.',
+ 'usa cofia, mascarilla y pechera limpia en la línea.',
+ 'sin joyas ni celular en la zona de proceso.',
+ 'revisa que los equipos estén calibrados antes de empezar.',
+ 'rotula cada muestra con lote, hora y producto.',
+ 'si algo sale fuera de norma, regístralo y avisa de inmediato.',
+ 'mantén tu puesto limpio y ordenado durante el turno.',
+ 'verifica temperatura y fechas antes de despachar.',
+ 'reporta cualquier cuerpo extraño o riesgo al toque.'
+];
+let saludoHecho=false;
+function saludoBienvenida(u){
+ if(saludoHecho)return;saludoHecho=true;
+ try{
+  if(!document.getElementById('saludoCss')){const s=document.createElement('style');s.id='saludoCss';s.textContent='.saludo-toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);z-index:9999;max-width:min(92vw,520px);background:#1A1A1A;color:#fff;border-radius:16px;padding:16px 44px 16px 18px;box-shadow:0 12px 40px rgba(0,0,0,.35);border-left:6px solid #F26522;opacity:0;transition:opacity .35s,transform .35s}.saludo-toast.show{opacity:1;transform:translate(-50%,0)}.saludo-h{font-weight:700;font-size:16px;margin-bottom:6px}.saludo-tip{font-size:14px;color:#e8e8e8;line-height:1.35}.saludo-tip b{color:#F26522}.saludo-x{position:absolute;top:8px;right:10px;background:none;border:none;color:#bbb;font-size:16px;cursor:pointer;line-height:1}.saludo-voz{margin-top:10px;background:#2a2a2a;border:1px solid #444;color:#fff;border-radius:999px;padding:4px 12px;font-size:13px;cursor:pointer}';document.head.appendChild(s);}
+  const h=new Date().getHours();
+  const saludo=h<12?'Buenos días':h<20?'Buenas tardes':'Buenas noches';
+  let nombre=String(u?.displayName||'').trim().split(/\s+/)[0]||'';
+  if(!nombre&&isAreaUser(u?.email))nombre=String(u.email).split('@')[0];
+  nombre=nombre?nombre.charAt(0).toUpperCase()+nombre.slice(1):'';
+  const tip=SALUDO_TIPS[Math.floor(Math.random()*SALUDO_TIPS.length)];
+  const texto=`${saludo}${nombre?', '+nombre:''}. Que tengas un buen día y un buen proceso.`;
+  const muted=()=>{try{return localStorage.getItem('acsaSaludoVoz')==='off'}catch{return false}};
+  const el=document.createElement('div');el.className='saludo-toast';el.setAttribute('role','status');
+  el.innerHTML=`<button class="saludo-x" type="button" aria-label="Cerrar">✕</button><div class="saludo-h">${esc(texto)}</div><div class="saludo-tip"><b>Recuerda:</b> ${esc(tip.charAt(0).toUpperCase()+tip.slice(1))}</div><button class="saludo-voz" type="button">${muted()?'🔇 Voz':'🔊 Voz'}</button>`;
+  document.body.appendChild(el);
+  requestAnimationFrame(()=>el.classList.add('show'));
+  const quitar=()=>{el.classList.remove('show');setTimeout(()=>el.remove(),400)};
+  const auto=setTimeout(quitar,12000);
+  const hablar=()=>{if(muted())return;try{const sp=window.speechSynthesis;if(!sp)return;sp.cancel();const utt=new SpeechSynthesisUtterance(`${texto} Recuerda: ${tip}`);utt.lang='es-CL';utt.rate=1;const vs=sp.getVoices()||[];const es=vs.find(v=>/es([-_])?(CL|419|MX|US|ES)/i.test(v.lang))||vs.find(v=>/^es/i.test(v.lang));if(es)utt.voice=es;sp.speak(utt)}catch{}};
+  el.querySelector('.saludo-x').onclick=()=>{clearTimeout(auto);try{window.speechSynthesis.cancel()}catch{}quitar()};
+  el.querySelector('.saludo-voz').onclick=()=>{const off=muted();try{localStorage.setItem('acsaSaludoVoz',off?'on':'off')}catch{}el.querySelector('.saludo-voz').textContent=off?'🔊 Voz':'🔇 Voz';if(off)hablar();else try{window.speechSynthesis.cancel()}catch{}};
+  // Las voces pueden cargar con retraso en el primer ingreso.
+  if(window.speechSynthesis&&!window.speechSynthesis.getVoices().length){window.speechSynthesis.onvoiceschanged=()=>{window.speechSynthesis.onvoiceschanged=null;hablar()}}else{hablar()}
+ }catch(e){console.warn('Saludo',e)}
+}
+
 async function showApp(u){
  {const cliente=await clientAccess(u);if(cliente)return showClientApp(u,cliente);$('#clienteView')?.classList.add('hidden')}
  currentUser=u;$('#pendingView').classList.add('hidden');$('#loginView').classList.add('hidden');$('#appView').classList.remove('hidden');loginDiagnostic('ACCESS GRANTED',{email:u?.email||'unknown',role:currentRole||'none',enteredApplication:true});
@@ -312,6 +352,7 @@ async function showApp(u){
  syncDailyMailAccess(u);
  $('#userEmail').textContent=u?.email||'';
  try{updateHeaderInfo()}catch(error){console.error('Cabecera',error)}
+ try{saludoBienvenida(u)}catch(error){console.error('Saludo de bienvenida',error)}
  try{setFirebaseState('● Aplicación abierta','ok')}catch(error){console.error('Preparación visual de la aplicación',error)}
  // 14-12-2026: la portada se llena al entrar, sin esperar el correo ni la sincronización (antes quedaba «Hola» vacío).
  try{void renderHoy(false);clearInterval(hoyTimer);hoyTimer=setInterval(()=>{if($('#home')?.classList.contains('active-view'))void renderHoy(true)},60000)}catch(error){console.error('Portada',error)}
