@@ -708,3 +708,14 @@ html body:has(#home.active-view),html body:has(#home.active-view) #appView,html 
 .lb-form-grid .lb-wide{grid-column:1/-1}
 .lb-check{display:flex!important;align-items:center;gap:8px;font-weight:600}
 @media (max-width:860px){#laboratorios .lb-grid{grid-template-columns:1fr}#laboratorios .lb-tree{position:static}.lb-form-grid{grid-template-columns:1fr}#laboratorios .vu-li{grid-template-columns:1fr}}
+#laboratorios .lb-bpanel{border-left:4px solid #C8102E}
+#laboratorios .lb-bhead h2{margin:4px 0 2px;font-size:22px}
+#laboratorios .lb-bhead .muted{margin:0 0 12px;font-size:14px}
+#laboratorios .lb-bl{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#laboratorios .lb-bli{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 14px;border:1px solid #E8E4DE;border-radius:12px;background:#FBFAF8}
+#laboratorios .lb-bli b{display:block;font-size:15px}
+#laboratorios .lb-bli small{display:block;color:#6B6F76;font-size:13px;margin-top:2px}
+#laboratorios .lb-table td small{display:block;color:#6B6F76;font-size:12.5px;margin-top:3px}
+#laboratorios .lb-td-btns{text-align:right}
+#laboratorios .lb-td-btns .secondary{padding:6px 12px;font-size:13.5px}
+@media (max-width:860px){#laboratorios .lb-bli{grid-template-columns:1fr}#laboratorios .lb-li-btns{justify-content:flex-start}}
