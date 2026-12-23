@@ -3276,6 +3276,34 @@ $('#cliNewForm')?.addEventListener('submit',async e=>{
  }catch(err){say(err?.code==='auth/email-already-in-use'?'Ese usuario ya existe. Búscalo en la lista de arriba y asígnale «Cliente externo».':`No se pudo crear: ${authErrorMessage(err)}`)}
  finally{btn.disabled=false;if(alta)try{await deleteApp(alta)}catch{}}
 });
+// 23-12-2026 · Crear usuario de área SIN correo (p. ej. «congelado») para controles de planta.
+// Reusa el mismo patrón seguro que el usuario de cliente: se crea en una instancia aparte de Firebase
+// (no cierra la sesión de la Administradora), se captura el uid y se escribe el perfil ACTIVO con su rol.
+// Así identityOk() valida por uid (no hace falta verificar correo, que estos usuarios no tienen).
+$('#areaNewForm')?.addEventListener('submit',async e=>{
+ e.preventDefault();const f=e.target,m=$('#areaNewMsg'),say=(t,ok)=>{m.textContent=t;m.style.color=ok?'var(--ok)':'var(--bad)'};
+ if(currentRole!=='administrador')return say('Solo la Administración puede crear usuarios.');
+ const usuario=String(f.elements.usuario.value||'').trim(),email=toLoginEmail(usuario),nombre=String(f.elements.nombre.value||'').trim().slice(0,250),rol=f.elements.rol.value,pw=f.elements.pw.value;
+ if(!isAreaUser(email))return say('Escribe un usuario de área (sin @). Ej: congelado');
+ if(!['calidad','consulta'].includes(rol))return say('Elige un perfil válido.');
+ if(pw.length<6)return say('La contraseña debe tener al menos 6 caracteres.');
+ if(pw!==f.elements.pw2.value)return say('Las contraseñas no coinciden.');
+ const btn=f.querySelector('button[type=submit]');btn.disabled=true;say('Creando…',true);
+ let alta=null;
+ try{
+  alta=initializeApp(firebaseApp.options,'alta-area-'+Date.now());const altaAuth=initializeAuth(alta,{persistence:inMemoryPersistence});
+  let uid='';
+  try{const cred=await createUserWithEmailAndPassword(altaAuth,email,pw);try{if(nombre)await updateProfile(cred.user,{displayName:nombre})}catch{}uid=cred.user.uid}
+  catch(err){if(err?.code==='auth/email-already-in-use'){const cred=await signInWithEmailAndPassword(altaAuth,email,pw);uid=cred.user.uid}else throw err}
+  await signOut(altaAuth);
+  await setDoc(doc(db,'usuariosAutorizados',email),{email,uid,nombre:nombre||usuario,rol,activo:true,createdAt:serverTimestamp(),createdBy:currentUser.email});
+  try{await enqueueAudit('usuariosAutorizados',email,'autorización',{scope:'usuario de área',fromState:'nuevo',toState:`${rol}/activo`});void flushPending()}catch(err){console.warn('Auditoría',err)}
+  f.elements.pw.value='';f.elements.pw2.value='';
+  say(`Listo. Usuario «${usuario}» activo con perfil ${rol==='calidad'?'Control de Calidad':'Consulta'}. Ya puede entrar con su usuario y contraseña.`,true);
+  void renderPendingUsers();
+ }catch(err){const c=err?.code;say(c==='auth/wrong-password'||c==='auth/invalid-credential'?'Ese usuario ya existe con OTRA contraseña. Escribe la contraseña correcta para vincularlo.':`No se pudo crear: ${authErrorMessage(err)}`)}
+ finally{btn.disabled=false;if(alta)try{await deleteApp(alta)}catch{}}
+});
 // 23-10-2026 · Respaldo en plan Spark (sin Blaze): exportación completa por la Administradora.
 // Se restaura con scripts/restaurar-respaldo.mjs (solo crea documentos faltantes; nunca sobrescribe).
 const BACKUP_COLLECTIONS=['receptionAnalyses','receptionImports','qualityRecords','qualityAudit','qualityEvidence','qualityRequirements','vidaUtilLevantamientos','vidaUtilReportes','documentosGenerados','aqlInspections','piscinasEventos','usuariosAutorizados','systemCatalog','mailInbox','mailProcessing','systemStatus'];
