@@ -195,6 +195,12 @@ export function cgPtCardSvg(head = {}, a = {}, { foto = null, logo = null, font 
       parts.push(`<clipPath id="oxclip"><rect x="${ix}" y="${iy}" width="${iw}" height="${ih}" rx="18"/></clipPath><image href="${a.oxFoto}" x="${ix}" y="${iy}" width="${iw}" height="${ih}" preserveAspectRatio="xMidYMid slice" clip-path="url(#oxclip)"/><rect x="${ix}" y="${iy}" width="${iw}" height="${ih}" rx="18" fill="none" stroke="#fff" stroke-width="6"/>`); }
     y += bh + 18;
   }
+  if (malos.length && a.reproceso) {
+    const rp = a.reproceso === 'si', kg = cgNum(a.reprocesoKg), bh = 96;
+    parts.push(`<rect x="${P}" y="${y}" width="${W - 2 * P}" height="${bh}" rx="26" fill="${rp ? '#e3f3ea' : '#fdeede'}"/><rect x="${P}" y="${y}" width="14" height="${bh}" rx="7" fill="${rp ? GREEN : '#d98324'}"/>`);
+    parts.push(`${T(P + 44, y + 48, 'REPROCESO', 20, { fill: '#8a8a8a', ls: 2 })}${T(P + 44, y + 92, rp ? `SE REPROCESÓ${kg !== null ? ' · ' + f1(kg) + ' kg' : ''}` : 'NO SE REPROCESÓ', 36, { fam: HF, w: 400, fill: rp ? '#14633a' : '#8a5a12' })}`);
+    y += bh + 18;
+  }
   if (sin.length) {
     const rows = []; let line = [], lw = 0;
     for (const i of sin) { const w = i.l.length * 13 + 46; if (lw + w > W - 2 * P - 64) { rows.push(line); line = []; lw = 0; } line.push([i.l, w]); lw += w + 10; }
@@ -899,15 +905,25 @@ export function mountCongelado(host, api) {
       </div>
       <input type="file" accept="image/*" capture="environment" id="cgOxFile" hidden>
       <details class="cg-more" ${a.carozoRem || a.pediceloRem ? 'open' : ''}><summary>Remuestreo <small>(si se volvió a muestrear)</small></summary><div class="nx-dgrid">${num('carozoRem', 'Carozo · remuestreo', a.carozoRem, 'unid. · máx 3')}${num('pediceloRem', 'Pedicelo · remuestreo', a.pediceloRem, 'unid. · máx 5')}</div></details>
+      <div class="cg-ox"><span class="cg-ox-t">Reproceso (si quedó fuera de norma)</span>
+        <div class="cg-ox-tg" role="group" aria-label="Reproceso">
+          <button type="button" class="cg-ox-b ${a.reproceso === 'si' ? '' : 'on'}" data-rep="no">No se reprocesó</button>
+          <button type="button" class="cg-ox-b mal ${a.reproceso === 'si' ? 'on' : ''}" data-rep="si">Se reprocesó</button>
+        </div>
+        <input type="hidden" name="reproceso" value="${a.reproceso === 'si' ? 'si' : 'no'}">
+        <div class="cg-rep-cant" ${a.reproceso === 'si' ? '' : 'hidden'} style="margin-top:8px">${num('reprocesoKg', 'Cantidad reprocesada', a.reprocesoKg, 'kg')}</div>
+      </div>
       <p class="nx-muted">Calibre &lt; 20 mm se calcula solo (100 − calibre &gt; 20).</p>${motivoField(edit)}`, async (fd) => {
-      const d = pick(fd, ['hora', 'linea', 'brix', 'tcaja', ...CG_PT.map(([k]) => k), 'carozoRem', 'pediceloRem', 'oxidacion', 'oxFoto']);
-      for (const [k, v] of Object.entries(d)) if (k !== 'hora' && k !== 'oxidacion' && cgNum(v) === null) throw new Error(`Valor no numérico en ${k}.`);
+      const d = pick(fd, ['hora', 'linea', 'brix', 'tcaja', ...CG_PT.map(([k]) => k), 'carozoRem', 'pediceloRem', 'oxidacion', 'oxFoto', 'reproceso', 'reprocesoKg']);
+      for (const [k, v] of Object.entries(d)) if (k !== 'hora' && k !== 'oxidacion' && k !== 'reproceso' && cgNum(v) === null) throw new Error(`Valor no numérico en ${k}.`);
       if (oxThumb) d.oxFoto = oxThumb;
       const ev = await push('pt', p.proceso, { ...d, fecha: p.head.fecha }, needMotivo(fd, edit));
       if (oxFile && api.evidence && navigator.onLine) { try { await api.evidence(ev.id, { id: newId(), name: `oxidacion_${hhmm(d.hora || '')}.jpg`, type: oxFile.type || 'image/jpeg', blob: oxFile }); } catch { /* la foto va igual en la imagen; la evidencia completa se puede adjuntar después con 📎 Foto */ } }
     });
-    const setOx = (v) => { const h = q('[name="oxidacion"]'); if (h) h.value = v; const dlg = q('dialog[open]'); dlg && dlg.querySelectorAll('.cg-ox-b').forEach((b) => b.classList.toggle('on', b.dataset.ox === v)); };
-    (q('dialog[open]') || document).querySelectorAll('.cg-ox-b').forEach((b) => b.onclick = () => setOx(b.dataset.ox));
+    const setOx = (v) => { const h = q('[name="oxidacion"]'); if (h) h.value = v; const dlg = q('dialog[open]'); dlg && dlg.querySelectorAll('.cg-ox-b[data-ox]').forEach((b) => b.classList.toggle('on', b.dataset.ox === v)); };
+    (q('dialog[open]') || document).querySelectorAll('.cg-ox-b[data-ox]').forEach((b) => b.onclick = () => setOx(b.dataset.ox));
+    const setRep = (v) => { const h = q('[name="reproceso"]'); if (h) h.value = v; const dlg = q('dialog[open]'); dlg && dlg.querySelectorAll('.cg-ox-b[data-rep]').forEach((b) => b.classList.toggle('on', b.dataset.rep === v)); const c = q('.cg-rep-cant'); if (c) c.hidden = v !== 'si'; };
+    (q('dialog[open]') || document).querySelectorAll('.cg-ox-b[data-rep]').forEach((b) => b.onclick = () => setRep(b.dataset.rep));
     q('#cgOxBtn') && (q('#cgOxBtn').onclick = () => q('#cgOxFile').click());
     q('#cgOxFile') && (q('#cgOxFile').onchange = async (e) => { oxFile = e.target.files?.[0] || null; const nm = q('#cgOxName'); if (nm) nm.textContent = oxFile ? 'Preparando la foto…' : ''; if (oxFile) { try { oxThumb = await fileToDataUrl(oxFile, 560); if (nm) nm.textContent = 'Foto lista ✓'; } catch { oxThumb = null; if (nm) nm.textContent = 'No se pudo leer la foto.'; } } });
     bindVoz();
