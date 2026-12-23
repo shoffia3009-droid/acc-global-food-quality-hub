@@ -10,6 +10,8 @@
 import {createHmac,createHash,createCipheriv,createDecipheriv,randomBytes,hkdfSync,timingSafeEqual} from 'node:crypto';
 import {mailOperation,neonMailStore,FILE_CHUNK} from './mail-api.mjs';
 
+// 23-12-2026: informes de laboratorio (Eurofins, ALS, QLF, SeaSlab, Analab) por dominio del remitente; se guardan como 'laboratorio'.
+export const isLabSender=from=>/@([a-z0-9-]+\.)*(eurofins|als(global)?|qlf|seaslab|analab)[a-z0-9-]*\.[a-z.]+$/i.test(String(from||''));
 export const DEFAULT_SENDERS=['mfarias@acc-globalfood.com','calvarado@acc-globalfood.com','mdiaz@acc-globalfood.com','flehuede@acc-globalfood.com'];
 export const VERSION='2026-11-10-outlook';
 const SCOPES='offline_access User.Read Mail.Read';
@@ -92,7 +94,8 @@ export async function syncOutlook({cfg,store,fetchImpl=globalThis.fetch,now=Date
   for(const m of page.value||[]){
    if(totals.revisados>=MAX_MESSAGES||now()-started>BUDGET_MS){complete=false;break outer}
    const from=String(m.from?.emailAddress?.address||'').toLowerCase();
-   if(!cfg.senders.includes(from)){cursor=m.receivedDateTime>cursor?m.receivedDateTime:cursor;continue}
+   const lab=isLabSender(from);
+   if(!cfg.senders.includes(from)&&!lab){cursor=m.receivedDateTime>cursor?m.receivedDateTime:cursor;continue}
    totals.revisados++;
    try{
     const atts=await graph(`/me/messages/${encodeURIComponent(m.id)}/attachments`,tok.access_token,fetchImpl);
@@ -100,10 +103,10 @@ export async function syncOutlook({cfg,store,fetchImpl=globalThis.fetch,now=Date
     for(const a of atts.value||[]){const index=i++;
      if(a['@odata.type']!=='#microsoft.graph.fileAttachment'||a.isInline||!ACCEPTED.test(a.name||'')||!a.contentBytes){totals.omitidos++;continue}
      const bytes=Buffer.from(a.contentBytes,'base64');if(!bytes.length||bytes.length>MAX_BYTES){totals.omitidos++;continue}
-     const sha=createHash('sha256').update(bytes).digest('hex'),docId='sha_'+sha,kind=hintKind(m.subject,a.name);
+     const sha=createHash('sha256').update(bytes).digest('hex'),docId='sha_'+sha,kind=lab?'laboratorio':hintKind(m.subject,a.name);
      const created=(await mailOperation(store,{op:'create',collection:'mailInbox',id:docId,data:{kind,classification:'asunto/archivo (Outlook)',number:hintNumber(kind,m.subject,a.name),numberConfidence:'media',numberSource:'asunto/archivo',
       numberStatus:'por_confirmar',messageId:m.id.slice(0,500),attachmentIndex:index,from,sendMode:'outlook',senderVerification:'m365-interno',forwardedBy:'',subject:String(m.subject||'').slice(0,500),
-      filename:a.name,receivedAt:m.receivedDateTime,sha256:sha,size:bytes.length,storageRef:'',text:'',textStatus:'en_app',status:kind==='revisar'?'por_revisar':'nuevo',source:'Outlook'}})).result;
+      filename:a.name,receivedAt:m.receivedDateTime,sha256:sha,size:bytes.length,storageRef:'',text:'',textStatus:'en_app',status:kind==='revisar'||kind==='laboratorio'?'por_revisar':'nuevo',source:'Outlook'}})).result;
      const prev=(await mailOperation(store,{op:'get',collection:'mailInbox',id:docId})).document;
      if(!prev?.storageRef){
       const init=await mailOperation(store,{op:'fileInit',collection:'mailInbox',id:docId,filename:a.name,contentType:/\.pdf$/i.test(a.name)?'application/pdf':/\.xlsx$/i.test(a.name)?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'application/vnd.ms-excel',size:bytes.length,sha256:sha});

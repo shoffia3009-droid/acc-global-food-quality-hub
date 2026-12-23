@@ -15,16 +15,16 @@
   <link rel="icon" type="image/png" sizes="16x16" href="assets/app/signum-favicon-16.png?v=s10">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/app/signum-favicon-32.png?v=s10">
   <link rel="icon" type="image/png" sizes="48x48" href="assets/app/signum-favicon-48.png?v=s10">
-  <link rel="stylesheet" href="styles.css?v=20261222-s21">
+  <link rel="stylesheet" href="styles.css?v=20261222-s22">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   
   <script src="assets/nch44-data.js"></script>
-<link rel="stylesheet" href="piscinas.css?v=20261222-s21">
-<link rel="stylesheet" href="portada.css?v=20261222-s21">
-<link rel="stylesheet" href="tablero.css?v=20261222-s21">
-<link rel="stylesheet" href="retail.css?v=20261222-s21">
-<link rel="stylesheet" href="procesos.css?v=20261222-s21">
-<link rel="stylesheet" href="diseno.css?v=20261222-s21">
+<link rel="stylesheet" href="piscinas.css?v=20261222-s22">
+<link rel="stylesheet" href="portada.css?v=20261222-s22">
+<link rel="stylesheet" href="tablero.css?v=20261222-s22">
+<link rel="stylesheet" href="retail.css?v=20261222-s22">
+<link rel="stylesheet" href="procesos.css?v=20261222-s22">
+<link rel="stylesheet" href="diseno.css?v=20261222-s22">
 </head>
 <body>
 <div id="loginView" class="screen center approved-login">
@@ -95,6 +95,7 @@
       <button data-view="despacho"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>Despachos</button>
       <button data-view="procesos"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="2.5"/><circle cx="12" cy="12" r="2.5"/><circle cx="19" cy="12" r="2.5"/><path d="M7.5 12h2M14.5 12h2"/></svg>Procesos</button>
       <button data-view="tablero"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>Indicadores</button>
+      <button data-view="laboratorios"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/></svg>Laboratorios</button>
       <button data-view="vida"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Vida Útil</button>
       <button data-view="aql"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>AQL</button>
       <button data-view="revision"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg>Revisión <b class="nav-badge" id="reviewBadge" hidden></b></button><button data-view="reclamos"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>Reclamos</button><button data-view="registros"><svg class="ds-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg>Registros</button>
@@ -432,7 +433,7 @@
       </section>
 
       <section id="retail" class="view retail-view">
-        <header class="qhp qhp-retail"><div class="qhp-strip"><i style="--img:url('assets/retail/almendras.jpg?v=20261222-s21')"></i><i style="--img:url('assets/retail/nueces.jpg?v=20261222-s21')"></i><i style="--img:url('assets/retail/pasas.jpg?v=20261222-s21')"></i></div><div class="qhp-glow"></div><div class="qhp-grain"></div><div class="qhp-scrim"></div><div class="qhp-top"><div class="qhp-brand"><img class="qhp-logo" src="assets/app/icon-192.png" alt="Signum"></div><span class="nx-live qhp-live"><i></i>En vivo</span></div><div class="qhp-body"><p class="qhp-eyebrow">Procesos · RG-CL-058</p><h1 class="qhp-title">Retail</h1><div class="qhp-meta"><span>Almendras · Nueces · Pasas</span><span>Control por hora</span><span>Conformidad y fotos</span></div><div class="qhp-actions"><button type="button" class="secondary" data-go="procesos">← Procesos</button><button type="button" id="newRetailRecord" class="primary" data-fab>+ Nuevo registro</button></div></div></header>
+        <header class="qhp qhp-retail"><div class="qhp-strip"><i style="--img:url('assets/retail/almendras.jpg?v=20261222-s22')"></i><i style="--img:url('assets/retail/nueces.jpg?v=20261222-s22')"></i><i style="--img:url('assets/retail/pasas.jpg?v=20261222-s22')"></i></div><div class="qhp-glow"></div><div class="qhp-grain"></div><div class="qhp-scrim"></div><div class="qhp-top"><div class="qhp-brand"><img class="qhp-logo" src="assets/app/icon-192.png" alt="Signum"></div><span class="nx-live qhp-live"><i></i>En vivo</span></div><div class="qhp-body"><p class="qhp-eyebrow">Procesos · RG-CL-058</p><h1 class="qhp-title">Retail</h1><div class="qhp-meta"><span>Almendras · Nueces · Pasas</span><span>Control por hora</span><span>Conformidad y fotos</span></div><div class="qhp-actions"><button type="button" class="secondary" data-go="procesos">← Procesos</button><button type="button" id="newRetailRecord" class="primary" data-fab>+ Nuevo registro</button></div></div></header>
 
         <nav class="qh-tabs" role="tablist" aria-label="Secciones de Retail"><button type="button" role="tab" class="active" data-retail-tab="registros">Registros guardados <span id="retailTabCount"></span></button><button type="button" role="tab" data-retail-tab="formulario">Nuevo / editar registro</button></nav>
         <div class="qh-pane active" data-retail-pane="registros">
@@ -533,6 +534,7 @@
   <div class="panel"><div class="section-title"><div><p class="eyebrow">TRAZABILIDAD</p><h2>Inspecciones AQL guardadas</h2></div></div><div class="filters"><input id="aqlHistorySearch" placeholder="Producto, lote, proveedor/cliente o documento"><select id="aqlHistoryResult"><option value="all">Todos los resultados</option><option value="ACEPTAR">Aceptados</option><option value="RECHAZAR">Rechazados</option></select></div><div id="aqlHistory" class="records"></div></div>
 </section>
 
+      <section id="laboratorios" class="view"></section>
       <section id="vida" class="view"><div class="pagehead"><div><p class="eyebrow red">CONTROL AUTOMÁTICO</p><h1>Vida útil</h1><p>Estudios, alertas y lotes de materia prima y producto terminado.</p></div></div><div id="vuPlan"></div><div class="life-legend"><span class="life-green"><b>Verde</b> ≥60%</span><span class="life-yellow"><b>Amarillo</b> 30–&lt;60%</span><span class="life-orange"><b>Naranjo</b> &lt;30% y ≥30 días</span><span class="life-red"><b>Rojo</b> &lt;30 días o vencido</span><span class="life-gray"><b>Gris</b> fechas por revisar</span></div><div class="panel life-section"><h2>Materia prima</h2><div class="filters"><input id="rawLifeSearch" placeholder="Producto, lote, cliente, proveedor o documento"><select id="rawLifeFilter"><option value="all">Todos</option><option value="alert">Todas las alertas</option><option value="expired">Vencidos</option><option value="today">Vencen hoy</option><option value="soon">Menos de 30 días</option><option value="yellow">Amarillo · 30–&lt;60%</option><option value="orange">Naranjo · &lt;30%</option><option value="missing">Fechas incompletas</option><option value="invalid">Revisar fechas</option><option value="ok">Sin alerta</option><option value="closed">Cerrados</option></select><button type="button" id="exportRawLife" class="secondary">Descargar Excel</button><button type="button" id="exportRawLifePdf" class="secondary">Descargar PDF</button><button type="button" id="rawLifeTakePhoto" class="secondary">Tomar fotos</button></div><div id="rawLifeTable"></div><div class="life-history-fold"><button type="button" id="rawLifeShowHistory" class="secondary">Ver historial</button><div id="rawLifeHistory" class="life-history-panel hidden"><div class="filters"><input id="rawLifeHistorySearch" placeholder="Buscar por producto, lote interno o lote externo"><select id="rawLifeHistoryWeek"></select><input id="rawLifeHistoryDate" type="date"><button type="button" id="exportRawLevantamientoHistory" class="secondary">Exportar filtros</button></div><div id="rawLifeHistoryList" class="records"></div></div></div></div><div class="panel life-section"><h2>Producto terminado</h2><div class="filters"><input id="finishedLifeSearch" placeholder="Producto, lote, cliente, proveedor o documento"><select id="finishedLifeFilter"><option value="all">Todos</option><option value="alert">Todas las alertas</option><option value="expired">Vencidos</option><option value="today">Vencen hoy</option><option value="soon">Menos de 30 días</option><option value="yellow">Amarillo · 30–&lt;60%</option><option value="orange">Naranjo · &lt;30%</option><option value="missing">Fechas incompletas</option><option value="invalid">Revisar fechas</option><option value="ok">Sin alerta</option><option value="closed">Cerrados</option></select><button type="button" id="exportFinishedLife" class="secondary">Descargar Excel</button><button type="button" id="exportFinishedLifePdf" class="secondary">Descargar PDF</button><button type="button" id="finishedLifeTakePhoto" class="secondary">Tomar fotos</button></div><div id="finishedLifeTable"></div><div class="life-history-fold"><button type="button" id="finishedLifeShowHistory" class="secondary">Ver historial</button><div id="finishedLifeHistory" class="life-history-panel hidden"><div class="filters"><input id="finishedLifeHistorySearch" placeholder="Buscar por producto, lote interno, lote externo o cliente"><select id="finishedLifeHistoryWeek"></select><input id="finishedLifeHistoryDate" type="date"><button type="button" id="exportFinishedLevantamientoHistory" class="secondary">Exportar filtros</button></div><div id="finishedLifeHistoryList" class="records"></div></div></div></div><div class="panel life-section"><h2>Historial de Excel</h2><div id="lifeReportsList" class="records"></div></div></section>
 
       <section id="requisitos" class="view"><div class="pagehead"><div><p class="eyebrow red">CLIENTES</p><h1>Fichas técnicas y requisitos</h1><p>Suba FT vigentes y defina vida útil mínima por cliente/producto.</p></div></div><div class="panel"><form id="reqForm" class="form-grid"><label>Cliente<input name="cliente" required></label><label>Producto<input name="producto"></label><label>Vida útil mínima %<input name="vidaMin" type="number" min="60" max="100" value="60"></label><label>Vigencia<input name="vigencia" type="date"></label><label class="wide upload">Ficha técnica (PDF/Word/Excel/imagen)<input id="reqFile" name="archivo" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,image/*"></label><label class="wide">Requisito / notas<textarea name="notas"></textarea></label><div class="wide"><button type="submit" class="primary">Guardar FT / requisito</button></div></form><div id="reqList" class="records"></div></div></section>
@@ -598,11 +600,11 @@
     </div>
   </div>
 </dialog>
-<script src="boot-guard.js?v=20261222-s21"></script>
+<script src="boot-guard.js?v=20261222-s22"></script>
 <script src="config.js?v=20261102-neon-1"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="assets/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
-  <script src="portada.js?v=20261222-s21"></script>
-  <script type="module" src="app.js?v=20261222-s21"></script>
+  <script src="portada.js?v=20261222-s22"></script>
+  <script type="module" src="app.js?v=20261222-s22"></script>
 </body></html>

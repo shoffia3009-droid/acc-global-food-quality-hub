@@ -683,3 +683,28 @@ html body:has(#home.active-view),html body:has(#home.active-view) #appView,html 
   html body #home #hoyResumen li button{grid-column:3!important;grid-row:1/3!important}
   #home .q6-head{flex-wrap:wrap}
 }
+
+/* Resultados de laboratorio */
+#laboratorios .pagehead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+#laboratorios .lb-bandeja{margin-bottom:18px}
+#laboratorios .lb-grid{display:grid;grid-template-columns:minmax(220px,280px) minmax(0,1fr);gap:18px;align-items:start}
+#laboratorios .lb-tree{display:grid;gap:4px;padding:14px!important;position:sticky;top:12px}
+#laboratorios .lb-node{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:9px 12px;border:0;border-radius:10px;background:transparent;text-align:left;cursor:pointer;color:#16181B;font:inherit}
+#laboratorios .lb-node span{min-width:26px;padding:2px 8px;border-radius:999px;background:#F1EEE9;font-size:12.5px;font-weight:700;text-align:center;color:#4B4F56}
+#laboratorios .lb-node:hover{background:#F6F4F0}
+#laboratorios .lb-node.on{background:#16181B;color:#fff}
+#laboratorios .lb-node.on span{background:#C8102E;color:#fff}
+#laboratorios .lb-prod{padding-left:30px;font-size:14px}
+#laboratorios .lb-cli{display:grid;gap:2px;margin-top:6px}
+#laboratorios .lb-tit{margin:0 0 12px;font-size:22px}
+#laboratorios .lb-tit small{font-size:14px;font-weight:500;color:#6B6F76;margin-left:8px}
+#laboratorios .lb-table td{vertical-align:top}
+#laboratorios .lb-td-btns{white-space:nowrap}
+#laboratorios .lb-td-btns .link{margin-left:8px;border:0;background:none;color:#C8102E;font-weight:700;cursor:pointer;text-decoration:underline}
+#laboratorios .lb-li-btns{display:flex;gap:8px}
+#laboratorios .lb-main .filters{margin-bottom:14px}
+.lb-dlg{max-width:min(720px,94vw)!important}
+.lb-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.lb-form-grid .lb-wide{grid-column:1/-1}
+.lb-check{display:flex!important;align-items:center;gap:8px;font-weight:600}
+@media (max-width:860px){#laboratorios .lb-grid{grid-template-columns:1fr}#laboratorios .lb-tree{position:static}.lb-form-grid{grid-template-columns:1fr}#laboratorios .vu-li{grid-template-columns:1fr}}

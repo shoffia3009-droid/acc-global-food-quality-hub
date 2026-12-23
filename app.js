@@ -1,9 +1,9 @@
 import {initReceptionAnalytics,refreshReceptionAnalytics,rg001Rows} from './reception-analytics-ui.js';
 import {initAlmondDashboard,refreshAlmondDashboard} from './almond-analytics.js?v=20261116-1';
 import {initReclamos,render as renderReclamos} from './reclamos-ui.js?v=20261110-3';
-import {buildInbox,allowedDecisions,needsReason,signDecision,POLICY as REVIEW_POLICY} from './review-inbox.js?v=20261222-s21';
+import {buildInbox,allowedDecisions,needsReason,signDecision,POLICY as REVIEW_POLICY} from './review-inbox.js?v=20261222-s22';
 let reviewTab='porFirmar';
-import {openRecordDetail,openWorkbookViewer,openEvidenceViewer,searchByLot,globalSearch,computeDashboard,roleInfo,ROLE_MATRIX,columnChart,mergeAnalyses,openBookViewer} from './quality-hub-views.js?v=20261222-s21';
+import {openRecordDetail,openWorkbookViewer,openEvidenceViewer,searchByLot,globalSearch,computeDashboard,roleInfo,ROLE_MATRIX,columnChart,mergeAnalyses,openBookViewer} from './quality-hub-views.js?v=20261222-s22';
 let receptionAnalysesCache=[];
 import {analysisId,parseRg001Sheet} from './reception-analytics.js';
 import {readXlsx,XLSX_LITE} from './xlsx-lite.js';
@@ -11,16 +11,17 @@ import {parseRg063Sheet,rg063Rows} from './almond-analytics.js?v=20261116-1';
 import {openDailyMail} from './daily-mail.js?v=20261116-1';
 import {personKey,reviewAuthors} from './review-identity.js';
 import {chileToday, lifeStatus} from './life-engine.js';
-import {mountPools} from './piscinas.js?v=20261222-s21';
-import {mountNsc} from './nsc-proceso.js?v=20261222-s21';
-import {mountCongelado} from './congelado.js?v=20261222-s21';
-import {mountAlmendra} from './almendra.js?v=20261222-s21';
-import {mountVidaUtil} from './vida-util.js?v=20261222-s21';
-import {VU_CIERRES,accionLote} from './vida-util-plan.js?v=20261222-s21';
-import {mountGrandesIndustrias} from './grandes-industrias.js?v=20261222-s21';
-import {initVozGlobal} from './voz.js?v=20261222-s21';
-import {compartirWhatsApp} from './compartir.js?v=20261222-s21';
-import {turnoHtml,bindTurno} from './turno.js?v=20261222-s21';
+import {mountPools} from './piscinas.js?v=20261222-s22';
+import {mountNsc} from './nsc-proceso.js?v=20261222-s22';
+import {mountCongelado} from './congelado.js?v=20261222-s22';
+import {mountAlmendra} from './almendra.js?v=20261222-s22';
+import {mountVidaUtil} from './vida-util.js?v=20261222-s22';
+import {mountLaboratorios,labDeCorreo} from './laboratorios.js?v=20261222-s22';
+import {VU_CIERRES,accionLote} from './vida-util-plan.js?v=20261222-s22';
+import {mountGrandesIndustrias} from './grandes-industrias.js?v=20261222-s22';
+import {initVozGlobal} from './voz.js?v=20261222-s22';
+import {compartirWhatsApp} from './compartir.js?v=20261222-s22';
+import {turnoHtml,bindTurno} from './turno.js?v=20261222-s22';
 import {resolveAqlInspection, decideAqlInspection, resolveAqlForLetter, recommendInspectionSwitch} from './aql-engine.js';
 import {enqueue, pending, acknowledge, removeJobs} from './sync-store.js';
 import {buildExpertAnswer} from './ai-expert.js';
@@ -131,6 +132,20 @@ vidaLive=mountVidaUtil($('#vuPlan'),{
  firmante:()=>firmaActual()?.nombre||'',ensureFirma:()=>ensureFirma(),
  lotes:()=>[...allLifeRows('materia'),...allLifeRows('terminado')],
  changed:()=>{try{renderLifeSection('materia','rawLifeSearch','rawLifeFilter','rawLifeTable');renderLifeSection('terminado','finishedLifeSearch','finishedLifeFilter','finishedLifeTable');renderAttention();renderQualityReminders()}catch(e){console.warn(e)}}
+});
+// 23-12-2026: Resultados de laboratorio por cliente y producto (pedido de Cristina); los que llegan por Outlook quedan por revisar.
+let labsLive=null;
+labsLive=mountLaboratorios($('#laboratorios'),{
+ user:()=>currentUser,
+ canWrite:()=>canCurrentUserWrite(),
+ push:(id,data)=>{requireWriteAccess();return setDoc(doc(db,'piscinasEventos',id),{...data,modulo:'labs',createdAtServer:serverTimestamp()})},
+ pull:async()=>{const result=await getDocs(collection(db,'piscinasEventos'));return result.docs.map(d=>({...d.data(),id:d.id})).filter(e=>e.modulo==='labs')},
+ firmante:()=>firmaActual()?.nombre||'',ensureFirma:()=>ensureFirma(),
+ evidence:async(eventId,file)=>{const meta={name:file.name,type:file.type,size:file.blob?.size||0,storagePath:`laboratorios/${eventId}/${file.id}_${clean(file.name)}`,localPhotoId:file.id};const next=await uploadLocalMedia({...meta,_blob:file.blob},{parentCollection:'piscinasEventos',parentId:eventId});if(next.storageRef||next.driveFileId)await saveEvidenceLink('piscinasEventos',eventId,next,{label:'Informe de laboratorio'});return next},
+ abrirArchivo:(eventId)=>{const ev=evidenceFor('piscinasEventos',eventId)[0];if(ev)openEvidenceItem(ev).catch(e=>alert(e.message));else alert('El PDF todavía se está subiendo o no está en este equipo.')},
+ abrirOriginal:(b)=>{if(!b?.storageRef){alert('El PDF de este correo aún no está disponible.');return}openEvidenceItem({name:b.filename||'informe.pdf',type:'application/pdf',storageRef:b.storageRef}).catch(e=>alert(e.message))},
+ bandeja:async()=>{if(!db||!currentUser||!canCurrentUserWrite())return[];const snap=await getDocs(collection(db,'mailInbox'));return snap.docs.map(d=>({...d.data(),id:d.id})).filter(x=>x.kind==='laboratorio'||labDeCorreo(x.from)).map(x=>({id:x.id,filename:x.filename||'',from:x.from||'',subject:x.subject||'',receivedAt:String(x.receivedAt||''),storageRef:x.storageRef||'',lab:labDeCorreo(x.from)}))},
+ changed:()=>{try{renderAttention()}catch{}}
 });
 const giLive=mountGrandesIndustrias($('#grandesind'),{
  user:()=>currentUser,
@@ -774,7 +789,7 @@ async function renderHoy(sync=false){
  }}catch(e){console.warn('Hoy congelado',e)}
  try{const n=nscLive.summary?.();if(n?.n){items.push(n.bajo?{t:'bad',go:'nsc',txt:`Nuez sin cáscara: ${n.bajo} de ${n.n} análisis de hoy bajo el mínimo de halves del cliente.`}:{t:'ok',go:'nsc',txt:`Nuez sin cáscara: ${n.n} análisis hoy en ${n.procesos} proceso${n.procesos>1?'s':''}, todos sobre el mínimo del cliente.`})}}catch(e){console.warn('Hoy NSC',e)}
  try{const pz=pools.summary?.();if(pz?.late)items.push({t:'bad',go:'piscinas',txt:`Piscinas: primer análisis de cereza sulfitada pendiente en ${pz.late} piscina${pz.late>1?'s':''}.`});else if(pz?.pend)items.push({t:'warn',go:'piscinas',txt:`Piscinas: faltan ${pz.pend} por revisar hoy.`})}catch{}
- try{const life=[...allLifeRows('materia'),...allLifeRows('terminado')].filter(lifeOpen).length;if(life)items.push({t:'warn',go:'vida',txt:`Vida útil: ${life} lote${life>1?'s':''} con un mes o menos o vencido${life>1?'s':''}. Manda muestra a laboratorio o cierra el lote.`});const vu=vidaLive?.resumen?.();if(vu?.hitos)items.push({t:'warn',go:'vida',txt:`Estudios de vida útil: ${vu.hitos} análisis por hacer.`});if(vu?.sinInicio)items.push({t:'info',go:'vida',txt:`Estudios de vida útil: ${vu.sinInicio} sin fecha de inicio.`})}catch{}
+ try{const life=[...allLifeRows('materia'),...allLifeRows('terminado')].filter(lifeOpen).length;if(life)items.push({t:'warn',go:'vida',txt:`Vida útil: ${life} lote${life>1?'s':''} con un mes o menos o vencido${life>1?'s':''}. Manda muestra a laboratorio o cierra el lote.`});const lb=labsLive?.resumen?.();if(lb?.noConformes)items.push({t:'bad',go:'laboratorios',txt:`Laboratorio: ${lb.noConformes} informe${lb.noConformes>1?'s':''} No conforme en los últimos 14 días.`});if(lb?.porRevisar)items.push({t:'warn',go:'laboratorios',txt:`Laboratorio: ${lb.porRevisar} informe${lb.porRevisar>1?'s':''} del correo por clasificar.`});const vu=vidaLive?.resumen?.();if(vu?.hitos)items.push({t:'warn',go:'vida',txt:`Estudios de vida útil: ${vu.hitos} análisis por hacer.`});if(vu?.sinInicio)items.push({t:'info',go:'vida',txt:`Estudios de vida útil: ${vu.sinInicio} sin fecha de inicio.`})}catch{}
  const pend=Number(($('#firebaseStatus')?.textContent||'').match(/(\d+)\s*pendiente/)?.[1]||0);
  if(pend)items.push({t:'warn',go:'',txt:`Este equipo tiene ${pend} registro${pend>1?'s':''} sin subir. Se suben solos cuando hay internet; no cierres sesión hasta que diga «Datos sincronizados».`});
  const bad=items.filter(i=>i.t==='bad').length,warn=items.filter(i=>i.t==='warn').length;
@@ -785,7 +800,7 @@ async function renderHoy(sync=false){
  host.hidden=false;
  host.querySelectorAll('[data-hoy]').forEach(b=>b.onclick=()=>go(b.dataset.hoy));
 }
-function go(id){if(id==='home')void renderHoy(true);dsTitulo(id);document.body.classList.remove('ds-buscar');if(!navFromPop&&id&&navStack.at(-1)!==id){navStack.push(id);if(navStack.length>30)navStack.splice(0,navStack.length-30);try{history.pushState({qhView:id},'')}catch{}}queueMicrotask(syncBackBtn);if(id==='usuarios'){void renderPendingUsers();void renderFirmaAdmin();void renderBrcStatus()}if(id==='nsc')nscLive.refresh();if(id==='congelado')congeladoLive.refresh();if(id==='almendra')almendraLive.refresh();if(id==='grandesind')giLive.refresh();if(id==='vida')vidaLive?.refresh();if(id==='auditoria')void loadAudit();$$('.view').forEach(v=>v.classList.remove('active-view'));$('#'+id)?.classList.add('active-view');const activeKind=id==='despacho'?($('#despachoForm [name=\"kind\"]')?.value||'nacional'):(id==='recepcion'?($('#recepcionForm [name=\"kind\"]')?.value||'materiales'):'');$$('.side button').forEach(b=>{const processGroup=['procesos','piscinas','retail','nsc','congelado','almendra','grandesind'].includes(id)&&b.dataset.view==='procesos';const sameView=b.dataset.view===id||processGroup;const sameKind=!b.dataset.kind||!activeKind||b.dataset.kind===activeKind;b.classList.toggle('active',sameView&&sameKind)});document.body.classList.remove('menu-open');scrollTo(0,0);renderAll()}
+function go(id){if(id==='home')void renderHoy(true);dsTitulo(id);document.body.classList.remove('ds-buscar');if(!navFromPop&&id&&navStack.at(-1)!==id){navStack.push(id);if(navStack.length>30)navStack.splice(0,navStack.length-30);try{history.pushState({qhView:id},'')}catch{}}queueMicrotask(syncBackBtn);if(id==='usuarios'){void renderPendingUsers();void renderFirmaAdmin();void renderBrcStatus()}if(id==='nsc')nscLive.refresh();if(id==='congelado')congeladoLive.refresh();if(id==='almendra')almendraLive.refresh();if(id==='grandesind')giLive.refresh();if(id==='vida')vidaLive?.refresh();if(id==='laboratorios')labsLive?.refresh();if(id==='auditoria')void loadAudit();$$('.view').forEach(v=>v.classList.remove('active-view'));$('#'+id)?.classList.add('active-view');const activeKind=id==='despacho'?($('#despachoForm [name=\"kind\"]')?.value||'nacional'):(id==='recepcion'?($('#recepcionForm [name=\"kind\"]')?.value||'materiales'):'');$$('.side button').forEach(b=>{const processGroup=['procesos','piscinas','retail','nsc','congelado','almendra','grandesind'].includes(id)&&b.dataset.view==='procesos';const sameView=b.dataset.view===id||processGroup;const sameKind=!b.dataset.kind||!activeKind||b.dataset.kind===activeKind;b.classList.toggle('active',sameView&&sameKind)});document.body.classList.remove('menu-open');scrollTo(0,0);renderAll()}
 
 // Asistente de Calidad e Inocuidad basado en datos sincronizados
 function qualityAiSnapshot(){
@@ -1788,7 +1803,7 @@ async function loadMailInboxFromFirestore(){
    let text=String(x.text||'');if(!text&&x.pdfBase64){try{text=await extractPdfText(stdB64ToBytes(x.pdfBase64))}catch(e){console.warn('PDF puente correo',x.filename,e)}}
    // 10-11-2026 · Outlook directo: el texto se lee aquí desde el original guardado en Neon y el contenido confirma si es OV o factura.
    if(!text&&x.storageRef&&x.source==='Outlook'){try{text=await textFromStoredOriginal(x.storageRef,x.filename)}catch(e){console.warn('Original Outlook',x.filename,e)}}
-   if(x.source==='Outlook'){const k=classifyMailText(text);if(k)x.kind=k}
+   if(x.source==='Outlook'&&x.kind!=='laboratorio'){const k=classifyMailText(text);if(k)x.kind=k}
    const common={id:d.id,messageId:x.messageId||'',filename:x.filename||'',from:String(x.from||'').toLowerCase(),subject:x.subject||'',receivedAt:normalizeMailDate(x.receivedAt),correoLink:x.driveUrl||'',original:x.storageRef||'',source:'puente',pdfGrande:x.status==='pdf_grande',verificacion:x.senderVerification||'',reenviadoPor:x.forwardedBy||'',numberConfidence:x.numberConfidence||''};
    parsed=x.kind==='ov'?{kind:'ov',row:{...common,...parseOvText(text,common.filename),...(x.number?{ovNumero:x.number}:{})}}:x.kind==='factura'?{kind:'factura',row:{...common,number:x.number||parseInvoiceNumber(text,common.filename,common.subject)}}:{kind:''};
    mailInboxParsed.set(d.id,parsed);
