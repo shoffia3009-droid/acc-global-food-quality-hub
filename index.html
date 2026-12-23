@@ -263,6 +263,15 @@
             <label>Repetir contraseña<input name="pw2" type="password" autocomplete="new-password" required></label>
             <div class="wide"><button class="primary" type="submit">Crear usuario</button> <span id="cliNewMsg" class="msg"></span></div>
           </form></div>
+        <div class="panel cli-new" style="margin-top:12px"><h2 style="margin:0 0 4px;font-size:18px">Crear usuario de área (sin correo)</h2><p class="muted" style="margin:0 0 10px">Para los controles de planta que no tienen correo (ej. «congelado»). Tú pones una contraseña inicial y el perfil queda activo de inmediato. Si el usuario ya existe, escribe su misma contraseña para vincularlo.</p>
+          <form id="areaNewForm" class="cli-new-grid" autocomplete="off" novalidate>
+            <label>Usuario de área<input name="usuario" placeholder="ej. congelado" required></label>
+            <label>Nombre<input name="nombre" placeholder="ej. Congelado"></label>
+            <label>Perfil<select name="rol"><option value="calidad">Control de Calidad</option><option value="consulta">Consulta (solo lectura)</option></select></label>
+            <label>Contraseña inicial<input name="pw" type="password" autocomplete="new-password" required></label>
+            <label>Repetir contraseña<input name="pw2" type="password" autocomplete="new-password" required></label>
+            <div class="wide"><button class="primary" type="submit">Crear usuario de área</button> <span id="areaNewMsg" class="msg"></span></div>
+          </form></div>
         <div class="panel" style="margin-top:12px"><h2 style="margin:0 0 6px;font-size:18px">Respaldo de la base de datos</h2><p class="muted">Descargue una copia de los registros y metadatos y consérvela en el repositorio institucional autorizado. Los archivos adjuntos y las copias de recuperación del servidor se verifican por separado.</p><div class="row"><button id="backupExportBtn" class="primary" type="button">Descargar respaldo completo (JSON)</button><span id="backupExportStatus" class="muted"></span></div></div>
       </section>
 
@@ -604,5 +613,5 @@
 <script src="assets/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
   <script src="portada.js?v=20261222-s21"></script>
-  <script type="module" src="app.js?v=20261222-s21"></script>
+  <script type="module" src="app.js?v=20261223-s23"></script>
 </body></html>
