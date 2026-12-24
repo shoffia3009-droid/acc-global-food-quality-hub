@@ -250,7 +250,7 @@ export async function nscOcr(file, { getApp, onStatus = () => {}, signal, prompt
 
 /* ───────────────────────── Interfaz ───────────────────────── */
 export function mountNsc(host, api) {
-  let events = [], sel = '', lastPull = 0, busy = false, err = '';
+  let events = [], sel = '', lastPull = 0, busy = false, err = '', knownAnalisis = new Set(), firstRender = true;
   const CLI = api.cliente === true; // cliente externo: solo lectura, sin copia local ni pesajes
   const open = new Set();
   const q = (s) => host.querySelector(s);
@@ -335,7 +335,7 @@ export function mountNsc(host, api) {
       const low = p.minHalves && h !== null && h < nscNum(p.minHalves);
       return `<button type="button" class="nx-proc${p.proceso === sel ? ' on' : ''}" data-proc="${esc(p.proceso)}">
         <b>${esc(fmtProc(p.proceso))}</b><em class="${h === null ? 'na' : low ? 'bad' : 'ok'}">${h === null ? '—' : fmt(h) + ' %'}</em>
-        <span>${esc(p.producto || p.analisis[0]?.calidad || '—')} · ${p.analisis.length} análisis</span><u>${p.fecha ? esc(dmy(p.fecha)) : ''}${h === null ? '' : ' · halves'}</u></button>`;
+        <span>${esc(p.cliente || p.producto || p.analisis[0]?.calidad || '—')} · ${p.analisis.length} análisis</span><u>${p.producto && p.cliente ? esc(p.producto) + ' · ' : ''}${p.fecha ? esc(dmy(p.fecha)) : ''}</u></button>`;
     }).join('') : `<div class="nx-empty"><b>Aún no hay procesos.</b><span>Carga la foto de una ficha de análisis o crea un proceso nuevo.</span></div>`);
     host.querySelectorAll('[data-proc]').forEach((b) => b.onclick = () => { sel = b.dataset.proc; render(); });
     const p = procs.find((x) => x.proceso === sel);
@@ -345,6 +345,17 @@ export function mountNsc(host, api) {
     if (mode === 'norma') { q('#nxView').innerHTML = viewNorma(procs, p); bindNorma(); return; }
     q('#nxView').innerHTML = p ? viewProc(p) : '';
     bindView(p);
+    // En vivo: resalta y baja a los análisis recién llegados (no en la primera carga ni al cambiar de proceso a mano)
+    if (p && mode !== 'norma') {
+      const nuevos = p.analisis.filter((a) => !knownAnalisis.has(a.id));
+      events.forEach((e) => { if (e.kind === 'analisis') knownAnalisis.add(e.id); });
+      if (!firstRender && nuevos.length) {
+        let ultimo = null;
+        nuevos.forEach((a) => { const tr = host.querySelector(`[data-rowid="${a.id}"]`); if (tr) { tr.classList.add('nx-justin'); ultimo = tr; setTimeout(() => tr.classList.remove('nx-justin'), 2600); } });
+        ultimo?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+    firstRender = false;
   }
 
   /* ── Turno: 1 Proceso del día → 2 Análisis → 3 Pesaje e impurezas → 4 Informe ── */
@@ -588,7 +599,7 @@ export function mountNsc(host, api) {
     const rows = A.map((a) => {
       const low = min !== null && a.p.halves !== null && a.p.halves < min, top = colorTop(a), dt = nscDefTotal(a), isOpen = open.has(a.id);
       const otrosPres = sumOf(a.p, NSC_PRES.slice(5));
-      return `<tr class="${low ? 'low' : ''}${isOpen ? ' open' : ''}">
+      return `<tr data-rowid="${esc(a.id)}" class="${low ? 'low' : ''}${isOpen ? ' open' : ''}">
       <td>${events.find((e) => e.id === a.id)?._local ? '<span class="nx-pend" title="Guardado en este equipo; se sube al volver internet">●</span>' : ''}<button type="button" class="nx-tog" data-toggle="${esc(a.id)}" aria-expanded="${isOpen}" title="Ver color y defectos">${isOpen ? '▾' : '▸'}</button><b>${esc(a.hora || '—')}</b>${a.fecha && a.fecha !== p.fecha ? `<small>${esc(dmy(a.fecha))}</small>` : ''}</td>
       <td>${esc(a.linea || '—')}</td>${showCal ? `<td>${esc(a.calidad || '—')}</td>` : ''}<td class="n">${fmt(a.humedad)}</td>
       ${NSC_PRES.slice(0, 5).map(([k], j) => `<td class="n${j === 0 ? ' hv' : ''}">${a.p[k] === null ? '—' : fmt(a.p[k])}</td>`).join('')}
@@ -600,9 +611,10 @@ export function mountNsc(host, api) {
       <td class="nx-acts">${W ? `<button type="button" class="nx-ic" data-edit="${esc(a.id)}" title="Editar análisis">✎</button><button type="button" class="nx-ic x" data-anular="${esc(a.id)}" title="Anular análisis">✕</button>` : ''}</td></tr>
       ${isOpen ? `<tr class="nx-drow"><td colspan="16">${detail(a)}</td></tr>` : ''}`;
     }).join('');
-    return `<section class="nx-head">
-      <div class="nx-id"><small>Proceso N°</small><b>${esc(fmtProc(p.proceso))}</b>${W ? '<button type="button" class="nx-link" id="nxEditProc">✎ Editar datos</button>' : ''}<button type="button" class="nx-btn nx-dark nx-dl" id="nxPrint">⬇ Descargar informe (PDF)</button>${CLI ? '' : '<button type="button" class="nx-btn nx-wa" id="nxShare">🟢 Compartir por WhatsApp</button>'}</div>
-      <dl class="nx-meta">${[['Producto', p.producto], ['Cliente', p.cliente], ['Productor', p.productor], ['Lote', p.lote], ['Variedad', p.variedad], ['Fecha', dmy(p.fecha)], ['Mercado', ({ nacional: 'Nacional', exportacion: 'Exportación', servicio: 'Servicio' })[p.mercado] || p.mercado], ['Mínimo halves', p.minHalves ? p.minHalves + ' %' : '']].map(([l, v]) => `<div><dt>${l}</dt><dd>${esc(v || '—')}</dd></div>`).join('')}</dl>
+    const tieneCli = !!(p.cliente && String(p.cliente).trim());
+    return `<section class="nx-head${tieneCli ? ' nx-head-cli' : ''}">
+      <div class="nx-id"><small>${tieneCli ? 'Cliente' : 'Proceso N°'}</small><b>${esc(tieneCli ? p.cliente : fmtProc(p.proceso))}</b>${tieneCli ? `<span class="nx-procno">Proceso N° ${esc(fmtProc(p.proceso))}</span>` : ''}${W ? '<button type="button" class="nx-link" id="nxEditProc">✎ Editar datos</button>' : ''}<button type="button" class="nx-btn nx-dark nx-dl" id="nxPrint">⬇ Descargar informe (PDF)</button>${CLI ? '' : '<button type="button" class="nx-btn nx-wa" id="nxShare">🟢 Compartir por WhatsApp</button>'}</div>
+      <dl class="nx-meta">${[['Producto', p.producto], ['Productor', p.productor], ['Lote', p.lote], ['Variedad', p.variedad], ['Fecha', dmy(p.fecha)], ['Mercado', ({ nacional: 'Nacional', exportacion: 'Exportación', servicio: 'Servicio' })[p.mercado] || p.mercado], ['Mínimo halves', p.minHalves ? p.minHalves + ' %' : '']].map(([l, v]) => `<div><dt>${l}</dt><dd>${esc(v || '—')}</dd></div>`).join('')}</dl>
     </section>
     <section class="nx-kpis pp-kpis">
       <div class="nx-k main"><small>Halves (mariposa) promedio</small><b>${H === null ? '—' : fmt(H)}<i>%</i></b>${status}</div>
@@ -976,7 +988,7 @@ export function mountNsc(host, api) {
   }
   window.addEventListener('online', () => { err = ''; void pull(); });
   window.addEventListener('offline', () => { err = 'offline'; if (!dlg().open) render(); });
-  setInterval(() => { if (pendingOwn().length) void syncOut(); if (host.closest('.view')?.classList.contains('active-view')) void pull(); }, 10000);
+  setInterval(() => { if (pendingOwn().length) void syncOut(); if (host.closest('.view')?.classList.contains('active-view')) void pull(); }, 4000);
   /** Resumen de hoy para la portada: análisis del día y los que quedaron bajo el mínimo de halves del cliente. */
   function summary() {
     const hoy = today(), dayOf = (iso) => new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'America/Santiago' });

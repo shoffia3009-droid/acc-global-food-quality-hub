@@ -354,3 +354,11 @@
 .tu-steps b{white-space:normal;overflow-wrap:anywhere}
 /* NSC: las acciones de arriba quedan dentro del turno (sin botones repetidos); los controles siguen existiendo para la barra. */
 #nsc .nx:has(#nxTurno) .pp-actions{display:none}
+/* NSC · cliente de protagonista: nombre grande, N° de proceso chico al costado */
+#nsc .nx-head-cli .nx-id b{font-size:22px;letter-spacing:-.3px;line-height:1.15;overflow-wrap:anywhere}
+#nsc .nx-procno{display:inline-block;margin:4px 10px 4px 0;font-size:12px;font-weight:800;color:var(--pp-mut);background:var(--pp-soft);border-radius:999px;padding:3px 11px;vertical-align:middle}
+/* NSC · en vivo: el análisis recién llegado destella y la vista baja a él */
+@keyframes nxFlash{0%{background:#fff2c2}55%{background:#fff8e1}100%{background:transparent}}
+#nsc .nx-table tr.nx-justin td{animation:nxFlash 2.4s ease}
+/* NSC · el cliente también se ve en la lista de procesos */
+#nsc .nx-proc span{font-weight:700;color:#3f3a33}
