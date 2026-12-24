@@ -795,10 +795,11 @@ export function mountNsc(host, api) {
     return `<div class="nx-dgrid">${inp('proceso', 'N° proceso', p.proceso, 'required inputmode="numeric"')}${inp('fecha', 'Fecha', p.fecha, 'type="date"')}${inp('producto', 'Producto', p.producto)}${inp('cliente', 'Cliente', p.cliente)}
       ${inp('productor', 'Productor', p.productor)}${inp('lote', 'Lote', p.lote)}${inp('variedad', 'Variedad', p.variedad)}
       <label>Mercado<select name="mercado">${[['', '—'], ['nacional', 'Nacional'], ['exportacion', 'Exportación'], ['servicio', 'Servicio']].map(([v, l]) => `<option value="${v}" ${p.mercado === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label>Mandante / empresa<select name="mandante">${[['', '—'], ['nds', 'Nueces del Sur']].map(([v, l]) => `<option value="${v}" ${p.mandante === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       ${inp('minHalves', 'Mínimo halves del cliente (%)', p.minHalves, 'type="number" step="0.1" min="0" max="100"')}</div>
       <label class="nx-full">Observaciones<textarea name="observaciones" rows="2">${esc(p.observaciones || '')}</textarea></label>`;
   }
-  const HEAD_KEYS = ['fecha', 'producto', 'cliente', 'productor', 'lote', 'variedad', 'mercado', 'minHalves', 'observaciones'];
+  const HEAD_KEYS = ['fecha', 'producto', 'cliente', 'productor', 'lote', 'variedad', 'mercado', 'mandante', 'minHalves', 'observaciones'];
   const procData = (fd) => { const d = {}; for (const k of HEAD_KEYS) { const v = String(fd.get(k) ?? '').trim(); if (v) d[k] = v; } return d; };
   function openProc(p) {
     openDialog(`<h2>${p ? 'Editar datos del proceso' : 'Nuevo proceso NSC'}</h2>${procFields(p || { fecha: today() })}`, async (fd) => {
