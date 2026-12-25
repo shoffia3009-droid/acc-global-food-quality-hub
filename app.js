@@ -12,8 +12,9 @@ import {openDailyMail} from './daily-mail.js?v=20261116-1';
 import {personKey,reviewAuthors} from './review-identity.js';
 import {chileToday, lifeStatus} from './life-engine.js';
 import {mountPools} from './piscinas.js?v=20261223-s26';
-import {mountNsc} from './nsc-proceso.js?v=20261224-s30';
-import {mountNcc} from './ncc-proceso.js?v=20261224-s31';
+import {mountNsc} from './nsc-proceso.js?v=20261224-s32';
+import {mountNcc} from './ncc-proceso.js?v=20261224-s32';
+import {mountNdsHub} from './nds-hub.js?v=20261224-s32';
 import {mountCongelado} from './congelado.js?v=20261223-s26';
 import {mountAlmendra} from './almendra.js?v=20261223-s26';
 import {mountVidaUtil} from './vida-util.js?v=20261223-s26';
@@ -106,6 +107,20 @@ const nccLive=mountNcc($('#ncc'),{
  push:(id,data)=>{requireWriteAccess();return setDoc(doc(db,'piscinasEventos',id),{...data,modulo:'ncc',createdAtServer:serverTimestamp()})},
  pull:async()=>{const result=await getDocs(collection(db,'piscinasEventos'));return result.docs.map(d=>({...d.data(),id:d.id})).filter(e=>e.modulo==='ncc')},
  firma:()=>firmaToken(),firmante:()=>firmaActual()?.nombre||'',ensureFirma:()=>ensureFirma(),
+ download:(blob,name)=>downloadBlob(blob,name),getApp:()=>firebaseApp
+});
+// 24-12-2026: Módulo APARTE para Nueces del Sur (pedido de Cristina). Solo lectura; muestra solo procesos marcados con Mandante = NDS.
+// El filtro a NDS se hace por el evento de proceso (data.mandante==='nds'); se devuelven solo los eventos de esos procesos.
+const ndsFiltered=(modulo)=>async()=>{
+ const result=await getDocs(collection(db,'piscinasEventos'));
+ const evs=result.docs.map(d=>({...d.data(),id:d.id})).filter(e=>e.modulo===modulo);
+ const nds=new Set(evs.filter(e=>e.kind==='proceso'&&e.data&&e.data.mandante==='nds').map(e=>e.proceso));
+ return evs.filter(e=>nds.has(e.proceso));
+};
+const ndsLive=mountNdsHub($('#nds'),{
+ user:()=>currentUser,
+ pullNsc:ndsFiltered('nsc'),
+ pullNcc:ndsFiltered('ncc'),
  download:(blob,name)=>downloadBlob(blob,name),getApp:()=>firebaseApp
 });
 const congeladoLive=mountCongelado($('#congelado'),{
@@ -798,7 +813,7 @@ $('#backBtn')?.addEventListener('click',()=>{if(navStack.length>1)history.back()
 $('#qhGlobalSearch')?.addEventListener('blur',()=>setTimeout(()=>{if(!$('#qhGlobalResults:not([hidden])'))document.body.classList.remove('ds-buscar')},250));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('ds-buscar')});
 // Título de la pantalla en la barra superior (celular y tablet): el mismo nombre del menú.
-const DS_TITULOS={congelado:'Cereza congelada',almendra:'Almendra sin cáscara',grandesind:'Grandes Industrias',piscinas:'Piscinas',nsc:'Nuez sin cáscara',ncc:'Nuez con cáscara',retail:'Retail',home:'Inicio'};
+const DS_TITULOS={congelado:'Cereza congelada',almendra:'Almendra sin cáscara',grandesind:'Grandes Industrias',piscinas:'Piscinas',nsc:'Nuez sin cáscara',ncc:'Nuez con cáscara',nds:'Nueces del Sur',retail:'Retail',home:'Inicio'};
 function dsTitulo(id){const t=$('#dsTitle');if(!t)return;const b=document.querySelector(`.side button[data-view="${id}"]`);t.textContent=DS_TITULOS[id]||(b?b.textContent.replace(/\s+/g,' ').trim():'Calidad');document.body.dataset.vista=id||''}
 // Portada: saludo, fecha y la línea del turno (una estación por proceso, con su estado de hoy).
 function renderTurnoLinea(){
@@ -848,7 +863,7 @@ async function renderHoy(sync=false){
  host.hidden=false;
  host.querySelectorAll('[data-hoy]').forEach(b=>b.onclick=()=>go(b.dataset.hoy));
 }
-function go(id){if(id==='home')void renderHoy(true);dsTitulo(id);document.body.classList.remove('ds-buscar');if(!navFromPop&&id&&navStack.at(-1)!==id){navStack.push(id);if(navStack.length>30)navStack.splice(0,navStack.length-30);try{history.pushState({qhView:id},'')}catch{}}queueMicrotask(syncBackBtn);if(id==='usuarios'){void renderPendingUsers();void renderFirmaAdmin();void renderBrcStatus()}if(id==='nsc')nscLive.refresh();if(id==='ncc')nccLive.refresh();if(id==='congelado')congeladoLive.refresh();if(id==='almendra')almendraLive.refresh();if(id==='grandesind')giLive.refresh();if(id==='vida')vidaLive?.refresh();if(id==='laboratorios')labsLive?.refresh();if(id==='auditoria')void loadAudit();$$('.view').forEach(v=>v.classList.remove('active-view'));$('#'+id)?.classList.add('active-view');const activeKind=id==='despacho'?($('#despachoForm [name=\"kind\"]')?.value||'nacional'):(id==='recepcion'?($('#recepcionForm [name=\"kind\"]')?.value||'materiales'):'');$$('.side button').forEach(b=>{const processGroup=['procesos','piscinas','retail','nsc','ncc','congelado','almendra','grandesind'].includes(id)&&b.dataset.view==='procesos';const sameView=b.dataset.view===id||processGroup;const sameKind=!b.dataset.kind||!activeKind||b.dataset.kind===activeKind;b.classList.toggle('active',sameView&&sameKind)});document.body.classList.remove('menu-open');scrollTo(0,0);renderAll()}
+function go(id){if(id==='home')void renderHoy(true);dsTitulo(id);document.body.classList.remove('ds-buscar');if(!navFromPop&&id&&navStack.at(-1)!==id){navStack.push(id);if(navStack.length>30)navStack.splice(0,navStack.length-30);try{history.pushState({qhView:id},'')}catch{}}queueMicrotask(syncBackBtn);if(id==='usuarios'){void renderPendingUsers();void renderFirmaAdmin();void renderBrcStatus()}if(id==='nsc')nscLive.refresh();if(id==='ncc')nccLive.refresh();if(id==='nds')ndsLive.refresh();if(id==='congelado')congeladoLive.refresh();if(id==='almendra')almendraLive.refresh();if(id==='grandesind')giLive.refresh();if(id==='vida')vidaLive?.refresh();if(id==='laboratorios')labsLive?.refresh();if(id==='auditoria')void loadAudit();$$('.view').forEach(v=>v.classList.remove('active-view'));$('#'+id)?.classList.add('active-view');const activeKind=id==='despacho'?($('#despachoForm [name=\"kind\"]')?.value||'nacional'):(id==='recepcion'?($('#recepcionForm [name=\"kind\"]')?.value||'materiales'):'');$$('.side button').forEach(b=>{const processGroup=['procesos','piscinas','retail','nsc','ncc','congelado','almendra','grandesind'].includes(id)&&b.dataset.view==='procesos';const sameView=b.dataset.view===id||processGroup;const sameKind=!b.dataset.kind||!activeKind||b.dataset.kind===activeKind;b.classList.toggle('active',sameView&&sameKind)});document.body.classList.remove('menu-open');scrollTo(0,0);renderAll()}
 
 // Asistente de Calidad e Inocuidad basado en datos sincronizados
 function qualityAiSnapshot(){
