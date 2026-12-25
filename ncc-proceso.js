@@ -408,10 +408,11 @@ export function mountNcc(host, api) {
   function procFields(p = {}) {
     return `<div class="nx-dgrid">${inp('proceso', 'N° proceso', p.proceso, 'required inputmode="numeric"')}${inp('fecha', 'Fecha', p.fecha, 'type="date"')}${inp('cliente', 'Cliente', p.cliente)}${inp('productor', 'Productor', p.productor)}
       ${inp('lote', 'Lote', p.lote)}${inp('variedad', 'Variedad', p.variedad)}${inp('producto', 'Producto', p.producto)}${inp('humedad', 'Humedad %', p.humedad, 'inputmode="decimal"')}
-      <label>Mercado / categoría<select name="mercado">${NCC_MERCADOS.map(([v, l]) => `<option value="${v}" ${p.mercado === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
+      <label>Mercado / categoría<select name="mercado">${NCC_MERCADOS.map(([v, l]) => `<option value="${v}" ${p.mercado === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label>Mandante / empresa<select name="mandante">${[['', '—'], ['nds', 'Nueces del Sur']].map(([v, l]) => `<option value="${v}" ${p.mandante === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
       <label class="nx-full">Observaciones<textarea name="observaciones" rows="2">${esc(p.observaciones || '')}</textarea></label>`;
   }
-  const HEAD_KEYS = ['fecha', 'cliente', 'productor', 'lote', 'variedad', 'producto', 'humedad', 'mercado', 'observaciones'];
+  const HEAD_KEYS = ['fecha', 'cliente', 'productor', 'lote', 'variedad', 'producto', 'humedad', 'mercado', 'mandante', 'observaciones'];
   const procData = (fd) => { const d = {}; for (const k of HEAD_KEYS) { const v = String(fd.get(k) ?? '').trim(); if (v) d[k] = v; } return d; };
   function openProc(p) {
     openDialog(`<h2>${p ? 'Editar datos del proceso' : 'Nuevo proceso NCC'}</h2>${procFields(p || { fecha: today() })}`, async (fd) => {
