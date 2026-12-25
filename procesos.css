@@ -405,3 +405,7 @@
  .pc-table td[data-l]::before{content:attr(data-l);display:block;font-size:11px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;color:#8A8F96;margin-bottom:2px}
  .pc-table .pc-lote{max-width:none}
 }
+#vistacliente .vc-shell .cliente-top{background:#111!important;color:#fff!important;border-bottom:3px solid #f26a21;padding:12px 20px;position:static;box-shadow:none}
+#vistacliente .vc-shell .cliente-top b{color:#fff}
+#vistacliente .vc-shell .cliente-top span{color:#f6a36b}
+#vistacliente .vc-shell .cliente-top .vc-tag{color:#fff;background:rgba(255,255,255,.12)}
