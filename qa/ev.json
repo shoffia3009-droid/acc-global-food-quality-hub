@@ -1,0 +1,4 @@
+[{"at":"2026-12-22T20:14:08.094Z","by":"Fabiola Garrido","id":"17330526","data":{"p":{"halves":"48,4"},"hora":"17:09","fecha":"2024-12-22","calidad":"Halves 40/60","condicion":"A"},"kind":"analisis","modulo":"nsc","proceso":"33525"},
+{"at":"2026-12-22T20:14:08.038Z","by":"Fabiola Garrido","id":"1f731c1c","data":{"lote":"2901","fecha":"2024-12-22","cliente":"Nueces del Sur","mercado":"servicio","producto":"Halves 40/60","variedad":"Chandler","minHalves":"40","productor":"Nueces del Sur"},"kind":"proceso","modulo":"nsc","origen":"foto","proceso":"33525"},
+{"at":"2026-12-22T20:14:08.101Z","id":"a69d","data":{"hora":"16:04","peso":10080,"fecha":"2024-12-22"},"kind":"pesaje","modulo":"nsc","proceso":"33525"},
+{"at":"2026-12-22T20:14:08.076Z","by":"Fabiola Garrido","id":"bcae9e40","data":{"p":{"halves":"44,4"},"hora":"16:04","fecha":"2024-12-22","calidad":"Halves 40/60","condicion":"A"},"kind":"analisis","modulo":"nsc","proceso":"33525"}]
