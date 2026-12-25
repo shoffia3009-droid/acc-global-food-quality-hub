@@ -16,5 +16,14 @@ for (const w of [1440, 390]) {
   }
   await pg.close();
 }
+for (const w of [1440, 390]) {
+  const pg = await b.newPage({ viewport: { width: w, height: 900 } });
+  pg.on('pageerror', (e) => errs.push(`vista ${w}: ${e.message}`));
+  await pg.goto('http://127.0.0.1:8080/qa/vista.html', { waitUntil: 'load', timeout: 60000 });
+  await pg.waitForTimeout(2500);
+  await pg.evaluate(() => document.querySelector('[data-pcp="nsc"] [data-proc]')?.click()); await pg.waitForTimeout(500);
+  await pg.screenshot({ path: `qa-out/vista-${w}.png`, fullPage: false });
+  await pg.close();
+}
 await b.close();
 fs.writeFileSync('qa-out/errors.txt', errs.join('\n') || 'sin errores');
