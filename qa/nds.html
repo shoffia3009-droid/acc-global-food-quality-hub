@@ -1,0 +1,15 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="styles.css?v=20261225-s33"> <link rel="stylesheet" href="piscinas.css?v=20261225-s33"> <link rel="stylesheet" href="portada.css?v=20261225-s33"> <link rel="stylesheet" href="tablero.css?v=20261225-s33"> <link rel="stylesheet" href="retail.css?v=20261225-s33"> <link rel="stylesheet" href="procesos.css?v=20261225-s33"> <link rel="stylesheet" href="diseno.css?v=20261225-s33"> 
+</head><body><main><section id="nds" class="view active-view"></section></main>
+<script type="module">
+window.__log=[];const L=(...a)=>window.__log.push(a.map(String).join(' '));
+window.addEventListener('error',e=>L('ERR',e.message,e.filename,e.lineno));window.addEventListener('unhandledrejection',e=>L('REJ',e.reason&&e.reason.stack||e.reason));
+try{
+const ev=await (await fetch('/qa/ev.json')).json();
+const {clienteProcesoEvents}=await import('/vista-cliente.js?v=20261225-s33');
+const {mountNdsHub}=await import('/nds-hub.js?v=20261225-s33');
+const hub=mountNdsHub(document.querySelector('#nds'),{user:()=>({uid:'x',email:'a@b'}),pullNsc:async()=>{L('pullNsc');return clienteProcesoEvents(ev,'NDS, Nueces del Sur','nsc')},pullNcc:async()=>[],pullDesp:async()=>[],pullLab:async()=>[]});
+hub.refresh();
+setTimeout(()=>{document.querySelector('[data-tab="nsc"]').click();L('clicked')},300);
+}catch(e){L('CATCH',e.stack)}
+</script></body></html>
