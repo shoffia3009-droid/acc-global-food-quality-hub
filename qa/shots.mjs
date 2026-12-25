@@ -22,6 +22,7 @@ for (const w of [1440, 390]) {
   await pg.goto('http://127.0.0.1:8080/qa/vista.html', { waitUntil: 'load', timeout: 60000 });
   await pg.waitForTimeout(2500);
   await pg.evaluate(() => document.querySelector('[data-pcp="nsc"] [data-proc]')?.click()); await pg.waitForTimeout(500);
+  await pg.evaluate(() => { window.scrollTo(0, 0); document.querySelectorAll('*').forEach((e) => { if (e.scrollTop) e.scrollTop = 0; }); }); await pg.waitForTimeout(300);
   await pg.screenshot({ path: `qa-out/vista-${w}.png`, fullPage: false });
   await pg.close();
 }
