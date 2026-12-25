@@ -1,6 +1,6 @@
-import { mountNsc } from './nsc-proceso.js?v=20261225-s33';
-import { mountNcc } from './ncc-proceso.js?v=20261225-s33';
-import { mountTablaCliente } from './portal-cliente.js?v=20261225-s33';
+import { mountNsc } from './nsc-proceso.js?v=20261225-s34';
+import { mountNcc } from './ncc-proceso.js?v=20261225-s34';
+import { mountTablaCliente } from './portal-cliente.js?v=20261225-s34';
 // 24-12-2026 · Módulo APARTE para Nueces del Sur (pedido de Cristina): su propio espacio, separado de nuestros procesos.
 // Muestra solo lo marcado como Mandante = NDS. En solo lectura: es el mismo espacio que verán Marcos y Rodrigo.
 // Reutiliza los módulos NSC y NCC en modo cliente (solo lectura). 25-12-2026: Despachos y Laboratorio activos.
@@ -39,17 +39,18 @@ export function mountNdsHub(host, api) {
   // Cada pestaña reusa el módulo correspondiente en SOLO LECTURA (cliente), con los datos filtrados a NDS.
   function ensure(k) {
     if (mods[k]) return mods[k];
-    if (k === 'ncc') mods[k] = mountNcc(panel(k), cliApi(api.pullNcc));
-    else if (k === 'nsc') mods[k] = mountNsc(panel(k), cliApi(api.pullNsc));
+    if (k === 'ncc') mods[k] = mountNcc(panel(k), cliApi(api.pullNcc, api.localNcc));
+    else if (k === 'nsc') mods[k] = mountNsc(panel(k), cliApi(api.pullNsc, api.localNsc));
     else if (k === 'desp') mods[k] = mountTablaCliente(panel(k), 'despachos', { pull: api.pullDesp });
     else if (k === 'lab') mods[k] = mountTablaCliente(panel(k), 'laboratorio', { pull: api.pullLab, abrirInforme: api.abrirInforme });
     return mods[k];
   }
-  const cliApi = (pull) => ({
+  const cliApi = (pull, local) => ({
     cliente: true,
     user: api.user,
     canWrite: () => false,
     pull,
+    local,
     download: api.download,
     getApp: api.getApp
   });

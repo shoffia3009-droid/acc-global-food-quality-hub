@@ -1,6 +1,6 @@
 // Signum · Vida útil: estudios (DC-PL-048), producto maestro, alertas del día y cierre de lotes.
 // Registros en piscinasEventos (modulo 'vidautil'), solo se agregan: cada cambio queda en el historial para BRC.
-import { VU_FAMILIAS, VU_NUEVOS, VU_ANALISIS, VU_CIERRES, vuFamilia, familiaDeProducto, familiaTerminada, hitosEstudio, estadoHito, alertasEstudio, insumosEstudio, accionLote } from './vida-util-plan.js?v=20261225-s33';
+import { VU_FAMILIAS, VU_NUEVOS, VU_ANALISIS, VU_CIERRES, vuFamilia, familiaDeProducto, familiaTerminada, hitosEstudio, estadoHito, alertasEstudio, insumosEstudio, accionLote } from './vida-util-plan.js?v=20261225-s34';
 
 export function mountVidaUtil(host, api) {
   let events = [], filtro = 'nuevos', buscar = '', maestro = [];
@@ -61,7 +61,7 @@ export function mountVidaUtil(host, api) {
   host.querySelectorAll('[data-vu-f]').forEach((b) => b.onclick = () => { filtro = b.dataset.vuF; render(); });
   q('[data-vu="buscar"]').oninput = (e) => { buscar = e.target.value.trim().toUpperCase(); renderMaestro(); };
   q('[data-vu="mfiltro"]').onchange = () => renderMaestro();
-  fetch(new URL('./assets/vida-util-maestro.json?v=20261225-s33', import.meta.url)).then((r) => r.json()).then((rows) => { maestro = rows; renderMaestro(); }).catch(() => {});
+  fetch(new URL('./assets/vida-util-maestro.json?v=20261225-s34', import.meta.url)).then((r) => r.json()).then((rows) => { maestro = rows; renderMaestro(); }).catch(() => {});
 
   const PILL = { atrasado: ['red', 'Atrasado'], toca: ['orange', 'Toca ahora'], pronto: ['yellow', 'Esta semana'], hecho: ['green', 'Hecho'], futuro: ['gray', 'Programado'] };
   function renderHoy() {

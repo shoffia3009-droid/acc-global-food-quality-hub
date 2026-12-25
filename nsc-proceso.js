@@ -1,5 +1,5 @@
-import { compartirWhatsApp } from './compartir.js?v=20261225-s33';
-import { turnoHtml, bindTurno } from './turno.js?v=20261225-s33';
+import { compartirWhatsApp } from './compartir.js?v=20261225-s34';
+import { turnoHtml, bindTurno } from './turno.js?v=20261225-s34';
 // 02-12-2026 · Proceso NSC en vivo (registro de calidad de nueces sin cáscara partidas mecánicamente).
 // Cada análisis (cada 20–30 min) se guarda como evento propio y aparece en todos los equipos sin recargar.
 // Carga por foto: Gemini (Firebase AI Logic, plan gratuito) lee la ficha; la persona revisa y confirma.
@@ -343,7 +343,7 @@ export function mountNsc(host, api) {
     q('#nxProcs').hidden = mode === 'norma'; q('#nxLayout').classList.toggle('solo', mode === 'norma');
     if (!CLI) turno(p);
     if (mode === 'norma') { q('#nxView').innerHTML = viewNorma(procs, p); bindNorma(); return; }
-    q('#nxView').innerHTML = p ? viewProc(p) : '';
+    q('#nxView').innerHTML = p ? viewProc(p) : CLI ? `<div class="nx-empty">${lastPull ? '<b>Aún no hay procesos para mostrar.</b><span>Aparecen aquí apenas Calidad registra un proceso del cliente.</span>' : '<b>Cargando procesos…</b><span>Trayendo los datos del servidor.</span>'}</div>` : '';
     bindView(p);
     // En vivo: resalta y baja a los análisis recién llegados (no en la primera carga ni al cambiar de proceso a mano)
     if (p && mode !== 'norma') {
@@ -708,7 +708,7 @@ export function mountNsc(host, api) {
       const b = ev.currentTarget, t = b.textContent; b.disabled = true; b.textContent = 'Armando Excel…';
       try {
         const JSZip = api.JSZip?.() || window.JSZip; if (!JSZip) throw new Error('Falta el componente de Excel; recarga la página.');
-        const bytes = await (await fetch('assets/nsc/TEMPLATE_RG-CL-044.xlsx?v=20261225-s33')).arrayBuffer();
+        const bytes = await (await fetch('assets/nsc/TEMPLATE_RG-CL-044.xlsx?v=20261225-s34')).arrayBuffer();
         const partes = Math.max(1, Math.ceil(p.impurezas.length / RG044_FILAS));
         for (let i = 0; i < partes; i++) {
           const out = await buildRg044(bytes, p, JSZip, i);
@@ -967,7 +967,9 @@ export function mountNsc(host, api) {
   /* ── En vivo ── */
   let loaded = false;
   async function loadLocal() {
-    if (loaded) return; loaded = true; if (CLI) return;
+    if (loaded) return; loaded = true;
+    // 25-12-2026: vista Nueces del Sur de la Administración: muestra al tiro lo que este equipo ya tiene guardado (filtrado a NDS) mientras llega lo del servidor.
+    if (CLI) { if (!api.local) return; try { const rows = await api.local(); const m = new Map(events.map((e) => [e.id, e])); for (const r of rows) if (!m.has(r.id)) m.set(r.id, r); events = [...m.values()]; } catch (e) { console.warn('NSC local cliente', e); } return; }
     try { const rows = await lall(); const m = new Map(events.map((e) => [e.id, e])); for (const r of rows) if (!m.has(r.id)) m.set(r.id, r); events = [...m.values()]; } catch (e) { console.warn('NSC local', e); }
   }
   async function pull() {

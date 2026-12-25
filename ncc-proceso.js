@@ -1,5 +1,5 @@
-import { compartirWhatsApp } from './compartir.js?v=20261225-s33';
-import { turnoHtml, bindTurno } from './turno.js?v=20261225-s33';
+import { compartirWhatsApp } from './compartir.js?v=20261225-s34';
+import { turnoHtml, bindTurno } from './turno.js?v=20261225-s34';
 // 24-12-2026 · Proceso NCC en vivo (inspección de nuez con cáscara, RG-CL-040).
 // Cada inspección (fila de la planilla) se guarda como evento propio y aparece en todos los equipos sin recargar.
 // Mismo motor que NSC: eventos solo se agregan; editar o anular crea un evento nuevo que referencia al anterior (BRC 3.3).
@@ -176,7 +176,7 @@ export function mountNcc(host, api) {
     q('#nxProcs').hidden = mode === 'norma'; q('#nxLayout').classList.toggle('solo', mode === 'norma');
     if (!CLI) turno(p);
     if (mode === 'norma') { q('#nxView').innerHTML = viewNorma(p); bindNorma(); return; }
-    q('#nxView').innerHTML = p ? viewProc(p) : '';
+    q('#nxView').innerHTML = p ? viewProc(p) : CLI ? `<div class="nx-empty">${lastPull ? '<b>Aún no hay procesos para mostrar.</b><span>Aparecen aquí apenas Calidad registra un proceso del cliente.</span>' : '<b>Cargando procesos…</b><span>Trayendo los datos del servidor.</span>'}</div>` : '';
     bindView(p);
     // En vivo: resalta y baja a las inspecciones recién llegadas (no en la primera carga ni al cambiar de proceso a mano)
     if (p && mode !== 'norma') {
@@ -463,7 +463,9 @@ export function mountNcc(host, api) {
   /* ── En vivo ── */
   let loaded = false;
   async function loadLocal() {
-    if (loaded) return; loaded = true; if (CLI) return;
+    if (loaded) return; loaded = true;
+    // 25-12-2026: vista Nueces del Sur de la Administración: muestra al tiro lo que este equipo ya tiene guardado (filtrado a NDS) mientras llega lo del servidor.
+    if (CLI) { if (!api.local) return; try { const rows = await api.local(); const m = new Map(events.map((e) => [e.id, e])); for (const r of rows) if (!m.has(r.id)) m.set(r.id, r); events = [...m.values()]; } catch (e) { console.warn('NCC local cliente', e); } return; }
     try { const rows = await lall(); const m = new Map(events.map((e) => [e.id, e])); for (const r of rows) if (!m.has(r.id)) m.set(r.id, r); events = [...m.values()]; } catch (e) { console.warn('NCC local', e); }
   }
   async function pull() {
