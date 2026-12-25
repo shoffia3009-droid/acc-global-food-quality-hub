@@ -364,3 +364,31 @@
 :is(#nsc,#ncc) .nx-proc span{font-weight:700;color:#3f3a33}
 /* NCC · tarjeta de proceso en el selector */
 #procesos .process-choice-card.ncc-choice .process-choice-icon{background:#f0e6d2;color:#6b4c00}
+/* 25-12-2026 · Portal de cliente (Nueces del Sur): pestañas NSC · NCC · Despachos · Laboratorio. También en «Vista Nueces del Sur». */
+.pc-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 18px;padding:6px;background:#fff;border:1px solid #E6E1DA;border-radius:14px;width:fit-content;max-width:100%}
+.pc-tabs button{display:inline-flex;align-items:center;gap:8px;border:0;background:transparent;padding:10px 16px;border-radius:10px;font:inherit;font-weight:700;font-size:14.5px;color:#4B4F56;cursor:pointer;white-space:nowrap}
+.pc-tabs button:hover{background:#F5F2EE}
+.pc-tabs button[aria-selected="true"]{background:#16181B;color:#fff}
+.pc-tabs button span:not(:empty){min-width:22px;padding:1px 7px;border-radius:999px;background:#EFEBE6;color:#4B4F56;font-size:12px;text-align:center}
+.pc-tabs button[aria-selected="true"] span:not(:empty){background:#C8102E;color:#fff}
+.pc-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:4px 0 14px}
+.pc-head h2{margin:0;font-size:28px;font-weight:800;letter-spacing:-.5px;color:#16181B}
+.pc-head p{margin:4px 0 0;color:#6B6F76;font-size:14px}
+.pc-scroll{overflow:auto;background:#fff;border:1px solid #E6E1DA;border-radius:16px}
+.pc-table{width:100%;border-collapse:collapse;font-size:14px}
+.pc-table th{position:sticky;top:0;background:#F7F5F2;text-align:left;font-size:12px;letter-spacing:.3px;text-transform:uppercase;color:#6B6F76;padding:11px 14px;border-bottom:1px solid #E6E1DA;white-space:nowrap}
+.pc-table td{padding:12px 14px;border-bottom:1px solid #F0ECE7;vertical-align:top;color:#16181B}
+.pc-table td small{display:block;color:#6B6F76;font-size:12.5px;margin-top:3px}
+.pc-table tr.pc-cont td{border-top:0;padding-top:4px}
+.pc-table .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pc-table .pc-lote{max-width:260px;font-size:13px;color:#4B4F56}
+.pc-pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:700;background:#EFEBE6;color:#4B4F56;white-space:nowrap}
+.pc-pill.ok{background:#E3F4EA;color:#1D7A46}.pc-pill.bad{background:#FBE4E6;color:#B3122B}
+.pc-pdf{padding:6px 12px!important;font-size:13px!important}
+.pc-empty{padding:36px;text-align:center;background:#fff;border:1px dashed #D9D3CB;border-radius:16px;color:#6B6F76}
+.pc-err{padding:14px 16px;border-radius:12px;background:#FBE4E6;color:#B3122B}
+.pc-muted{color:#6B6F76}
+#vistacliente .vc-shell{min-height:0;border-radius:18px;overflow:hidden;border:1px solid #E6E1DA}
+#vistacliente .vc-shell main{max-width:none;padding:18px}
+.vc-tag{margin-left:auto;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.12);font-size:12.5px;font-weight:700;color:#fff;white-space:nowrap}
+@media(max-width:640px){.pc-tabs{width:100%}.pc-tabs button{flex:1 1 45%;justify-content:center;padding:10px 8px;font-size:13.5px}.pc-head h2{font-size:22px}.vc-tag{display:none}#vistacliente .vc-shell main{padding:12px}}

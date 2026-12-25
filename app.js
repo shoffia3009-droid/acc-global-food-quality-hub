@@ -1,9 +1,9 @@
 import {initReceptionAnalytics,refreshReceptionAnalytics,rg001Rows} from './reception-analytics-ui.js';
 import {initAlmondDashboard,refreshAlmondDashboard} from './almond-analytics.js?v=20261116-1';
 import {initReclamos,render as renderReclamos} from './reclamos-ui.js?v=20261110-3';
-import {buildInbox,allowedDecisions,needsReason,signDecision,POLICY as REVIEW_POLICY} from './review-inbox.js?v=20261223-s26';
+import {buildInbox,allowedDecisions,needsReason,signDecision,POLICY as REVIEW_POLICY} from './review-inbox.js?v=20261225-s32';
 let reviewTab='porFirmar';
-import {openRecordDetail,openWorkbookViewer,openEvidenceViewer,searchByLot,globalSearch,computeDashboard,roleInfo,ROLE_MATRIX,columnChart,mergeAnalyses,openBookViewer} from './quality-hub-views.js?v=20261223-s26';
+import {openRecordDetail,openWorkbookViewer,openEvidenceViewer,searchByLot,globalSearch,computeDashboard,roleInfo,ROLE_MATRIX,columnChart,mergeAnalyses,openBookViewer} from './quality-hub-views.js?v=20261225-s32';
 let receptionAnalysesCache=[];
 import {analysisId,parseRg001Sheet} from './reception-analytics.js';
 import {readXlsx,XLSX_LITE} from './xlsx-lite.js';
@@ -11,18 +11,20 @@ import {parseRg063Sheet,rg063Rows} from './almond-analytics.js?v=20261116-1';
 import {openDailyMail} from './daily-mail.js?v=20261116-1';
 import {personKey,reviewAuthors} from './review-identity.js';
 import {chileToday, lifeStatus} from './life-engine.js';
-import {mountPools} from './piscinas.js?v=20261223-s26';
-import {mountNsc} from './nsc-proceso.js?v=20261224-s30';
-import {mountNcc} from './ncc-proceso.js?v=20261224-s31';
-import {mountCongelado} from './congelado.js?v=20261223-s26';
-import {mountAlmendra} from './almendra.js?v=20261223-s26';
-import {mountVidaUtil} from './vida-util.js?v=20261223-s26';
-import {mountLaboratorios,labDeCorreo} from './laboratorios.js?v=20261223-s26';
-import {VU_CIERRES,accionLote} from './vida-util-plan.js?v=20261223-s26';
-import {mountGrandesIndustrias} from './grandes-industrias.js?v=20261223-s26';
-import {initVozGlobal} from './voz.js?v=20261223-s26';
-import {compartirWhatsApp} from './compartir.js?v=20261223-s26';
-import {turnoHtml,bindTurno} from './turno.js?v=20261223-s26';
+import {mountPools} from './piscinas.js?v=20261225-s32';
+import {mountNsc} from './nsc-proceso.js?v=20261225-s32';
+import {mountNcc} from './ncc-proceso.js?v=20261225-s32';
+import {mountCongelado} from './congelado.js?v=20261225-s32';
+import {mountAlmendra} from './almendra.js?v=20261225-s32';
+import {mountVidaUtil} from './vida-util.js?v=20261225-s32';
+import {clienteProcesoEvents,clienteDespachos,clienteLaboratorio} from './vista-cliente.js?v=20261225-s32';
+import {mountPortalCliente} from './portal-cliente.js?v=20261225-s32';
+import {mountLaboratorios,labDeCorreo} from './laboratorios.js?v=20261225-s32';
+import {VU_CIERRES,accionLote} from './vida-util-plan.js?v=20261225-s32';
+import {mountGrandesIndustrias} from './grandes-industrias.js?v=20261225-s32';
+import {initVozGlobal} from './voz.js?v=20261225-s32';
+import {compartirWhatsApp} from './compartir.js?v=20261225-s32';
+import {turnoHtml,bindTurno} from './turno.js?v=20261225-s32';
 import {resolveAqlInspection, decideAqlInspection, resolveAqlForLetter, recommendInspectionSwitch} from './aql-engine.js';
 import {enqueue, pending, acknowledge, removeJobs} from './sync-store.js';
 import {buildExpertAnswer} from './ai-expert.js';
@@ -143,6 +145,19 @@ vidaLive=mountVidaUtil($('#vuPlan'),{
  lotes:()=>[...allLifeRows('materia'),...allLifeRows('terminado')],
  changed:()=>{try{renderLifeSection('materia','rawLifeSearch','rawLifeFilter','rawLifeTable');renderLifeSection('terminado','finishedLifeSearch','finishedLifeFilter','finishedLifeTable');renderAttention();renderQualityReminders()}catch(e){console.warn(e)}}
 });
+// 25-12-2026: Vista Nueces del Sur para Administración y Calidad (pedido de Cristina): lo que ve el cliente, desde la propia cuenta.
+let vcLive=null;
+async function vcNombres(){try{const s=await getDocs(collection(db,'mailProcessing'));const n=s.docs.filter(d=>d.id.startsWith('accesoCliente_')&&d.data().activo===true).map(d=>String(d.data().cliente||'')).find(c=>/nds|nueces del sur/i.test(c));return n||'NDS, Nueces del Sur'}catch{return 'NDS, Nueces del Sur'}}
+async function abrirVistaCliente(){
+ const nombres=await vcNombres();$('#vcNombre').textContent=nombres;
+ const eventos=async()=>{const r=await getDocs(collection(db,'piscinasEventos'));return r.docs.map(d=>({...d.data(),id:d.id}))};
+ if(!vcLive)vcLive=mountPortalCliente($('#vcNsc'),{
+  user:()=>currentUser,getApp:()=>firebaseApp,mountNsc,mountNcc,
+  pull:async(k)=>{const n=await vcNombres();if(k==='despachos'){const r=await getDocs(collection(db,'qualityRecords'));return clienteDespachos(r.docs.map(d=>({...d.data(),id:d.id})),n)}const ev=await eventos();if(k==='laboratorio')return clienteLaboratorio(ev,n);return clienteProcesoEvents(ev.filter(e=>e.modulo===k),n,k)},
+  abrirInforme:(id)=>{const ev=evidenceFor('piscinasEventos',id)[0];if(ev)openEvidenceItem(ev).catch(e=>alert(e.message));else alert('Este informe no tiene PDF en Signum.')}
+ });
+ else vcLive.refresh();
+}
 // 23-12-2026: Resultados de laboratorio por cliente y producto (pedido de Cristina); los que llegan por Outlook quedan por revisar.
 let labsLive=null;
 labsLive=mountLaboratorios($('#laboratorios'),{
@@ -304,12 +319,12 @@ async function clientAccess(u){
 let clientNsc=null,clientMode=false;
 function showClientApp(u,cliente){
  currentUser=u;clientMode=true;['#pendingView','#loginView','#appView'].forEach(s=>$(s)?.classList.add('hidden'));$('#clienteView').classList.remove('hidden');
- $('#clienteName').textContent=`Nuez sin cáscara · ${cliente}`;
+ $('#clienteName').textContent=cliente;
  const host=$('#clienteNsc');host.classList.add('active-view');
- if(!clientNsc)clientNsc=mountNsc(host,{
-  cliente:true,user:()=>currentUser,canWrite:()=>false,getApp:()=>firebaseApp,
-  push:()=>Promise.reject(new Error('Perfil de cliente: solo lectura.')),
-  pull:async()=>{const r=await fetch(new URL('/api/cliente/nsc',new URL(window.ACSA_API_BASE_URL,location.href)),{headers:{authorization:'Bearer '+await currentUser.getIdToken()}});if(!r.ok)throw new Error(r.status===403?'Acceso de cliente no habilitado.':'No se pudo cargar el informe ('+r.status+').');return (await r.json()).events||[]}
+ const desde=async(ruta,campo)=>{const r=await fetch(new URL('/api/cliente/'+ruta,new URL(window.ACSA_API_BASE_URL,location.href)),{headers:{authorization:'Bearer '+await currentUser.getIdToken()}});if(!r.ok)throw new Error(r.status===403?'Acceso de cliente no habilitado.':'No se pudo cargar ('+r.status+').');return (await r.json())[campo]||[]};
+ if(!clientNsc)clientNsc=mountPortalCliente(host,{
+  user:()=>currentUser,getApp:()=>firebaseApp,mountNsc,mountNcc,
+  pull:(k)=>k==='despachos'?desde('despachos','despachos'):k==='laboratorio'?desde('laboratorio','informes'):desde(k,'events')
  });
  clientNsc.refresh();
 }
@@ -798,7 +813,7 @@ $('#backBtn')?.addEventListener('click',()=>{if(navStack.length>1)history.back()
 $('#qhGlobalSearch')?.addEventListener('blur',()=>setTimeout(()=>{if(!$('#qhGlobalResults:not([hidden])'))document.body.classList.remove('ds-buscar')},250));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('ds-buscar')});
 // Título de la pantalla en la barra superior (celular y tablet): el mismo nombre del menú.
-const DS_TITULOS={congelado:'Cereza congelada',almendra:'Almendra sin cáscara',grandesind:'Grandes Industrias',piscinas:'Piscinas',nsc:'Nuez sin cáscara',ncc:'Nuez con cáscara',retail:'Retail',home:'Inicio'};
+const DS_TITULOS={vistacliente:'Vista Nueces del Sur',congelado:'Cereza congelada',almendra:'Almendra sin cáscara',grandesind:'Grandes Industrias',piscinas:'Piscinas',nsc:'Nuez sin cáscara',ncc:'Nuez con cáscara',retail:'Retail',home:'Inicio'};
 function dsTitulo(id){const t=$('#dsTitle');if(!t)return;const b=document.querySelector(`.side button[data-view="${id}"]`);t.textContent=DS_TITULOS[id]||(b?b.textContent.replace(/\s+/g,' ').trim():'Calidad');document.body.dataset.vista=id||''}
 // Portada: saludo, fecha y la línea del turno (una estación por proceso, con su estado de hoy).
 function renderTurnoLinea(){
@@ -848,7 +863,7 @@ async function renderHoy(sync=false){
  host.hidden=false;
  host.querySelectorAll('[data-hoy]').forEach(b=>b.onclick=()=>go(b.dataset.hoy));
 }
-function go(id){if(id==='home')void renderHoy(true);dsTitulo(id);document.body.classList.remove('ds-buscar');if(!navFromPop&&id&&navStack.at(-1)!==id){navStack.push(id);if(navStack.length>30)navStack.splice(0,navStack.length-30);try{history.pushState({qhView:id},'')}catch{}}queueMicrotask(syncBackBtn);if(id==='usuarios'){void renderPendingUsers();void renderFirmaAdmin();void renderBrcStatus()}if(id==='nsc')nscLive.refresh();if(id==='ncc')nccLive.refresh();if(id==='congelado')congeladoLive.refresh();if(id==='almendra')almendraLive.refresh();if(id==='grandesind')giLive.refresh();if(id==='vida')vidaLive?.refresh();if(id==='laboratorios')labsLive?.refresh();if(id==='auditoria')void loadAudit();$$('.view').forEach(v=>v.classList.remove('active-view'));$('#'+id)?.classList.add('active-view');const activeKind=id==='despacho'?($('#despachoForm [name=\"kind\"]')?.value||'nacional'):(id==='recepcion'?($('#recepcionForm [name=\"kind\"]')?.value||'materiales'):'');$$('.side button').forEach(b=>{const processGroup=['procesos','piscinas','retail','nsc','ncc','congelado','almendra','grandesind'].includes(id)&&b.dataset.view==='procesos';const sameView=b.dataset.view===id||processGroup;const sameKind=!b.dataset.kind||!activeKind||b.dataset.kind===activeKind;b.classList.toggle('active',sameView&&sameKind)});document.body.classList.remove('menu-open');scrollTo(0,0);renderAll()}
+function go(id){if(id==='home')void renderHoy(true);dsTitulo(id);document.body.classList.remove('ds-buscar');if(!navFromPop&&id&&navStack.at(-1)!==id){navStack.push(id);if(navStack.length>30)navStack.splice(0,navStack.length-30);try{history.pushState({qhView:id},'')}catch{}}queueMicrotask(syncBackBtn);if(id==='usuarios'){void renderPendingUsers();void renderFirmaAdmin();void renderBrcStatus()}if(id==='nsc')nscLive.refresh();if(id==='ncc')nccLive.refresh();if(id==='congelado')congeladoLive.refresh();if(id==='almendra')almendraLive.refresh();if(id==='grandesind')giLive.refresh();if(id==='vida')vidaLive?.refresh();if(id==='laboratorios')labsLive?.refresh();if(id==='vistacliente')void abrirVistaCliente();if(id==='auditoria')void loadAudit();$$('.view').forEach(v=>v.classList.remove('active-view'));$('#'+id)?.classList.add('active-view');const activeKind=id==='despacho'?($('#despachoForm [name=\"kind\"]')?.value||'nacional'):(id==='recepcion'?($('#recepcionForm [name=\"kind\"]')?.value||'materiales'):'');$$('.side button').forEach(b=>{const processGroup=['procesos','piscinas','retail','nsc','ncc','congelado','almendra','grandesind'].includes(id)&&b.dataset.view==='procesos';const sameView=b.dataset.view===id||processGroup;const sameKind=!b.dataset.kind||!activeKind||b.dataset.kind===activeKind;b.classList.toggle('active',sameView&&sameKind)});document.body.classList.remove('menu-open');scrollTo(0,0);renderAll()}
 
 // Asistente de Calidad e Inocuidad basado en datos sincronizados
 function qualityAiSnapshot(){
@@ -3570,7 +3585,7 @@ async function loadComplianceCatalog(){if(!currentUser||!db)return;try{const s=a
 function applyRoleUi(){
  const role=String(currentRole||'').toLowerCase(),info=roleInfo(role);
  document.body.dataset.role=role||'none';
- $$('.side button[data-view],[data-go]').forEach(b=>{const v=b.dataset.view||b.dataset.go;let hide=Boolean(info.views&&!info.views.includes(v));if(v==='asistente'&&!featureOn('asistente'))hide=true;if(v==='auditoria'&&!info.audit)hide=true;if(v==='usuarios')hide=!info.users;b.classList.toggle('hidden',hide)});
+ $$('.side button[data-view],[data-go]').forEach(b=>{const v=b.dataset.view||b.dataset.go;let hide=Boolean(info.views&&!info.views.includes(v));if(v==='asistente'&&!featureOn('asistente'))hide=true;if(v==='auditoria'&&!info.audit)hide=true;if(v==='vistacliente'&&!info.users)hide=true;if(v==='usuarios')hide=!info.users;b.classList.toggle('hidden',hide)});
  $$('.excel-current,.rg001-export,form button[type="submit"]').forEach(b=>{if(b.closest('#loginForm,#registerForm,.account-sec,dialog'))return;if(!info.write){b.disabled=true;b.title=`Perfil ${info.label}: solo lectura`}});
  const tag=$('#qhRoleTag');if(tag)tag.textContent=`${info.label} · ${info.home}`;
 }
