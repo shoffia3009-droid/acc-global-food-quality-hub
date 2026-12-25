@@ -1,8 +1,10 @@
-import { mountNsc } from './nsc-proceso.js?v=20261224-s32';
-import { mountNcc } from './ncc-proceso.js?v=20261224-s32';
+import { mountNsc } from './nsc-proceso.js?v=20261225-s33';
+import { mountNcc } from './ncc-proceso.js?v=20261225-s33';
+import { mountTablaCliente } from './portal-cliente.js?v=20261225-s33';
 // 24-12-2026 · Módulo APARTE para Nueces del Sur (pedido de Cristina): su propio espacio, separado de nuestros procesos.
 // Muestra solo lo marcado como Mandante = NDS. En solo lectura: es el mismo espacio que verán Marcos y Rodrigo.
-// Reutiliza los módulos NSC y NCC en modo cliente (solo lectura). Despachos y Laboratorio: siguientes etapas.
+// Reutiliza los módulos NSC y NCC en modo cliente (solo lectura). 25-12-2026: Despachos y Laboratorio activos.
+// El mismo módulo lo ve el usuario del cliente al entrar (datos desde el servidor, ya filtrados).
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -39,8 +41,8 @@ export function mountNdsHub(host, api) {
     if (mods[k]) return mods[k];
     if (k === 'ncc') mods[k] = mountNcc(panel(k), cliApi(api.pullNcc));
     else if (k === 'nsc') mods[k] = mountNsc(panel(k), cliApi(api.pullNsc));
-    else if (k === 'desp') { panel(k).innerHTML = soon('Despachos', 'Aquí verás los despachos de Nueces del Sur, en vivo. Lo activo en la siguiente etapa.'); mods[k] = { refresh() {} }; }
-    else if (k === 'lab') { panel(k).innerHTML = soon('Laboratorio', 'Aquí verás los resultados de laboratorio de Nueces del Sur. Lo activo en la siguiente etapa.'); mods[k] = { refresh() {} }; }
+    else if (k === 'desp') mods[k] = mountTablaCliente(panel(k), 'despachos', { pull: api.pullDesp });
+    else if (k === 'lab') mods[k] = mountTablaCliente(panel(k), 'laboratorio', { pull: api.pullLab, abrirInforme: api.abrirInforme });
     return mods[k];
   }
   const cliApi = (pull) => ({
@@ -51,7 +53,6 @@ export function mountNdsHub(host, api) {
     download: api.download,
     getApp: api.getApp
   });
-  const soon = (t, s) => `<div class="nds-soon"><span class="nds-logo big"><i></i><i></i><i></i></span><h3>${esc(t)} de Nueces del Sur</h3><p>${esc(s)}</p></div>`;
 
   function show(k) {
     tab = k;

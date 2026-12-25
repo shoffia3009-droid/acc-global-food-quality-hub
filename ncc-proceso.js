@@ -1,5 +1,5 @@
-import { compartirWhatsApp } from './compartir.js?v=20261223-s26';
-import { turnoHtml, bindTurno } from './turno.js?v=20261223-s26';
+import { compartirWhatsApp } from './compartir.js?v=20261225-s33';
+import { turnoHtml, bindTurno } from './turno.js?v=20261225-s33';
 // 24-12-2026 · Proceso NCC en vivo (inspección de nuez con cáscara, RG-CL-040).
 // Cada inspección (fila de la planilla) se guarda como evento propio y aparece en todos los equipos sin recargar.
 // Mismo motor que NSC: eventos solo se agregan; editar o anular crea un evento nuevo que referencia al anterior (BRC 3.3).

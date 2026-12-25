@@ -1,9 +1,9 @@
 import {initReceptionAnalytics,refreshReceptionAnalytics,rg001Rows} from './reception-analytics-ui.js';
 import {initAlmondDashboard,refreshAlmondDashboard} from './almond-analytics.js?v=20261116-1';
 import {initReclamos,render as renderReclamos} from './reclamos-ui.js?v=20261110-3';
-import {buildInbox,allowedDecisions,needsReason,signDecision,POLICY as REVIEW_POLICY} from './review-inbox.js?v=20261223-s26';
+import {buildInbox,allowedDecisions,needsReason,signDecision,POLICY as REVIEW_POLICY} from './review-inbox.js?v=20261225-s33';
 let reviewTab='porFirmar';
-import {openRecordDetail,openWorkbookViewer,openEvidenceViewer,searchByLot,globalSearch,computeDashboard,roleInfo,ROLE_MATRIX,columnChart,mergeAnalyses,openBookViewer} from './quality-hub-views.js?v=20261223-s26';
+import {openRecordDetail,openWorkbookViewer,openEvidenceViewer,searchByLot,globalSearch,computeDashboard,roleInfo,ROLE_MATRIX,columnChart,mergeAnalyses,openBookViewer} from './quality-hub-views.js?v=20261225-s33';
 let receptionAnalysesCache=[];
 import {analysisId,parseRg001Sheet} from './reception-analytics.js';
 import {readXlsx,XLSX_LITE} from './xlsx-lite.js';
@@ -11,19 +11,20 @@ import {parseRg063Sheet,rg063Rows} from './almond-analytics.js?v=20261116-1';
 import {openDailyMail} from './daily-mail.js?v=20261116-1';
 import {personKey,reviewAuthors} from './review-identity.js';
 import {chileToday, lifeStatus} from './life-engine.js';
-import {mountPools} from './piscinas.js?v=20261223-s26';
-import {mountNsc} from './nsc-proceso.js?v=20261224-s32';
-import {mountNcc} from './ncc-proceso.js?v=20261224-s32';
-import {mountNdsHub} from './nds-hub.js?v=20261224-s32';
-import {mountCongelado} from './congelado.js?v=20261223-s26';
-import {mountAlmendra} from './almendra.js?v=20261223-s26';
-import {mountVidaUtil} from './vida-util.js?v=20261223-s26';
-import {mountLaboratorios,labDeCorreo} from './laboratorios.js?v=20261223-s26';
-import {VU_CIERRES,accionLote} from './vida-util-plan.js?v=20261223-s26';
-import {mountGrandesIndustrias} from './grandes-industrias.js?v=20261223-s26';
-import {initVozGlobal} from './voz.js?v=20261223-s26';
-import {compartirWhatsApp} from './compartir.js?v=20261223-s26';
-import {turnoHtml,bindTurno} from './turno.js?v=20261223-s26';
+import {mountPools} from './piscinas.js?v=20261225-s33';
+import {mountNsc} from './nsc-proceso.js?v=20261225-s33';
+import {mountNcc} from './ncc-proceso.js?v=20261225-s33';
+import {mountNdsHub} from './nds-hub.js?v=20261225-s33';
+import {clienteProcesoEvents,clienteDespachos,clienteLaboratorio} from './vista-cliente.js?v=20261225-s33';
+import {mountCongelado} from './congelado.js?v=20261225-s33';
+import {mountAlmendra} from './almendra.js?v=20261225-s33';
+import {mountVidaUtil} from './vida-util.js?v=20261225-s33';
+import {mountLaboratorios,labDeCorreo} from './laboratorios.js?v=20261225-s33';
+import {VU_CIERRES,accionLote} from './vida-util-plan.js?v=20261225-s33';
+import {mountGrandesIndustrias} from './grandes-industrias.js?v=20261225-s33';
+import {initVozGlobal} from './voz.js?v=20261225-s33';
+import {compartirWhatsApp} from './compartir.js?v=20261225-s33';
+import {turnoHtml,bindTurno} from './turno.js?v=20261225-s33';
 import {resolveAqlInspection, decideAqlInspection, resolveAqlForLetter, recommendInspectionSwitch} from './aql-engine.js';
 import {enqueue, pending, acknowledge, removeJobs} from './sync-store.js';
 import {buildExpertAnswer} from './ai-expert.js';
@@ -111,16 +112,18 @@ const nccLive=mountNcc($('#ncc'),{
 });
 // 24-12-2026: Módulo APARTE para Nueces del Sur (pedido de Cristina). Solo lectura; muestra solo procesos marcados con Mandante = NDS.
 // El filtro a NDS se hace por el evento de proceso (data.mandante==='nds'); se devuelven solo los eventos de esos procesos.
-const ndsFiltered=(modulo)=>async()=>{
- const result=await getDocs(collection(db,'piscinasEventos'));
- const evs=result.docs.map(d=>({...d.data(),id:d.id})).filter(e=>e.modulo===modulo);
- const nds=new Set(evs.filter(e=>e.kind==='proceso'&&e.data&&e.data.mandante==='nds').map(e=>e.proceso));
- return evs.filter(e=>nds.has(e.proceso));
-};
+// 25-12-2026: el módulo usa el mismo filtro que el servidor aplica al usuario del cliente (Cliente o Mandante = NDS),
+// así lo que ve Administración es exactamente lo que ve Nueces del Sur. Despachos y Laboratorio incluidos.
+async function ndsNombres(){try{const s=await getDocs(collection(db,'mailProcessing'));const n=s.docs.filter(d=>d.id.startsWith('accesoCliente_')&&d.data().activo===true).map(d=>String(d.data().cliente||'')).find(c=>/nds|nueces del sur/i.test(c));return n||'NDS, Nueces del Sur'}catch{return 'NDS, Nueces del Sur'}}
+const ndsEventos=async()=>{const r=await getDocs(collection(db,'piscinasEventos'));return r.docs.map(d=>({...d.data(),id:d.id}))};
+const ndsFiltered=(modulo)=>async()=>{const [ev,n]=await Promise.all([ndsEventos(),ndsNombres()]);return clienteProcesoEvents(ev.filter(e=>e.modulo===modulo),n,modulo)};
 const ndsLive=mountNdsHub($('#nds'),{
  user:()=>currentUser,
  pullNsc:ndsFiltered('nsc'),
  pullNcc:ndsFiltered('ncc'),
+ pullDesp:async()=>{const [r,n]=await Promise.all([getDocs(collection(db,'qualityRecords')),ndsNombres()]);return clienteDespachos(r.docs.map(d=>({...d.data(),id:d.id})),n)},
+ pullLab:async()=>{const [ev,n]=await Promise.all([ndsEventos(),ndsNombres()]);return clienteLaboratorio(ev,n)},
+ abrirInforme:(id)=>{const ev=evidenceFor('piscinasEventos',id)[0];if(ev)openEvidenceItem(ev).catch(e=>alert(e.message));else alert('Este informe no tiene PDF en Signum.')},
  download:(blob,name)=>downloadBlob(blob,name),getApp:()=>firebaseApp
 });
 const congeladoLive=mountCongelado($('#congelado'),{
@@ -319,12 +322,13 @@ async function clientAccess(u){
 let clientNsc=null,clientMode=false;
 function showClientApp(u,cliente){
  currentUser=u;clientMode=true;['#pendingView','#loginView','#appView'].forEach(s=>$(s)?.classList.add('hidden'));$('#clienteView').classList.remove('hidden');
- $('#clienteName').textContent=`Nuez sin cáscara · ${cliente}`;
+ $('#clienteName').textContent=cliente;
  const host=$('#clienteNsc');host.classList.add('active-view');
- if(!clientNsc)clientNsc=mountNsc(host,{
-  cliente:true,user:()=>currentUser,canWrite:()=>false,getApp:()=>firebaseApp,
-  push:()=>Promise.reject(new Error('Perfil de cliente: solo lectura.')),
-  pull:async()=>{const r=await fetch(new URL('/api/cliente/nsc',new URL(window.ACSA_API_BASE_URL,location.href)),{headers:{authorization:'Bearer '+await currentUser.getIdToken()}});if(!r.ok)throw new Error(r.status===403?'Acceso de cliente no habilitado.':'No se pudo cargar el informe ('+r.status+').');return (await r.json()).events||[]}
+ // 25-12-2026: el cliente ve el mismo módulo Nueces del Sur (NCC, NSC, Despachos y Laboratorio); el servidor filtra lo suyo.
+ const desde=async(ruta,campo)=>{const r=await fetch(new URL('/api/cliente/'+ruta,new URL(window.ACSA_API_BASE_URL,location.href)),{headers:{authorization:'Bearer '+await currentUser.getIdToken()}});if(!r.ok)throw new Error(r.status===403?'Acceso de cliente no habilitado.':'No se pudo cargar ('+r.status+').');return (await r.json())[campo]||[]};
+ if(!clientNsc)clientNsc=mountNdsHub(host,{
+  user:()=>currentUser,getApp:()=>firebaseApp,download:(blob,name)=>downloadBlob(blob,name),
+  pullNsc:()=>desde('nsc','events'),pullNcc:()=>desde('ncc','events'),pullDesp:()=>desde('despachos','despachos'),pullLab:()=>desde('laboratorio','informes')
  });
  clientNsc.refresh();
 }
