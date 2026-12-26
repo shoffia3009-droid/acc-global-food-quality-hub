@@ -1,0 +1,9 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><base href="/"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="styles.css?v=20261226-s40"> <link rel="stylesheet" href="piscinas.css?v=20261225-s34"> <link rel="stylesheet" href="portada.css?v=20261225-s34"> <link rel="stylesheet" href="tablero.css?v=20261225-s34"> <link rel="stylesheet" href="retail.css?v=20261225-s34"> <link rel="stylesheet" href="procesos.css?v=20261225-s34"> <link rel="stylesheet" href="diseno.css?v=20261225-s35"> </head><body><main><section id="vida" class="view active-view"><div id="vuPlan"></div></section></main>
+<script type="module">
+window.__log=[];addEventListener('error',e=>__log.push('ERR '+e.message));
+const {mountVidaUtil}=await import('/vida-util.js?v=20261226-s40');
+const ev=[{id:'vuimp-a24-banana',at:'2024-10-21T12:00:00Z',by:'RG-CL-025',owner:'u',kind:'estudio',data:{familia:'banana',inicio:'2024-10-21',meses:24,origen:'RG-CL-025',hoja:'BANANA CHIPS',lote:'2140',elaboracion:'2024-10-21',vencimiento:'2025-10-21',importadoEl:'2026-12-26'}}];
+for(let k=1;k<=24;k++)ev.push({id:'vuimp-a24-banana-sensorial-'+k,at:'2025-01-01T12:00:00Z',by:'RG-CL-025',owner:'u',kind:'analisis',data:{familia:'banana',estudio:'vuimp-a24-banana',hito:'sensorial-'+k,fecha:'2025-01-01',resultado:k===3?'Conforme':'Sin resultado',obs:'Cargado del RG-CL-025, fecha según programa'}});
+const vu=mountVidaUtil(document.querySelector('#vuPlan'),{user:()=>({uid:'u'}),canWrite:()=>true,pull:async()=>ev,fotos:(id)=>/sensorial/.test(id)?[{name:'a.jpg'},{name:'b.jpg'}]:[],abrirFoto:()=>{},abrirFotos:()=>{}});
+setTimeout(()=>{document.querySelector('[data-vu-f="todos"]').click();const row=[...document.querySelectorAll('#vuPlan tr')].find(t=>/Banana/.test(t.textContent));row.querySelector('[data-vu-ver]').click();window.__ready=1},800);
+</script></body></html>
