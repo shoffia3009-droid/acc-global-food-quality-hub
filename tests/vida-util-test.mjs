@@ -59,3 +59,12 @@ console.log('vida útil: ok');
   assert.ok(!al.includes('sensorial-3'));
 }
 console.log('vida útil: estudios largos y sin resultado ok');
+// 26-12-2026 · grupos por especie: cada familia en un solo grupo
+{
+  const { VU_GRUPOS, VU_FAMILIAS, grupoDeFamilia } = await import('../vida-util-plan.js');
+  const todas = VU_GRUPOS.flatMap((g) => g.familias);
+  if (new Set(todas).size !== todas.length) throw new Error('familia repetida en grupos');
+  for (const f of VU_FAMILIAS) if (!todas.includes(f.id)) throw new Error('familia sin grupo: ' + f.id);
+  if (grupoDeFamilia('praline') !== 'otros' || grupoDeFamilia('banana') !== 'deshidratados' || grupoDeFamilia('mani-tostado') !== 'mani') throw new Error('grupo mal');
+  console.log('vida útil: grupos por especie ok');
+}

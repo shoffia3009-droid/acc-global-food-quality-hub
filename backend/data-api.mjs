@@ -151,7 +151,12 @@ export async function handleDataApi({req,res,url,pool,user,body,send,readProfile
  // Lectura incremental: con «since» solo vuelve lo creado o cambiado después de esa hora (ahorra cupo de la base).
  const sinceRaw=url.searchParams.get('since');const since=sinceRaw&&!Number.isNaN(Date.parse(sinceRaw))?new Date(sinceRaw).toISOString():null;
  if(!Number.isInteger(limit)||limit<1||after.length>500)fail('Invalid pagination');
- const {rows}=await pool.query('SELECT * FROM acsa_documents WHERE collection_path=$1 AND document_id>$2 AND ($3::text IS NULL OR document_id=$3) AND ($5::timestamptz IS NULL OR updated_at>$5) ORDER BY document_id LIMIT $4',[collection,after,collection==='borradoresUsuarios'?user.uid:null,limit+1,since]);
+ // Filtro opcional por módulo y familia (solo piscinasEventos): vida útil abre solo lo suyo, por especie, sin traer congelado ni lo demás.
+ const modulo=url.searchParams.get('modulo');const familiasRaw=url.searchParams.get('familias');
+ if(modulo!==null&&(collection!=='piscinasEventos'||!/^[a-z0-9-]{1,40}$/.test(modulo)))fail('Invalid filter');
+ const familias=familiasRaw===null?null:familiasRaw.split(',');
+ if(familias&&(modulo===null||familias.length<1||familias.length>60||familias.some(f=>!/^[a-z0-9-]{1,60}$/.test(f))))fail('Invalid filter');
+ const {rows}=await pool.query('SELECT * FROM acsa_documents WHERE collection_path=$1 AND document_id>$2 AND ($3::text IS NULL OR document_id=$3) AND ($5::timestamptz IS NULL OR updated_at>$5) AND ($6::text IS NULL OR data->>\'modulo\'=$6) AND ($7::text[] IS NULL OR data->\'data\'->>\'familia\'=ANY($7)) ORDER BY document_id LIMIT $4',[collection,after,collection==='borradoresUsuarios'?user.uid:null,limit+1,since,modulo,familias]);
  const candidates=await expandParts(pool,rows.slice(0,limit)),expanded=[];let bytes=0;
  for(const row of candidates){const size=Buffer.byteLength(JSON.stringify(row.data),'utf8');if(expanded.length&&bytes+size>2097152)break;expanded.push(row);bytes+=size;}
  const hasMore=rows.length>expanded.length;send(res,200,{documents:expanded.map(wireRecord),next:hasMore?expanded.at(-1).document_id:null});return true;

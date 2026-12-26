@@ -35,6 +35,15 @@ export const VU_FAMILIAS = [
   { id: 'coco', nombre: 'Coco', estudio: 'ene-26 → ene-27', ext: 'ene-28 (1 año)', fin: '2028-01', muestras: 24 },
 ];
 // Lista aprobada por Cristina el 22-12-2026: 15 terminados + 4 que terminan pronto.
+// 26-12-2026 · Grupos por especie (pedido de Cristina): cada grupo abre solo lo suyo.
+export const VU_GRUPOS = [
+  { id: 'frutos-secos', nombre: 'Frutos secos', familias: ['nuez-sc', 'ncc', 'almendra-sc', 'almendra-tostada', 'almendra-cubo', 'pasta-almendra', 'avellana', 'caju', 'pistacho', 'pasta-pistacho'] },
+  { id: 'deshidratados', nombre: 'Deshidratados', familias: ['banana', 'cranberries', 'damasco', 'datiles', 'pasas', 'ciruela', 'coco'] },
+  { id: 'mani', nombre: 'Maní', familias: ['mani-tostado', 'mani-blancheado', 'pasta-mani', 'harina-mani'] },
+  { id: 'semillas', nombre: 'Semillas', familias: ['maravilla', 'calabaza', 'quinoa'] },
+  { id: 'otros', nombre: 'Otros', familias: ['praline', 'crocante'] },
+];
+export const grupoDeFamilia = (id) => VU_GRUPOS.find((g) => g.familias.includes(id))?.id || 'otros';
 export const VU_NUEVOS = ['mani-tostado', 'mani-blancheado', 'pasta-mani', 'harina-mani', 'avellana', 'datiles', 'cranberries', 'damasco', 'banana', 'calabaza', 'ciruela', 'almendra-tostada', 'pasta-almendra', 'crocante', 'praline', 'quinoa', 'pasas', 'pistacho', 'caju', 'almendra-cubo'];
 export const vuFamilia = (id) => VU_FAMILIAS.find((f) => f.id === id) || null;
 

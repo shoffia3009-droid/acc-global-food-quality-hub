@@ -16,11 +16,11 @@ import {mountNsc} from './nsc-proceso.js?v=20261225-s34';
 import {mountNcc} from './ncc-proceso.js?v=20261225-s34';
 import {mountNdsHub} from './nds-hub.js?v=20261225-s35';
 import {clienteProcesoEvents,clienteDespachos,clienteLaboratorio} from './vista-cliente.js?v=20261225-s34';
-import {mountCongelado} from './congelado.js?v=20261225-s34';
+import {mountCongelado,cgOcr} from './congelado.js?v=20261225-s34';
 import {mountAlmendra} from './almendra.js?v=20261225-s34';
-import {mountVidaUtil} from './vida-util.js?v=20261226-s40';
+import {mountVidaUtil} from './vida-util.js?v=20261226-s41';
 import {mountLaboratorios,labDeCorreo} from './laboratorios.js?v=20261225-s34';
-import {VU_CIERRES,accionLote} from './vida-util-plan.js?v=20261226-s40';
+import {VU_CIERRES,accionLote} from './vida-util-plan.js?v=20261226-s41';
 import {mountGrandesIndustrias} from './grandes-industrias.js?v=20261225-s34';
 import {initVozGlobal} from './voz.js?v=20261225-s34';
 import {compartirWhatsApp} from './compartir.js?v=20261225-s34';
@@ -35,7 +35,7 @@ import {rg063ImageReport} from './rg063-imagen.js';
 import {renderNscForm,parseNscSheet,nscNormalize,nscKey,NSC_KIND} from './nsc-analytics.js?v=20261125-1';
 import { initializeApp, deleteApp } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
 import { getAuth, initializeAuth, inMemoryPersistence, browserPopupRedirectResolver, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, sendEmailVerification, sendPasswordResetEmail, signOut, GoogleAuthProvider, signInWithPopup, signInWithRedirect, linkWithCredential, getRedirectResult, reauthenticateWithPopup, OAuthProvider, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
-import { getFirestore, collection, doc, setDoc, getDoc, getDocs, getDocFromServer, runTransaction, serverTimestamp, onSnapshot, writeBatch, Timestamp, uploadNeonFile, downloadNeonFile } from './neon-store.js';
+import { getFirestore, collection, doc, setDoc, getDoc, getDocs, getDocsFiltrado, getDocFromServer, runTransaction, serverTimestamp, onSnapshot, writeBatch, Timestamp, uploadNeonFile, downloadNeonFile } from './neon-store.js';
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app-check.js';
 
 const cfg = {...(window.ACSA_FIREBASE_CONFIG || {})};
@@ -162,7 +162,9 @@ vidaLive=mountVidaUtil($('#vuPlan'),{
  user:()=>currentUser,
  canWrite:()=>canCurrentUserWrite(),
  push:(id,data)=>{requireWriteAccess();return setDoc(doc(db,'piscinasEventos',id),{...data,modulo:'vidautil',createdAtServer:serverTimestamp()})},
- pull:async()=>{const result=await getDocs(collection(db,'piscinasEventos'));return result.docs.map(d=>({...d.data(),id:d.id})).filter(e=>e.modulo==='vidautil')},
+ // 26-12-2026: trae solo vida útil (y, si se pide, solo las familias de un grupo); antes bajaba todo piscinasEventos (8 MB).
+ pull:async(fams)=>{const rows=await getDocsFiltrado(collection(db,'piscinasEventos'),'modulo=vidautil'+(fams?.length?'&familias='+fams.map(encodeURIComponent).join(','):''));return rows.filter(e=>e.modulo==='vidautil'&&(!fams?.length||fams.includes(e.data?.familia)))},
+ leer:(file,prompt,onStatus)=>cgOcr(file,prompt,{getApp:()=>firebaseApp,onStatus}),
  firmante:()=>firmaActual()?.nombre||'',ensureFirma:()=>ensureFirma(),
  lotes:()=>[...allLifeRows('materia'),...allLifeRows('terminado')],
  evidence:async(eventId,file)=>{const meta={name:file.name,type:file.type,size:file.blob?.size||0,storagePath:`vidautil/${eventId}/${file.id}_${clean(file.name)}`,localPhotoId:file.id};const next=await uploadLocalMedia({...meta,_blob:file.blob},{parentCollection:'piscinasEventos',parentId:eventId});if(next.storageRef||next.driveFileId)await saveEvidenceLink('piscinasEventos',eventId,next,{label:'Evidencia Vida Útil'});return next},
