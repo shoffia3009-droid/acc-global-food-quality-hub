@@ -1,6 +1,6 @@
 // Signum · Vida útil: estudios (DC-PL-048), producto maestro, alertas del día y cierre de lotes.
 // Registros en piscinasEventos (modulo 'vidautil'), solo se agregan: cada cambio queda en el historial para BRC.
-import { VU_FAMILIAS, VU_NUEVOS, VU_ANALISIS, VU_CIERRES, vuFamilia, familiaDeProducto, familiaTerminada, hitosEstudio, estadoHito, alertasEstudio, insumosEstudio, accionLote, VU_RESULTADOS, vuPill, VU_GRUPOS, grupoDeFamilia } from './vida-util-plan.js?v=20261226-s42';
+import { VU_FAMILIAS, VU_NUEVOS, VU_ANALISIS, VU_CIERRES, vuFamilia, familiaDeProducto, familiaTerminada, hitosEstudio, estadoHito, alertasEstudio, insumosEstudio, accionLote, VU_RESULTADOS, vuPill, VU_GRUPOS, grupoDeFamilia } from './vida-util-plan.js?v=20261226-s43';
 
 export function mountVidaUtil(host, api) {
   let events = [], filtro = 'nuevos', buscar = '', maestro = [];
@@ -215,7 +215,7 @@ export function mountVidaUtil(host, api) {
     ficha.el.querySelectorAll('[data-vf-foto]').forEach((b) => b.onclick = () => { const fs = fotosHito(ficha.est, b.dataset.vfFoto); if (!fs.length) return; const i = Number(b.dataset.vfI || 0); if (api.abrirFotos) api.abrirFotos([...fs.slice(i), ...fs.slice(0, i)], async (e) => (await fotoBlob(e))?.b || null); else api.abrirFoto?.(fs[i]); });
     const imgs = [...ficha.el.querySelectorAll('img[data-vf-src]')];
     const cargar = async (img) => { const [h, i] = img.dataset.vfSrc.split('|'); const ev2 = fotosHito(ficha.est, h)[Number(i)]; if (!ev2) return; try { const u = await fotoUrl(ev2); if (u) { img.src = u; img.closest('.vf-foto')?.classList.add('ok'); } } catch {} };
-    if ('IntersectionObserver' in window) { const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.unobserve(e.target); void cargar(e.target); } }), { root: ficha.el, rootMargin: '400px' }); imgs.forEach((im) => io.observe(im)); } else imgs.forEach((im) => void cargar(im));
+    if ('IntersectionObserver' in window) { const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.unobserve(e.target); void cargar(e.target); } }), { root: ficha.el, rootMargin: '1600px 0px' }); imgs.forEach((im) => io.observe(im)); } else imgs.forEach((im) => void cargar(im));
   }
   // Foto, subir o extraer (igual que las otras plantillas): la foto cae sola en su mes.
   const VU_LEER = `Eres un digitador de control de calidad. La imagen es un registro de vida útil (evaluación sensorial de color, sabor y olor de un mes) o un informe de laboratorio (hongos, levaduras, coliformes, humedad u otros). Puede venir girada.
