@@ -837,3 +837,18 @@ body.vu-ficha-on{overflow:hidden}
 .vu-ficha .vf-leyendo div{background:#fff;border-radius:18px;padding:26px 30px;max-width:380px;text-align:center}.vu-ficha .vf-leyendo b{display:block;font-size:20px;margin-bottom:6px}.vu-ficha .vf-leyendo small{font-size:15px;color:#5b6068}
 .vu-foto-lista{background:#e3f3ea;color:#1e8e52;border-radius:10px;padding:10px 12px;font-weight:700}
 @media (max-width:640px){.vu-ficha .vf-acciones .vf-act{flex:1}}
+/* Vida útil en celular: grupos deslizables y familias como tarjetas */
+#vuPlan .vu-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#vuPlan .vu-tabs::-webkit-scrollbar{display:none}
+#vuPlan .vu-tabs button{white-space:nowrap;flex:none}
+@media (max-width:640px){
+ #vuPlan .vu-table thead{display:none}
+ #vuPlan .vu-table,#vuPlan .vu-table tbody,#vuPlan .vu-table tr,#vuPlan .vu-table td{display:block;width:100%}
+ #vuPlan .vu-table tr{border:1px solid #e3e6ea;border-radius:16px;padding:12px 14px;margin:0 0 12px;background:#fff}
+ #vuPlan .vu-table td{border:0;padding:6px 0}
+ #vuPlan .vu-table td[data-l]:not([data-l="Familia"])::before{content:attr(data-l);display:block;font:700 11px var(--ds-font);letter-spacing:1px;text-transform:uppercase;color:#5b6068;margin-bottom:2px}
+ #vuPlan .vu-table td[data-l="Familia"] b{font-size:19px}
+ #vuPlan .vu-table .vu-td-acc{display:flex;gap:8px;flex-wrap:wrap}
+ #vuPlan .vu-table .vu-td-acc button{flex:1;min-height:46px}
+ #vuPlan .vu-table input[type=date]{width:100%}
+}
