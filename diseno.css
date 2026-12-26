@@ -852,3 +852,4 @@ body.vu-ficha-on{overflow:hidden}
  #vuPlan .vu-table .vu-td-acc button{flex:1;min-height:46px}
  #vuPlan .vu-table input[type=date]{width:100%}
 }
+#vuPlan .vu{grid-template-columns:minmax(0,1fr)}#vuPlan .vu>.panel{min-width:0}
