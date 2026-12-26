@@ -10,9 +10,7 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 
 const TABS = [
   { k: 'ncc', label: 'Nuez con cáscara', icon: '◍' },
-  { k: 'nsc', label: 'Nuez sin cáscara', icon: '◒' },
-  { k: 'desp', label: 'Despachos', icon: '🚚' },
-  { k: 'lab', label: 'Laboratorio', icon: '⚗' }
+  { k: 'nsc', label: 'Nuez sin cáscara', icon: '◒' }
 ];
 
 export function mountNdsHub(host, api) {
@@ -41,8 +39,6 @@ export function mountNdsHub(host, api) {
     if (mods[k]) return mods[k];
     if (k === 'ncc') mods[k] = mountNcc(panel(k), cliApi(api.pullNcc, api.localNcc));
     else if (k === 'nsc') mods[k] = mountNsc(panel(k), cliApi(api.pullNsc, api.localNsc));
-    else if (k === 'desp') mods[k] = mountTablaCliente(panel(k), 'despachos', { pull: api.pullDesp });
-    else if (k === 'lab') mods[k] = mountTablaCliente(panel(k), 'laboratorio', { pull: api.pullLab, abrirInforme: api.abrirInforme });
     return mods[k];
   }
   const cliApi = (pull, local) => ({
