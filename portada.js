@@ -179,6 +179,10 @@ const SG_BASE=(document.currentScript&&document.currentScript.src)||location.hre
   function anonuevo(){
     return `<div class="sg-an">${FUEGOS}<div class="sg-anio" aria-hidden="true"><span>2</span><span>0</span><span>2</span><span class="sg-flip"><b class="sg-d6">6</b><b class="sg-d7">7</b></span></div></div><p class="sg-fn sg-fn-an">Feliz Año Nuevo</p>`;
   }
+  // 26-12-2026: video de Cristina para Año Nuevo (fuegos sobre la cordillera · "2027 ¡Feliz Año!"). Va en el espacio grande, sin texto encima (el video ya lo trae).
+  function ANVIDEO(){const quieto=matchMedia('(prefers-reduced-motion: reduce)').matches;const v=new URL('assets/anonuevo/fuegos-2027',SG_BASE).pathname;
+    return quieto?`<img class="sg-arbol-video" src="${v}.jpg?v=20261226-s36" alt="" decoding="async">`
+      :`<video class="sg-arbol-video" poster="${v}.jpg?v=20261226-s36" autoplay muted loop playsinline preload="auto" disablepictureinpicture aria-hidden="true"><source src="${v}.mp4?v=20261226-s36" type="video/mp4"></video>`}
   function poner(){
     const hero=document.querySelector('#home .q4-hero');if(!hero)return;
     const p=Object.fromEntries(fp.formatToParts(new Date()).map(x=>[x.type,x.value]));const m=+p.month,d=+p.day;
@@ -187,17 +191,20 @@ const SG_BASE=(document.currentScript&&document.currentScript.src)||location.hre
     const clave=tipo==='navidad'?'navidad-'+est:tipo;
     const lugar=qs.get('arbol')||ARBOL_LUGAR;
     const hoy=document.querySelector('#home .q3-today'),lado=document.querySelector('#home .ds-side');
-    const host=clave==='navidad-arbol'&&lugar==='reloj'&&hoy?hoy:clave==='navidad-arbol'&&lugar==='lado'&&lado?lado:hero;
+    // Año Nuevo también va al espacio grande del costado (como el árbol), reusando su estilo.
+    const anLado=tipo==='anonuevo'&&!!lado;
+    const host=clave==='navidad-arbol'&&lugar==='reloj'&&hoy?hoy:((clave==='navidad-arbol'&&lugar==='lado'&&lado)||anLado)?lado:hero;
     if(lado)lado.classList.toggle('sg-con-arbol',host===lado);
     document.querySelectorAll('#home .sg-temporada').forEach(x=>{if(x.parentNode!==host)x.remove()});
     let el=host.querySelector('.sg-temporada');
     hero.classList.remove('sg-con-guirnalda');
     if(!tipo){if(el)el.remove();return}
     if(!el){el=document.createElement('div');host.appendChild(el)}
-    el.className='sg-temporada sg-t-'+clave+(clave==='navidad-arbol'?' sg-arbol-'+(host===hero?'borde':host===lado?'lado':'reloj'):'');el.setAttribute('aria-hidden','true');
-    const enLado=clave==='navidad-arbol'&&host===lado,marca=clave+(enLado?':video':'');
-    if(enLado)el.style.setProperty('--sg-poster',`url('${new URL('assets/navidad/arbol-verano.jpg?v=20261225-s34',SG_BASE).pathname}')`);else el.style.removeProperty('--sg-poster');
-    if(el.dataset.tipo!==marca){el.dataset.tipo=marca;el.innerHTML=tipo==='anonuevo'?anonuevo():est==='nieve'?nieve():est==='guirnalda'?guirnalda():enLado?VIDEO():arbol()}
+    const enLado=host===lado;
+    el.className='sg-temporada sg-t-'+clave+(enLado?' sg-arbol-lado sg-t-navidad-arbol':clave==='navidad-arbol'?' sg-arbol-'+(host===hoy?'reloj':'borde'):'');el.setAttribute('aria-hidden','true');
+    const marca=clave+(enLado?':video':'');
+    if(enLado)el.style.setProperty('--sg-poster',`url('${new URL((tipo==='anonuevo'?'assets/anonuevo/fuegos-2027.jpg?v=20261226-s36':'assets/navidad/arbol-verano.jpg?v=20261225-s34'),SG_BASE).pathname}')`);else el.style.removeProperty('--sg-poster');
+    if(el.dataset.tipo!==marca){el.dataset.tipo=marca;el.innerHTML=tipo==='anonuevo'?(enLado?ANVIDEO():anonuevo()):est==='nieve'?nieve():est==='guirnalda'?guirnalda():enLado?VIDEO():arbol()}
     if(clave==='navidad-guirnalda')hero.classList.add('sg-con-guirnalda');
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',poner);else poner();
