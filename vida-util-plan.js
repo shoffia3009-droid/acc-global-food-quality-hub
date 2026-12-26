@@ -17,7 +17,8 @@ export const VU_FAMILIAS = [
   { id: 'mani-blancheado', nombre: 'Maní blancheado', estudio: 'jun-25 → jun-26', ext: '', fin: '2026-06', muestras: 12 },
   { id: 'pasta-mani', nombre: 'Pasta de maní', estudio: 'jun-25 → jun-26', ext: '', fin: '2026-06', muestras: 12 },
   { id: 'harina-mani', nombre: 'Harina de maní', estudio: 'nov-25 → nov-26', ext: '', fin: '2026-11', muestras: 12 },
-  { id: 'crocante', nombre: 'Crocante', estudio: 'sep-25 → sep-26', ext: '', fin: '2026-09', muestras: null },
+  { id: 'crocante', nombre: 'Crocante', estudio: 'sep-25 → sep-26', ext: '', fin: '2026-09', muestras: 6 },
+  { id: 'praline', nombre: 'Praliné', estudio: 'sep-25 → sep-26', ext: '', fin: '2026-09', muestras: 6 },
   { id: 'caju', nombre: 'Castaña de cajú', estudio: 'ene-26 → ene-27', ext: '', fin: '2027-01', muestras: 12 },
   { id: 'pistacho', nombre: 'Pistacho', estudio: 'ene-26 → ene-27', ext: '', fin: '2027-01', muestras: 12 },
   { id: 'avellana', nombre: 'Avellana', estudio: 'may-25 → may-26', ext: '', fin: '2026-05', muestras: 12 },
@@ -33,13 +34,13 @@ export const VU_FAMILIAS = [
   { id: 'coco', nombre: 'Coco', estudio: 'ene-26 → ene-27', ext: 'ene-28 (1 año)', fin: '2028-01', muestras: 24 },
 ];
 // Lista aprobada por Cristina el 22-12-2026: 15 terminados + 4 que terminan pronto.
-export const VU_NUEVOS = ['mani-tostado', 'mani-blancheado', 'pasta-mani', 'harina-mani', 'avellana', 'datiles', 'cranberries', 'damasco', 'banana', 'calabaza', 'ciruela', 'almendra-tostada', 'pasta-almendra', 'crocante', 'quinoa', 'pasas', 'pistacho', 'caju', 'almendra-cubo'];
+export const VU_NUEVOS = ['mani-tostado', 'mani-blancheado', 'pasta-mani', 'harina-mani', 'avellana', 'datiles', 'cranberries', 'damasco', 'banana', 'calabaza', 'ciruela', 'almendra-tostada', 'pasta-almendra', 'crocante', 'praline', 'quinoa', 'pasas', 'pistacho', 'caju', 'almendra-cubo'];
 export const vuFamilia = (id) => VU_FAMILIAS.find((f) => f.id === id) || null;
 
 // Producto maestro → familia (mismas reglas que la planilla "vida-util-por-producto.xlsx" revisada con Cristina).
 const REGLAS = [
   [/BOLDO/, 'sin-vida-util'], [/CEREZA/, 'p:cereza'], [/AZUCAR|SAL GRANEL|ACEITE|GLICEROL|GLUCOSA/, 'p:insumo'],
-  [/CROCANTE/, 'crocante'], [/PASTA DE MANI/, 'pasta-mani'], [/HARINA (DE )?MANI/, 'harina-mani'],
+  [/PRALINE|PRALINÉ/, 'praline'], [/CROCANTE/, 'crocante'], [/PASTA DE MANI/, 'pasta-mani'], [/HARINA (DE )?MANI/, 'harina-mani'],
   [/MANI BLANCHADO|MANI BLANQUEADO/, 'mani-blancheado'], [/MANI (EN )?CUBO|MANI TOSTADO/, 'mani-tostado'],
   [/PASTA DE ALMENDRA/, 'pasta-almendra'], [/ALMENDRA (EN )?CUBO/, 'almendra-cubo'], [/HARINA (DE )?ALMENDRA/, 'p:harina de almendra'],
   [/ALMENDRA.*TOSTADA/, 'almendra-tostada'], [/ALMENDRA/, 'almendra-sc'], [/NUEZ C\/C|NUEZ C\/CASCARA/, 'ncc'],
