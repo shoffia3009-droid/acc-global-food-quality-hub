@@ -735,3 +735,15 @@ html body:has(#home.active-view),html body:has(#home.active-view) #appView,html 
  #laboratorios .lb-table td:nth-child(2),#laboratorios .lb-table td:nth-child(4){grid-column:1/-1;color:#4B4F56;font-size:14px}
  #laboratorios .lb-table td:nth-child(6){grid-column:1/-1;text-align:left;margin-top:6px}
 }
+
+/* 26-12-2026 · Año Nuevo: el 6 cae y el 7 entra desde arriba (2026 → 2027). Pedido de Cristina. */
+#home .sg-temporada .sg-an{position:relative;display:flex;flex-direction:column;align-items:center}
+#home .sg-temporada .sg-an svg{width:clamp(68px,7vw,94px)}
+#home .sg-temporada .sg-anio{display:flex;align-items:flex-end;gap:1px;margin-top:-4px;font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:clamp(26px,3.4vw,38px);line-height:1;color:#ffd27a;text-shadow:0 0 14px rgba(255,190,90,.6),0 2px 8px rgba(0,0,0,.85)}
+#home .sg-temporada .sg-flip{position:relative;display:inline-block;width:.64em;height:1em;overflow:hidden}
+#home .sg-temporada .sg-flip b{position:absolute;inset:0;text-align:center;font-weight:700}
+#home .sg-temporada .sg-d6{opacity:1;transform:translateY(0);animation:sgBaja 1.8s ease-in 1s forwards}
+#home .sg-temporada .sg-d7{opacity:0;transform:translateY(-110%);animation:sgSube 1.8s ease-out 1s forwards}
+@keyframes sgBaja{to{transform:translateY(110%);opacity:0}}
+@keyframes sgSube{to{transform:translateY(0);opacity:1}}
+@media (prefers-reduced-motion:reduce){#home .sg-temporada .sg-d6{display:none}#home .sg-temporada .sg-d7{animation:none;opacity:1;transform:none}}

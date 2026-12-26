@@ -148,7 +148,7 @@
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
 const SG_BASE=(document.currentScript&&document.currentScript.src)||location.href;
-/* Signum · adornos de temporada: Navidad del 1 al 26 de diciembre; fuegos artificiales del 31 de diciembre al 2 de enero. */
+/* Signum · adornos de temporada: Navidad del 1 al 25 de diciembre; Año Nuevo (2026→2027 + fuegos) del 26 de diciembre al 2 de enero. */
 (function(){
   const fp=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago',month:'2-digit',day:'2-digit'});
   const ESTILO_NAVIDAD='arbol'; // arbol · nieve · guirnalda
@@ -175,11 +175,15 @@ const SG_BASE=(document.currentScript&&document.currentScript.src)||location.hre
   }
   const ray=(cx,cy,r,col,n)=>{let o='';for(let i=0;i<n;i++){const a=i*2*Math.PI/n,x1=cx+Math.cos(a)*r*.35,y1=cy+Math.sin(a)*r*.35,x2=cx+Math.cos(a)*r,y2=cy+Math.sin(a)*r;o+=`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/><circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="1.6" fill="${col}" stroke="none"/>`}return o};
   const FUEGOS=`<svg viewBox="0 0 150 130" aria-hidden="true"><g class="fw a" fill="none" stroke="#e23444" stroke-width="1.8" stroke-linecap="round">${ray(55,50,40,'#e23444',14)}</g><g class="fw b" fill="none" stroke="#f3d27a" stroke-width="1.6" stroke-linecap="round">${ray(110,38,28,'#f3d27a',12)}</g><g class="fw c" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round">${ray(100,95,24,'#ffffff',10)}</g></svg>`;
+  // 26-12-2026 (pedido de Cristina): Año Nuevo con el 6 cayendo y el 7 subiendo (2026 → 2027), con fuegos de fondo.
+  function anonuevo(){
+    return `<div class="sg-an">${FUEGOS}<div class="sg-anio" aria-hidden="true"><span>2</span><span>0</span><span>2</span><span class="sg-flip"><b class="sg-d6">6</b><b class="sg-d7">7</b></span></div></div><p class="sg-fn sg-fn-an">Feliz Año Nuevo</p>`;
+  }
   function poner(){
     const hero=document.querySelector('#home .q4-hero');if(!hero)return;
     const p=Object.fromEntries(fp.formatToParts(new Date()).map(x=>[x.type,x.value]));const m=+p.month,d=+p.day;
     const qs=new URLSearchParams(location.search),forz=qs.get('temporada'),est=qs.get('navidad')||ESTILO_NAVIDAD;
-    const tipo=forz==='navidad'||forz==='anonuevo'?forz:(m===12&&d<=26)?'navidad':((m===12&&d>=31)||(m===1&&d<=2))?'anonuevo':'';
+    const tipo=forz==='navidad'||forz==='anonuevo'?forz:(m===12&&d<=25)?'navidad':((m===12&&d>=26)||(m===1&&d<=2))?'anonuevo':'';
     const clave=tipo==='navidad'?'navidad-'+est:tipo;
     const lugar=qs.get('arbol')||ARBOL_LUGAR;
     const hoy=document.querySelector('#home .q3-today'),lado=document.querySelector('#home .ds-side');
@@ -193,7 +197,7 @@ const SG_BASE=(document.currentScript&&document.currentScript.src)||location.hre
     el.className='sg-temporada sg-t-'+clave+(clave==='navidad-arbol'?' sg-arbol-'+(host===hero?'borde':host===lado?'lado':'reloj'):'');el.setAttribute('aria-hidden','true');
     const enLado=clave==='navidad-arbol'&&host===lado,marca=clave+(enLado?':video':'');
     if(enLado)el.style.setProperty('--sg-poster',`url('${new URL('assets/navidad/arbol-verano.jpg?v=20261225-s34',SG_BASE).pathname}')`);else el.style.removeProperty('--sg-poster');
-    if(el.dataset.tipo!==marca){el.dataset.tipo=marca;el.innerHTML=tipo==='anonuevo'?FUEGOS:est==='nieve'?nieve():est==='guirnalda'?guirnalda():enLado?VIDEO():arbol()}
+    if(el.dataset.tipo!==marca){el.dataset.tipo=marca;el.innerHTML=tipo==='anonuevo'?anonuevo():est==='nieve'?nieve():est==='guirnalda'?guirnalda():enLado?VIDEO():arbol()}
     if(clave==='navidad-guirnalda')hero.classList.add('sg-con-guirnalda');
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',poner);else poner();

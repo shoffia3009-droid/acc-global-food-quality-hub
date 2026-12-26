@@ -14,7 +14,7 @@ import {chileToday, lifeStatus} from './life-engine.js';
 import {mountPools} from './piscinas.js?v=20261225-s34';
 import {mountNsc} from './nsc-proceso.js?v=20261225-s34';
 import {mountNcc} from './ncc-proceso.js?v=20261225-s34';
-import {mountNdsHub} from './nds-hub.js?v=20261225-s34';
+import {mountNdsHub} from './nds-hub.js?v=20261225-s35';
 import {clienteProcesoEvents,clienteDespachos,clienteLaboratorio} from './vista-cliente.js?v=20261225-s34';
 import {mountCongelado} from './congelado.js?v=20261225-s34';
 import {mountAlmendra} from './almendra.js?v=20261225-s34';
