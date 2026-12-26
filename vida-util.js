@@ -100,7 +100,7 @@ export function mountVidaUtil(host, api) {
         <td>${ins ? `${ins.muestras} muestras<small>${ins.kilos.toLocaleString('es-CL')} kg · ${ins.bolsas} bolsas · ${ins.etiquetas} etiquetas</small>` : '<span class="life-pill life-gray">Pendiente</span><small>El DC-PL-048 no trae cantidad.</small>'}</td>
         <td>${ev ? `Inicio ${fmt(ev.data.inicio)}<small>${hech.size} de ${hitosDe(ev).length} análisis registrados${estudiosDe(f.id).length > 1 ? ' · ' + (estudiosDe(f.id).length - 1) + ' estudio' + (estudiosDe(f.id).length > 2 ? 's' : '') + ' anterior' + (estudiosDe(f.id).length > 2 ? 'es' : '') : ''}</small>` : `<input type="date" data-vu-ini="${esc(f.id)}" aria-label="Fecha de inicio ${esc(f.nombre)}">`}</td>
         <td>${prox ? `<span class="life-pill life-${PILL[prox.estado][0]}">${PILL[prox.estado][1]}</span> ${esc(prox.nombre)}<small>${prox.desde === prox.hasta ? fmt(prox.hasta) : fmt(prox.desde) + ' a ' + fmt(prox.hasta)}</small>` : ev ? '<span class="life-pill life-green">Estudio completo</span>' : '<small>Sin fecha de inicio</small>'}</td>
-        <td>${ev ? `<button type="button" class="secondary" data-vu-an="${esc(f.id)}">Registrar análisis</button><button type="button" class="secondary" data-vu-ver="${esc(f.id)}">Ver historial</button>` : `<button type="button" class="primary" data-vu-start="${esc(f.id)}">Iniciar estudio</button>`}</td></tr>`;
+        <td>${ev ? `<button type="button" class="secondary" data-vu-an="${esc(f.id)}">Registrar análisis</button><button type="button" class="secondary" data-vu-ver="${esc(f.id)}">Ver estudio</button>` : `<button type="button" class="primary" data-vu-start="${esc(f.id)}">Iniciar estudio</button>`}</td></tr>`;
     }).join('')}</tbody></table></div><p class="muted">Análisis de laboratorio del DC-PL-048: ${VU_ANALISIS.join(', ')}.</p>`;
     bind(q('[data-vu="estudios"]'));
   }
@@ -149,6 +149,53 @@ export function mountVidaUtil(host, api) {
     form().querySelectorAll('[data-vu-foto]').forEach((b) => b.onclick = () => { const fs = fotosHito(ev.id, b.dataset.vuFoto); if (fs.length && api.abrirFoto) { if (api.abrirFotos) api.abrirFotos(fs); else fs.forEach((ev2) => api.abrirFoto(ev2)); } else alert('La foto todavía se está subiendo o no está en este equipo.'); });
     if (!dlg().open) dlg().showModal();
   }
+
+  // 26-12-2026 · Ficha del estudio (pedido de Cristina: «que se vea como el Excel, pero bonito, que digan wow»).
+  // Misma información y orden del RG-CL-025: datos del estudio arriba, laboratorio, y cada mes con sus fotos grandes.
+  let ficha = null; const urls = new Map();
+  const fotoUrl = async (ev) => { const k = ev.id || ev.localPhotoId || ev.name; if (urls.has(k)) return urls.get(k); const b = await api.cargarFoto?.(ev); if (!b) return ''; const u = URL.createObjectURL(b); urls.set(k, u); return u; };
+  function cerrarFicha() { if (ficha?.esc) removeEventListener('keydown', ficha.esc); ficha?.el.remove(); ficha = null; document.body.classList.remove('vu-ficha-on'); }
+  function abrirFicha(famId, estudioId) {
+    const f = vuFamilia(famId), lista = estudiosDe(famId), ev = (estudioId && estudioPorId(estudioId)) || estudios().get(famId); if (!f || !ev) return;
+    if (!ficha) { const el = document.createElement('div'); el.className = 'vu-ficha'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Estudio de vida útil'); host.appendChild(el); ficha = { el }; document.body.classList.add('vu-ficha-on'); }
+    ficha.fam = famId; ficha.est = ev.id; pintarFicha();
+  }
+  function pintarFicha() {
+    if (!ficha) return;
+    const f = vuFamilia(ficha.fam), lista = estudiosDe(ficha.fam), ev = estudioPorId(ficha.est); if (!f || !ev) return cerrarFicha();
+    const hs = hitosDe(ev), hech = hechos(ev.id), W = api.canWrite(), hoy = today();
+    const sens = hs.filter((h) => h.tipo === 'sensorial'), labs = hs.filter((h) => h.tipo === 'lab');
+    const hechosN = hs.filter((h) => hech.has(h.id)).length, conFoto = sens.filter((h) => fotosHito(ev.id, h.id).length).length;
+    const fin = hs.at(-1)?.hasta || '';
+    const dato = (k, v) => v ? `<div class="vf-dato"><small>${k}</small><b>${v}</b></div>` : '';
+    const pill = (r) => r ? `<span class="vf-pill vf-${vuPill(r.data.resultado)}">${esc(r.data.resultado)}</span>` : '<span class="vf-pill vf-none">Pendiente</span>';
+    const tarjeta = (h) => {
+      const r = hech.get(h.id), fs = fotosHito(ev.id, h.id), est = estadoHito(h, hoy, new Set(hech.keys()));
+      const mes = h.tipo === 'sensorial' ? h.id.split('-')[1] : '';
+      const titulo = h.tipo === 'sensorial' ? `<span class="vf-num">${mes}</span><div><b>Mes ${mes}</b><small>${fmt(h.hasta)}</small></div>` : `<span class="vf-num vf-lab">LAB</span><div><b>${esc(h.nombre)}</b><small>${h.desde === h.hasta ? fmt(h.hasta) : fmt(h.desde) + ' a ' + fmt(h.hasta)}</small></div>`;
+      const fotos = fs.length ? `<div class="vf-fotos vf-n${Math.min(fs.length, 3)}">${fs.slice(0, 3).map((x, i) => `<button type="button" class="vf-foto" data-vf-foto="${esc(h.id)}" data-vf-i="${i}" aria-label="Ver foto ${i + 1} de ${esc(h.nombre)}"><img alt="" data-vf-src="${esc(h.id)}|${i}"></button>`).join('')}</div>` : `<div class="vf-sinfoto">${r ? 'Sin foto' : est === 'futuro' ? 'Programado' : 'Sin registro'}</div>`;
+      const obs = r?.data.obs ? String(r.data.obs).replace(/\s*·?\s*Cargado del RG-CL-025, fecha según programa/, '').trim() : '';
+      return `<article class="vf-card${r ? '' : ' vf-vacia'}${h.tipo === 'lab' ? ' vf-cardlab' : ''}"><header>${titulo}${pill(r)}</header>${fotos}${obs ? `<p class="vf-obs">${esc(obs)}</p>` : ''}<footer>${fs.length > 3 ? `<button type="button" class="vf-btn" data-vf-foto="${esc(h.id)}" data-vf-i="0">Ver ${fs.length} fotos</button>` : ''}${W ? `<button type="button" class="vf-btn" data-vf-edit="${esc(h.id)}">${r ? '✎ Editar' : 'Registrar'}</button>` : ''}</footer></article>`;
+    };
+    ficha.el.innerHTML = `<div class="vf-wrap">
+      <div class="vf-top"><button type="button" class="vf-cerrar" data-vf-x>← Volver</button>${lista.length > 1 ? `<div class="vf-estudios">${lista.map((e) => `<button type="button" data-vf-est="${esc(e.id)}" class="${e.id === ev.id ? 'on' : ''}">${fmt(e.data.inicio).slice(3)}</button>`).join('')}</div>` : ''}<button type="button" class="vf-tabla" data-vf-tabla>Vista tabla</button></div>
+      <section class="vf-hero"><div class="vf-hero-t"><p>REGISTRO DE VIDA ÚTIL · RG-CL-025</p><h2>${esc(ev.data.producto ? String(ev.data.producto).toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase()) : f.nombre)}</h2><span>${esc(f.nombre)}${ev.data.hoja ? '' : ''}</span></div>
+        <div class="vf-avance"><b>${hechosN}<small>/${hs.length}</small></b><span>análisis registrados</span><i style="--p:${Math.round(100 * hechosN / Math.max(1, hs.length))}%"></i></div></section>
+      <section class="vf-datos">${dato('Fecha de inicio', fmt(ev.data.inicio))}${dato('Fecha de término', fmt(fin))}${dato('Lote', esc(ev.data.lote || ''))}${dato('Elaboración', fmt(ev.data.elaboracion || ''))}${dato('Vencimiento', fmt(ev.data.vencimiento || ''))}${dato('Duración', sens.length + ' meses')}${dato('Meses con foto', conFoto + ' de ' + sens.length)}</section>
+      <h3 class="vf-h">Laboratorio</h3><div class="vf-grid vf-gridlab">${labs.map(tarjeta).join('')}</div>
+      <h3 class="vf-h">Evaluación sensorial mensual <small>color · sabor · olor</small></h3><div class="vf-grid">${sens.map(tarjeta).join('')}</div>
+      <p class="vf-pie">${ev.data.origen ? 'Cargado del ' + esc(ev.data.origen) + (ev.data.hoja ? ' · hoja ' + esc(ev.data.hoja) : '') + '. ' : 'Iniciado por ' + esc(ev.by) + '. '}Los meses «Sin resultado» se marcan con ✎ Editar.</p></div>`;
+    const q2 = (x) => ficha.el.querySelector(x);
+    if (!ficha.esc) { ficha.esc = (e) => { if (e.key === 'Escape' && ficha && !document.querySelector('dialog[open]')) cerrarFicha(); }; addEventListener('keydown', ficha.esc); }
+    q2('[data-vf-x]').onclick = cerrarFicha;
+    q2('[data-vf-tabla]').onclick = () => { const a = ficha.fam, b = ficha.est; cerrarFicha(); dlgHistorial(a, b); };
+    ficha.el.querySelectorAll('[data-vf-est]').forEach((b) => b.onclick = () => { ficha.est = b.dataset.vfEst; pintarFicha(); ficha.el.scrollTop = 0; });
+    ficha.el.querySelectorAll('[data-vf-edit]').forEach((b) => b.onclick = () => dlgAnalisis(ficha.fam, b.dataset.vfEdit, ficha.est));
+    ficha.el.querySelectorAll('[data-vf-foto]').forEach((b) => b.onclick = () => { const fs = fotosHito(ficha.est, b.dataset.vfFoto); if (!fs.length) return; const i = Number(b.dataset.vfI || 0); if (api.abrirFotos) api.abrirFotos([...fs.slice(i), ...fs.slice(0, i)]); else api.abrirFoto?.(fs[i]); });
+    const imgs = [...ficha.el.querySelectorAll('img[data-vf-src]')];
+    const cargar = async (img) => { const [h, i] = img.dataset.vfSrc.split('|'); const ev2 = fotosHito(ficha.est, h)[Number(i)]; if (!ev2) return; try { const u = await fotoUrl(ev2); if (u) { img.src = u; img.closest('.vf-foto')?.classList.add('ok'); } } catch {} };
+    if ('IntersectionObserver' in window) { const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.unobserve(e.target); void cargar(e.target); } }), { root: ficha.el, rootMargin: '400px' }); imgs.forEach((im) => io.observe(im)); } else imgs.forEach((im) => void cargar(im));
+  }
   function dlgCierre(key) {
     const row = (api.lotes?.() || []).find((r) => r._key === key); if (!row) return;
     abrir(`<h3>Cerrar lote</h3><p><b>${esc(row.product || '')}</b> · lote ${esc(row.loteInterno || row.loteExterno || '—')} · vence ${fmt(row.venc)}</p>
@@ -171,10 +218,10 @@ export function mountVidaUtil(host, api) {
       try { await push('estudio', { familia: id, inicio: inp.value, muestras: f.muestras }); } catch (x) { alert(x.message); }
     });
     box.querySelectorAll('[data-vu-an]').forEach((b) => b.onclick = () => dlgAnalisis(b.dataset.vuAn, b.dataset.vuH));
-    box.querySelectorAll('[data-vu-ver]').forEach((b) => b.onclick = () => dlgHistorial(b.dataset.vuVer));
+    box.querySelectorAll('[data-vu-ver]').forEach((b) => b.onclick = () => abrirFicha(b.dataset.vuVer));
     box.querySelectorAll('[data-vu-cierre]').forEach((b) => b.onclick = () => dlgCierre(b.dataset.vuCierre));
   }
-  function render() { try { renderHoy(); renderEstudios(); } catch (e) { console.error('vida útil', e); } }
+  function render() { try { renderHoy(); renderEstudios(); if (ficha && !dlg().open) pintarFicha(); } catch (e) { console.error('vida útil', e); } }
 
   void loadLocal().then(() => { render(); api.changed?.(); }); void pull();
   addEventListener('online', () => void syncOut());

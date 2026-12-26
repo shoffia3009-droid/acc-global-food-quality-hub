@@ -170,6 +170,7 @@ vidaLive=mountVidaUtil($('#vuPlan'),{
  fotos:(eventId)=>evidenceFor('piscinasEventos',eventId),
  abrirFoto:(ev)=>openEvidenceItem(ev).catch(e=>alert(e.message)),
  abrirFotos:(list)=>openEvidenceViewer({title:'Fotos del análisis',items:list.map(e=>evidenceViewItem(e))}),
+ cargarFoto:async(e)=>{let b=null;if(e?.localPhotoId){try{b=(await rgPhotoGet(e.localPhotoId))?.blob||null}catch{}}return b||await remoteBlobFromMeta(e)},
  changed:()=>{try{renderLifeSection('materia','rawLifeSearch','rawLifeFilter','rawLifeTable');renderLifeSection('terminado','finishedLifeSearch','finishedLifeFilter','finishedLifeTable');renderAttention();renderQualityReminders()}catch(e){console.warn(e)}}
 });
 // 23-12-2026: Resultados de laboratorio por cliente y producto (pedido de Cristina); los que llegan por Outlook quedan por revisar.

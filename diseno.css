@@ -761,3 +761,68 @@ html body:has(#home.active-view),html body:has(#home.active-view) #appView,html 
  #vuPlan .vu-htable td::before{content:attr(data-l);display:block;font-size:11px;font-weight:700;color:#777;text-transform:uppercase;letter-spacing:.4px}
  #vuPlan .vu-dlg{width:96vw;max-width:96vw}
 }
+/* 26-12-2026 · Ficha del estudio de vida útil: como el RG-CL-025, pero grande y clara */
+body.vu-ficha-on{overflow:hidden}
+.vu-ficha{position:fixed;inset:0;z-index:2000;background:#f3f4f6;overflow-y:auto;-webkit-overflow-scrolling:touch;font-family:var(--ds-font,system-ui,sans-serif);color:#17181a}
+.vu-ficha .vf-wrap{max-width:1280px;margin:0 auto;padding:22px 28px 60px}
+.vu-ficha .vf-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.vu-ficha .vf-top button{min-height:44px;border-radius:999px;border:1px solid #d9dde1;background:#fff;padding:0 18px;font:600 15px var(--ds-font,system-ui);cursor:pointer;color:#17181a}
+.vu-ficha .vf-cerrar{background:#17181a!important;color:#fff!important;border-color:#17181a!important}
+.vu-ficha .vf-estudios{display:flex;gap:6px;flex-wrap:wrap;background:#fff;border:1px solid #d9dde1;border-radius:999px;padding:4px}
+.vu-ficha .vf-estudios button{border:0!important;min-height:36px!important;text-transform:capitalize}
+.vu-ficha .vf-estudios button.on{background:#c8202e!important;color:#fff!important}
+.vu-ficha .vf-tabla{margin-left:auto}
+.vu-ficha .vf-hero{position:relative;overflow:hidden;display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;background:linear-gradient(120deg,#17181a 0%,#2a1316 60%,#5a0f17 100%);color:#fff;border-radius:22px;padding:34px 36px;box-shadow:0 18px 40px rgba(23,24,26,.25)}
+.vu-ficha .vf-hero::after{content:"";position:absolute;right:-60px;top:-80px;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(200,32,46,.55),transparent 70%)}
+.vu-ficha .vf-hero-t p{margin:0 0 8px;font:700 13px var(--ds-font);letter-spacing:2.4px;color:#ff8a93}
+.vu-ficha .vf-hero-t h2{margin:0;font-size:clamp(34px,5vw,58px);line-height:1.02;font-weight:800;letter-spacing:-1px}
+.vu-ficha .vf-hero-t span{display:block;margin-top:10px;font-size:17px;color:#d0d3d8}
+.vu-ficha .vf-avance{position:relative;z-index:1;min-width:210px;text-align:right}
+.vu-ficha .vf-avance b{font-size:56px;font-weight:800;line-height:1}
+.vu-ficha .vf-avance b small{font-size:26px;color:#d0d3d8;font-weight:600}
+.vu-ficha .vf-avance span{display:block;font-size:15px;color:#d0d3d8;margin:4px 0 10px}
+.vu-ficha .vf-avance i{display:block;height:8px;border-radius:9px;background:rgba(255,255,255,.18);overflow:hidden}
+.vu-ficha .vf-avance i::before{content:"";display:block;height:100%;width:var(--p);background:#c8202e;border-radius:9px}
+.vu-ficha .vf-datos{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:18px 0 8px}
+.vu-ficha .vf-dato{background:#fff;border-radius:16px;padding:16px 18px;border:1px solid #e3e6ea}
+.vu-ficha .vf-dato small{display:block;font:700 12px var(--ds-font);letter-spacing:1.2px;text-transform:uppercase;color:#5b6068;margin-bottom:6px}
+.vu-ficha .vf-dato b{font-size:22px;font-weight:800}
+.vu-ficha .vf-h{margin:30px 0 14px;font-size:24px;font-weight:800;display:flex;align-items:baseline;gap:12px}
+.vu-ficha .vf-h small{font-size:15px;font-weight:600;color:#5b6068}
+.vu-ficha .vf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:18px}
+.vu-ficha .vf-card{background:#fff;border-radius:20px;border:1px solid #e3e6ea;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 4px 14px rgba(23,24,26,.06);transition:transform .15s,box-shadow .15s}
+.vu-ficha .vf-card:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(23,24,26,.12)}
+.vu-ficha .vf-card header{display:flex;align-items:center;gap:14px;padding:16px 18px}
+.vu-ficha .vf-card header div{flex:1;min-width:0}
+.vu-ficha .vf-card header b{display:block;font-size:20px;font-weight:800}
+.vu-ficha .vf-card header small{font-size:15px;color:#5b6068}
+.vu-ficha .vf-num{flex:none;width:52px;height:52px;border-radius:14px;background:#17181a;color:#fff;display:grid;place-items:center;font-size:24px;font-weight:800}
+.vu-ficha .vf-num.vf-lab{background:#c8202e;font-size:14px;letter-spacing:1px}
+.vu-ficha .vf-pill{flex:none;padding:7px 13px;border-radius:999px;font:700 14px var(--ds-font);white-space:nowrap}
+.vu-ficha .vf-green{background:#e3f3ea;color:#1e8e52}.vu-ficha .vf-red{background:#fbe6e1;color:#c8371d}.vu-ficha .vf-gray{background:#eceef0;color:#5b6068}.vu-ficha .vf-none{background:#fff;color:#8a9099;border:1px dashed #c9cdd2}
+.vu-ficha .vf-fotos{display:grid;gap:4px;padding:0 4px;background:#fff}
+.vu-ficha .vf-n2,.vu-ficha .vf-n3{grid-template-columns:1fr 1fr}.vu-ficha .vf-n3 .vf-foto:first-child{grid-column:1/-1}
+.vu-ficha .vf-foto{position:relative;border:0;padding:0;margin:0;aspect-ratio:4/3;border-radius:12px;overflow:hidden;cursor:zoom-in;background:linear-gradient(110deg,#eceef0 30%,#f6f7f8 50%,#eceef0 70%);background-size:200% 100%;animation:vfShimmer 1.2s linear infinite}
+.vu-ficha .vf-foto.ok{animation:none;background:#111}
+.vu-ficha .vf-foto img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .3s}
+.vu-ficha .vf-foto.ok img{opacity:1}
+@keyframes vfShimmer{to{background-position:-200% 0}}
+.vu-ficha .vf-sinfoto{margin:0 18px;aspect-ratio:8/3;border-radius:12px;border:2px dashed #e3e6ea;display:grid;place-items:center;color:#8a9099;font-size:16px;font-weight:600}
+.vu-ficha .vf-obs{margin:12px 18px 0;font-size:16px;line-height:1.45;color:#2d3035}
+.vu-ficha .vf-card footer{display:flex;gap:8px;flex-wrap:wrap;padding:14px 18px 16px;margin-top:auto}
+.vu-ficha .vf-btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #d9dde1;background:#fff;font:700 15px var(--ds-font);cursor:pointer;color:#17181a}
+.vu-ficha .vf-btn:hover{border-color:#17181a}
+.vu-ficha .vf-vacia{opacity:.78}
+.vu-ficha .vf-gridlab{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
+.vu-ficha .vf-pie{margin-top:28px;color:#5b6068;font-size:15px}
+@media (max-width:640px){
+ .vu-ficha .vf-wrap{padding:14px 14px 40px}
+ .vu-ficha .vf-hero{padding:24px 22px;border-radius:18px}
+ .vu-ficha .vf-avance{text-align:left;min-width:0;width:100%}
+ .vu-ficha .vf-avance b{font-size:44px}
+ .vu-ficha .vf-datos{grid-template-columns:1fr 1fr}
+ .vu-ficha .vf-dato b{font-size:19px}
+ .vu-ficha .vf-grid{grid-template-columns:1fr}
+ .vu-ficha .vf-tabla{margin-left:0}
+ .vu-ficha .vf-h{font-size:21px}
+}
