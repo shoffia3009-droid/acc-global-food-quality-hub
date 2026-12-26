@@ -181,8 +181,8 @@ const SG_BASE=(document.currentScript&&document.currentScript.src)||location.hre
   }
   // 26-12-2026: video de Cristina para Año Nuevo (fuegos sobre la cordillera · "2027 ¡Feliz Año!"). Va en el espacio grande, sin texto encima (el video ya lo trae).
   function ANVIDEO(){const quieto=matchMedia('(prefers-reduced-motion: reduce)').matches;const v=new URL('assets/anonuevo/fuegos-2027',SG_BASE).pathname;
-    return quieto?`<img class="sg-arbol-video" src="${v}.jpg?v=20261226-s43" alt="" decoding="async">`
-      :`<video class="sg-arbol-video" poster="${v}.jpg?v=20261226-s43" autoplay muted loop playsinline preload="auto" disablepictureinpicture aria-hidden="true"><source src="${v}.mp4?v=20261226-s43" type="video/mp4"></video>`}
+    return quieto?`<img class="sg-arbol-video" src="${v}.jpg?v=20261226-s44" alt="" decoding="async">`
+      :`<video class="sg-arbol-video" poster="${v}.jpg?v=20261226-s44" autoplay muted loop playsinline preload="auto" disablepictureinpicture aria-hidden="true"><source src="${v}.mp4?v=20261226-s44" type="video/mp4"></video>`}
   function poner(){
     const hero=document.querySelector('#home .q4-hero');if(!hero)return;
     const p=Object.fromEntries(fp.formatToParts(new Date()).map(x=>[x.type,x.value]));const m=+p.month,d=+p.day;
@@ -203,7 +203,7 @@ const SG_BASE=(document.currentScript&&document.currentScript.src)||location.hre
     const enLado=host===lado;
     el.className='sg-temporada sg-t-'+clave+(enLado?' sg-arbol-lado sg-t-navidad-arbol':clave==='navidad-arbol'?' sg-arbol-'+(host===hoy?'reloj':'borde'):'');el.setAttribute('aria-hidden','true');
     const marca=clave+(enLado?':video':'');
-    if(enLado)el.style.setProperty('--sg-poster',`url('${new URL((tipo==='anonuevo'?'assets/anonuevo/fuegos-2027.jpg?v=20261226-s43':'assets/navidad/arbol-verano.jpg?v=20261225-s34'),SG_BASE).pathname}')`);else el.style.removeProperty('--sg-poster');
+    if(enLado)el.style.setProperty('--sg-poster',`url('${new URL((tipo==='anonuevo'?'assets/anonuevo/fuegos-2027.jpg?v=20261226-s44':'assets/navidad/arbol-verano.jpg?v=20261225-s34'),SG_BASE).pathname}')`);else el.style.removeProperty('--sg-poster');
     if(el.dataset.tipo!==marca){el.dataset.tipo=marca;el.innerHTML=tipo==='anonuevo'?(enLado?ANVIDEO():anonuevo()):est==='nieve'?nieve():est==='guirnalda'?guirnalda():enLado?VIDEO():arbol()}
     if(clave==='navidad-guirnalda')hero.classList.add('sg-con-guirnalda');
   }

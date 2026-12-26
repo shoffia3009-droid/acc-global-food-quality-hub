@@ -1,6 +1,6 @@
 // Signum · Vida útil: estudios (DC-PL-048), producto maestro, alertas del día y cierre de lotes.
 // Registros en piscinasEventos (modulo 'vidautil'), solo se agregan: cada cambio queda en el historial para BRC.
-import { VU_FAMILIAS, VU_NUEVOS, VU_ANALISIS, VU_CIERRES, vuFamilia, familiaDeProducto, familiaTerminada, hitosEstudio, estadoHito, alertasEstudio, insumosEstudio, accionLote, VU_RESULTADOS, vuPill, VU_GRUPOS, grupoDeFamilia } from './vida-util-plan.js?v=20261226-s43';
+import { VU_FAMILIAS, VU_NUEVOS, VU_ANALISIS, VU_CIERRES, vuFamilia, familiaDeProducto, familiaTerminada, hitosEstudio, estadoHito, alertasEstudio, insumosEstudio, accionLote, VU_RESULTADOS, vuPill, VU_GRUPOS, grupoDeFamilia } from './vida-util-plan.js?v=20261226-s44';
 
 export function mountVidaUtil(host, api) {
   let events = [], filtro = 'nuevos', buscar = '', maestro = [];
@@ -101,7 +101,7 @@ export function mountVidaUtil(host, api) {
         <td data-l="Muestras">${ins ? `${ins.muestras} muestras<small>${ins.kilos.toLocaleString('es-CL')} kg · ${ins.bolsas} bolsas · ${ins.etiquetas} etiquetas</small>` : '<span class="life-pill life-gray">Pendiente</span><small>El DC-PL-048 no trae cantidad.</small>'}</td>
         <td data-l="Estudio nuevo">${ev ? `Inicio ${fmt(ev.data.inicio)}<small>${hech.size} de ${hitosDe(ev).length} análisis registrados${estudiosDe(f.id).length > 1 ? ' · ' + (estudiosDe(f.id).length - 1) + ' estudio' + (estudiosDe(f.id).length > 2 ? 's' : '') + ' anterior' + (estudiosDe(f.id).length > 2 ? 'es' : '') : ''}</small>` : `<input type="date" data-vu-ini="${esc(f.id)}" aria-label="Fecha de inicio ${esc(f.nombre)}">`}</td>
         <td data-l="Próximo análisis">${prox ? `<span class="life-pill life-${PILL[prox.estado][0]}">${PILL[prox.estado][1]}</span> ${esc(prox.nombre)}<small>${prox.desde === prox.hasta ? fmt(prox.hasta) : fmt(prox.desde) + ' a ' + fmt(prox.hasta)}</small>` : ev ? '<span class="life-pill life-green">Estudio completo</span>' : '<small>Sin fecha de inicio</small>'}</td>
-        <td class="vu-td-acc">${ev ? `<button type="button" class="secondary" data-vu-an="${esc(f.id)}">Registrar análisis</button><button type="button" class="secondary" data-vu-ver="${esc(f.id)}">Ver estudio</button>` : `<button type="button" class="primary" data-vu-start="${esc(f.id)}">Iniciar estudio</button>`}</td></tr>`;
+        <td class="vu-td-acc">${ev ? `<button type="button" class="secondary" data-vu-an="${esc(f.id)}">Registrar análisis</button><button type="button" class="secondary" data-vu-ver="${esc(f.id)}">Ver estudio</button>${api.canWrite() ? `<button type="button" class="secondary" data-vu-nuevo="${esc(f.id)}">+ Nuevo estudio</button>` : ''}` : `<button type="button" class="primary" data-vu-start="${esc(f.id)}">Iniciar estudio</button>`}</td></tr>`;
     }).join('')}</tbody></table></div><p class="muted">Análisis de laboratorio del DC-PL-048: ${VU_ANALISIS.join(', ')}.</p>`;
     bind(q('[data-vu="estudios"]'));
   }
@@ -138,6 +138,26 @@ export function mountVidaUtil(host, api) {
         try { await api.evidence(nuevo.id, { id: (crypto.randomUUID ? crypto.randomUUID() : 'f' + Date.now()), name: file.name || `foto_${Date.now()}.jpg`, type: file.type || 'image/jpeg', blob: file }); }
         catch (x) { alert('El análisis quedó guardado, pero la foto no se pudo subir: ' + (x.message || x)); }
       }
+    });
+  }
+  // 26-12-2026 · Nuevo estudio para un producto que ya tiene uno (el anterior queda como historial).
+  function dlgNuevoEstudio(famId) {
+    const f = vuFamilia(famId); if (!f) return;
+    const prev = estudios().get(famId), mesesDef = Math.min(36, Math.max(12, Number(prev?.data.meses) || 12));
+    abrir(`<h3>Nuevo estudio · ${esc(f.nombre)}</h3><p class="muted">${prev ? `El estudio que partió el ${fmt(prev.data.inicio)} queda guardado como historial.` : 'Primer estudio de este producto.'}</p>
+      <label>Fecha de inicio<input type="date" name="inicio" required value="${esc(today())}"></label>
+      <label>Duración (meses)<input type="number" name="meses" min="12" max="36" step="1" required value="${mesesDef}"></label>
+      <label>Producto (como va en el registro)<input name="producto" value="${esc(prev?.data.producto || '')}" placeholder="${esc(f.nombre.toUpperCase())}"></label>
+      <label>Lote<input name="lote"></label>
+      <label>Fecha de elaboración<input type="date" name="elaboracion"></label>
+      <label>Fecha de vencimiento<input type="date" name="vencimiento"></label>`, async (fd) => {
+      const inicio = String(fd.get('inicio') || ''), meses = Math.min(36, Math.max(12, Math.round(Number(fd.get('meses')) || 12)));
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(inicio)) throw new Error('Falta la fecha de inicio.');
+      if (estudiosDe(famId).some((e) => e.data.inicio === inicio)) throw new Error('Ya hay un estudio de este producto con esa fecha de inicio.');
+      const data = { familia: famId, inicio, meses, muestras: f.muestras };
+      for (const k of ['producto', 'lote', 'elaboracion', 'vencimiento']) { const v = String(fd.get(k) || '').trim(); if (v) data[k] = v; }
+      const ev = await push('estudio', data);
+      if (ficha) { ficha.fam = famId; ficha.est = ev.id; pintarFicha(true); }
     });
   }
   function dlgHistorial(famId, estudioId) {
@@ -194,7 +214,7 @@ export function mountVidaUtil(host, api) {
     ficha.sig = sig?.id || '';
     const barra = W && api.evidence ? `<section class="vf-acciones"><div><b>${sig ? 'Mes ' + sig.id.split('-')[1] : 'Todos los meses al día tienen foto'}</b><small>${sig ? 'La foto queda sola en su mes, con su número.' : 'Usa 📷 en el mes que quieras.'}</small></div>${sig ? `<button type="button" class="vf-act vf-act-p" data-vf-cam="${esc(sig.id)}">📷 Sacar foto</button><button type="button" class="vf-act" data-vf-sub="${esc(sig.id)}">📎 Subir</button>` : ''}${api.leer ? `<button type="button" class="vf-act" data-vf-leer="${esc(sig?.id || '')}">✨ Extraer de la foto</button>` : ''}</section>` : '';
     ficha.el.innerHTML = `<div class="vf-wrap">
-      <div class="vf-top"><button type="button" class="vf-cerrar" data-vf-x>← Volver</button>${lista.length > 1 ? `<div class="vf-estudios">${lista.map((e) => `<button type="button" data-vf-est="${esc(e.id)}" class="${e.id === ev.id ? 'on' : ''}">${fmt(e.data.inicio).slice(3)}</button>`).join('')}</div>` : ''}<button type="button" class="vf-tabla" data-vf-tabla>Vista tabla</button></div>
+      <div class="vf-top"><button type="button" class="vf-cerrar" data-vf-x>← Volver</button>${lista.length > 1 ? `<div class="vf-estudios">${lista.map((e) => `<button type="button" data-vf-est="${esc(e.id)}" class="${e.id === ev.id ? 'on' : ''}">${fmt(e.data.inicio).slice(3)}</button>`).join('')}</div>` : ''}${W ? '<button type="button" data-vf-nuevo>+ Nuevo estudio</button>' : ''}<button type="button" class="vf-tabla" data-vf-tabla>Vista tabla</button></div>
       <section class="vf-hero"><div class="vf-hero-t"><p>REGISTRO DE VIDA ÚTIL · RG-CL-025</p><h2>${esc(ev.data.producto ? String(ev.data.producto).toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase()) : f.nombre)}</h2><span>${esc(f.nombre)}${ev.data.hoja ? '' : ''}</span></div>
         <div class="vf-avance"><b>${hechosN}<small>/${hs.length}</small></b><span>análisis registrados</span><i style="--p:${Math.round(100 * hechosN / Math.max(1, hs.length))}%"></i></div></section>
       <section class="vf-datos">${dato('Fecha de inicio', fmt(ev.data.inicio))}${dato('Fecha de término', fmt(fin))}${dato('Lote', esc(ev.data.lote || ''))}${dato('Elaboración', fmt(ev.data.elaboracion || ''))}${dato('Vencimiento', fmt(ev.data.vencimiento || ''))}${dato('Duración', sens.length + ' meses')}${dato('Meses con foto', conFoto + ' de ' + sens.length)}</section>
@@ -205,6 +225,7 @@ export function mountVidaUtil(host, api) {
     const q2 = (x) => ficha.el.querySelector(x);
     if (!ficha.esc) { ficha.esc = (e) => { if (e.key === 'Escape' && ficha && !document.querySelector('dialog[open]')) cerrarFicha(); }; addEventListener('keydown', ficha.esc); }
     q2('[data-vf-x]').onclick = cerrarFicha;
+    { const nb = q2('[data-vf-nuevo]'); if (nb) nb.onclick = () => dlgNuevoEstudio(ficha.fam); }
     q2('[data-vf-tabla]').onclick = () => { const a = ficha.fam, b = ficha.est; cerrarFicha(); dlgHistorial(a, b); };
     ficha.el.querySelectorAll('[data-vf-est]').forEach((b) => b.onclick = () => { ficha.est = b.dataset.vfEst; pintarFicha(true); ficha.el.scrollTop = 0; });
     ficha.el.querySelectorAll('[data-vf-edit]').forEach((b) => b.onclick = () => dlgAnalisis(ficha.fam, b.dataset.vfEdit, ficha.est));
@@ -265,6 +286,7 @@ Responde SOLO JSON: {"tipo":null,"mes":null,"fecha":null,"resultado":null,"detal
     });
     box.querySelectorAll('[data-vu-an]').forEach((b) => b.onclick = () => dlgAnalisis(b.dataset.vuAn, b.dataset.vuH));
     box.querySelectorAll('[data-vu-ver]').forEach((b) => b.onclick = () => abrirFicha(b.dataset.vuVer));
+    box.querySelectorAll('[data-vu-nuevo]').forEach((b) => b.onclick = () => dlgNuevoEstudio(b.dataset.vuNuevo));
     box.querySelectorAll('[data-vu-cierre]').forEach((b) => b.onclick = () => dlgCierre(b.dataset.vuCierre));
   }
   function render() { try { renderHoy(); renderEstudios(); if (ficha && !dlg().open) pintarFicha(); } catch (e) { console.error('vida útil', e); } }
