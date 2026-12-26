@@ -18,9 +18,9 @@ import {mountNdsHub} from './nds-hub.js?v=20261225-s35';
 import {clienteProcesoEvents,clienteDespachos,clienteLaboratorio} from './vista-cliente.js?v=20261225-s34';
 import {mountCongelado,cgOcr} from './congelado.js?v=20261225-s34';
 import {mountAlmendra} from './almendra.js?v=20261225-s34';
-import {mountVidaUtil} from './vida-util.js?v=20261226-s41';
+import {mountVidaUtil} from './vida-util.js?v=20261226-s42';
 import {mountLaboratorios,labDeCorreo} from './laboratorios.js?v=20261225-s34';
-import {VU_CIERRES,accionLote} from './vida-util-plan.js?v=20261226-s41';
+import {VU_CIERRES,accionLote} from './vida-util-plan.js?v=20261226-s42';
 import {mountGrandesIndustrias} from './grandes-industrias.js?v=20261225-s34';
 import {initVozGlobal} from './voz.js?v=20261225-s34';
 import {compartirWhatsApp} from './compartir.js?v=20261225-s34';
@@ -171,8 +171,9 @@ vidaLive=mountVidaUtil($('#vuPlan'),{
  evidenceCount:(eventId)=>evidenceFor('piscinasEventos',eventId).length,
  fotos:(eventId)=>evidenceFor('piscinasEventos',eventId),
  abrirFoto:(ev)=>openEvidenceItem(ev).catch(e=>alert(e.message)),
- abrirFotos:(list)=>openEvidenceViewer({title:'Fotos del análisis',items:list.map(e=>evidenceViewItem(e))}),
- cargarFoto:async(e)=>{let b=null;if(e?.localPhotoId){try{b=(await rgPhotoGet(e.localPhotoId))?.blob||null}catch{}}return b||await remoteBlobFromMeta(e)},
+ // Fotos de vida útil: primero la copia del servidor (los nombres image25.png se repiten entre Excel); la local solo si aún no se respalda.
+ abrirFotos:(list,cargar)=>openEvidenceViewer({title:'Fotos del análisis',items:list.map(e=>({...evidenceViewItem(e),load:()=>cargar?cargar(e):vuFotoBlob(e)}))}),
+ cargarFoto:(e)=>vuFotoBlob(e),
  changed:()=>{try{renderLifeSection('materia','rawLifeSearch','rawLifeFilter','rawLifeTable');renderLifeSection('terminado','finishedLifeSearch','finishedLifeFilter','finishedLifeTable');renderAttention();renderQualityReminders()}catch(e){console.warn(e)}}
 });
 // 23-12-2026: Resultados de laboratorio por cliente y producto (pedido de Cristina); los que llegan por Outlook quedan por revisar.
@@ -1342,10 +1343,12 @@ async function uploadLocalMedia(meta,parent={}){
  try{const storageRef=await uploadNeonFile(meta.storagePath,blobWithType(saved.blob,meta.name||saved.name),{...parent,name:meta.name||saved.name});return {...meta,_blob:undefined,url:'',storageRef,driveFileId:'',driveUrl:'',dataUrl:'',localOnly:false,uploadPending:false,uploadError:''};}
  catch(error){return {...meta,_blob:undefined,url:'',localOnly:true,uploadPending:true,uploadError:error.message||String(error)};}
 }
+async function vuFotoBlob(e){if(e?.storageRef?.startsWith('neon:')&&navigator.onLine){try{return await downloadNeonFile(e.storageRef)}catch(x){console.warn('vida útil foto',x)}}let b=null;if(e?.localPhotoId){try{b=(await rgPhotoGet(e.localPhotoId))?.blob||null}catch{}}return b||await remoteBlobFromMeta(e)}
 async function remoteBlobFromMeta(meta){
  if(!meta)return null;
  // FINAL: el registro guarda solo la referencia; el contenido está en qualityEvidence.
- if(!meta.dataUrl&&(meta.remoteEvidenceId||meta.localPhotoId)){const d=qualityEvidence.find(x=>x!==meta&&((meta.remoteEvidenceId&&x.id===meta.remoteEvidenceId)||(meta.localPhotoId&&x.localPhotoId===meta.localPhotoId)));if(d&&(d.dataUrl||d.storageRef||d.driveFileId))return remoteBlobFromMeta({...d,remoteEvidenceId:'',localPhotoId:''})}
+ // 26-12-2026: si ya trae su archivo en el servidor, se baja ese; buscar por localPhotoId podía traer otra foto con el mismo nombre (image25.png de otro Excel).
+ if(!meta.dataUrl&&!meta.storageRef?.startsWith('neon:')&&(meta.remoteEvidenceId||meta.localPhotoId)){const d=qualityEvidence.find(x=>x!==meta&&((meta.remoteEvidenceId&&x.id===meta.remoteEvidenceId)||(meta.localPhotoId&&x.localPhotoId===meta.localPhotoId)));if(d&&(d.dataUrl||d.storageRef||d.driveFileId))return remoteBlobFromMeta({...d,remoteEvidenceId:'',localPhotoId:''})}
  const embedded=meta.dataUrl||meta.dataURL||meta.base64||meta.content||meta.data||(typeof meta.url==='string'&&meta.url.startsWith('data:')?meta.url:'')||'';if(typeof embedded==='string'&&embedded){try{if(embedded.startsWith('data:')){const r=await fetch(embedded);return await r.blob()}const raw=embedded.replace(/^data:[^;]+;base64,/,''),bin=atob(raw),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:meta.type||meta.mimeType||'application/octet-stream'})}catch(error){console.warn('Evidencia embebida histórica',error)}}
  if(meta.storageRef?.startsWith('neon:')&&navigator.onLine)return downloadNeonFile(meta.storageRef);
  return null;

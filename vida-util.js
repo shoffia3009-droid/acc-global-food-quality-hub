@@ -1,6 +1,6 @@
 // Signum · Vida útil: estudios (DC-PL-048), producto maestro, alertas del día y cierre de lotes.
 // Registros en piscinasEventos (modulo 'vidautil'), solo se agregan: cada cambio queda en el historial para BRC.
-import { VU_FAMILIAS, VU_NUEVOS, VU_ANALISIS, VU_CIERRES, vuFamilia, familiaDeProducto, familiaTerminada, hitosEstudio, estadoHito, alertasEstudio, insumosEstudio, accionLote, VU_RESULTADOS, vuPill, VU_GRUPOS, grupoDeFamilia } from './vida-util-plan.js?v=20261226-s41';
+import { VU_FAMILIAS, VU_NUEVOS, VU_ANALISIS, VU_CIERRES, vuFamilia, familiaDeProducto, familiaTerminada, hitosEstudio, estadoHito, alertasEstudio, insumosEstudio, accionLote, VU_RESULTADOS, vuPill, VU_GRUPOS, grupoDeFamilia } from './vida-util-plan.js?v=20261226-s42';
 
 export function mountVidaUtil(host, api) {
   let events = [], filtro = 'nuevos', buscar = '', maestro = [];
@@ -156,16 +156,26 @@ export function mountVidaUtil(host, api) {
   // 26-12-2026 · Ficha del estudio (pedido de Cristina: «que se vea como el Excel, pero bonito, que digan wow»).
   // Misma información y orden del RG-CL-025: datos del estudio arriba, laboratorio, y cada mes con sus fotos grandes.
   let ficha = null; const urls = new Map();
-  const fotoUrl = async (ev) => { const k = ev.id || ev.localPhotoId || ev.name; if (urls.has(k)) return urls.get(k); const b = await api.cargarFoto?.(ev); if (!b) return ''; const u = URL.createObjectURL(b); urls.set(k, u); return u; };
+  // Fotos: una sola descarga por foto (se guarda la promesa), máximo 4 a la vez, en el orden de la ficha.
+  const keyFoto = (ev) => ev.id || ev.storageRef || ev.localPhotoId || ev.name;
+  let activas = 0; const cola = [];
+  const turno = () => new Promise((ok) => { if (activas < 4) { activas++; ok(); } else cola.push(ok); });
+  const libre = () => { const n = cola.shift(); if (n) n(); else activas--; };
+  const fotoBlob = (ev) => { const k = keyFoto(ev); if (!urls.has(k)) urls.set(k, (async () => { await turno(); try { return await api.cargarFoto?.(ev) || null; } finally { libre(); } })().then((b) => b ? { b, u: URL.createObjectURL(b) } : null).catch(() => { urls.delete(k); return null; })); return urls.get(k); };
+  const fotoUrl = async (ev) => (await fotoBlob(ev))?.u || '';
   function cerrarFicha() { if (ficha?.esc) removeEventListener('keydown', ficha.esc); ficha?.el.remove(); ficha = null; document.body.classList.remove('vu-ficha-on'); }
   function abrirFicha(famId, estudioId) {
     const f = vuFamilia(famId), lista = estudiosDe(famId), ev = (estudioId && estudioPorId(estudioId)) || estudios().get(famId); if (!f || !ev) return;
     if (!ficha) { const el = document.createElement('div'); el.className = 'vu-ficha'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Estudio de vida útil'); host.appendChild(el); ficha = { el }; document.body.classList.add('vu-ficha-on'); }
-    ficha.fam = famId; ficha.est = ev.id; pintarFicha();
+    ficha.fam = famId; ficha.est = ev.id; pintarFicha(true);
   }
-  function pintarFicha() {
+  function pintarFicha(forzar = false) {
     if (!ficha) return;
     const f = vuFamilia(ficha.fam), lista = estudiosDe(ficha.fam), ev = estudioPorId(ficha.est); if (!f || !ev) return cerrarFicha();
+    // No se vuelve a dibujar si nada cambió (si no, las fotos se cortaban a medio cargar).
+    const firma = [ev.id, lista.length, api.canWrite(), ...events.filter((e) => e.kind === 'analisis' && e.data.estudio === ev.id).map((e) => e.id + (e._local ? 'L' : '') + ':' + (api.fotos?.(e.id) || []).length)].join('|');
+    if (!forzar && ficha.firma === firma && ficha.el.firstChild) return;
+    ficha.firma = firma;
     const hs = hitosDe(ev), hech = hechos(ev.id), W = api.canWrite(), hoy = today();
     const sens = hs.filter((h) => h.tipo === 'sensorial'), labs = hs.filter((h) => h.tipo === 'lab');
     const hechosN = hs.filter((h) => hech.has(h.id)).length, conFoto = sens.filter((h) => fotosHito(ev.id, h.id).length).length;
@@ -196,13 +206,13 @@ export function mountVidaUtil(host, api) {
     if (!ficha.esc) { ficha.esc = (e) => { if (e.key === 'Escape' && ficha && !document.querySelector('dialog[open]')) cerrarFicha(); }; addEventListener('keydown', ficha.esc); }
     q2('[data-vf-x]').onclick = cerrarFicha;
     q2('[data-vf-tabla]').onclick = () => { const a = ficha.fam, b = ficha.est; cerrarFicha(); dlgHistorial(a, b); };
-    ficha.el.querySelectorAll('[data-vf-est]').forEach((b) => b.onclick = () => { ficha.est = b.dataset.vfEst; pintarFicha(); ficha.el.scrollTop = 0; });
+    ficha.el.querySelectorAll('[data-vf-est]').forEach((b) => b.onclick = () => { ficha.est = b.dataset.vfEst; pintarFicha(true); ficha.el.scrollTop = 0; });
     ficha.el.querySelectorAll('[data-vf-edit]').forEach((b) => b.onclick = () => dlgAnalisis(ficha.fam, b.dataset.vfEdit, ficha.est));
     const elegir = (modo, hito) => { const inp = q2(`[data-vf-in="${modo}"]`); inp.onchange = () => { const file = inp.files?.[0]; inp.value = ''; if (file) void fotoAlHito(modo, hito, file); }; inp.click(); };
     ficha.el.querySelectorAll('[data-vf-cam]').forEach((b) => b.onclick = () => elegir('cam', b.dataset.vfCam));
     ficha.el.querySelectorAll('[data-vf-sub]').forEach((b) => b.onclick = () => elegir('sub', b.dataset.vfSub));
     ficha.el.querySelectorAll('[data-vf-leer]').forEach((b) => b.onclick = () => elegir('leer', b.dataset.vfLeer));
-    ficha.el.querySelectorAll('[data-vf-foto]').forEach((b) => b.onclick = () => { const fs = fotosHito(ficha.est, b.dataset.vfFoto); if (!fs.length) return; const i = Number(b.dataset.vfI || 0); if (api.abrirFotos) api.abrirFotos([...fs.slice(i), ...fs.slice(0, i)]); else api.abrirFoto?.(fs[i]); });
+    ficha.el.querySelectorAll('[data-vf-foto]').forEach((b) => b.onclick = () => { const fs = fotosHito(ficha.est, b.dataset.vfFoto); if (!fs.length) return; const i = Number(b.dataset.vfI || 0); if (api.abrirFotos) api.abrirFotos([...fs.slice(i), ...fs.slice(0, i)], async (e) => (await fotoBlob(e))?.b || null); else api.abrirFoto?.(fs[i]); });
     const imgs = [...ficha.el.querySelectorAll('img[data-vf-src]')];
     const cargar = async (img) => { const [h, i] = img.dataset.vfSrc.split('|'); const ev2 = fotosHito(ficha.est, h)[Number(i)]; if (!ev2) return; try { const u = await fotoUrl(ev2); if (u) { img.src = u; img.closest('.vf-foto')?.classList.add('ok'); } } catch {} };
     if ('IntersectionObserver' in window) { const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.unobserve(e.target); void cargar(e.target); } }), { root: ficha.el, rootMargin: '400px' }); imgs.forEach((im) => io.observe(im)); } else imgs.forEach((im) => void cargar(im));
