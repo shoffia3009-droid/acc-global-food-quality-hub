@@ -90,6 +90,7 @@ export function mountVidaUtil(host, api) {
   function renderEstudios() {
     const hoy = today(), est = estudios();
     host.querySelectorAll('[data-vu-f]').forEach((b) => b.classList.toggle('on', b.dataset.vuF === filtro));
+    { const on = host.querySelector('.vu-tabs .on'), t = on?.parentElement; if (on && t && t.scrollWidth > t.clientWidth) t.scrollLeft = on.offsetLeft - (t.clientWidth - on.offsetWidth) / 2; }
     const fams = filtro === 'nuevos' ? VU_NUEVOS.map(vuFamilia) : filtro.startsWith('g:') ? VU_FAMILIAS.filter((f) => grupoDeFamilia(f.id) === filtro.slice(2)) : VU_FAMILIAS;
     q('[data-vu="estudios"]').innerHTML = `<div style="overflow:auto"><table class="life-table vu-table"><thead><tr><th>Familia</th><th>Estudio anterior (DC-PL-048)</th><th>Muestras</th><th>Estudio nuevo</th><th>Próximo análisis</th><th></th></tr></thead><tbody>${fams.map((f) => {
       const ev = est.get(f.id), ins = insumosEstudio(f), hech = ev ? hechos(ev.id) : new Map();
