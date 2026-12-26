@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { VU_FAMILIAS, VU_NUEVOS, vuFamilia, familiaDeProducto, familiaTerminada, hitosEstudio, estadoHito, alertasEstudio, insumosEstudio, accionLote, sumarMeses } from '../vida-util-plan.js';
 import fs from 'node:fs';
 
-assert.equal(VU_NUEVOS.length, 19);
+assert.equal(VU_NUEVOS.length, 20);
 for (const id of VU_NUEVOS) assert.ok(vuFamilia(id), 'familia ' + id);
-// 15 terminados al 22-12-2026 y 4 que terminan pronto (lista aprobada)
+// 16 terminados al 22-12-2026 (incluye Praliné) y 4 que terminan pronto (lista aprobada)
 const term = VU_FAMILIAS.filter((f) => familiaTerminada(f, '2026-12-22')).map((f) => f.id);
-assert.equal(term.length, 15);
+assert.equal(term.length, 16);
 for (const id of ['pasas', 'pistacho', 'caju', 'almendra-cubo']) assert.ok(!term.includes(id) && VU_NUEVOS.includes(id));
 // Producto maestro: 188 productos, 139 con estudio, 48 pendientes, 1 sin vida útil (igual que la planilla revisada)
 const m = JSON.parse(fs.readFileSync(new URL('../assets/vida-util-maestro.json', import.meta.url)));
@@ -35,7 +35,7 @@ assert.equal(estadoHito(h[0], '2027-06-01', new Set()), 'atrasado');
 assert.deepEqual(alertasEstudio('2026-09-01', '2026-12-22', new Set(['inicial', 'sensorial-1', 'sensorial-2'])).map((x) => x.id), ['sensorial-3']);
 // Muestras del DC-PL-048 (sin inventar)
 assert.deepEqual(insumosEstudio(vuFamilia('ciruela')), { muestras: 18, kilos: 3.6, bolsas: 18, etiquetas: 18 });
-assert.equal(insumosEstudio(vuFamilia('crocante')), null);
+assert.deepEqual(insumosEstudio(vuFamilia('crocante')), { muestras: 6, kilos: 1.2, bolsas: 6, etiquetas: 6 });
 // Lotes: 1 mes o menos → muestra a laboratorio; cerrado no alerta
 assert.match(accionLote({ days: 30 }), /muestra a laboratorio/);
 assert.equal(accionLote({ days: 31 }), '');
