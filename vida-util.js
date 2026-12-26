@@ -115,15 +115,23 @@ export function mountVidaUtil(host, api) {
       <label>Análisis<select name="hito" required>${hs.map((h) => `<option value="${h.id}" ${h.id === hitoId ? 'selected' : ''}>${esc(h.nombre)}${hech.has(h.id) ? ' (ya registrado)' : ''}</option>`).join('')}</select></label>
       <label>Fecha<input type="date" name="fecha" required value="${today()}"></label>
       <label>Resultado<select name="resultado" required><option>Conforme</option><option>No conforme</option></select></label>
-      <label>Observación o N° de informe<input name="obs"></label>`, async (fd) => {
-      await push('analisis', { familia: famId, estudio: ev.id, hito: fd.get('hito'), fecha: fd.get('fecha'), resultado: fd.get('resultado'), obs: String(fd.get('obs') || '').trim() });
+      <label>Observación o N° de informe<input name="obs"></label>
+      ${api.evidence ? `<label>Foto del análisis (opcional)<input type="file" name="foto" accept="image/*" capture="environment"></label>` : ''}`, async (fd) => {
+      const nuevo = await push('analisis', { familia: famId, estudio: ev.id, hito: fd.get('hito'), fecha: fd.get('fecha'), resultado: fd.get('resultado'), obs: String(fd.get('obs') || '').trim() });
+      const file = fd.get('foto');
+      if (api.evidence && file && file.size && nuevo?.id) {
+        try { await api.evidence(nuevo.id, { id: (crypto.randomUUID ? crypto.randomUUID() : 'f' + Date.now()), name: file.name || `foto_${Date.now()}.jpg`, type: file.type || 'image/jpeg', blob: file }); }
+        catch (x) { alert('El análisis quedó guardado, pero la foto no se pudo subir: ' + (x.message || x)); }
+      }
     });
   }
   function dlgHistorial(famId) {
     const f = vuFamilia(famId), ev = estudios().get(famId); if (!f || !ev) return;
     const hs = hitosEstudio(ev.data.inicio), hech = hechos(ev.id);
-    form().innerHTML = `<h3>${esc(f.nombre)} · estudio desde ${fmt(ev.data.inicio)}</h3><p class="muted">Iniciado por ${esc(ev.by)}.</p><div style="overflow:auto;max-height:60vh"><table class="life-table"><thead><tr><th>Análisis</th><th>Cuándo toca</th><th>Registro</th></tr></thead><tbody>${hs.map((h) => { const r = hech.get(h.id); return `<tr><td>${esc(h.nombre)}</td><td>${h.desde === h.hasta ? fmt(h.hasta) : fmt(h.desde) + ' a ' + fmt(h.hasta)}</td><td>${r ? `<span class="life-pill life-${r.data.resultado === 'Conforme' ? 'green' : 'red'}">${esc(r.data.resultado)}</span> ${fmt(r.data.fecha)}<small>${esc(r.by)}${r.data.obs ? ' · ' + esc(r.data.obs) : ''}</small>` : '—'}</td></tr>`; }).join('')}</tbody></table></div><div class="vu-dlg-actions"><button type="button" class="primary" data-vu-x>Cerrar</button></div>`;
-    form().querySelector('[data-vu-x]').onclick = () => dlg().close(); form().onsubmit = (e) => e.preventDefault(); dlg().showModal();
+    form().innerHTML = `<h3>${esc(f.nombre)} · estudio desde ${fmt(ev.data.inicio)}</h3><p class="muted">Iniciado por ${esc(ev.by)}.</p><div style="overflow:auto;max-height:60vh"><table class="life-table"><thead><tr><th>Análisis</th><th>Cuándo toca</th><th>Registro</th></tr></thead><tbody>${hs.map((h) => { const r = hech.get(h.id); return `<tr><td>${esc(h.nombre)}</td><td>${h.desde === h.hasta ? fmt(h.hasta) : fmt(h.desde) + ' a ' + fmt(h.hasta)}</td><td>${r ? `<span class="life-pill life-${r.data.resultado === 'Conforme' ? 'green' : 'red'}">${esc(r.data.resultado)}</span> ${fmt(r.data.fecha)}<small>${esc(r.by)}${r.data.obs ? ' · ' + esc(r.data.obs) : ''}</small>${r && api.evidenceCount?.(r.id) ? ` <button type="button" class="secondary vu-foto" data-vu-foto="${esc(r.id)}">📎 Ver foto${api.evidenceCount(r.id) > 1 ? ' (' + api.evidenceCount(r.id) + ')' : ''}</button>` : ''}` : '—'}</td></tr>`; }).join('')}</tbody></table></div><div class="vu-dlg-actions"><button type="button" class="primary" data-vu-x>Cerrar</button></div>`;
+    form().querySelector('[data-vu-x]').onclick = () => dlg().close(); form().onsubmit = (e) => e.preventDefault();
+    form().querySelectorAll('[data-vu-foto]').forEach((b) => b.onclick = () => { const fs = api.fotos?.(b.dataset.vuFoto) || []; if (fs.length && api.abrirFoto) fs.forEach((ev2) => api.abrirFoto(ev2)); else alert('La foto todavía se está subiendo o no está en este equipo.'); });
+    dlg().showModal();
   }
   function dlgCierre(key) {
     const row = (api.lotes?.() || []).find((r) => r._key === key); if (!row) return;

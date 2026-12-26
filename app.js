@@ -18,7 +18,7 @@ import {mountNdsHub} from './nds-hub.js?v=20261225-s35';
 import {clienteProcesoEvents,clienteDespachos,clienteLaboratorio} from './vista-cliente.js?v=20261225-s34';
 import {mountCongelado} from './congelado.js?v=20261225-s34';
 import {mountAlmendra} from './almendra.js?v=20261225-s34';
-import {mountVidaUtil} from './vida-util.js?v=20261225-s34';
+import {mountVidaUtil} from './vida-util.js?v=20261226-s39';
 import {mountLaboratorios,labDeCorreo} from './laboratorios.js?v=20261225-s34';
 import {VU_CIERRES,accionLote} from './vida-util-plan.js?v=20261226-s38';
 import {mountGrandesIndustrias} from './grandes-industrias.js?v=20261225-s34';
@@ -165,6 +165,10 @@ vidaLive=mountVidaUtil($('#vuPlan'),{
  pull:async()=>{const result=await getDocs(collection(db,'piscinasEventos'));return result.docs.map(d=>({...d.data(),id:d.id})).filter(e=>e.modulo==='vidautil')},
  firmante:()=>firmaActual()?.nombre||'',ensureFirma:()=>ensureFirma(),
  lotes:()=>[...allLifeRows('materia'),...allLifeRows('terminado')],
+ evidence:async(eventId,file)=>{const meta={name:file.name,type:file.type,size:file.blob?.size||0,storagePath:`vidautil/${eventId}/${file.id}_${clean(file.name)}`,localPhotoId:file.id};const next=await uploadLocalMedia({...meta,_blob:file.blob},{parentCollection:'piscinasEventos',parentId:eventId});if(next.storageRef||next.driveFileId)await saveEvidenceLink('piscinasEventos',eventId,next,{label:'Evidencia Vida Útil'});return next},
+ evidenceCount:(eventId)=>evidenceFor('piscinasEventos',eventId).length,
+ fotos:(eventId)=>evidenceFor('piscinasEventos',eventId),
+ abrirFoto:(ev)=>openEvidenceItem(ev).catch(e=>alert(e.message)),
  changed:()=>{try{renderLifeSection('materia','rawLifeSearch','rawLifeFilter','rawLifeTable');renderLifeSection('terminado','finishedLifeSearch','finishedLifeFilter','finishedLifeTable');renderAttention();renderQualityReminders()}catch(e){console.warn(e)}}
 });
 // 23-12-2026: Resultados de laboratorio por cliente y producto (pedido de Cristina); los que llegan por Outlook quedan por revisar.
