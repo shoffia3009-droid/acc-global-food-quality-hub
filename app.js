@@ -175,7 +175,7 @@ vidaLive=mountVidaUtil($('#vuPlan'),{
 // 26-12-2026: carga única del RG-CL-025 (pedido de Cristina: «sube la vida útil completa con fotos»).
 // Solo se activa abriendo Signum con ?importar-vu, solo con perfil Administración y solo acepta mensajes de su OneDrive.
 // Cada estudio, análisis y foto entra como un registro nuevo (append-only); si ya existe, se omite.
-if(/[?&]importar-vu(&|$)/.test(location.search)){
+if(/[?&]importar-vu(=|&|$)/.test(location.search)){
  const VU_IMP_ORIGIN='https://agrocommercesa-my.sharepoint.com';
  addEventListener('message',async e=>{
   if(e.origin!==VU_IMP_ORIGIN||!e.data||e.data.vuImp!==1)return;
