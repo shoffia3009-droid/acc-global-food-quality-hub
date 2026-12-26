@@ -747,3 +747,17 @@ html body:has(#home.active-view),html body:has(#home.active-view) #appView,html 
 @keyframes sgBaja{to{transform:translateY(110%);opacity:0}}
 @keyframes sgSube{to{transform:translateY(0);opacity:1}}
 @media (prefers-reduced-motion:reduce){#home .sg-temporada .sg-d6{display:none}#home .sg-temporada .sg-d7{animation:none;opacity:1;transform:none}}
+/* 26-12-2026 · Vida útil: historial con varios estudios, fotos por mes y edición */
+#vuPlan .vu-est-tabs{flex-wrap:wrap;margin:6px 0 4px;border-radius:14px}
+#vuPlan .vu-hist{overflow:auto;max-height:62vh}
+#vuPlan .vu-htable td{vertical-align:top}
+#vuPlan .vu-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+#vuPlan .vu-acts button{padding:6px 10px;font-size:13px}
+@media (max-width:640px){
+ #vuPlan .vu-htable thead{display:none}
+ #vuPlan .vu-htable,#vuPlan .vu-htable tbody,#vuPlan .vu-htable tr,#vuPlan .vu-htable td{display:block;width:100%}
+ #vuPlan .vu-htable tr{border:1px solid #e6e6e6;border-radius:12px;padding:8px 10px;margin:0 0 8px;background:#fff}
+ #vuPlan .vu-htable td{border:0;padding:3px 0}
+ #vuPlan .vu-htable td::before{content:attr(data-l);display:block;font-size:11px;font-weight:700;color:#777;text-transform:uppercase;letter-spacing:.4px}
+ #vuPlan .vu-dlg{width:96vw;max-width:96vw}
+}

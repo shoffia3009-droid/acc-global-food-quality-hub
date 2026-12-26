@@ -70,13 +70,18 @@ export function sumarMeses(fecha, meses) {
   if (meses !== entero) out = new Date(out.getTime() + Math.round((meses - entero) * 30) * 86400000);
   return iso(out);
 }
-export function hitosEstudio(inicio) {
+// 26-12-2026: un estudio puede durar más de 12 meses (extensiones del RG-CL-025: hasta 24); por defecto 12.
+export function hitosEstudio(inicio, meses = 12) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(inicio || ''))) return [];
+  const n = Math.max(12, Math.min(36, Math.round(Number(meses) || 12)));
   const h = [{ id: 'inicial', nombre: 'Análisis inicial de laboratorio', tipo: 'lab', desde: inicio, hasta: sumarMeses(inicio, 4) }];
-  for (let k = 1; k <= 12; k++) { const f = sumarMeses(inicio, k); h.push({ id: 'sensorial-' + k, nombre: `Sensorial mes ${k}`, tipo: 'sensorial', desde: f, hasta: f }); }
-  h.push({ id: 'final', nombre: 'Análisis final de laboratorio', tipo: 'lab', desde: sumarMeses(inicio, 11.5), hasta: sumarMeses(inicio, 13) });
+  for (let k = 1; k <= n; k++) { const f = sumarMeses(inicio, k); h.push({ id: 'sensorial-' + k, nombre: `Sensorial mes ${k}`, tipo: 'sensorial', desde: f, hasta: f }); }
+  h.push({ id: 'final', nombre: 'Análisis final de laboratorio', tipo: 'lab', desde: sumarMeses(inicio, n - 0.5), hasta: sumarMeses(inicio, n + 1) });
   return h;
 }
+// Resultados posibles de un análisis. «Sin resultado»: el registro antiguo solo trae la foto; Calidad lo marca después.
+export const VU_RESULTADOS = ['Conforme', 'No conforme', 'Sin resultado'];
+export const vuPill = (r) => (r === 'Conforme' ? 'green' : r === 'No conforme' ? 'red' : 'gray');
 const dias = (a, b) => Math.round((D(b) - D(a)) / 86400000);
 // estado: hecho · atrasado · toca · pronto (≤7 días) · futuro. Un sensorial se marca atrasado si pasan 7 días sin registrarlo.
 export function estadoHito(h, hoy, hechos) {
@@ -88,8 +93,8 @@ export function estadoHito(h, hoy, hechos) {
   if (dias(hoy, h.desde) <= 7) return 'pronto';
   return 'futuro';
 }
-export function alertasEstudio(inicio, hoy, hechos) {
-  return hitosEstudio(inicio).map((h) => ({ ...h, estado: estadoHito(h, hoy, hechos) })).filter((h) => ['atrasado', 'toca', 'pronto'].includes(h.estado));
+export function alertasEstudio(inicio, hoy, hechos, meses = 12, desde = '') {
+  return hitosEstudio(inicio, meses).filter((h) => !desde || h.hasta >= desde).map((h) => ({ ...h, estado: estadoHito(h, hoy, hechos) })).filter((h) => ['atrasado', 'toca', 'pronto'].includes(h.estado));
 }
 export function insumosEstudio(f) {
   if (!f || !f.muestras) return null;

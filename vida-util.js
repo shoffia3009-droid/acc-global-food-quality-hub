@@ -1,6 +1,6 @@
 // Signum · Vida útil: estudios (DC-PL-048), producto maestro, alertas del día y cierre de lotes.
 // Registros en piscinasEventos (modulo 'vidautil'), solo se agregan: cada cambio queda en el historial para BRC.
-import { VU_FAMILIAS, VU_NUEVOS, VU_ANALISIS, VU_CIERRES, vuFamilia, familiaDeProducto, familiaTerminada, hitosEstudio, estadoHito, alertasEstudio, insumosEstudio, accionLote } from './vida-util-plan.js?v=20261226-s38';
+import { VU_FAMILIAS, VU_NUEVOS, VU_ANALISIS, VU_CIERRES, vuFamilia, familiaDeProducto, familiaTerminada, hitosEstudio, estadoHito, alertasEstudio, insumosEstudio, accionLote, VU_RESULTADOS, vuPill } from './vida-util-plan.js?v=20261226-s40';
 
 export function mountVidaUtil(host, api) {
   let events = [], filtro = 'nuevos', buscar = '', maestro = [];
@@ -30,11 +30,23 @@ export function mountVidaUtil(host, api) {
   const orden = (a, b) => String(a.at).localeCompare(String(b.at));
 
   // Estado derivado de los registros (el último manda).
+  // 26-12-2026: una familia puede tener varios estudios (los antiguos del RG-CL-025 quedan como historial); manda el de inicio más reciente.
+  const porInicio = (a, b) => String(a.data.inicio || '').localeCompare(String(b.data.inicio || '')) || orden(a, b);
+  function estudiosDe(fam) {
+    const m = new Map();
+    for (const e of events.filter((x) => x.kind === 'estudio' && x.data.familia === fam).sort(orden)) m.set(e.data.inicio + '|' + (e.data.hoja || ''), e);
+    return [...m.values()].sort(porInicio);
+  }
   function estudios() {
     const m = new Map();
-    for (const e of events.filter((x) => x.kind === 'estudio').sort(orden)) m.set(e.data.familia, e);
+    for (const e of events.filter((x) => x.kind === 'estudio').sort(porInicio)) m.set(e.data.familia, e);
     return m;
   }
+  const estudioPorId = (id) => events.find((e) => e.kind === 'estudio' && e.id === id) || null;
+  const hitosDe = (ev) => hitosEstudio(ev.data.inicio, ev.data.meses);
+  // Fotos de un análisis: las de todos sus registros (al corregir un resultado no se pierden las fotos).
+  const idsHito = (estudioId, hito) => events.filter((e) => e.kind === 'analisis' && e.data.estudio === estudioId && e.data.hito === hito).map((e) => e.id);
+  const fotosHito = (estudioId, hito) => idsHito(estudioId, hito).flatMap((id) => api.fotos?.(id) || []);
   function hechos(estudioId) { return new Map(events.filter((e) => e.kind === 'analisis' && e.data.estudio === estudioId).sort(orden).map((e) => [e.data.hito, e])); }
   function cierres() { const m = new Map(); for (const e of events.filter((x) => x.kind === 'cierre').sort(orden)) m.set(e.data.key, e); return m; }
 
@@ -42,7 +54,7 @@ export function mountVidaUtil(host, api) {
     const hoy = today(), out = [];
     for (const [fam, ev] of estudios()) {
       const f = vuFamilia(fam); if (!f) continue;
-      for (const h of alertasEstudio(ev.data.inicio, hoy, new Set(hechos(ev.id).keys()))) out.push({ tipo: 'estudio', fam: f, ev, h });
+      for (const h of alertasEstudio(ev.data.inicio, hoy, new Set(hechos(ev.id).keys()), ev.data.meses, ev.data.importadoEl || '')) out.push({ tipo: 'estudio', fam: f, ev, h });
     }
     const pend = VU_NUEVOS.filter((id) => !estudios().has(id)).length;
     return { hitos: out.sort((a, b) => ({ atrasado: 0, toca: 1, pronto: 2 }[a.h.estado] - { atrasado: 0, toca: 1, pronto: 2 }[b.h.estado]) || a.h.hasta.localeCompare(b.h.hasta)), sinInicio: pend };
@@ -81,12 +93,12 @@ export function mountVidaUtil(host, api) {
     const fams = filtro === 'nuevos' ? VU_NUEVOS.map(vuFamilia) : VU_FAMILIAS;
     q('[data-vu="estudios"]').innerHTML = `<div style="overflow:auto"><table class="life-table vu-table"><thead><tr><th>Familia</th><th>Estudio anterior (DC-PL-048)</th><th>Muestras</th><th>Estudio nuevo</th><th>Próximo análisis</th><th></th></tr></thead><tbody>${fams.map((f) => {
       const ev = est.get(f.id), ins = insumosEstudio(f), hech = ev ? hechos(ev.id) : new Map();
-      const prox = ev ? hitosEstudio(ev.data.inicio).map((h) => ({ ...h, estado: estadoHito(h, hoy, new Set(hech.keys())) })).find((h) => h.estado !== 'hecho') : null;
+      const prox = ev ? hitosDe(ev).map((h) => ({ ...h, estado: estadoHito(h, hoy, new Set(hech.keys())) })).find((h) => h.estado !== 'hecho') : null;
       const term = familiaTerminada(f, hoy);
       return `<tr><td><b>${esc(f.nombre)}</b>${f.nota ? `<small>${esc(f.nota)}</small>` : ''}</td>
         <td>${esc(f.estudio)}${f.ext ? `<small>Extensión: ${esc(f.ext)}</small>` : ''}<span class="life-pill life-${term ? 'red' : 'green'}">${term ? 'Terminado' : 'Vigente'}</span></td>
         <td>${ins ? `${ins.muestras} muestras<small>${ins.kilos.toLocaleString('es-CL')} kg · ${ins.bolsas} bolsas · ${ins.etiquetas} etiquetas</small>` : '<span class="life-pill life-gray">Pendiente</span><small>El DC-PL-048 no trae cantidad.</small>'}</td>
-        <td>${ev ? `Inicio ${fmt(ev.data.inicio)}<small>${hech.size} de ${hitosEstudio(ev.data.inicio).length} análisis registrados</small>` : `<input type="date" data-vu-ini="${esc(f.id)}" aria-label="Fecha de inicio ${esc(f.nombre)}">`}</td>
+        <td>${ev ? `Inicio ${fmt(ev.data.inicio)}<small>${hech.size} de ${hitosDe(ev).length} análisis registrados${estudiosDe(f.id).length > 1 ? ' · ' + (estudiosDe(f.id).length - 1) + ' estudio' + (estudiosDe(f.id).length > 2 ? 's' : '') + ' anterior' + (estudiosDe(f.id).length > 2 ? 'es' : '') : ''}</small>` : `<input type="date" data-vu-ini="${esc(f.id)}" aria-label="Fecha de inicio ${esc(f.nombre)}">`}</td>
         <td>${prox ? `<span class="life-pill life-${PILL[prox.estado][0]}">${PILL[prox.estado][1]}</span> ${esc(prox.nombre)}<small>${prox.desde === prox.hasta ? fmt(prox.hasta) : fmt(prox.desde) + ' a ' + fmt(prox.hasta)}</small>` : ev ? '<span class="life-pill life-green">Estudio completo</span>' : '<small>Sin fecha de inicio</small>'}</td>
         <td>${ev ? `<button type="button" class="secondary" data-vu-an="${esc(f.id)}">Registrar análisis</button><button type="button" class="secondary" data-vu-ver="${esc(f.id)}">Ver historial</button>` : `<button type="button" class="primary" data-vu-start="${esc(f.id)}">Iniciar estudio</button>`}</td></tr>`;
     }).join('')}</tbody></table></div><p class="muted">Análisis de laboratorio del DC-PL-048: ${VU_ANALISIS.join(', ')}.</p>`;
@@ -108,14 +120,14 @@ export function mountVidaUtil(host, api) {
     form().onsubmit = async (e) => { e.preventDefault(); try { await onOk(new FormData(form())); dlg().close(); } catch (x) { form().querySelector('[data-vu-err]').textContent = x.message || String(x); } };
     dlg().showModal();
   }
-  function dlgAnalisis(famId, hitoId) {
-    const f = vuFamilia(famId), ev = estudios().get(famId); if (!f || !ev) return;
-    const hech = hechos(ev.id), hs = hitosEstudio(ev.data.inicio);
+  function dlgAnalisis(famId, hitoId, estudioId) {
+    const f = vuFamilia(famId), ev = (estudioId && estudioPorId(estudioId)) || estudios().get(famId); if (!f || !ev) return;
+    const hech = hechos(ev.id), hs = hitosDe(ev), prev = hitoId ? hech.get(hitoId) : null;
     abrir(`<h3>Registrar análisis · ${esc(f.nombre)}</h3><p class="muted">Estudio iniciado el ${fmt(ev.data.inicio)}.</p>
       <label>Análisis<select name="hito" required>${hs.map((h) => `<option value="${h.id}" ${h.id === hitoId ? 'selected' : ''}>${esc(h.nombre)}${hech.has(h.id) ? ' (ya registrado)' : ''}</option>`).join('')}</select></label>
-      <label>Fecha<input type="date" name="fecha" required value="${today()}"></label>
-      <label>Resultado<select name="resultado" required><option>Conforme</option><option>No conforme</option></select></label>
-      <label>Observación o N° de informe<input name="obs"></label>
+      <label>Fecha<input type="date" name="fecha" required value="${esc(prev?.data.fecha || today())}"></label>
+      <label>Resultado<select name="resultado" required>${VU_RESULTADOS.map((r) => `<option ${prev?.data.resultado === r ? 'selected' : ''}>${r}</option>`).join('')}</select></label>
+      <label>Observación o N° de informe<input name="obs" value="${esc(prev?.data.obs || '')}"></label>${prev ? '<p class="muted">Al guardar, este registro reemplaza al anterior; las fotos se mantienen.</p>' : ''}
       ${api.evidence ? `<label>Foto del análisis (opcional)<input type="file" name="foto" accept="image/*" capture="environment"></label>` : ''}`, async (fd) => {
       const nuevo = await push('analisis', { familia: famId, estudio: ev.id, hito: fd.get('hito'), fecha: fd.get('fecha'), resultado: fd.get('resultado'), obs: String(fd.get('obs') || '').trim() });
       const file = fd.get('foto');
@@ -125,13 +137,17 @@ export function mountVidaUtil(host, api) {
       }
     });
   }
-  function dlgHistorial(famId) {
-    const f = vuFamilia(famId), ev = estudios().get(famId); if (!f || !ev) return;
-    const hs = hitosEstudio(ev.data.inicio), hech = hechos(ev.id);
-    form().innerHTML = `<h3>${esc(f.nombre)} · estudio desde ${fmt(ev.data.inicio)}</h3><p class="muted">Iniciado por ${esc(ev.by)}.</p><div style="overflow:auto;max-height:60vh"><table class="life-table"><thead><tr><th>Análisis</th><th>Cuándo toca</th><th>Registro</th></tr></thead><tbody>${hs.map((h) => { const r = hech.get(h.id); return `<tr><td>${esc(h.nombre)}</td><td>${h.desde === h.hasta ? fmt(h.hasta) : fmt(h.desde) + ' a ' + fmt(h.hasta)}</td><td>${r ? `<span class="life-pill life-${r.data.resultado === 'Conforme' ? 'green' : 'red'}">${esc(r.data.resultado)}</span> ${fmt(r.data.fecha)}<small>${esc(r.by)}${r.data.obs ? ' · ' + esc(r.data.obs) : ''}</small>${r && api.evidenceCount?.(r.id) ? ` <button type="button" class="secondary vu-foto" data-vu-foto="${esc(r.id)}">📎 Ver foto${api.evidenceCount(r.id) > 1 ? ' (' + api.evidenceCount(r.id) + ')' : ''}</button>` : ''}` : '—'}</td></tr>`; }).join('')}</tbody></table></div><div class="vu-dlg-actions"><button type="button" class="primary" data-vu-x>Cerrar</button></div>`;
+  function dlgHistorial(famId, estudioId) {
+    const f = vuFamilia(famId), lista = estudiosDe(famId), ev = (estudioId && estudioPorId(estudioId)) || estudios().get(famId); if (!f || !ev) return;
+    const hs = hitosDe(ev), hech = hechos(ev.id), W = api.canWrite();
+    const tabs = lista.length > 1 ? `<div class="vu-tabs vu-est-tabs">${lista.map((e) => `<button type="button" data-vu-est="${esc(e.id)}" class="${e.id === ev.id ? 'on' : ''}">Desde ${fmt(e.data.inicio)}</button>`).join('')}</div>` : '';
+    const meta = [ev.data.lote ? 'Lote ' + esc(ev.data.lote) : '', ev.data.elaboracion ? 'Elaboración ' + fmt(ev.data.elaboracion) : '', ev.data.vencimiento ? 'Vence ' + fmt(ev.data.vencimiento) : '', ev.data.origen ? 'Cargado del ' + esc(ev.data.origen) + (ev.data.hoja ? ' (hoja ' + esc(ev.data.hoja) + ')' : '') : 'Iniciado por ' + esc(ev.by)].filter(Boolean).join(' · ');
+    form().innerHTML = `<h3>${esc(f.nombre)} · estudio desde ${fmt(ev.data.inicio)}</h3>${tabs}<p class="muted">${meta}</p><div class="vu-hist"><table class="life-table vu-htable"><thead><tr><th>Análisis</th><th>Cuándo toca</th><th>Registro</th></tr></thead><tbody>${hs.map((h) => { const r = hech.get(h.id), nf = fotosHito(ev.id, h.id).length; return `<tr><td data-l="Análisis">${esc(h.nombre)}</td><td data-l="Cuándo toca">${h.desde === h.hasta ? fmt(h.hasta) : fmt(h.desde) + ' a ' + fmt(h.hasta)}</td><td data-l="Registro">${r ? `<span class="life-pill life-${vuPill(r.data.resultado)}">${esc(r.data.resultado)}</span> ${fmt(r.data.fecha)}<small>${esc(r.by)}${r.data.obs ? ' · ' + esc(r.data.obs) : ''}</small>` : '—'}<span class="vu-acts">${nf ? `<button type="button" class="secondary vu-foto" data-vu-foto="${esc(h.id)}">📷 Ver ${nf === 1 ? 'foto' : nf + ' fotos'}</button>` : ''}${W ? `<button type="button" class="secondary" data-vu-edit="${esc(h.id)}">${r ? '✎ Editar' : 'Registrar'}</button>` : ''}</span></td></tr>`; }).join('')}</tbody></table></div><div class="vu-dlg-actions"><button type="button" class="primary" data-vu-x>Cerrar</button></div>`;
     form().querySelector('[data-vu-x]').onclick = () => dlg().close(); form().onsubmit = (e) => e.preventDefault();
-    form().querySelectorAll('[data-vu-foto]').forEach((b) => b.onclick = () => { const fs = api.fotos?.(b.dataset.vuFoto) || []; if (fs.length && api.abrirFoto) fs.forEach((ev2) => api.abrirFoto(ev2)); else alert('La foto todavía se está subiendo o no está en este equipo.'); });
-    dlg().showModal();
+    form().querySelectorAll('[data-vu-est]').forEach((b) => b.onclick = () => dlgHistorial(famId, b.dataset.vuEst));
+    form().querySelectorAll('[data-vu-edit]').forEach((b) => b.onclick = () => { dlg().close(); dlgAnalisis(famId, b.dataset.vuEdit, ev.id); });
+    form().querySelectorAll('[data-vu-foto]').forEach((b) => b.onclick = () => { const fs = fotosHito(ev.id, b.dataset.vuFoto); if (fs.length && api.abrirFoto) { if (api.abrirFotos) api.abrirFotos(fs); else fs.forEach((ev2) => api.abrirFoto(ev2)); } else alert('La foto todavía se está subiendo o no está en este equipo.'); });
+    if (!dlg().open) dlg().showModal();
   }
   function dlgCierre(key) {
     const row = (api.lotes?.() || []).find((r) => r._key === key); if (!row) return;

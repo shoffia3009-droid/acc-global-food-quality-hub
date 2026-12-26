@@ -42,3 +42,20 @@ assert.equal(accionLote({ days: 31 }), '');
 assert.match(accionLote({ days: -1 }), /Vencido/);
 assert.equal(accionLote({ days: 5, cerrado: {} }), '');
 console.log('vida útil: ok');
+
+// 26-12-2026: estudios de más de 12 meses (RG-CL-025) y «Sin resultado».
+{
+  const { VU_RESULTADOS, vuPill } = await import('../vida-util-plan.js');
+  const h24 = hitosEstudio('2024-10-21', 24);
+  assert.equal(h24.filter((h) => h.tipo === 'sensorial').length, 24);
+  assert.equal(h24.at(-1).id, 'final');
+  assert.equal(h24.at(-1).hasta, sumarMeses('2024-10-21', 25));
+  assert.equal(hitosEstudio('2026-01-01').filter((h) => h.tipo === 'sensorial').length, 12);
+  assert.equal(hitosEstudio('2026-01-01', 5).filter((h) => h.tipo === 'sensorial').length, 12, 'nunca menos de 12');
+  assert.deepEqual(VU_RESULTADOS, ['Conforme', 'No conforme', 'Sin resultado']);
+  assert.equal(vuPill('Sin resultado'), 'gray');
+  // Alertas de un estudio cargado del registro: no avisa meses anteriores a la carga.
+  const al = alertasEstudio('2026-01-01', '2026-12-26', new Set(), 12, '2026-12-26').map((x) => x.id);
+  assert.ok(!al.includes('sensorial-3'));
+}
+console.log('vida útil: estudios largos y sin resultado ok');

@@ -18,9 +18,9 @@ import {mountNdsHub} from './nds-hub.js?v=20261225-s35';
 import {clienteProcesoEvents,clienteDespachos,clienteLaboratorio} from './vista-cliente.js?v=20261225-s34';
 import {mountCongelado} from './congelado.js?v=20261225-s34';
 import {mountAlmendra} from './almendra.js?v=20261225-s34';
-import {mountVidaUtil} from './vida-util.js?v=20261226-s39';
+import {mountVidaUtil} from './vida-util.js?v=20261226-s40';
 import {mountLaboratorios,labDeCorreo} from './laboratorios.js?v=20261225-s34';
-import {VU_CIERRES,accionLote} from './vida-util-plan.js?v=20261226-s38';
+import {VU_CIERRES,accionLote} from './vida-util-plan.js?v=20261226-s40';
 import {mountGrandesIndustrias} from './grandes-industrias.js?v=20261225-s34';
 import {initVozGlobal} from './voz.js?v=20261225-s34';
 import {compartirWhatsApp} from './compartir.js?v=20261225-s34';
@@ -169,8 +169,38 @@ vidaLive=mountVidaUtil($('#vuPlan'),{
  evidenceCount:(eventId)=>evidenceFor('piscinasEventos',eventId).length,
  fotos:(eventId)=>evidenceFor('piscinasEventos',eventId),
  abrirFoto:(ev)=>openEvidenceItem(ev).catch(e=>alert(e.message)),
+ abrirFotos:(list)=>openEvidenceViewer({title:'Fotos del análisis',items:list.map(e=>evidenceViewItem(e))}),
  changed:()=>{try{renderLifeSection('materia','rawLifeSearch','rawLifeFilter','rawLifeTable');renderLifeSection('terminado','finishedLifeSearch','finishedLifeFilter','finishedLifeTable');renderAttention();renderQualityReminders()}catch(e){console.warn(e)}}
 });
+// 26-12-2026: carga única del RG-CL-025 (pedido de Cristina: «sube la vida útil completa con fotos»).
+// Solo se activa abriendo Signum con ?importar-vu, solo con perfil Administración y solo acepta mensajes de su OneDrive.
+// Cada estudio, análisis y foto entra como un registro nuevo (append-only); si ya existe, se omite.
+if(/[?&]importar-vu(&|$)/.test(location.search)){
+ const VU_IMP_ORIGIN='https://agrocommercesa-my.sharepoint.com';
+ addEventListener('message',async e=>{
+  if(e.origin!==VU_IMP_ORIGIN||!e.data||e.data.vuImp!==1)return;
+  const m=e.data,reply=r=>{try{e.source?.postMessage({vuImp:1,id:m.id,...r},e.origin)}catch{}};
+  try{
+   if(!currentUser||currentRole!=='administrador')throw new Error('Entra a Signum con tu cuenta de Administración.');
+   if(m.t==='ping'){reply({ok:true,user:currentUser.email});return}
+   if(m.t==='evento'){
+    if(!/^vuimp-[a-z0-9-]{6,80}$/.test(m.id)||!['estudio','analisis'].includes(m.kind))throw new Error('Registro inválido');
+    const ex=await getDoc(doc(db,'piscinasEventos',m.id));if(ex.exists()){reply({ok:true,existed:true});return}
+    await setDoc(doc(db,'piscinasEventos',m.id),{id:m.id,at:String(m.at),by:String(m.by||''),owner:currentUser.uid,kind:m.kind,data:m.data,modulo:'vidautil',createdAtServer:serverTimestamp()});
+    reply({ok:true});return}
+   if(m.t==='foto'){
+    if(!/^vuimp-/.test(m.eventId)||!(m.blob instanceof Blob)||m.blob.size>3e6)throw new Error('Foto inválida');
+    if(evidenceFor('piscinasEventos',m.eventId).some(x=>x.localPhotoId===m.fotoId)){reply({ok:true,existed:true});return}
+    const meta={name:String(m.name||'foto.jpg'),type:'image/jpeg',size:m.blob.size,storagePath:`vidautil/${m.eventId}/${m.fotoId}_${clean(m.name||'foto.jpg')}`,localPhotoId:String(m.fotoId)};
+    const next=await uploadLocalMedia({...meta,_blob:m.blob},{parentCollection:'piscinasEventos',parentId:m.eventId});
+    if(!next.storageRef)throw new Error(next.uploadError||'La foto no se subió');
+    const row=await saveEvidenceLink('piscinasEventos',m.eventId,next,{label:'Vida útil · RG-CL-025'});if(!row)throw new Error('La foto quedó pendiente');
+    reply({ok:true});return}
+   if(m.t==='fin'){try{vidaLive?.refresh()}catch{}reply({ok:true});return}
+   throw new Error('Mensaje desconocido');
+  }catch(x){reply({ok:false,error:String(x.message||x)})}
+ });
+}
 // 23-12-2026: Resultados de laboratorio por cliente y producto (pedido de Cristina); los que llegan por Outlook quedan por revisar.
 let labsLive=null;
 labsLive=mountLaboratorios($('#laboratorios'),{
