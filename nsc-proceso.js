@@ -171,7 +171,9 @@ Abajo: observacionesGenerales (texto del recuadro OBSERVACIONES), realizadoPor, 
 Responde SOLO JSON: {"filas":[{"fecha":null,"linea":null,"proceso":null,"hora":null,"lote":null,"impurezas":null,"observaciones":null}],"observacionesGenerales":null,"realizadoPor":null,"verificadoPor":null}`;
 
 // Orden: mejor lectura primero; si un modelo está saturado («high demand») se pasa al siguiente sin esperar.
-const OCR_MODELS = ['gemini-flash-latest', 'gemini-3-flash-preview', 'gemini-3.1-flash-lite-preview', 'gemini-flash-lite-latest'];
+// 28-12-2026 · Modelos de visión ESTABLES primero (los alias «preview/latest» fallaban todos juntos).
+// gemini-2.5-flash lee bien manuscrito; 2.0-flash de respaldo; los alias quedan al final por si acaso.
+const OCR_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest', 'gemini-2.5-flash-lite'];
 
 async function fileToPart(file) {
   // Reduce la foto (máx. 2400 px) para que viaje rápido desde la tablet sin perder la letra.

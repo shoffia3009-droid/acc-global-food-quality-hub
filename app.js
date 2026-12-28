@@ -12,7 +12,7 @@ import {openDailyMail} from './daily-mail.js?v=20261116-1';
 import {personKey,reviewAuthors} from './review-identity.js';
 import {chileToday, lifeStatus} from './life-engine.js';
 import {mountPools} from './piscinas.js?v=20261225-s34';
-import {mountNsc} from './nsc-proceso.js?v=20261228-s63';
+import {mountNsc} from './nsc-proceso.js?v=20261228-s64';
 import {mountNcc} from './ncc-proceso.js?v=20261225-s34';
 import {mountSalaMecanica} from './sala-mecanica.js?v=20261228-s61';
 import {mountNdsHub} from './nds-hub.js?v=20261225-s35';

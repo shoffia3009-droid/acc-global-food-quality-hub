@@ -42,7 +42,7 @@ async function getModel(app, modelName){
 // Modelos a intentar en orden: si Google retira uno (404 / not found), se usa el siguiente.
 // Primero los alias que Google mantiene apuntando al modelo vigente (no quedan "retirados" para
 // proyectos nuevos); luego modelos con versión fija como respaldo.
-export const DEFAULT_MODELS = ['gemini-flash-latest', 'gemini-3-flash-preview', 'gemini-2.5-flash', 'gemini-flash-lite-latest'];
+export const DEFAULT_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest', 'gemini-2.5-flash-lite'];
 export function isModelUnavailable(error){
   const t = `${error?.code || ''} ${error?.status || ''} ${error?.message || ''}`.toLowerCase();
   return /not.?found|404|is not supported|unsupported model|no longer available|deprecated|retired/.test(t);
