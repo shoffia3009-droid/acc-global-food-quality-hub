@@ -70,7 +70,7 @@ export const nscDefTotal = (a) => sumOf(a.p, NSC_DEF);
 
 /** 14-12-2026 · Tarjeta (1080 px) de un análisis NSC para compartir por WhatsApp, igual que Cereza congelada. */
 export function nscCardSvg(p = {}, a = {}, { foto = null, logo = null, font = null } = {}) {
-  const W = 1080, P = 54, O = '#c8202e', RED = '#e8213f', GREEN = '#1f9d55', INK = '#121212';
+  const W = 1080, P = 54, O = '#f0a818', RED = '#e8213f', GREEN = '#1f9d55', INK = '#121212';
   const HF = "AntonCard,Impact,'Arial Black',sans-serif", TF = "'Segoe UI',Roboto,Arial,sans-serif";
   const T = (tx, ty, t, size, { fam = TF, w = 800, fill = INK, anchor = 'start', ls = 0 } = {}) => `<text x="${tx}" y="${ty}" font-family="${fam}" font-weight="${w}" font-size="${size}" fill="${fill}" text-anchor="${anchor}" letter-spacing="${ls}">${t}</text>`;
   const pct = (v) => v === null || v === undefined ? null : v;
