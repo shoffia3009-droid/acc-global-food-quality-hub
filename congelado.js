@@ -289,7 +289,7 @@ export function cgTinasCardSvg(head = {}, tinas = [], { foto = null, logo = null
   k.sec('ÚLTIMA MEDICIÓN POR TINA', `${tinas.length} mediciones hoy`);
   k.tabla(['TINA', 'QUÍMICO', 'CONCENTRACIÓN', 'PH', 'HORA', 'ESTADO'], filas.map((f) => f.fila), { anchos: [170, 190, 220, 120, 120, 152], malo: (r) => filas[r].ev.ok === false });
   k.sec('PARÁMETROS');
-  k.tabla(['TINA', 'QUÍMICO', 'RANGO', 'PH'], Object.entries(cgTinasDe(p.head?.fecha)).map(([n, t]) => [`Tina ${n}`, cgQuim(t), cgRango(t), t.ph ? `${fmt(t.ph[0], 1)}–${fmt(t.ph[1], 1)}` : '—']), { anchos: [200, 240, 300, 232] });
+  k.tabla(['TINA', 'QUÍMICO', 'RANGO', 'PH'], Object.entries(cgTinasDe(head?.fecha)).map(([n, t]) => [`Tina ${n}`, cgQuim(t), cgRango(t), t.ph ? `${fmt(t.ph[0], 1)}–${fmt(t.ph[1], 1)}` : '—']), { anchos: [200, 240, 300, 232] });
   return k.fin(`Registró: ${esc(quien(tinas))}`, 'Rangos cargados por Calidad en la app · RG-CL-079');
 }
 /** Resumen del día de proceso: recepciones, tinas, descarozadoras y producto terminado. */
