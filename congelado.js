@@ -212,6 +212,13 @@ export function cgPtCardSvg(head = {}, a = {}, { foto = null, logo = null, font 
   }
   parts.push(T(P, y + 30, 'Límites de la ficha técnica de producto terminado · pedicelo, carozo y fruta podrida en muestra de 13,2 kg', 20, { fill: '#8a8a8a', w: 600 }));
   y += 70;
+  if (a.obs) {
+    const words = String(a.obs).split(/\s+/), lines = []; let ln = '';
+    for (const w of words) { if ((ln + ' ' + w).length > 58) { lines.push(ln); ln = w; } else ln = ln ? ln + ' ' + w : w; } if (ln) lines.push(ln);
+    const oh = 96 + lines.length * 40;
+    parts.push(`<rect x="${P}" y="${y}" width="${W - 2 * P}" height="${oh}" rx="26" fill="#fff7f1" stroke="#f9d2bb" stroke-width="2"/>${T(P + 32, y + 56, 'OBSERVACIÓN', 22, { fill: '#c05a1c', ls: 3 })}${lines.map((l, i) => T(P + 32, y + 100 + i * 40, x(l), 28, { w: 600, fill: '#333' })).join('')}`);
+    y += oh + 24;
+  }
   parts.push(`<rect x="0" y="${y}" width="${W}" height="110" fill="${INK}"/><rect x="0" y="${y}" width="${W}" height="6" fill="${O}"/>${T(P, y + 66, `Registró: ${x(String(a.by || '—').replace(/\s*✍$/, ''))}`, 24, { fill: '#bdbdbd', w: 600 })}${T(W - P, y + 66, 'ACC GLOBAL FOOD · CALIDAD', 24, { fill: O, anchor: 'end', ls: 2 })}`);
   const H = y + 110;
   return { w: W, h: H, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${font ? `<style>@font-face{font-family:AntonCard;src:url(${font}) format('woff')}</style>` : ''}<defs>
@@ -922,9 +929,10 @@ export function mountCongelado(host, api) {
         <input type="hidden" name="reproceso" value="${a.reproceso === 'si' ? 'si' : 'no'}">
         <div class="cg-rep-cant" ${a.reproceso === 'si' ? '' : 'hidden'} style="margin-top:8px">${num('reprocesoKg', 'Cantidad reprocesada', a.reprocesoKg, 'kg')}</div>
       </div>
-      <p class="nx-muted">Calibre &lt; 20 mm se calcula solo (100 − calibre &gt; 20).</p>${motivoField(edit)}`, async (fd) => {
-      const d = pick(fd, ['hora', 'linea', 'brix', 'tcaja', ...CG_PT.map(([k]) => k), 'carozoRem', 'pediceloRem', 'oxidacion', 'oxFoto', 'reproceso', 'reprocesoKg']);
-      for (const [k, v] of Object.entries(d)) if (k !== 'hora' && k !== 'oxidacion' && k !== 'reproceso' && cgNum(v) === null) throw new Error(`Valor no numérico en ${k}.`);
+      <p class="nx-muted">Calibre &lt; 20 mm se calcula solo (100 − calibre &gt; 20).</p>
+      <label class="nx-f"><span>Observación (va al final del informe)</span><textarea name="obs" rows="2" maxlength="600">${esc(a.obs || '')}</textarea></label>${motivoField(edit)}`, async (fd) => {
+      const d = pick(fd, ['hora', 'linea', 'brix', 'tcaja', ...CG_PT.map(([k]) => k), 'carozoRem', 'pediceloRem', 'oxidacion', 'oxFoto', 'reproceso', 'reprocesoKg', 'obs']);
+      for (const [k, v] of Object.entries(d)) if (k !== 'hora' && k !== 'oxidacion' && k !== 'reproceso' && k !== 'obs' && cgNum(v) === null) throw new Error(`Valor no numérico en ${k}.`);
       if (oxThumb) d.oxFoto = oxThumb;
       const ev = await push('pt', p.proceso, { ...d, fecha: p.head.fecha }, needMotivo(fd, edit));
       if (oxFile && api.evidence && navigator.onLine) { try { await api.evidence(ev.id, { id: newId(), name: `oxidacion_${hhmm(d.hora || '')}.jpg`, type: oxFile.type || 'image/jpeg', blob: oxFile }); } catch { /* la foto va igual en la imagen; la evidencia completa se puede adjuntar después con 📎 Foto */ } }
