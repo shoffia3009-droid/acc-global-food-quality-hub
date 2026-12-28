@@ -425,16 +425,25 @@ async function fileToPart(file) {
 }
 export async function cgOcr(file, prompt, { getApp, onStatus = () => {} } = {}) {
   const [{ getAI, getGenerativeModel, GoogleAIBackend }, part] = await Promise.all([import('https://www.gstatic.com/firebasejs/12.19.0/firebase-ai.js'), fileToPart(file)]);
-  const ai = getAI(getApp(), { backend: new GoogleAIBackend() }); const tried = [];
-  for (const [i, model] of OCR_MODELS.entries()) {
-    try {
-      onStatus(i ? `Gemini ocupado, probando otro modelo (${i + 1} de ${OCR_MODELS.length})…` : 'Leyendo la planilla con Gemini…');
-      const m = getGenerativeModel(ai, { model, generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 16384 } });
-      const r = await Promise.race([m.generateContent([prompt, part]), new Promise((_, j) => setTimeout(() => j(new Error('tardó más de 60 s')), 60000))]);
-      return JSON.parse(r.response.text().replace(/^```(json)?|```$/g, '').trim());
-    } catch (e) { tried.push(`${model}: ${/high demand|overloaded|50[03]/i.test(String(e.message)) ? 'ocupado' : String(e.message).slice(0, 80)}`); }
+  const ai = getAI(getApp(), { backend: new GoogleAIBackend() });
+  const esTransitorio = (msg) => /error fetching|failed to fetch|load failed|networkerror|network error|fetch|tardó|lento|high demand|overloaded|unavailable|internal|resource.?exhausted|rate.?limit|\b429\b|\b50[0234]\b|timeout|timed out|deadline/i.test(String(msg));
+  const PASADAS = 3, ESPERA = [0, 2500, 5000];
+  let tried = [];
+  for (let pasada = 0; pasada < PASADAS; pasada++) {
+    if (pasada > 0) { onStatus(`Gemini no respondió; reintentando (intento ${pasada + 1} de ${PASADAS})…`); await new Promise((r) => setTimeout(r, ESPERA[pasada])); }
+    tried = [];
+    let algunoTransitorio = false;
+    for (const [i, model] of OCR_MODELS.entries()) {
+      try {
+        onStatus(i ? `Gemini ocupado, probando otro modelo (${i + 1} de ${OCR_MODELS.length})…` : (pasada ? 'Reintentando leer la planilla…' : 'Leyendo la planilla con Gemini…'));
+        const m = getGenerativeModel(ai, { model, generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 16384 } });
+        const r = await Promise.race([m.generateContent([prompt, part]), new Promise((_, j) => setTimeout(() => j(new Error('tardó más de 60 s')), 60000))]);
+        return JSON.parse(r.response.text().replace(/^```(json)?|```$/g, '').trim());
+      } catch (e) { const msg = String(e.message || e); if (esTransitorio(msg)) algunoTransitorio = true; tried.push(`${model}: ${/high demand|overloaded|50[03]|error fetching|failed to fetch/i.test(msg) ? 'ocupado o sin conexión al servicio' : msg.slice(0, 80)}`); }
+    }
+    if (!algunoTransitorio) break;
   }
-  throw new Error('Gemini no pudo leer la planilla ahora (' + tried.join(' · ') + '). Intenta de nuevo en unos minutos.');
+  throw new Error('Gemini no pudo leer la planilla ahora (' + tried.join(' · ') + '). Intenta de nuevo en unos minutos o digita los datos.');
 }
 /** Una fila leída de la foto → datos de análisis PT (porcentajes escritos como fracción 0,02 → 2). */
 export function cgOcrPtRow(a) {
