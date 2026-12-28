@@ -14,6 +14,7 @@ import {chileToday, lifeStatus} from './life-engine.js';
 import {mountPools} from './piscinas.js?v=20261225-s34';
 import {mountNsc} from './nsc-proceso.js?v=20261228-s60';
 import {mountNcc} from './ncc-proceso.js?v=20261225-s34';
+import {mountSalaMecanica} from './sala-mecanica.js?v=20261228-s61';
 import {mountNdsHub} from './nds-hub.js?v=20261225-s35';
 import {clienteProcesoEvents,clienteDespachos,clienteLaboratorio} from './vista-cliente.js?v=20261225-s34';
 import {mountCongelado,cgOcr} from './congelado.js?v=20261228-s60';
@@ -109,6 +110,15 @@ const nccLive=mountNcc($('#ncc'),{
  pull:async()=>{const result=await getDocs(collection(db,'piscinasEventos'));return result.docs.map(d=>({...d.data(),id:d.id})).filter(e=>e.modulo==='ncc')},
  firma:()=>firmaToken(),firmante:()=>firmaActual()?.nombre||'',ensureFirma:()=>ensureFirma(),
  download:(blob,name)=>downloadBlob(blob,name),getApp:()=>firebaseApp
+});
+// 28-12-2026: Sala Mecánica — salida de cracker (pedido de Cristina). Mismo motor en vivo que NCC.
+const smLive=mountSalaMecanica($('#salamecanica'),{
+ user:()=>currentUser,
+ canWrite:()=>canCurrentUserWrite(),
+ push:(id,data)=>{requireWriteAccess();return setDoc(doc(db,'piscinasEventos',id),{...data,modulo:'salamecanica',createdAtServer:serverTimestamp()})},
+ pull:async()=>{const result=await getDocs(collection(db,'piscinasEventos'));return result.docs.map(d=>({...d.data(),id:d.id})).filter(e=>e.modulo==='salamecanica')},
+ firma:()=>firmaToken(),firmante:()=>firmaActual()?.nombre||'',ensureFirma:()=>ensureFirma(),
+ getApp:()=>firebaseApp
 });
 // 24-12-2026: Módulo APARTE para Nueces del Sur (pedido de Cristina). Solo lectura; muestra solo procesos marcados con Mandante = NDS.
 // El filtro a NDS se hace por el evento de proceso (data.mandante==='nds'); se devuelven solo los eventos de esos procesos.
@@ -882,7 +892,7 @@ async function renderHoy(sync=false){
  host.hidden=false;
  host.querySelectorAll('[data-hoy]').forEach(b=>b.onclick=()=>go(b.dataset.hoy));
 }
-function go(id){if(id==='home')void renderHoy(true);dsTitulo(id);document.body.classList.remove('ds-buscar');if(!navFromPop&&id&&navStack.at(-1)!==id){navStack.push(id);if(navStack.length>30)navStack.splice(0,navStack.length-30);try{history.pushState({qhView:id},'')}catch{}}queueMicrotask(syncBackBtn);if(id==='usuarios'){void renderPendingUsers();void renderFirmaAdmin();void renderBrcStatus()}if(id==='nsc')nscLive.refresh();if(id==='ncc')nccLive.refresh();if(id==='nds')ndsLive.refresh();if(id==='congelado')congeladoLive.refresh();if(id==='almendra')almendraLive.refresh();if(id==='grandesind')giLive.refresh();if(id==='vida')vidaLive?.refresh();if(id==='laboratorios')labsLive?.refresh();if(id==='auditoria')void loadAudit();$$('.view').forEach(v=>v.classList.remove('active-view'));$('#'+id)?.classList.add('active-view');const activeKind=id==='despacho'?($('#despachoForm [name=\"kind\"]')?.value||'nacional'):(id==='recepcion'?($('#recepcionForm [name=\"kind\"]')?.value||'materiales'):'');$$('.side button').forEach(b=>{const processGroup=['procesos','piscinas','retail','nsc','ncc','congelado','almendra','grandesind'].includes(id)&&b.dataset.view==='procesos';const sameView=b.dataset.view===id||processGroup;const sameKind=!b.dataset.kind||!activeKind||b.dataset.kind===activeKind;b.classList.toggle('active',sameView&&sameKind)});document.body.classList.remove('menu-open');scrollTo(0,0);renderAll()}
+function go(id){if(id==='home')void renderHoy(true);dsTitulo(id);document.body.classList.remove('ds-buscar');if(!navFromPop&&id&&navStack.at(-1)!==id){navStack.push(id);if(navStack.length>30)navStack.splice(0,navStack.length-30);try{history.pushState({qhView:id},'')}catch{}}queueMicrotask(syncBackBtn);if(id==='usuarios'){void renderPendingUsers();void renderFirmaAdmin();void renderBrcStatus()}if(id==='nsc')nscLive.refresh();if(id==='ncc')nccLive.refresh();if(id==='salamecanica')smLive.refresh();if(id==='nds')ndsLive.refresh();if(id==='congelado')congeladoLive.refresh();if(id==='almendra')almendraLive.refresh();if(id==='grandesind')giLive.refresh();if(id==='vida')vidaLive?.refresh();if(id==='laboratorios')labsLive?.refresh();if(id==='auditoria')void loadAudit();$$('.view').forEach(v=>v.classList.remove('active-view'));$('#'+id)?.classList.add('active-view');const activeKind=id==='despacho'?($('#despachoForm [name=\"kind\"]')?.value||'nacional'):(id==='recepcion'?($('#recepcionForm [name=\"kind\"]')?.value||'materiales'):'');$$('.side button').forEach(b=>{const processGroup=['procesos','piscinas','retail','nsc','ncc','salamecanica','congelado','almendra','grandesind'].includes(id)&&b.dataset.view==='procesos';const sameView=b.dataset.view===id||processGroup;const sameKind=!b.dataset.kind||!activeKind||b.dataset.kind===activeKind;b.classList.toggle('active',sameView&&sameKind)});document.body.classList.remove('menu-open');scrollTo(0,0);renderAll()}
 
 // Asistente de Calidad e Inocuidad basado en datos sincronizados
 function qualityAiSnapshot(){
