@@ -230,22 +230,34 @@ export async function buildRg044(bytes, p, JSZip, parte = 0) {
 export async function nscOcr(file, { getApp, onStatus = () => {}, signal, prompt = OCR_PROMPT, check = (o) => Array.isArray(o.analisis) } = {}) {
   const [{ getAI, getGenerativeModel, GoogleAIBackend }, part] = await Promise.all([import('https://www.gstatic.com/firebasejs/12.19.0/firebase-ai.js'), fileToPart(file)]);
   const ai = getAI(getApp(), { backend: new GoogleAIBackend() });
-  const tried = [];
-  for (const [i, model] of OCR_MODELS.entries()) {
+  // Caídas temporales de Gemini (fetch, 500/503, ocupado, timeout) → reintentar la pasada completa.
+  const esTransitorio = (msg) => /error fetching|failed to fetch|load failed|networkerror|network error|fetch|tardó|lento|high demand|overloaded|unavailable|internal|resource.?exhausted|rate.?limit|\b429\b|\b50[0234]\b|timeout|timed out|deadline/i.test(String(msg));
+  const PASADAS = 3, ESPERA = [0, 2500, 5000];
+  let tried = [];
+  for (let pasada = 0; pasada < PASADAS; pasada++) {
     if (signal?.aborted) throw new Error('Lectura cancelada');
-    try {
-      onStatus(i ? `Gemini está ocupado, probando otro modelo (${i + 1} de ${OCR_MODELS.length})…` : 'Leyendo la ficha con Gemini…');
-      const m = getGenerativeModel(ai, { model, generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 16384 } });
-      const r = await Promise.race([m.generateContent([prompt, part]), new Promise((_, j) => setTimeout(() => j(new Error('tardó más de 60 s')), 60000))]);
-      const out = JSON.parse(r.response.text().replace(/^```(json)?|```$/g, '').trim());
-      if (!check(out)) throw new Error('la respuesta no trae filas');
-      out._model = model;
-      return out;
-    } catch (e) {
-      tried.push(`${model}: ${/high demand|overloaded|50[03]/i.test(String(e.message)) ? 'ocupado' : String(e.message).slice(0, 80)}`);
+    if (pasada > 0) { onStatus(`Gemini no respondió; reintentando (intento ${pasada + 1} de ${PASADAS})…`); await new Promise((r) => setTimeout(r, ESPERA[pasada])); if (signal?.aborted) throw new Error('Lectura cancelada'); }
+    tried = [];
+    let algunoTransitorio = false;
+    for (const [i, model] of OCR_MODELS.entries()) {
+      if (signal?.aborted) throw new Error('Lectura cancelada');
+      try {
+        onStatus(i ? `Gemini está ocupado, probando otro modelo (${i + 1} de ${OCR_MODELS.length})…` : (pasada ? 'Reintentando leer la ficha con Gemini…' : 'Leyendo la ficha con Gemini…'));
+        const m = getGenerativeModel(ai, { model, generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 16384 } });
+        const r = await Promise.race([m.generateContent([prompt, part]), new Promise((_, j) => setTimeout(() => j(new Error('tardó más de 60 s')), 60000))]);
+        const out = JSON.parse(r.response.text().replace(/^```(json)?|```$/g, '').trim());
+        if (!check(out)) throw new Error('la respuesta no trae filas');
+        out._model = model;
+        return out;
+      } catch (e) {
+        const msg = String(e.message || e);
+        if (esTransitorio(msg)) algunoTransitorio = true;
+        tried.push(`${model}: ${/high demand|overloaded|50[03]|error fetching|failed to fetch/i.test(msg) ? 'ocupado o sin conexión al servicio' : msg.slice(0, 80)}`);
+      }
     }
+    if (!algunoTransitorio) break; // error de configuración/respuesta: no insistir
   }
-  throw new Error('Gemini no pudo leer la ficha ahora (' + tried.join(' · ') + '). Intenta de nuevo en unos minutos.');
+  throw new Error('Gemini no pudo leer la ficha ahora (' + tried.join(' · ') + '). Intenta de nuevo en unos minutos o digita el análisis.');
 }
 
 /* ───────────────────────── Interfaz ───────────────────────── */
